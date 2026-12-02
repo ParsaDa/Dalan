@@ -17,7 +17,7 @@ import (
 func forwarderSpec(engine, transport, mode string) PortalSpec {
 	return PortalSpec{
 		Name: "de1", Address: "203.0.113.10", Port: 8443, Engine: engine, Transport: transport, Mode: mode,
-		ForwardPorts: []string{"2222=127.0.0.1:22"}, Options: map[string]any{},
+		ForwardPorts: []string{"2222=127.0.0.1:22"}, Options: map[string]any{"dialerIp": "198.51.100.7"},
 	}
 }
 
@@ -35,14 +35,11 @@ func linkPayload(t *testing.T, link string) map[string]any {
 }
 
 func TestNewPortalOnAForwardingEngineGeneratesTheSharedSecretAndARelay(t *testing.T) {
+	carrierProbe(t, nil)
 	for _, c := range []struct{ engine, transport, mode string }{
-		{model.TunnelEngineGost, "wss", ""},
-		{model.TunnelEngineGost, "tls", model.TunnelModeDirect},
-		{model.TunnelEngineRathole, "tcp", model.TunnelModeReverse},
-		{model.TunnelEngineBackhaul, "wssmux", ""},
-		{model.TunnelEngineKariz, "tcpmux", model.TunnelModeDirect},
-		{model.TunnelEngineSingbox, "tcp-tls", model.TunnelModeDirect},
-		{model.TunnelEngineXrayCore, "grpc-tls", model.TunnelModeDirect},
+		{model.TunnelEngineCarrier, "gre", ""},
+		{model.TunnelEngineCarrier, "ipip", model.TunnelModeDirect},
+		{model.TunnelEngineCarrier, "vxlan", model.TunnelModeReverse},
 	} {
 		t.Run(c.engine+"/"+c.transport+"/"+c.mode, func(t *testing.T) {
 			portal, err := NewPortal(forwarderSpec(c.engine, c.transport, c.mode))
@@ -73,16 +70,15 @@ func TestNewPortalOnAForwardingEngineGeneratesTheSharedSecretAndARelay(t *testin
 }
 
 func TestNewPortalOnAForwardingEngineRefusesWhatTheEngineCannotRun(t *testing.T) {
+	carrierProbe(t, nil)
 	cases := []struct {
 		name    string
 		spec    PortalSpec
 		wantErr string
 	}{
-		{"no transport", forwarderSpec(model.TunnelEngineGost, "", ""), "transport"},
-		{"unknown transport", forwarderSpec(model.TunnelEngineGost, "carrier-pigeon", ""), "transport"},
-		{"direct on a reverse-only engine", forwarderSpec(model.TunnelEngineRathole, "tcp", model.TunnelModeDirect), "direct"},
-		{"reverse on a direct-only engine", forwarderSpec(model.TunnelEngineSingbox, "tcp-tls", model.TunnelModeReverse), "reverse"},
-		{"unknown mode", forwarderSpec(model.TunnelEngineGost, "tls", "sideways"), "mode"},
+		{"no transport", forwarderSpec(model.TunnelEngineCarrier, "", ""), "transport"},
+		{"unknown transport", forwarderSpec(model.TunnelEngineCarrier, "carrier-pigeon", ""), "transport"},
+		{"unknown mode", forwarderSpec(model.TunnelEngineCarrier, "gre", "sideways"), "mode"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -91,7 +87,7 @@ func TestNewPortalOnAForwardingEngineRefusesWhatTheEngineCannotRun(t *testing.T)
 			}
 		})
 	}
-	bad := forwarderSpec(model.TunnelEngineGost, "tls", "")
+	bad := forwarderSpec(model.TunnelEngineCarrier, "gre", "")
 	bad.ForwardPorts = []string{"nonsense"}
 	if _, err := NewPortal(bad); err == nil || !strings.Contains(err.Error(), "forwarded port") {
 		t.Fatalf("NewPortal error = %v, want the bad forwarded port named", err)
@@ -99,8 +95,8 @@ func TestNewPortalOnAForwardingEngineRefusesWhatTheEngineCannotRun(t *testing.T)
 }
 
 func TestSetupLinkCarriesWhatTheExitEndOfAForwardingEngineNeeds(t *testing.T) {
-	spec := forwarderSpec(model.TunnelEngineKariz, "wss", model.TunnelModeDirect)
-	spec.Options = map[string]any{"profile": "ultraspeed"}
+	carrierProbe(t, nil)
+	spec := forwarderSpec(model.TunnelEngineCarrier, "vxlan", model.TunnelModeDirect)
 	portal, err := NewPortal(spec)
 	if err != nil {
 		t.Fatal(err)
@@ -135,7 +131,8 @@ func TestSetupLinkCarriesWhatTheExitEndOfAForwardingEngineNeeds(t *testing.T) {
 }
 
 func TestParseSetupLinkRefusesAForwardingLinkThatCannotRun(t *testing.T) {
-	good, err := NewPortal(forwarderSpec(model.TunnelEngineGost, "wss", ""))
+	carrierProbe(t, nil)
+	good, err := NewPortal(forwarderSpec(model.TunnelEngineCarrier, "gre", ""))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,11 +166,7 @@ func TestParseSetupLinkRefusesAForwardingLinkThatCannotRun(t *testing.T) {
 	}
 }
 
-func carrierSpec() PortalSpec {
-	spec := forwarderSpec(model.TunnelEngineCarrier, "gre", "")
-	spec.Options = map[string]any{"dialerIp": "198.51.100.7"}
-	return spec
-}
+func carrierSpec() PortalSpec { return forwarderSpec(model.TunnelEngineCarrier, "gre", "") }
 
 func carrierProbe(t *testing.T, err error) {
 	t.Helper()

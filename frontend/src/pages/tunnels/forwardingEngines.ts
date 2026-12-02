@@ -3,12 +3,6 @@ import type { TunnelMode, TunnelOption } from '@/api/queries/useTunnels';
 
 // Engines whose process Dalan runs with a file per end; the engine id is what the tunnel stores.
 export const FORWARDER_LABELS = {
-  gost: 'GOST',
-  rathole: 'Rathole',
-  backhaul: 'Backhaul',
-  kariz: 'Kariz',
-  singbox: 'sing-box',
-  xraycore: 'Xray',
   carrier: 'Kernel carriers',
 } as const;
 

@@ -99,8 +99,8 @@ const rakhshStatusTimeout = 5 * time.Second
 // forwarderStatusTimeout bounds the greeting a forwarding engine's relay is asked to answer.
 const forwarderStatusTimeout = 5 * time.Second
 
-// forwarderEngines run the GOST, Rathole, Backhaul, Kariz, sing-box and Xray processes of this panel,
-// keyed by engine id; tests replace entries with ones on a fake engine.
+// forwarderEngines run the forwarding-engine processes of this panel, keyed by engine id;
+// tests replace entries with ones on a fake engine.
 var forwarderEngines = newForwarderEngines()
 
 func newForwarderEngines() map[string]*engine.Supervisor {

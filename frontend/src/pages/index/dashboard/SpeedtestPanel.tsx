@@ -9,7 +9,14 @@ import { useNum } from '@/components/dl/numbers';
 
 const CEILINGS = [50, 100, 250, 500, 1000, 2500, 5000, 10000];
 const ARC = 'M 25 120 A 95 95 0 0 1 215 120';
-const PHASES = ['ping', 'download', 'upload'] as const;
+// The list shows four stages; the first covers fetching the server list and choosing one.
+const STAGE_OF_PHASE: Record<string, number> = {
+  servers: 0,
+  select: 0,
+  ping: 1,
+  download: 2,
+  upload: 3,
+};
 
 // The dial only ever widens during a visit, so the needle does not jump back when a faster phase ends.
 function useCeiling(mbps: number): number {
@@ -23,7 +30,14 @@ function Gauge({ value, ceiling, label }: { value: number; ceiling: number; labe
   const { dec } = useNum();
   const filled = Math.sqrt(Math.min(value / ceiling, 1)) * 100;
   return (
-    <div style={{ position: 'relative', width: '100%', maxWidth: 300, flex: '0 0 auto' }}>
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        maxWidth: 300,
+        flex: '0 0 auto',
+      }}
+    >
       <svg viewBox="0 0 240 140" width="100%" aria-hidden="true">
         <path
           d={ARC}
@@ -42,7 +56,9 @@ function Gauge({ value, ceiling, label }: { value: number; ceiling: number; labe
             strokeWidth={14}
             strokeLinecap="round"
             strokeDasharray={`${filled} 100`}
-            style={{ transition: 'stroke-dasharray var(--d-base) var(--e-out)' }}
+            style={{
+              transition: 'stroke-dasharray var(--d-base) var(--e-out)',
+            }}
           />
         )}
       </svg>
@@ -68,27 +84,46 @@ function Gauge({ value, ceiling, label }: { value: number; ceiling: number; labe
   );
 }
 
-function Stat({ label, value, unit }: { label: string; value: ReactNode; unit: string }) {
+type StageState = 'done' | 'current' | 'pending';
+
+function Stage({
+  label,
+  state,
+  children,
+}: {
+  label: string;
+  state: StageState;
+  children: ReactNode;
+}) {
   return (
-    <div
+    <li
+      data-state={state}
+      className="row sp"
       style={{
-        flex: '1 1 110px',
-        minWidth: 0,
-        padding: 14,
-        borderRadius: 'var(--r-md)',
-        border: '1px solid var(--glass-b)',
+        gap: 12,
+        padding: '8px 0',
+        borderBottom: '1px solid var(--glass-b)',
+        opacity: state === 'pending' ? 0.6 : 1,
       }}
     >
-      <div className="mut" style={{ fontSize: 12.5 }}>
+      <span className="row" style={{ gap: 8, fontWeight: state === 'current' ? 700 : 500 }}>
+        <span
+          style={{
+            width: 16,
+            display: 'inline-flex',
+            justifyContent: 'center',
+          }}
+        >
+          {state === 'done' ? (
+            <Icon name="check" />
+          ) : (
+            <span className={state === 'current' ? 'dot sd ok' : 'dot sd off'} aria-hidden="true" />
+          )}
+        </span>
         {label}
-      </div>
-      <div className="num" style={{ fontSize: 24, fontWeight: 700 }}>
-        {value}
-      </div>
-      <div className="mut" style={{ fontSize: 12 }}>
-        {unit}
-      </div>
-    </div>
+      </span>
+      <span style={{ textAlign: 'end', minWidth: 0, overflowWrap: 'anywhere' }}>{children}</span>
+    </li>
   );
 }
 
@@ -113,73 +148,120 @@ export function SpeedtestPanel({ run }: { run: SpeedtestRun }) {
   const last = status?.result ?? history[0] ?? null;
   const gaugeValue = running ? status!.mbps : (last?.downMbps ?? 0);
   const ceiling = useCeiling(Math.max(gaugeValue, last?.upMbps ?? 0));
-  const phaseIndex = PHASES.indexOf((status?.phase ?? '') as (typeof PHASES)[number]);
+  const phase = status?.phase ?? '';
+  const current = running ? (STAGE_OF_PHASE[phase] ?? 0) : -1;
+  const stateOf = (i: number): StageState =>
+    running
+      ? i < current
+        ? 'done'
+        : i === current
+          ? 'current'
+          : 'pending'
+      : last
+        ? 'done'
+        : 'pending';
   const dash = <span aria-hidden="true">–</span>;
   const runs = [...history].reverse();
+  const unit = (v: string) => (
+    <>
+      <bdi className="num" style={{ fontWeight: 700 }}>
+        {v}
+      </bdi>{' '}
+      <span className="mut" style={{ fontSize: 12.5 }}>
+        Mbps
+      </span>
+    </>
+  );
+  const ms = (v: number) => (
+    <>
+      <bdi className="num" style={{ fontWeight: 700 }}>
+        {dec(v, 1)}
+      </bdi>{' '}
+      <span className="mut" style={{ fontSize: 12.5 }}>
+        ms
+      </span>
+    </>
+  );
+  const serverName = (srv: { id: string; name: string; sponsor: string; country: string }) =>
+    srv.id === 'link'
+      ? t('dashboard.speedtest.serverLink')
+      : t('dashboard.speedtest.server', {
+          sponsor: srv.sponsor,
+          name: srv.name,
+          country: srv.country,
+        });
+
+  let server: ReactNode = dash;
+  let ping: ReactNode = dash;
+  let download: ReactNode = dash;
+  let upload: ReactNode = dash;
+  if (running) {
+    const chosen = status!.server;
+    server = chosen?.id ? (
+      serverName(chosen)
+    ) : (
+      <span className="mut">
+        {t(`dashboard.speedtest.phase.${phase === 'select' ? 'select' : 'servers'}`)}
+      </span>
+    );
+    if (status!.pingMs > 0) ping = ms(status!.pingMs);
+    if (current === 2) download = unit(dec(status!.mbps, 1));
+    else if (current > 2 && (status!.downMbps ?? 0) > 0)
+      download = unit(dec(status!.downMbps ?? 0, 1));
+    if (current === 3) upload = unit(dec(status!.mbps, 1));
+  } else if (last) {
+    server = serverName(last.server);
+    ping = (
+      <>
+        {ms(last.pingMs)}
+        <span className="mut" style={{ fontSize: 12.5 }}>
+          {' · '}
+          {t('dashboard.speedtest.jitter')} {dec(last.jitterMs, 1)} ms
+        </span>
+      </>
+    );
+    download = unit(dec(last.downMbps, 1));
+    upload = unit(dec(last.upMbps, 1));
+  }
 
   return (
     <>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'center' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 24,
+          alignItems: 'center',
+        }}
+      >
         <Gauge
           value={gaugeValue}
           ceiling={ceiling}
           label={
-            running && status!.phase
-              ? t(`dashboard.speedtest.phase.${status!.phase}`)
+            running && phase
+              ? t(`dashboard.speedtest.phase.${phase}`)
               : t('dashboard.speedtest.download')
           }
         />
-        <div className="col" style={{ flex: '1 1 320px', gap: 14, minWidth: 0 }}>
-          {running ? (
-            <div className="row" style={{ gap: 16 }}>
-              {PHASES.map((p, i) => (
-                <span
-                  key={p}
-                  className={i === phaseIndex ? undefined : 'mut'}
-                  style={{ fontWeight: i === phaseIndex ? 700 : 500 }}
-                >
-                  {i < phaseIndex && <Icon name="check" />} {t(`dashboard.speedtest.${p}`)}
-                </span>
-              ))}
-            </div>
-          ) : last ? (
-            <div className="mut" style={{ fontSize: 12.5 }}>
-              {last.server.id === 'link'
-                ? t('dashboard.speedtest.serverLink')
-                : t('dashboard.speedtest.server', {
-                    sponsor: last.server.sponsor,
-                    name: last.server.name,
-                    country: last.server.country,
-                  })}
-            </div>
-          ) : (
-            <div className="mut">{t('dashboard.speedtest.empty')}</div>
-          )}
-          <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-            <Stat
-              label={t('dashboard.speedtest.ping')}
-              value={
-                running
-                  ? status!.pingMs > 0
-                    ? dec(status!.pingMs, 1)
-                    : dash
-                  : last
-                    ? dec(last.pingMs, 1)
-                    : dash
-              }
-              unit="ms"
-            />
-            <Stat
-              label={t('dashboard.speedtest.jitter')}
-              value={!running && last ? dec(last.jitterMs, 1) : dash}
-              unit="ms"
-            />
-            <Stat
-              label={t('dashboard.speedtest.upload')}
-              value={!running && last ? dec(last.upMbps, 1) : dash}
-              unit="Mbps"
-            />
-          </div>
+        <div className="col" style={{ flex: '1 1 320px', gap: 10, minWidth: 0 }}>
+          {!running && !last && <div className="mut">{t('dashboard.speedtest.empty')}</div>}
+          <ul
+            aria-label={t('dashboard.speedtest.stages')}
+            style={{ listStyle: 'none', margin: 0, padding: 0 }}
+          >
+            <Stage label={t('dashboard.speedtest.serverLabel')} state={stateOf(0)}>
+              {server}
+            </Stage>
+            <Stage label={t('dashboard.speedtest.ping')} state={stateOf(1)}>
+              {ping}
+            </Stage>
+            <Stage label={t('dashboard.speedtest.download')} state={stateOf(2)}>
+              {download}
+            </Stage>
+            <Stage label={t('dashboard.speedtest.upload')} state={stateOf(3)}>
+              {upload}
+            </Stage>
+          </ul>
           {!running && status?.error && (
             <div role="alert" style={{ color: 'var(--bad, #d9534f)', fontSize: 13 }}>
               {status.error}

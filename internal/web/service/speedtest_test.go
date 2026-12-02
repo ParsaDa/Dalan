@@ -88,6 +88,35 @@ func TestStatusFollowsTheRunAndKeepsTheFinishedResult(t *testing.T) {
 	}
 }
 
+func TestStatusKeepsTheChosenServerAndTheFinishedDownloadWhileTheUploadRuns(t *testing.T) {
+	step := make(chan struct{})
+	s := newSpeedtestService(t, func(ctx context.Context, _ int, emit func(speedtest.Update)) (speedtest.Result, error) {
+		emit(speedtest.Update{Phase: speedtest.PhasePing, Server: speedtest.ServerInfo{ID: "7", Name: "Frankfurt"}})
+		emit(speedtest.Update{Phase: speedtest.PhaseUpload, DownMbps: 240})
+		emit(speedtest.Update{Phase: speedtest.PhaseUpload, Progress: 0.2, Mbps: 31})
+		<-step
+		return resultWith(90), nil
+	})
+	if err := s.Start(0); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	var live SpeedtestStatus
+	for time.Now().Before(deadline) {
+		if live = s.Status(0); live.Mbps == 31 {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if live.Server.ID != "7" || live.Server.Name != "Frankfurt" || live.DownMbps != 240 || live.Mbps != 31 {
+		t.Fatalf("live status = %+v, want the server, the download so far and the upload rate", live)
+	}
+	close(step)
+	if done := waitIdle(t, s); done.Server.ID != "" || done.DownMbps != 0 {
+		t.Fatalf("a finished run keeps only its result, got %+v", done)
+	}
+}
+
 func TestAFailedRunReportsItsErrorAndLeavesTheHistoryAlone(t *testing.T) {
 	s := newSpeedtestService(t, func(ctx context.Context, _ int, _ func(speedtest.Update)) (speedtest.Result, error) {
 		return speedtest.Result{}, errors.New("could not get the server list from speedtest.net: status 503")

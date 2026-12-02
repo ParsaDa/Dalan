@@ -39,11 +39,19 @@ func fakeForwarder(t *testing.T, id string, installed bool) string {
 	return sup.Dir
 }
 
-func gostPortalSpec(name string) tunnel.PortalSpec {
+func carrierPortalSpec(name string) tunnel.PortalSpec {
 	return tunnel.PortalSpec{
-		Name: name, Address: "203.0.113.10", Port: 8443, Engine: model.TunnelEngineGost, Transport: "wss",
-		ForwardPorts: []string{"2222=127.0.0.1:22"},
+		Name: name, Address: "203.0.113.10", Port: 8443, Engine: model.TunnelEngineCarrier, Transport: "gre",
+		ForwardPorts: []string{"2222=127.0.0.1:22"}, Options: map[string]any{"dialerIp": "198.51.100.7"},
 	}
+}
+
+// carrierCanRun lets a test create carrier tunnels on a machine that has no root or ip command.
+func carrierCanRun(t *testing.T) {
+	t.Helper()
+	saved := forwarder.CarrierProbe
+	t.Cleanup(func() { forwarder.CarrierProbe = saved })
+	forwarder.CarrierProbe = func() error { return nil }
 }
 
 func listenSocksOn(t *testing.T, port int) {
@@ -71,18 +79,19 @@ func listenSocksOn(t *testing.T, port int) {
 }
 
 func TestAForwardingEngineTunnelRunsItsEngineAndIsConnectedOnlyWhileTheRelayAnswers(t *testing.T) {
+	carrierCanRun(t)
 	svc := newTunnelDB(t)
-	dir := fakeForwarder(t, model.TunnelEngineGost, true)
-	portal, err := svc.CreatePortal(gostPortalSpec("gs1"), nil)
+	dir := fakeForwarder(t, model.TunnelEngineCarrier, true)
+	portal, err := svc.CreatePortal(carrierPortalSpec("gs1"), nil)
 	if err != nil {
 		t.Fatalf("CreatePortal: %v", err)
 	}
-	raw, err := os.ReadFile(filepath.Join(dir, "gs1.yml"))
+	raw, err := os.ReadFile(filepath.Join(dir, "gs1.json"))
 	if err != nil {
 		t.Fatalf("the engine was given no config: %v", err)
 	}
-	if !strings.Contains(string(raw), "type: relay") || strings.Contains(string(raw), "tunnel-gs1-link") {
-		t.Fatalf("unexpected GOST config:\n%s", raw)
+	if !strings.Contains(string(raw), `"kind": "gre"`) || strings.Contains(string(raw), "tunnel-gs1-link") {
+		t.Fatalf("unexpected carrier config:\n%s", raw)
 	}
 	if tags := inboundTags(t); hasTag(tags, "tunnel-gs1-link") {
 		t.Fatalf("a forwarding-engine tunnel was also injected into Xray as a BackPack link: %v", tags)
@@ -99,26 +108,10 @@ func TestAForwardingEngineTunnelRunsItsEngineAndIsConnectedOnlyWhileTheRelayAnsw
 	}
 }
 
-func TestAForwardingEngineTunnelWithoutTheEngineIsCreatedAndSaysWhatIsMissing(t *testing.T) {
-	svc := newTunnelDB(t)
-	fakeForwarder(t, model.TunnelEngineGost, false)
-	portal, err := svc.CreatePortal(gostPortalSpec("gs1"), nil)
-	if err != nil {
-		t.Fatalf("CreatePortal without the engine: %v", err)
-	}
-	status, err := svc.Status(portal.Id)
-	if err != nil || status.Connected || !strings.Contains(status.Error, "GOST is not installed") {
-		t.Fatalf("Status = %+v, %v; want not connected, saying GOST is not installed", status, err)
-	}
-	info, err := svc.EngineInfo(model.TunnelEngineGost)
-	if err != nil || info.Installed || info.Pinned != "v3.3.3" {
-		t.Fatalf("EngineInfo = %+v, %v; want not installed and the pinned release on offer", info, err)
-	}
-}
-
 func TestImportingAForwardingEngineLinkRunsTheExitEndWithTheSameSecret(t *testing.T) {
+	carrierCanRun(t)
 	entry := newTunnelDB(t)
-	portal, err := entry.CreatePortal(gostPortalSpec("gs1"), nil)
+	portal, err := entry.CreatePortal(carrierPortalSpec("gs1"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +121,7 @@ func TestImportingAForwardingEngineLinkRunsTheExitEndWithTheSameSecret(t *testin
 	}
 
 	exit := newTunnelDB(t)
-	dir := fakeForwarder(t, model.TunnelEngineGost, true)
+	dir := fakeForwarder(t, model.TunnelEngineCarrier, true)
 	bridge, err := exit.Import(link, "")
 	if err != nil {
 		t.Fatalf("Import: %v", err)
@@ -136,19 +129,20 @@ func TestImportingAForwardingEngineLinkRunsTheExitEndWithTheSameSecret(t *testin
 	if bridge.Role != model.TunnelRoleBridge || bridge.EngineSecret != portal.EngineSecret {
 		t.Fatalf("bridge = %+v, want an exit end holding the portal's secret", bridge)
 	}
-	raw, err := os.ReadFile(filepath.Join(dir, "gs1.yml"))
+	raw, err := os.ReadFile(filepath.Join(dir, "gs1.json"))
 	if err != nil {
 		t.Fatalf("the exit end was given no config: %v", err)
 	}
-	if !strings.Contains(string(raw), portal.EngineSecret) {
-		t.Fatalf("the exit end's config does not carry the shared secret:\n%s", raw)
+	if !strings.Contains(string(raw), `"kind": "gre"`) {
+		t.Fatalf("the exit end's config is not the same carrier:\n%s", raw)
 	}
 }
 
 func TestAForwardingEngineTunnelCannotCarryANodesManagement(t *testing.T) {
+	carrierCanRun(t)
 	svc := newTunnelDB(t)
-	fakeForwarder(t, model.TunnelEngineGost, true)
-	parent, err := svc.CreatePortal(gostPortalSpec("gs1"), nil)
+	fakeForwarder(t, model.TunnelEngineCarrier, true)
+	parent, err := svc.CreatePortal(carrierPortalSpec("gs1"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,22 +152,23 @@ func TestAForwardingEngineTunnelCannotCarryANodesManagement(t *testing.T) {
 }
 
 func TestEditingAForwardingEngineTunnelChecksTheNewTransportAndKeepsTheOldOnRefusal(t *testing.T) {
+	carrierCanRun(t)
 	svc := newTunnelDB(t)
-	fakeForwarder(t, model.TunnelEngineGost, true)
-	portal, err := svc.CreatePortal(gostPortalSpec("gs1"), nil)
+	fakeForwarder(t, model.TunnelEngineCarrier, true)
+	portal, err := svc.CreatePortal(carrierPortalSpec("gs1"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	edit := TunnelEdit{Address: portal.Address, Port: portal.Port, Transport: "carrier-pigeon", ForwardPorts: portal.ForwardPorts}
+	edit := TunnelEdit{Address: portal.Address, Port: portal.Port, Transport: "carrier-pigeon", ForwardPorts: portal.ForwardPorts, Options: portal.Options}
 	if _, err := svc.Update(portal.Id, edit); err == nil || !strings.Contains(err.Error(), "transport") {
 		t.Fatalf("Update with an unknown transport = %v, want a refusal naming the transport", err)
 	}
-	edit.Transport, edit.ForwardPorts = "grpc", []string{"2222=127.0.0.1:22", "8080=127.0.0.1:80"}
+	edit.Transport, edit.ForwardPorts = "ipip", []string{"2222=127.0.0.1:22", "8080=127.0.0.1:80"}
 	updated, err := svc.Update(portal.Id, edit)
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if updated.Transport != "grpc" || len(updated.ForwardPorts) != 2 || updated.EngineSecret != portal.EngineSecret {
+	if updated.Transport != "ipip" || len(updated.ForwardPorts) != 2 || updated.EngineSecret != portal.EngineSecret {
 		t.Fatalf("updated = %+v, want the new transport and forwards with the same secret", updated)
 	}
 }

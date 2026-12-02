@@ -309,6 +309,7 @@ export default function InboundList({
   nodesById,
   hosts,
   onAddInbound,
+  onPortCheck,
   onGeneralAction,
   onRowAction,
   onBulkDelete,
@@ -450,6 +451,9 @@ export default function InboundList({
         </div>
         <div className="row wrap">
           <MoreMenu label={t('pages.inbounds.generalActions')} actions={general} />
+          <Btn icon="server" onClick={onPortCheck}>
+            {t('inbounds.portCheck.button')}
+          </Btn>
           <Btn icon="down" onClick={() => onGeneralAction('import')}>
             {t('inbounds.import')}
           </Btn>

@@ -225,6 +225,9 @@ func initModels() error {
 	if err := migrateRemoveXrayTunnels(); err != nil {
 		return err
 	}
+	if err := migrateRemoveForwardingEngines(); err != nil {
+		return err
+	}
 	if IsPostgres() {
 		if err := resyncPostgresSequences(db, models); err != nil {
 			log.Printf("Error resyncing postgres sequences: %v", err)
@@ -424,9 +427,19 @@ func migrateSyncOrphanColumns() error {
 // The Xray tunnel engine is gone: its tunnels, their riders and pool slots are removed, and nodes
 // enrolled through them are flagged to enrol again. Safe to run on every start.
 func migrateRemoveXrayTunnels() error {
+	return removeTunnels("engine = ? OR engine = ? OR engine IS NULL", "xray", "")
+}
+
+// The GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core forwarding engines are gone; their tunnels
+// go the same way as the Xray ones did. BackPack, Rakhsh and the kernel carrier are untouched.
+func migrateRemoveForwardingEngines() error {
+	return removeTunnels("engine IN ?", []string{"gost", "rathole", "backhaul", "kariz", "singbox", "xraycore"})
+}
+
+func removeTunnels(where string, args ...any) error {
 	return db.Transaction(func(tx *gorm.DB) error {
 		var doomed []model.ServerTunnel
-		if err := tx.Where("engine = ? OR engine = ? OR engine IS NULL", "xray", "").Find(&doomed).Error; err != nil {
+		if err := tx.Where(where, args...).Find(&doomed).Error; err != nil {
 			return err
 		}
 		if len(doomed) == 0 {

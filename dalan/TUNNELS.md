@@ -94,24 +94,9 @@ A direct tunnel needs root and `/dev/net/tun` on **both** servers, so it does no
 
 The pencil in the tunnel list changes a tunnel without deleting it. On an entry end you can change the address, port, transport, forwarded ports, options and routed inbounds; the name, secrets, engine and mode stay. When this panel made the other end on a node, the change is sent to the node first and nothing changes if the node refuses. On an exit end only the exit outbound and the options can change; to change a shared setting of a tunnel made by pasting a link, edit the entry end and import its new link on the exit server, which then updates that end instead of failing. A tunnel that carries a node's management cannot have its address, port or transport changed.
 
-## Forwarding engines
+## Forwarding engines (removed in 0.7.6)
 
-Besides BackPack and Rakhsh, 0.7.0 can run a tunnel on six more engines. Each is a program that Dalan installs and supervises, one process per tunnel, and each carries the ports you list from the entry server to a target through the exit server over a loopback relay, so the speed test, the status and the setup links work the same as for a Rakhsh tunnel.
-
-| Engine | Pinned | Carriers | Directions |
-|---|---|---|---|
-| GOST | v3.3.3 | `tls`, `ws`, `wss`, `grpc`, `h2` | reverse and direct |
-| Rathole | v0.5.0 | `tcp`, `noise`, `ws` | reverse |
-| Backhaul | v0.6.5 | `tcp`, `tcpmux`, `ws`, `wsmux`, `wss`, `wssmux` | reverse |
-| Kariz | v2.8.1 | `tcp`, `tcpmux`, `ws`, `wss`, `quic`, `kcp`, `paqet` | reverse and direct |
-| sing-box | v1.14.4 | `tcp-tls`, `smux-tls`, `yamux-tls`, `h2mux-tls`, `wss`, `grpc-tls`, `h2-tls`, `httpupgrade-tls`, `quic-tls` | direct |
-| Xray | v26.11.9 | `wss`, `grpc-tls`, `httpupgrade-tls`, `xhttp-tls`, `mkcp-chacha`, `mkcp-aes` | direct |
-
-Each engine has its own card on the Tunnels page with its install and update button (the same checksum check, download route and node download as for the engines above; see "Installing and updating the engines"). A tunnel is made from **New tunnel** by choosing the engine, then one of its carriers. Engine settings, such as Kariz's `profile`, appear in the same dialog.
-
-Both ends share one secret that Dalan generates and carries in the setup link (version 5), so the second server is set up by importing the link, exactly as for Rakhsh. The relay of a forwarding tunnel listens only on loopback, in ports 63400-64399.
-
-`paqet` (Kariz) needs root and an IPv4 address. A tunnel that fails to start shows the engine's own output in the panel log as `<Engine> <tunnel>: ...`.
+Version 0.7.0 added six more engines: GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core. They were removed in 0.7.6 because they did not work reliably; BackPack and Rakhsh are the tunnel engines. The framework that ran them stays: the kernel carriers below use it, and a later engine can be added to it.
 
 ## Kernel carriers
 
@@ -123,17 +108,6 @@ It is behind the **Advanced engines** switch on the Tunnels page, because it cha
 - Fill in **Public IPv4 address of the end that dials**: the exit's address in a reverse tunnel, the entry's address in a direct one. A tunnel cannot be made without it.
 - Open the protocol in the firewall of both servers: IP protocol 47 for GRE, IP protocol 4 for IPIP, and the tunnel's port (UDP) for VXLAN.
 - GRE and IPIP have no encryption or authentication of their own, and many hosting networks drop them or cannot NAT them. Prefer a server with a public IPv4 address and test with **Speed test** before relying on it. A Xray relay is protected by a SOCKS login; a carrier link is not.
-- Kernel carriers are not part of **Compare methods**, because each needs root and the other end's address.
-
-## Compare methods
-
-**Compare methods** (a button on the Tunnels page, shown when a node is connected) finds out which method works best between this server and a node. For every method you pick it makes a temporary tunnel named `dalan-bench-<n>` on both servers, waits until it connects, measures the speed between the two servers through it (the speed test above), and removes it. The result is a table ranked by a score; **Use this method** copies the best row into the new-tunnel dialog.
-
-- Choose the node, this server's address as the node reaches it (reverse methods need it), the direction (reverse, direct or both) and the engines. There is no limit on the number of methods, and a run can take several minutes. If the exit server gives no answer to the speed test for three methods in a row, the run stops and says why; the usual cause is a node that does not run this Dalan version yet. The dialog scrolls, and its Start or Stop button and the progress stay at the bottom.
-- **Rank by** *Speed* weighs download 70% and upload 30%. *Balanced* weighs throughput 50%, ping 30% and jitter 20%. A method that fails to connect or measure scores 0 and shows the reason.
-- One run goes at a time on a panel, and **Stop** cancels it after the current method.
-- A temporary tunnel that cannot be removed is listed as *Left behind*. Tunnels named `dalan-bench-*` that a crash left are deleted when the panel starts.
-- The routes behind it: `POST /panel/api/tunnels/benchmark/start`, `GET /panel/api/tunnels/benchmark/status` and `POST /panel/api/tunnels/benchmark/cancel`.
 
 ## Status
 
@@ -145,7 +119,7 @@ The speed test button (the lightning bolt) on an entry tunnel's row measures the
 
 How it works: every exit end of a tunnel answers speed tests on a loopback port of its own (the tunnel's relay port plus 1000, in 64400-65399). The entry end sends and receives bytes there through the relay, so the numbers are what the tunnel carries.
 
-- Only an enabled reverse entry tunnel (BackPack, Rakhsh or a forwarding engine) can be tested. An exit end, a direct tunnel (it has no relay) and a management tunnel are refused.
+- Only an enabled reverse entry tunnel (BackPack, Rakhsh or a kernel carrier) can be tested. An exit end, a direct tunnel (it has no relay) and a management tunnel are refused.
 - The exit server must run a Dalan version that has this test (0.7.0 or newer). An older one is reported as not answering the speed test, and the message says whether nothing listens there or nothing replied. A tunnel that was just made is not ready on the exit end at once (the exit's Xray picks up the relay on its next restart pass, up to 30 seconds), so the test keeps trying for 45 seconds before it reports that.
 - One speed test runs at a time on a panel. Starting the same tunnel again joins the running test; starting another tunnel waits until it ends.
 - The Speed test card on the dashboard still measures this server itself against speedtest.net and does not go through any tunnel.
@@ -247,3 +221,7 @@ Everything a BackPack or Rakhsh process prints goes to the panel log as `BackPac
 ## Upgrading from a version with Xray tunnels
 
 Version 0.6.0 removes the Xray tunnel engine. On the first start after the upgrade Dalan deletes every Xray tunnel, the management tunnels that rode on them and their places in spare pools; traffic that went through them stops until you make a BackPack or Rakhsh tunnel. A node that joined through an Xray tunnel stays in the node list with a notice, **must be enrolled again**. Press **Enrol again**, run the new command on the node, and the same node record (its inbounds and history) is pointed at the new tunnel. The node's engine binary has to be installed first (`x-ui install-engines`).
+
+## Upgrading to 0.7.6
+
+Version 0.7.6 removes the six forwarding engines and **Compare methods**. On the first start after the upgrade Dalan deletes every GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core tunnel, the management tunnels that rode on them and their places in spare pools, and marks a node that joined through one as **must be enrolled again**, as in the upgrade above. Make a BackPack or Rakhsh tunnel in their place. Tunnels named `dalan-bench-*` that an older version left behind are not touched; delete them by hand.

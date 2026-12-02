@@ -1,5 +1,5 @@
 // Package forwarder runs server tunnels on engines that carry a loopback port from the entry end to the
-// exit end: GOST, Rathole, Backhaul, sing-box, Xray, and Kariz. Each is one Engine in the registry.
+// exit end. Each is one Engine in the registry; today that is the kernel carrier.
 package forwarder
 
 import (
@@ -208,9 +208,9 @@ func endpoint(s, defaultHost string) (string, bool) {
 
 // ForwardingEngine is an engine as the panel's forms and API list it.
 type ForwardingEngine struct {
-	ID         string                `json:"id" example:"gost"`
-	Label      string                `json:"label" example:"GOST"`
-	Pinned     string                `json:"pinned" example:"v3.3.3"`
+	ID         string                `json:"id" example:"carrier"`
+	Label      string                `json:"label" example:"Kernel carriers"`
+	Pinned     string                `json:"pinned" example:"built in"`
 	Transports []ForwardingTransport `json:"transports"`
 	Options    []ForwardingSetting   `json:"options"`
 }
@@ -242,4 +242,4 @@ func ByID(id string) (Engine, bool) {
 	return Engine{}, false
 }
 
-var registry = []Engine{ratholeEngine, backhaulEngine, gostEngine, karizEngine, singboxEngine, xrayCoreEngine, carrierEngine}
+var registry = []Engine{carrierEngine}

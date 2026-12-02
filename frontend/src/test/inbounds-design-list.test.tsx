@@ -28,7 +28,7 @@ function inbound(over: Record<string, unknown>): DBInboundRecord {
   }) as unknown as DBInboundRecord;
 }
 
-function renderList(rows: DBInboundRecord[]) {
+function renderList(rows: DBInboundRecord[], onPortCheck = vi.fn()) {
   renderWithProviders(
     <MemoryRouter>
       <InboundList
@@ -46,6 +46,7 @@ function renderList(rows: DBInboundRecord[]) {
         hasActiveNode={false}
         hosts={[]}
         onAddInbound={vi.fn()}
+        onPortCheck={onPortCheck}
         onGeneralAction={vi.fn()}
         onRowAction={vi.fn()}
         onBulkDelete={vi.fn()}
@@ -55,6 +56,15 @@ function renderList(rows: DBInboundRecord[]) {
 }
 
 describe('inbound list', () => {
+  it('opens the port checker from its button next to Add inbound', () => {
+    const onPortCheck = vi.fn();
+    renderList([inbound({})], onPortCheck);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Port checker' }));
+
+    expect(onPortCheck).toHaveBeenCalledTimes(1);
+  });
+
   it('says an inbound needs attention when it is out of traffic, expired or about to expire', () => {
     expect(inboundState(inbound({}), 3 * DAY, NOW)).toBe('ok');
     expect(inboundState(inbound({ enable: false, total: 10, up: 10 }), 3 * DAY, NOW)).toBe('off');

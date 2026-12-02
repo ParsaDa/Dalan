@@ -28,13 +28,15 @@ var (
 
 // SpeedtestStatus is what the dashboard polls: live progress while Running, then the Result or Error.
 type SpeedtestStatus struct {
-	Running  bool              `json:"running"`
-	Phase    speedtest.Phase   `json:"phase"`
-	Progress float64           `json:"progress"`
-	Mbps     float64           `json:"mbps"`
-	PingMs   float64           `json:"pingMs"`
-	Result   *speedtest.Result `json:"result"`
-	Error    string            `json:"error"`
+	Running  bool                 `json:"running"`
+	Phase    speedtest.Phase      `json:"phase"`
+	Progress float64              `json:"progress"`
+	Mbps     float64              `json:"mbps"`
+	PingMs   float64              `json:"pingMs"`
+	Server   speedtest.ServerInfo `json:"server"`
+	DownMbps float64              `json:"downMbps"`
+	Result   *speedtest.Result    `json:"result"`
+	Error    string               `json:"error"`
 }
 
 // SpeedtestService runs one speed test at a time and keeps the recent results. Target 0 is this server's own
@@ -118,6 +120,12 @@ func (s *SpeedtestService) execute(tunnelId int) {
 		}
 		if u.PingMs > 0 {
 			st.PingMs = u.PingMs
+		}
+		if u.Server.ID != "" {
+			st.Server = u.Server
+		}
+		if u.DownMbps > 0 {
+			st.DownMbps = u.DownMbps
 		}
 		s.status[tunnelId] = st
 	})

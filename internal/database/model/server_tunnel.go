@@ -6,12 +6,6 @@ const (
 
 	TunnelEngineBackpack = "backpack"
 	TunnelEngineRakhsh   = "rakhsh"
-	TunnelEngineGost     = "gost"
-	TunnelEngineRathole  = "rathole"
-	TunnelEngineBackhaul = "backhaul"
-	TunnelEngineSingbox  = "singbox"
-	TunnelEngineXrayCore = "xraycore"
-	TunnelEngineKariz    = "kariz"
 	TunnelEngineCarrier  = "carrier"
 
 	TunnelModeReverse = "reverse"
@@ -21,8 +15,7 @@ const (
 // ExternalEngine reports whether an engine runs as its own process and reaches Xray through a loopback relay.
 func ExternalEngine(engine string) bool {
 	switch engine {
-	case TunnelEngineBackpack, TunnelEngineRakhsh, TunnelEngineGost, TunnelEngineRathole, TunnelEngineBackhaul,
-		TunnelEngineSingbox, TunnelEngineXrayCore, TunnelEngineKariz, TunnelEngineCarrier:
+	case TunnelEngineBackpack, TunnelEngineRakhsh, TunnelEngineCarrier:
 		return true
 	}
 	return false
@@ -60,8 +53,7 @@ type ServerTunnel struct {
 	RakhshSecret     string `json:"-" gorm:"column:rakhsh_secret"`
 	RakhshPeerPublic string `json:"rakhshPeerPublic" gorm:"column:rakhsh_peer_public" example:"MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM="`
 
-	// EngineSecret is the token or password both ends of a GOST, Rathole, Backhaul, sing-box, Xray or
-	// Kariz tunnel share; the setup link carries it.
+	// EngineSecret is the token both ends of a tunnel on a forwarding engine share; the setup link carries it.
 	EngineSecret string `json:"-" gorm:"column:engine_secret"`
 
 	// RouteInbounds (portal) lists the local inbound tags whose traffic leaves through this tunnel.

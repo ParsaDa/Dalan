@@ -103,9 +103,41 @@ func TestRunMeasuresPingDownloadAndUploadAgainstTheFastestServer(t *testing.T) {
 	if slow.uploaded.Load() != 0 {
 		t.Fatal("the slower server was used for the speed phases")
 	}
-	want := []Phase{PhaseServers, PhasePing, PhaseDownload, PhaseUpload}
+	want := []Phase{PhaseServers, PhaseSelect, PhasePing, PhaseDownload, PhaseUpload}
 	if fmt.Sprint(phases) != fmt.Sprint(want) {
 		t.Fatalf("phases = %v, want %v", phases, want)
+	}
+}
+
+func TestRunTellsWhichServerWasChosenBeforeMeasuringAndKeepsTheDownloadWhileUploading(t *testing.T) {
+	fast := newFakeServer(t, 0)
+	list := listServer(t, http.StatusOK, fast.entry("2"))
+
+	var updates []Update
+	res, err := Run(context.Background(), fastConfig(list), func(u Update) { updates = append(updates, u) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstDownload, chosen := -1, -1
+	for i, u := range updates {
+		if chosen < 0 && u.Server.ID == "2" {
+			chosen = i
+		}
+		if firstDownload < 0 && u.Phase == PhaseDownload {
+			firstDownload = i
+		}
+	}
+	if chosen < 0 || chosen > firstDownload {
+		t.Fatalf("the chosen server was reported at update %d, the download began at %d", chosen, firstDownload)
+	}
+	var uploading Update
+	for _, u := range updates {
+		if u.Phase == PhaseUpload && u.DownMbps > 0 {
+			uploading = u
+		}
+	}
+	if uploading.DownMbps != res.DownMbps {
+		t.Fatalf("the upload phase reported download %v, the result says %v", uploading.DownMbps, res.DownMbps)
 	}
 }
 
