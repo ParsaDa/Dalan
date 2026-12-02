@@ -1,0 +1,1 @@
+import{T as e}from"./primitives-DhmIz1JI.js";import{r as t}from"./index-TsWor13u.js";function n(n,r,i){let a=i?`t-dark`:`t-light`,o=t(n??``,r??``);if(o.kind===`preset`)return{className:`ac-${o.id} ${a}`,style:void 0};let s=e(o.hex,i?`dark`:`light`);return{className:`ac-custom ${a}`,style:{"--acc":s.fill,"--acc-line":s.line,"--acc-text":s.text,"--on-acc":s.on}}}export{n as t};

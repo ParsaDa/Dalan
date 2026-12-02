@@ -1,0 +1,1 @@
+function e(e){let t=(e||``).trim();if(!t)return``;let n=t.replace(/^v/i,``);return/^\d/.test(n)?`v${n}`:t}export{e as t};

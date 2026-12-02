@@ -1,0 +1,1 @@
+function e(e){let t=[];if(Array.isArray(e.subscriptionOutboundTags))for(let n of e.subscriptionOutboundTags)typeof n==`string`&&n&&t.push(n);for(let n of[e.tunnelOutbounds,e.torOutbounds])if(Array.isArray(n))for(let e of n){let n=e?.tag;typeof n==`string`&&n&&t.push(n)}return t}export{e as t};
