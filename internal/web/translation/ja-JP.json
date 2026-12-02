@@ -2608,7 +2608,8 @@
       "toasts": {
         "list": "Load enrolments",
         "add": "Create node enrolment",
-        "del": "Cancel enrolment"
+        "del": "Cancel enrolment",
+        "join": "Join a main panel"
       },
       "tunnel": "How should it connect?",
       "tunnelNew": "A new tunnel only for this node",
@@ -2618,7 +2619,10 @@
       "copyInstall": "Copy install command",
       "needsReenrol": "{name} must be enrolled again",
       "needsReenrolHint": "This node joined through an Xray tunnel, which Dalan no longer has. Enrol it again to bring it back; its settings and inbounds stay.",
-      "reenrol": "Enrol again"
+      "reenrol": "Enrol again",
+      "join": "Join",
+      "joinTitle": "Join a main panel",
+      "joinIntro": "Paste the command a main panel gave you under \"Add node with a command\". This server then becomes a node of that panel. It works once and expires in 30 minutes."
     },
     "tor": {
       "toasts": {

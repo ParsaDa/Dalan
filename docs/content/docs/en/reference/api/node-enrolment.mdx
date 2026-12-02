@@ -29,6 +29,12 @@ _openapi:
       title: Cancel a waiting enrolment and close its tunnel. An enrolment that
         belongs to a joined node is removed by deleting the node.
       url: '#cancel-a-waiting-enrolment-and-close-its-tunnel-an-enrolment-that-belongs-to-a-joined-node-is-removed-by-deleting-the-node'
+    - depth: 2
+      title: 'Make this server a node of the main panel that issued an enrolment link:
+        the button form of `dalan enrol`, for a server without a shell. link may
+        be the bare dalan://enrol/ link or the whole command the main panel
+        showed. It works once and expires with the link.'
+      url: '#make-this-server-a-node-of-the-main-panel-that-issued-an-enrolment-link-the-button-form-of-dalan-enrol-for-a-server-without-a-shell-link-may-be-the-bare-dalanenrol-link-or-the-whole-command-the-main-panel-showed-it-works-once-and-expires-with-the-link'
   structuredData:
     headings:
       - content: Enrolments that are still waiting (nodeId 0) and those that tie a
@@ -46,6 +52,11 @@ _openapi:
       - content: Cancel a waiting enrolment and close its tunnel. An enrolment that
           belongs to a joined node is removed by deleting the node.
         id: cancel-a-waiting-enrolment-and-close-its-tunnel-an-enrolment-that-belongs-to-a-joined-node-is-removed-by-deleting-the-node
+      - content: 'Make this server a node of the main panel that issued an enrolment
+          link: the button form of `dalan enrol`, for a server without a shell.
+          link may be the bare dalan://enrol/ link or the whole command the main
+          panel showed. It works once and expires with the link.'
+        id: make-this-server-a-node-of-the-main-panel-that-issued-an-enrolment-link-the-button-form-of-dalan-enrol-for-a-server-without-a-shell-link-may-be-the-bare-dalanenrol-link-or-the-whole-command-the-main-panel-showed-it-works-once-and-expires-with-the-link
     contents: []
 ---
 
@@ -56,7 +67,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/enrolments/list","method":"get"},{"path":"/panel/api/enrolments/add","method":"post"},{"path":"/panel/api/enrolments/del/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/enrolments/list","method":"get"},{"path":"/panel/api/enrolments/add","method":"post"},{"path":"/panel/api/enrolments/del/{id}","method":"post"},{"path":"/panel/api/enrolments/join","method":"post"}]} showTitle />
     </>
   );
 }

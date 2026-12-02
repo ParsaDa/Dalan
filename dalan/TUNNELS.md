@@ -193,6 +193,7 @@ What to know:
 - Running `dalan enrol` again with a new command moves the node to that main panel; the earlier panel's token stops working.
 - If the node's panel is set to listen on one specific IP, clear that setting first: the tunnel delivers to `127.0.0.1`.
 - A waiting enrolment can be cancelled in the same dialog.
+- **A server without a shell** (a git-only host such as Orbit) cannot run `dalan enrol`. Open its own panel, go to Nodes, press **Join a main panel** and paste the command, or only the `dalan://enrol/` link, from the main panel. The panel does what `dalan enrol` does. It needs the BackPack or Rakhsh binary of the tunnel, so install the engines first (Tunnels page, or `x-ui install-engines`); the launcher in `dalan.orbit` does that on its first start.
 
 ## Making both ends from one panel
 

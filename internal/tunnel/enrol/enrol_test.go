@@ -149,3 +149,28 @@ func TestAVersionOneLinkIsRefusedBecauseItsPanelHandsOutAnXrayTunnel(t *testing.
 		t.Fatalf("ParseLink of a version 1 link: err = %v, want %q", err, want)
 	}
 }
+
+func TestFindLinkPullsTheLinkOutOfAWholePastedCommand(t *testing.T) {
+	link := "dalan://enrol/eyJ2IjoyLCJ1cmwiOiJodHRwczovL3guZXhhbXBsZSJ9-_"
+	tests := []struct {
+		name, text string
+		ok         bool
+	}{
+		{name: "bare link", text: link, ok: true},
+		{name: "link with spaces and a newline", text: "  " + link + " \n", ok: true},
+		{name: "the command of the dialog", text: "dalan enrol '" + link + "'", ok: true},
+		{name: "the install-script command", text: "XUI_ENROL='" + link + "' bash <(curl -Ls https://example.com/install.sh)", ok: true},
+		{name: "double quotes", text: `x-ui enrol "` + link + `"`, ok: true},
+		{name: "no link in it", text: "dalan enrol", ok: false},
+		{name: "a tunnel link is not an enrolment link", text: "dalan://tunnel/eyJ2IjoxfQ", ok: false},
+		{name: "empty", text: "", ok: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := FindLink(tt.text)
+			if ok != tt.ok || (ok && got != link) {
+				t.Fatalf("FindLink = %q, %t; want %q, %t", got, ok, link, tt.ok)
+			}
+		})
+	}
+}

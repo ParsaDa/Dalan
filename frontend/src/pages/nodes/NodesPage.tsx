@@ -24,6 +24,7 @@ import { formatPanelVersion } from '@/lib/panel-version';
 import { HttpUtil, SizeFormatter } from '@/utils';
 import type { PanelUpdateInfo } from '../index/PanelUpdateModal';
 import { EnrolNodeDialog } from './EnrolNode';
+import { JoinMainPanelDialog } from './JoinMainPanel';
 import NodeFormModal from './NodeFormModal';
 import NodeHistoryPanel from './NodeHistoryPanel';
 import ReenrolNotices from './ReenrolNotices';
@@ -255,6 +256,7 @@ export default function NodesPage() {
   });
   const [form, setForm] = useState<{ mode: 'add' | 'edit'; node: NodeRecord | null } | null>(null);
   const [enrol, setEnrol] = useState(false);
+  const [join, setJoin] = useState(false);
   const [mtls, setMtls] = useState(false);
   const [trustCa, setTrustCa] = useState('');
   const [history, setHistory] = useState<NodeRecord | null>(null);
@@ -320,6 +322,9 @@ export default function NodesPage() {
           <p>{t('nodes.sub')}</p>
         </div>
         <div className="row wrap">
+          <Btn icon="link" onClick={() => setJoin(true)}>
+            {t('pages.enrolments.joinTitle')}
+          </Btn>
           <Btn icon="lock" onClick={() => setMtls(true)}>
             {t('pages.nodes.mtls.title')}
           </Btn>
@@ -433,6 +438,7 @@ export default function NodesPage() {
         onRemove={form?.mode === 'edit' && form.node ? () => setDeleting(form.node) : undefined}
       />
       <EnrolNodeDialog open={enrol} onClose={() => setEnrol(false)} />
+      <JoinMainPanelDialog open={join} onClose={() => setJoin(false)} />
 
       <Modal
         open={deleting !== null}

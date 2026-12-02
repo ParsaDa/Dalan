@@ -10,6 +10,7 @@ import {
   type NodeEnrolment,
 } from '@/generated/zod';
 import type { EnrolmentFormValues } from '@/schemas/enrolment';
+import { TUNNELS_KEY } from './useTunnels';
 
 export type { Invitation, NodeEnrolment };
 
@@ -55,4 +56,19 @@ export function useEnrolmentMutations() {
     onSuccess: refresh,
   });
   return { create: create.mutateAsync, creating: create.isPending, cancel: cancel.mutateAsync };
+}
+
+// Joining brings the main panel's tunnel into this server, so the tunnel list is stale afterwards.
+export function useJoinMainPanel() {
+  const queryClient = useQueryClient();
+  const join = useMutation({
+    mutationFn: async (link: string): Promise<boolean> => {
+      const msg = await HttpUtil.post('/panel/api/enrolments/join', { link }, JSON_HEADERS);
+      return msg?.success === true;
+    },
+    onSuccess: (joined) => {
+      if (joined) queryClient.invalidateQueries({ queryKey: TUNNELS_KEY });
+    },
+  });
+  return { join: join.mutateAsync, joining: join.isPending };
 }

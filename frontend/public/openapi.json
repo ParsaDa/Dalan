@@ -16867,6 +16867,49 @@
         }
       }
     },
+    "/panel/api/enrolments/join": {
+      "post": {
+        "tags": [
+          "Node enrolment"
+        ],
+        "summary": "Make this server a node of the main panel that issued an enrolment link: the button form of `dalan enrol`, for a server without a shell. link may be the bare dalan://enrol/ link or the whole command the main panel showed. It works once and expires with the link.",
+        "operationId": "post_panel_api_enrolments_join",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "link": "dalan enrol 'dalan://enrol/…'"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/backuptotgbot": {
       "post": {
         "tags": [

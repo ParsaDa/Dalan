@@ -2383,6 +2383,13 @@ export const sections: readonly Section[] = [
           'Cancel a waiting enrolment and close its tunnel. An enrolment that belongs to a joined node is removed by deleting the node.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Enrolment ID.' }],
       },
+      {
+        method: 'POST',
+        path: '/panel/api/enrolments/join',
+        summary:
+          'Make this server a node of the main panel that issued an enrolment link: the button form of `dalan enrol`, for a server without a shell. link may be the bare dalan://enrol/ link or the whole command the main panel showed. It works once and expires with the link.',
+        body: '{\n  "link": "dalan enrol \'dalan://enrol/…\'"\n}',
+      },
     ],
   },
 
