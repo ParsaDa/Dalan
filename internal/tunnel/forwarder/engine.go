@@ -78,8 +78,9 @@ type Engine struct {
 	Self bool
 	// Relayless marks an engine that carries forwarded ports only, with no Xray relay behind them.
 	Relayless bool
-	// Companion is a second file of the release, placed beside the engine and kept in step with it.
-	Companion string
+	// Companions are the other files of the release, by the name they get beside the engine; they are placed
+	// and rolled back with it, and the engine's Asset says which archive member each one is.
+	Companions []string
 	// Before and After give the command that sets up and tears down what the engine needs around its process;
 	// Env is the environment those commands and the engine get, from the directory of their files.
 	Before, After func(binary, name string) []string

@@ -33,6 +33,8 @@ const (
 // empty means the file itself is the binary.
 type Asset struct {
 	Name, Member string
+	// Extras maps each of the engine's Companions to its member of the archive.
+	Extras map[string]string
 	// SumsName is a checksum file the engine publishes under another name than the usual ones.
 	SumsName string
 }
@@ -110,22 +112,23 @@ func (e Engine) Place(rel engine.Release, version, arch, dest string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", e.Label, err)
 	}
-	if e.Companion == "" {
-		return engine.Replace(dest, binary, version)
+	// Every file is read out before any is written, so a bundle missing one changes nothing.
+	extras := make(map[string][]byte, len(e.Companions))
+	for _, name := range e.Companions {
+		member, ok := a.Extras[name]
+		if !ok {
+			return fmt.Errorf("%s: the release has no member for %s", e.Label, name)
+		}
+		if extras[name], err = extract(Asset{Name: a.Name, Member: member}, rel.Archive); err != nil {
+			return fmt.Errorf("%s: %s: %w", e.Label, name, err)
+		}
 	}
-	// Both files are read out before either is written, so a bundle missing one changes nothing.
-	companion, err := extract(Asset{Name: a.Name, Member: e.Companion}, rel.Archive)
-	if err != nil {
-		return fmt.Errorf("%s: %w", e.Label, err)
-	}
-	if err := engine.Replace(e.companionPath(dest), companion, version); err != nil {
-		return err
+	for _, name := range e.Companions {
+		if err := engine.Replace(filepath.Join(filepath.Dir(dest), name), extras[name], version); err != nil {
+			return err
+		}
 	}
 	return engine.Replace(dest, binary, version)
-}
-
-func (e Engine) companionPath(dest string) string {
-	return filepath.Join(filepath.Dir(dest), e.Companion)
 }
 
 var errAmbiguousMember = errors.New("the release archive must hold exactly one engine binary")
@@ -210,10 +213,12 @@ func (e Engine) Rollback(dest string) error {
 	if err := engine.Rollback(dest, e.Label); err != nil {
 		return err
 	}
-	if e.Companion == "" {
-		return nil
+	for _, name := range e.Companions {
+		if err := engine.Rollback(filepath.Join(filepath.Dir(dest), name), e.Label); err != nil {
+			return err
+		}
 	}
-	return engine.Rollback(e.companionPath(dest), e.Label)
+	return nil
 }
 
 // InstalledVersion is the release Place last put at dest; empty when the engine was placed by hand.

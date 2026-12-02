@@ -4,6 +4,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -201,6 +202,10 @@ func TestCTunnelAssetNamesTheOfflineBundleOfEachProcessor(t *testing.T) {
 		if a.Name != "ctunnel-offline-"+want+".zip" || a.Member != "ctunnel-engine-linux-"+want {
 			t.Errorf("%s: asset = %+v", arch, a)
 		}
+		wantExtras := map[string]string{ctunnelKernel: ctunnelKernel, ctunnelCLI: "ctunnel-linux-" + want}
+		if !maps.Equal(a.Extras, wantExtras) {
+			t.Errorf("%s: extras = %v, want %v", arch, a.Extras, wantExtras)
+		}
 		if _, ok := ctunnelEngine.Pins[a.Name]; !ok {
 			t.Errorf("%s: the pinned release has no checksum for %s", arch, a.Name)
 		}
@@ -208,35 +213,46 @@ func TestCTunnelAssetNamesTheOfflineBundleOfEachProcessor(t *testing.T) {
 	if _, err := ctunnelAsset("v2.1.1", "386"); err == nil {
 		t.Fatal("a processor C-Tunnel publishes no build for was accepted")
 	}
+	if !slices.Equal(ctunnelEngine.Companions, []string{ctunnelKernel, ctunnelCLI}) {
+		t.Errorf("companions = %v, want the kernel helper and the CLI", ctunnelEngine.Companions)
+	}
 }
 
-func ctunnelBundle(t *testing.T, engineBody, kernelBody string) []byte {
+func ctunnelBundle(t *testing.T, engineBody, kernelBody, cliBody string) []byte {
 	t.Helper()
 	files := map[string]string{"ctunnel-offline/ctunnel-engine-linux-amd64": engineBody, "ctunnel-offline/OFFLINE.txt": "docs"}
 	if kernelBody != "" {
 		files["ctunnel-offline/ctunnel-kernel.sh"] = kernelBody
 	}
+	if cliBody != "" {
+		files["ctunnel-offline/ctunnel-linux-amd64"] = cliBody
+	}
 	return zipOf(t, files)
 }
 
 func ctunnelTestEngine(archive []byte) Engine {
-	e := testEngine(Asset{Name: "ctunnel-offline-amd64.zip", Member: "ctunnel-engine-linux-amd64"}, map[string]string{"ctunnel-offline-amd64.zip": sumOf(archive)})
-	e.Companion = ctunnelKernel
+	asset := Asset{
+		Name: "ctunnel-offline-amd64.zip", Member: "ctunnel-engine-linux-amd64",
+		Extras: map[string]string{ctunnelKernel: ctunnelKernel, ctunnelCLI: "ctunnel-linux-amd64"},
+	}
+	e := testEngine(asset, map[string]string{"ctunnel-offline-amd64.zip": sumOf(archive)})
+	e.Companions = []string{ctunnelKernel, ctunnelCLI}
 	return e
 }
 
-func TestPlaceInstallsTheEngineAndItsKernelHelperTogether(t *testing.T) {
-	archive := ctunnelBundle(t, "ENGINE", "#!/bin/bash\nHELPER")
+func TestPlaceInstallsTheEngineItsKernelHelperAndItsCLITogether(t *testing.T) {
+	archive := ctunnelBundle(t, "ENGINE", "#!/bin/bash\nHELPER", "CLI")
 	e := ctunnelTestEngine(archive)
 	dest := filepath.Join(t.TempDir(), "bin", "ctunnel")
 	if err := e.Place(engine.Release{Version: "v1.0.0", Archive: archive}, "v1.0.0", "amd64", dest); err != nil {
 		t.Fatal(err)
 	}
-	helper := filepath.Join(filepath.Dir(dest), ctunnelKernel)
-	for path, want := range map[string]string{dest: "ENGINE", helper: "#!/bin/bash\nHELPER"} {
+	dir := filepath.Dir(dest)
+	want := map[string]string{dest: "ENGINE", filepath.Join(dir, ctunnelKernel): "#!/bin/bash\nHELPER", filepath.Join(dir, ctunnelCLI): "CLI"}
+	for path, body := range want {
 		got, err := os.ReadFile(path)
-		if err != nil || string(got) != want {
-			t.Fatalf("%s = %q, %v; want %q", path, got, err, want)
+		if err != nil || string(got) != body {
+			t.Fatalf("%s = %q, %v; want %q", path, got, err, body)
 		}
 		if info, _ := os.Stat(path); info.Mode().Perm()&0o100 == 0 {
 			t.Errorf("%s is not executable", path)
@@ -247,24 +263,29 @@ func TestPlaceInstallsTheEngineAndItsKernelHelperTogether(t *testing.T) {
 	}
 }
 
-func TestPlaceWritesNothingWhenTheBundleLacksTheKernelHelper(t *testing.T) {
-	archive := ctunnelBundle(t, "ENGINE", "")
-	e := ctunnelTestEngine(archive)
-	dest := filepath.Join(t.TempDir(), "bin", "ctunnel")
-	err := e.Place(engine.Release{Version: "v1.0.0", Archive: archive}, "v1.0.0", "amd64", dest)
-	if err == nil || !strings.Contains(err.Error(), ctunnelKernel) {
-		t.Fatalf("Place = %v, want an error naming %s", err, ctunnelKernel)
-	}
-	if _, statErr := os.Stat(dest); statErr == nil {
-		t.Fatal("the engine was installed without its helper")
+func TestPlaceWritesNothingWhenTheBundleLacksAHelper(t *testing.T) {
+	for name, archive := range map[string][]byte{
+		ctunnelKernel: ctunnelBundle(t, "ENGINE", "", "CLI"),
+		ctunnelCLI:    ctunnelBundle(t, "ENGINE", "HELPER", ""),
+	} {
+		e := ctunnelTestEngine(archive)
+		dest := filepath.Join(t.TempDir(), "bin", "ctunnel")
+		err := e.Place(engine.Release{Version: "v1.0.0", Archive: archive}, "v1.0.0", "amd64", dest)
+		if err == nil || !strings.Contains(err.Error(), "ctunnel") {
+			t.Fatalf("without %s: Place = %v, want an error naming the missing file", name, err)
+		}
+		entries, _ := os.ReadDir(filepath.Dir(dest))
+		if len(entries) != 0 {
+			t.Fatalf("without %s: %d files were written, want none", name, len(entries))
+		}
 	}
 }
 
-func TestRollbackPutsBackTheEngineAndItsKernelHelperTogether(t *testing.T) {
+func TestRollbackPutsBackTheEngineAndEveryHelperTogether(t *testing.T) {
 	dest := filepath.Join(t.TempDir(), "bin", "ctunnel")
-	helper := filepath.Join(filepath.Dir(dest), ctunnelKernel)
+	dir := filepath.Dir(dest)
 	for i, body := range []string{"one", "two"} {
-		archive := ctunnelBundle(t, "ENGINE-"+body, "HELPER-"+body)
+		archive := ctunnelBundle(t, "ENGINE-"+body, "HELPER-"+body, "CLI-"+body)
 		e := ctunnelTestEngine(archive)
 		sums := []byte(sumOf(archive) + "  ctunnel-offline-amd64.zip\n")
 		if err := e.Place(engine.Release{Archive: archive, Sums: sums}, "v1.0."+string(rune('0'+i)), "amd64", dest); err != nil {
@@ -274,9 +295,10 @@ func TestRollbackPutsBackTheEngineAndItsKernelHelperTogether(t *testing.T) {
 	if err := ctunnelTestEngine(nil).Rollback(dest); err != nil {
 		t.Fatal(err)
 	}
-	for path, want := range map[string]string{dest: "ENGINE-one", helper: "HELPER-one"} {
-		if got, _ := os.ReadFile(path); string(got) != want {
-			t.Errorf("%s = %q after rollback, want %q", path, got, want)
+	want := map[string]string{dest: "ENGINE-one", filepath.Join(dir, ctunnelKernel): "HELPER-one", filepath.Join(dir, ctunnelCLI): "CLI-one"}
+	for path, body := range want {
+		if got, _ := os.ReadFile(path); string(got) != body {
+			t.Errorf("%s = %q after rollback, want %q", path, got, body)
 		}
 	}
 }

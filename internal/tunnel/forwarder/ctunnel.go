@@ -17,6 +17,7 @@ import (
 
 const (
 	ctunnelKernel = "ctunnel-kernel.sh"
+	ctunnelCLI    = "ctunnel-cli"
 	ctunnelMTU    = 1380
 	ctunnelPad    = 16
 )
@@ -25,7 +26,7 @@ const (
 // that ctunnel-kernel.sh makes and points the entry's ports at, or for the port methods by itself.
 var ctunnelEngine = Engine{
 	ID: model.TunnelEngineCTunnel, Label: "C-Tunnel gaming", Repo: "CIAUB/C-Tunnel", Pinned: "v2.1.1",
-	Relayless: true, Companion: ctunnelKernel,
+	Relayless: true, Companions: []string{ctunnelKernel, ctunnelCLI},
 	Transports: []ForwardingTransport{
 		{ID: "game-udp", Label: "Game UDP (lowest delay)", Reverse: true, Direct: true},
 		{ID: "game-fec", Label: "Game FEC (rebuilds a lost packet)", Reverse: true, Direct: true},
@@ -112,7 +113,10 @@ func ctunnelAsset(_, arch string) (Asset, error) {
 	if cpu == "" {
 		return Asset{}, fmt.Errorf("C-Tunnel publishes no build for this processor (%s)", arch)
 	}
-	return Asset{Name: "ctunnel-offline-" + cpu + ".zip", Member: "ctunnel-engine-linux-" + cpu}, nil
+	return Asset{
+		Name: "ctunnel-offline-" + cpu + ".zip", Member: "ctunnel-engine-linux-" + cpu,
+		Extras: map[string]string{ctunnelKernel: ctunnelKernel, ctunnelCLI: "ctunnel-linux-" + cpu},
+	}, nil
 }
 
 var (
