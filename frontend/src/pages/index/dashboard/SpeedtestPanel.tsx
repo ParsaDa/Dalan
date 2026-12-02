@@ -7,16 +7,16 @@ import Icon from '@/components/dl/Icon';
 import { Btn, Spark } from '@/components/dl/primitives';
 import { useNum } from '@/components/dl/numbers';
 
+import {
+  appendSample,
+  EMPTY_TRACE,
+  overallProgress,
+  percentChange,
+  STAGE_OF_PHASE,
+} from './speedtestTrace';
+
 const CEILINGS = [50, 100, 250, 500, 1000, 2500, 5000, 10000];
 const ARC = 'M 25 120 A 95 95 0 0 1 215 120';
-// The list shows four stages; the first covers fetching the server list and choosing one.
-const STAGE_OF_PHASE: Record<string, number> = {
-  servers: 0,
-  select: 0,
-  ping: 1,
-  download: 2,
-  upload: 3,
-};
 
 // The dial only ever widens during a visit, so the needle does not jump back when a faster phase ends.
 function useCeiling(mbps: number): number {
@@ -127,6 +127,40 @@ function Stage({
   );
 }
 
+function Change({ now, previous }: { now: number; previous: number }) {
+  const pct = percentChange(now, previous);
+  if (pct === null) return null;
+  const text = pct > 0 ? `+${pct}%` : pct < 0 ? `−${Math.abs(pct)}%` : '0%';
+  const color = pct > 0 ? 'var(--ok, #2f9e44)' : pct < 0 ? 'var(--bad, #d9534f)' : undefined;
+  return (
+    <span className="num" style={{ fontSize: 12.5, marginInlineStart: 6, color }}>
+      {text}
+    </span>
+  );
+}
+
+function ProgressBar({ value, label }: { value: number; label: string }) {
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value)}
+      style={{ height: 4, borderRadius: 2, background: 'var(--glass-b)', overflow: 'hidden' }}
+    >
+      <div
+        style={{
+          width: `${value}%`,
+          height: '100%',
+          background: 'var(--acc)',
+          transition: 'width var(--d-base) var(--e-out)',
+        }}
+      />
+    </div>
+  );
+}
+
 export type SpeedtestRun = ReturnType<typeof useSpeedtest>;
 
 export function SpeedtestRunButton({ run }: { run: SpeedtestRun }) {
@@ -144,6 +178,13 @@ export function SpeedtestPanel({ run }: { run: SpeedtestRun }) {
   const { dec } = useNum();
   const { status, history } = run;
 
+  const [trace, setTrace] = useState(EMPTY_TRACE);
+  const [seen, setSeen] = useState(status);
+  if (status !== seen) {
+    setSeen(status);
+    if (status) setTrace(appendSample(trace, status));
+  }
+
   const running = status?.running ?? false;
   const last = status?.result ?? history[0] ?? null;
   const gaugeValue = running ? status!.mbps : (last?.downMbps ?? 0);
@@ -160,6 +201,8 @@ export function SpeedtestPanel({ run }: { run: SpeedtestRun }) {
       : last
         ? 'done'
         : 'pending';
+  const previous = last ? history.find((r) => r.at !== last.at) : undefined;
+  const live = phase === 'upload' ? trace.upload : phase === 'download' ? trace.download : [];
   const dash = <span aria-hidden="true">–</span>;
   const runs = [...history].reverse();
   const unit = (v: string) => (
@@ -220,8 +263,18 @@ export function SpeedtestPanel({ run }: { run: SpeedtestRun }) {
         </span>
       </>
     );
-    download = unit(dec(last.downMbps, 1));
-    upload = unit(dec(last.upMbps, 1));
+    download = (
+      <>
+        {unit(dec(last.downMbps, 1))}
+        {previous && <Change now={last.downMbps} previous={previous.downMbps} />}
+      </>
+    );
+    upload = (
+      <>
+        {unit(dec(last.upMbps, 1))}
+        {previous && <Change now={last.upMbps} previous={previous.upMbps} />}
+      </>
+    );
   }
 
   return (
@@ -245,6 +298,17 @@ export function SpeedtestPanel({ run }: { run: SpeedtestRun }) {
         />
         <div className="col" style={{ flex: '1 1 320px', gap: 10, minWidth: 0 }}>
           {!running && !last && <div className="mut">{t('dashboard.speedtest.empty')}</div>}
+          {running && (
+            <ProgressBar
+              value={overallProgress(phase, status!.progress)}
+              label={t('dashboard.speedtest.progress')}
+            />
+          )}
+          {running && live.length >= 2 && (
+            <div role="img" aria-label={t('dashboard.speedtest.liveSpeed')}>
+              <Spark values={live} h={56} />
+            </div>
+          )}
           <ul
             aria-label={t('dashboard.speedtest.stages')}
             style={{ listStyle: 'none', margin: 0, padding: 0 }}

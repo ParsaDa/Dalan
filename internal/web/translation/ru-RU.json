@@ -3281,6 +3281,8 @@
         "upload": "Testing upload…"
       },
       "serverLink": "Speed between this server and the exit server",
+      "progress": "Test progress",
+      "liveSpeed": "Live speed",
       "serverLabel": "Server",
       "stages": "Test stages"
     }

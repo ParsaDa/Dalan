@@ -165,4 +165,58 @@ describe('dashboard speed test card', () => {
 
     expect(await screen.findByText(/could not get the server list/)).toBeTruthy();
   });
+
+  it('shows how far the whole test has got while it runs', async () => {
+    serve({ ...idle, running: true, phase: 'download', progress: 0.4, mbps: 233.4 });
+    renderWithProviders(<SpeedtestTile />);
+
+    const bar = await screen.findByRole('progressbar');
+    expect(bar.getAttribute('aria-valuenow')).toBe('60');
+  });
+
+  it('shows no progress bar when no test is running', async () => {
+    serve(idle, [finished]);
+    renderWithProviders(<SpeedtestTile />);
+
+    await waitFor(() => expect(states()).toEqual(['done', 'done', 'done', 'done']));
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('shows how the finished test compares with the one before it', async () => {
+    serve(idle, [finished, { ...finished, downMbps: 400, upMbps: 200, at: 1794000000000 }]);
+    renderWithProviders(<SpeedtestTile />);
+
+    await waitFor(() => expect(states()).toEqual(['done', 'done', 'done', 'done']));
+    const rows = stageRows();
+    expect(within(rows[2]).getByText('+3%')).toBeTruthy();
+    expect(within(rows[3]).getByText('−6%')).toBeTruthy();
+  });
+
+  it('shows no comparison when there is only one result', async () => {
+    serve(idle, [finished]);
+    renderWithProviders(<SpeedtestTile />);
+
+    await waitFor(() => expect(states()).toEqual(['done', 'done', 'done', 'done']));
+    expect(screen.queryByText(/^[+−]\d+%$/)).toBeNull();
+  });
+
+  it('draws the live rate of the running phase once there are two samples', async () => {
+    let n = 0;
+    vi.spyOn(HttpUtil, 'get').mockImplementation(async (url: string) => {
+      if (url.endsWith('/speedtest/status')) {
+        n += 1;
+        return new Msg(true, '', {
+          ...idle,
+          running: true,
+          phase: 'download',
+          progress: 0.4,
+          mbps: 100 * n,
+        });
+      }
+      return new Msg(true, '', []);
+    });
+    renderWithProviders(<SpeedtestTile />);
+
+    expect(await screen.findByRole('img', { name: 'Live speed' }, { timeout: 4000 })).toBeTruthy();
+  });
 });
