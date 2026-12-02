@@ -19,6 +19,7 @@ import { isRawCarrier, needsPeerIp } from './rakhshCarriers';
 
 interface Props {
   tunnel: ServerTunnel;
+  relayless: boolean;
   options: TunnelOption[];
   transports: { value: string; label: string }[];
   inboundTagOptions: { value: string; label: string }[];
@@ -30,6 +31,7 @@ interface Props {
 // The entry end owns the shared settings; the exit end only owns where its traffic leaves and its own options.
 export default function TunnelEditModal({
   tunnel,
+  relayless,
   options,
   transports,
   inboundTagOptions,
@@ -204,7 +206,7 @@ export default function TunnelEditModal({
                 </Form.Item>
               </>
             )}
-            {(mode === 'reverse' || rakhsh || forwarder) && (
+            {!relayless && (mode === 'reverse' || rakhsh || forwarder) && (
               <Form.Item
                 name="routeInbounds"
                 label={t('pages.tunnels.routeInbounds')}

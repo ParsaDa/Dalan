@@ -2747,6 +2747,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "built in",
         "type": "string"
       },
+      "relayless": {
+        "description": "Relayless engines carry forwarded ports only, so a form offers no inbounds to route through them.",
+        "example": false,
+        "type": "boolean"
+      },
       "transports": {
         "items": {
           "$ref": "#/components/schemas/ForwardingTransport"
@@ -2759,6 +2764,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "label",
       "options",
       "pinned",
+      "relayless",
       "transports"
     ],
     "type": "object"

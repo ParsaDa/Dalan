@@ -196,3 +196,76 @@ func TestAKernelCarrierTunnelIsRefusedOnAServerThatCannotMakeInterfaces(t *testi
 		t.Fatalf("ParseSetupLink = %v, want the exit server's missing ip command named", err)
 	}
 }
+
+func ctunnelProbe(t *testing.T, err error) {
+	t.Helper()
+	saved := forwarder.CTunnelProbe
+	t.Cleanup(func() { forwarder.CTunnelProbe = saved })
+	forwarder.CTunnelProbe = func() error { return err }
+}
+
+func ctunnelSpec(mode string) PortalSpec {
+	return PortalSpec{
+		Name: "ir1", Address: "203.0.113.10", Port: 24001, Engine: model.TunnelEngineCTunnel, Transport: "game-udp", Mode: mode,
+		ForwardPorts: []string{"27015=27015"}, Options: map[string]any{"dialerIp": "198.51.100.7"},
+	}
+}
+
+func TestNewPortalOnCTunnelHasNoRelayAndKeepsItsForwards(t *testing.T) {
+	ctunnelProbe(t, nil)
+	portal, err := NewPortal(ctunnelSpec(model.TunnelModeDirect))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if portal.RelayPort != 0 {
+		t.Fatalf("relay port = %d, but a gaming tunnel carries no Xray relay", portal.RelayPort)
+	}
+	if !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(portal.EngineSecret) || !reflect.DeepEqual(portal.ForwardPorts, []string{"27015=27015"}) {
+		t.Fatalf("portal = %+v", portal)
+	}
+}
+
+func TestCTunnelLinkReachesTheExitWithoutARelayPort(t *testing.T) {
+	ctunnelProbe(t, nil)
+	portal, err := NewPortal(ctunnelSpec(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := SetupLink(portal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bridge, err := ParseSetupLink(link)
+	if err != nil {
+		t.Fatalf("a C-Tunnel link without a relay port was refused: %v", err)
+	}
+	if bridge.Engine != model.TunnelEngineCTunnel || bridge.RelayPort != 0 || bridge.EngineSecret != portal.EngineSecret ||
+		bridge.Transport != "game-udp" || !reflect.DeepEqual(bridge.Options, portal.Options) {
+		t.Fatalf("bridge = %+v", bridge)
+	}
+}
+
+func TestACTunnelLinkWithARelayPortIsRefused(t *testing.T) {
+	ctunnelProbe(t, nil)
+	portal, err := NewPortal(ctunnelSpec(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := SetupLink(portal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := linkPayload(t, link)
+	p["relayPort"] = 63500
+	raw, _ := json.Marshal(p)
+	if _, err := ParseSetupLink("dalan://tunnel/" + base64.RawURLEncoding.EncodeToString(raw)); err == nil || !strings.Contains(err.Error(), "relay") {
+		t.Fatalf("ParseSetupLink = %v, want the relay port refused", err)
+	}
+}
+
+func TestACTunnelIsRefusedOnAServerThatCannotRunIt(t *testing.T) {
+	ctunnelProbe(t, errors.New("C-Tunnel needs iptables on this server"))
+	if _, err := NewPortal(ctunnelSpec("")); err == nil || !strings.Contains(err.Error(), "iptables") {
+		t.Fatalf("NewPortal = %v, want the missing tool named", err)
+	}
+}

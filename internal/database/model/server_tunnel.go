@@ -7,6 +7,7 @@ const (
 	TunnelEngineBackpack = "backpack"
 	TunnelEngineRakhsh   = "rakhsh"
 	TunnelEngineCarrier  = "carrier"
+	TunnelEngineCTunnel  = "ctunnel"
 
 	TunnelModeReverse = "reverse"
 	TunnelModeDirect  = "direct"

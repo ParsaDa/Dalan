@@ -844,7 +844,7 @@ export default function TunnelsPage() {
               />
             </>
           )}
-          {!direct && (
+          {!direct && !forwarderDef?.relayless && (
             <Form.Item
               name="routeInbounds"
               label={t('pages.tunnels.routeInbounds')}
@@ -865,6 +865,7 @@ export default function TunnelsPage() {
         <TunnelEditModal
           key={editing.id}
           tunnel={editing}
+          relayless={editingEngine?.relayless ?? false}
           options={
             editingEngine
               ? settingsAsOptions(editingEngine)

@@ -642,6 +642,7 @@ export interface ForwardingEngine {
   label: string;
   options: ForwardingSetting[];
   pinned: string;
+  relayless: boolean;
   transports: ForwardingTransport[];
 }
 

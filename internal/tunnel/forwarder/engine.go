@@ -76,6 +76,14 @@ type Engine struct {
 	Pins map[string]string
 	// Self marks an engine that is the panel's own binary run with a subcommand: nothing to download.
 	Self bool
+	// Relayless marks an engine that carries forwarded ports only, with no Xray relay behind them.
+	Relayless bool
+	// Companion is a second file of the release, placed beside the engine and kept in step with it.
+	Companion string
+	// Before and After give the command that sets up and tears down what the engine needs around its process;
+	// Env is the environment those commands and the engine get, from the directory of their files.
+	Before, After func(binary, name string) []string
+	Env           func(dir string) []string
 	// Preflight says whether this server can run the engine at all; nil means it always can.
 	Preflight func() error
 }
@@ -208,9 +216,11 @@ func endpoint(s, defaultHost string) (string, bool) {
 
 // ForwardingEngine is an engine as the panel's forms and API list it.
 type ForwardingEngine struct {
-	ID         string                `json:"id" example:"carrier"`
-	Label      string                `json:"label" example:"Kernel carriers"`
-	Pinned     string                `json:"pinned" example:"built in"`
+	ID     string `json:"id" example:"carrier"`
+	Label  string `json:"label" example:"Kernel carriers"`
+	Pinned string `json:"pinned" example:"built in"`
+	// Relayless engines carry forwarded ports only, so a form offers no inbounds to route through them.
+	Relayless  bool                  `json:"relayless" example:"false"`
 	Transports []ForwardingTransport `json:"transports"`
 	Options    []ForwardingSetting   `json:"options"`
 }
@@ -220,7 +230,7 @@ func Catalog() []ForwardingEngine {
 	out := make([]ForwardingEngine, 0, len(registry))
 	for _, e := range registry {
 		out = append(out, ForwardingEngine{
-			ID: e.ID, Label: e.Label, Pinned: e.Pinned,
+			ID: e.ID, Label: e.Label, Pinned: e.Pinned, Relayless: e.Relayless,
 			Transports: slices.Clone(e.Transports), Options: append([]ForwardingSetting{}, e.Options...),
 		})
 	}
@@ -242,4 +252,4 @@ func ByID(id string) (Engine, bool) {
 	return Engine{}, false
 }
 
-var registry = []Engine{carrierEngine}
+var registry = []Engine{carrierEngine, ctunnelEngine}

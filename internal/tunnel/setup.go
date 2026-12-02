@@ -196,11 +196,13 @@ func newForwarderPortal(portal model.ServerTunnel, spec PortalSpec) (model.Serve
 	default:
 		return model.ServerTunnel{}, fmt.Errorf("tunnel mode %q is not supported", spec.Mode)
 	}
-	relay, err := backpack.NewRelayPort()
-	if err != nil {
-		return model.ServerTunnel{}, err
+	if e, _ := forwarder.ByID(spec.Engine); !e.Relayless {
+		relay, err := backpack.NewRelayPort()
+		if err != nil {
+			return model.ServerTunnel{}, err
+		}
+		portal.RelayPort = relay
 	}
-	portal.RelayPort = relay
 	secret := make([]byte, 32)
 	if _, err := rand.Read(secret); err != nil {
 		return model.ServerTunnel{}, err
@@ -396,7 +398,11 @@ func parseRakhshLink(bridge model.ServerTunnel, p setupPayload) (model.ServerTun
 }
 
 func parseForwarderLink(bridge model.ServerTunnel, p setupPayload) (model.ServerTunnel, error) {
-	if p.RelayPort < backpack.RelayPortMin || p.RelayPort > backpack.RelayPortMax {
+	if e, ok := forwarder.ByID(p.Engine); ok && e.Relayless {
+		if p.RelayPort != 0 {
+			return model.ServerTunnel{}, fmt.Errorf("tunnel link has a relay port, but %s carries no Xray relay", e.Label)
+		}
+	} else if p.RelayPort < backpack.RelayPortMin || p.RelayPort > backpack.RelayPortMax {
 		return model.ServerTunnel{}, fmt.Errorf("tunnel link has a relay port outside %d-%d", backpack.RelayPortMin, backpack.RelayPortMax)
 	}
 	if p.Mode != model.TunnelModeReverse && p.Mode != model.TunnelModeDirect {

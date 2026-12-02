@@ -4,6 +4,7 @@ import type { TunnelMode, TunnelOption } from '@/api/queries/useTunnels';
 // Engines whose process Dalan runs with a file per end; the engine id is what the tunnel stores.
 export const FORWARDER_LABELS = {
   carrier: 'Kernel carriers',
+  ctunnel: 'C-Tunnel gaming',
 } as const;
 
 export type ForwarderEngine = keyof typeof FORWARDER_LABELS;

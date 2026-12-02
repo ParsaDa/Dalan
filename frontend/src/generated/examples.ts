@@ -702,6 +702,7 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ],
     "pinned": "built in",
+    "relayless": false,
     "transports": [
       {
         "direct": true,

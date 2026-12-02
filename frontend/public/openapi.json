@@ -2773,6 +2773,11 @@
             "example": "built in",
             "type": "string"
           },
+          "relayless": {
+            "description": "Relayless engines carry forwarded ports only, so a form offers no inbounds to route through them.",
+            "example": false,
+            "type": "boolean"
+          },
           "transports": {
             "items": {
               "$ref": "#/components/schemas/ForwardingTransport"
@@ -2785,6 +2790,7 @@
           "label",
           "options",
           "pinned",
+          "relayless",
           "transports"
         ],
         "type": "object"
@@ -14899,6 +14905,7 @@
                         }
                       ],
                       "pinned": "built in",
+                      "relayless": false,
                       "transports": [
                         {
                           "direct": true,

@@ -684,6 +684,7 @@ export const ForwardingEngineSchema = z.object({
   label: z.string(),
   options: z.array(z.lazy(() => ForwardingSettingSchema)),
   pinned: z.string(),
+  relayless: z.boolean(),
   transports: z.array(z.lazy(() => ForwardingTransportSchema)),
 });
 export type ForwardingEngine = z.infer<typeof ForwardingEngineSchema>;

@@ -1,0 +1,286 @@
+package forwarder
+
+import (
+	"maps"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/engine"
+)
+
+const ctunnelSecret = "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0"
+
+func ctunnelPortal() model.ServerTunnel {
+	return model.ServerTunnel{
+		Name: "ir1", Role: model.TunnelRolePortal, Engine: model.TunnelEngineCTunnel, Mode: model.TunnelModeReverse,
+		Address: "203.0.113.10", Port: 24001, Transport: "game-udp", EngineSecret: ctunnelSecret, Enable: true,
+		ForwardPorts: []string{"27015=27015"}, Options: map[string]any{"dialerIp": "198.51.100.7"},
+	}
+}
+
+func renderedCTunnel(t *testing.T, tun model.ServerTunnel) map[string]string {
+	t.Helper()
+	p, err := ctunnelEngine.PlanFor(tun, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, err := ctunnelEngine.Render(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSpace(text), "\n") {
+		k, v, ok := strings.Cut(line, "=")
+		if !ok || !strings.HasPrefix(v, `"`) || !strings.HasSuffix(v, `"`) {
+			t.Fatalf("env line %q is not KEY=\"value\"", line)
+		}
+		out[k] = strings.Trim(v, `"`)
+	}
+	return out
+}
+
+func TestCTunnelEntryOfAReverseTunnelListensAndForwardsToTheExitsTunnelAddress(t *testing.T) {
+	got := renderedCTunnel(t, ctunnelPortal())
+	want := map[string]string{
+		"NAME": "ir1", "DEV": "ct-ir1", "ROLE": "iran", "KIND": "game-udp",
+		"LOCAL_IP": "203.0.113.10", "REMOTE_IP": "198.51.100.7",
+		"TUN_LOCAL4": "10.222.119.5", "TUN_REMOTE4": "10.222.119.6",
+		"PORT": "24001", "MTU": "1380", "SECRET": ctunnelSecret, "REVERSE": "1",
+		"LANES": "1", "RATE_MBIT": "0", "PADDING": "16", "PROFILE": "eco", "FORWARDS": "27015=27015",
+	}
+	if !maps.Equal(got, want) {
+		t.Fatalf("entry env = %v\nwant       %v", got, want)
+	}
+}
+
+func TestCTunnelExitDialsTheEntryAndForwardsNothing(t *testing.T) {
+	bridge := ctunnelPortal()
+	bridge.Role = model.TunnelRoleBridge
+	got := renderedCTunnel(t, bridge)
+	for key, want := range map[string]string{
+		"ROLE": "kharej", "LOCAL_IP": "198.51.100.7", "REMOTE_IP": "203.0.113.10",
+		"TUN_LOCAL4": "10.222.119.6", "TUN_REMOTE4": "10.222.119.5", "REVERSE": "1",
+	} {
+		if got[key] != want {
+			t.Errorf("exit %s = %q, want %q", key, got[key], want)
+		}
+	}
+	if _, has := got["FORWARDS"]; has {
+		t.Errorf("the exit end got FORWARDS %q, but only the entry opens ports", got["FORWARDS"])
+	}
+}
+
+func TestCTunnelDirectTunnelHasTheEntryDialTheExit(t *testing.T) {
+	portal := ctunnelPortal()
+	portal.Mode = model.TunnelModeDirect
+	portal.Address = "198.51.100.7"
+	portal.Options = map[string]any{"dialerIp": "203.0.113.10"}
+	got := renderedCTunnel(t, portal)
+	if got["REVERSE"] != "0" || got["LOCAL_IP"] != "203.0.113.10" || got["REMOTE_IP"] != "198.51.100.7" {
+		t.Fatalf("direct entry = REVERSE %q, %q -> %q; want 0, 203.0.113.10 -> 198.51.100.7", got["REVERSE"], got["LOCAL_IP"], got["REMOTE_IP"])
+	}
+}
+
+func TestCTunnelCarriesEachForwardedPortToItsTargetPort(t *testing.T) {
+	portal := ctunnelPortal()
+	portal.ForwardPorts = []string{"27015=27015", "2053=0.0.0.0:8443", "5000=5001/udp"}
+	if got := renderedCTunnel(t, portal)["FORWARDS"]; got != "27015=27015 2053=8443 5000=5001" {
+		t.Fatalf("FORWARDS = %q, want the listen=target pairs as plain ports", got)
+	}
+}
+
+func TestCTunnelRefusesWhatItCannotCarry(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(*model.ServerTunnel)
+		want   string
+	}{
+		{"no dialer address", func(t *model.ServerTunnel) { t.Options = nil }, "public IP address of the end that dials"},
+		{"name too long for the interface", func(t *model.ServerTunnel) { t.Name = "elevenchars" }, "1-10 characters"},
+		{"name with a capital", func(t *model.ServerTunnel) { t.Name = "Ir1" }, "1-10 characters"},
+		{"forward listening on loopback only", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"127.0.0.1:2053=2053"} }, "every address"},
+		{"forward to another host", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"443=10.0.0.5:443"} }, "tunnel address of the exit"},
+		{"forward of the tunnel's own port", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"24001=24001"} }, "the tunnel's own port"},
+		{"the same port forwarded twice", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"443=443", "443=8443"} }, "forwarded twice"},
+		{"secret that is not 64 hex digits", func(t *model.ServerTunnel) { t.EngineSecret = "s3cret" }, "64 hex"},
+		{"a tunnel with a relay", func(t *model.ServerTunnel) { t.RelayPort = 63500 }, "carries no Xray relay"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			tun := ctunnelPortal()
+			c.mutate(&tun)
+			err := Validate(tun)
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("Validate = %v, want an error containing %q", err, c.want)
+			}
+		})
+	}
+}
+
+func TestCTunnelOffersTheFourGamingMethodsInBothDirections(t *testing.T) {
+	var ids []string
+	for _, tr := range ctunnelEngine.Transports {
+		ids = append(ids, tr.ID)
+		if !tr.Reverse || !tr.Direct {
+			t.Errorf("%s is not offered in both directions", tr.ID)
+		}
+	}
+	if got := strings.Join(ids, " "); got != "game-udp game-fec game-dup game-dtls" {
+		t.Fatalf("transports = %q", got)
+	}
+}
+
+func TestCTunnelCommandsRunTheKernelHelperBesideTheEngine(t *testing.T) {
+	sup := ctunnelEngine.NewSupervisor("/opt/x-ui/bin/ctunnel", "/etc/x-ui/tunnels")
+	if got := strings.Join(sup.Before("ir1"), " "); got != "/opt/x-ui/bin/ctunnel-kernel.sh up ir1" {
+		t.Errorf("before = %q", got)
+	}
+	if got := strings.Join(sup.After("ir1"), " "); got != "/opt/x-ui/bin/ctunnel-kernel.sh down ir1" {
+		t.Errorf("after = %q", got)
+	}
+	if got := strings.Join(sup.Args("/etc/x-ui/tunnels/ir1.env"), " "); got != "-config /etc/x-ui/tunnels/ir1.env" {
+		t.Errorf("args = %q", got)
+	}
+	if !slicesContain(sup.Env, "CT_DIR=/etc/x-ui") {
+		t.Errorf("env = %v, want CT_DIR so the helper reads <dir>/tunnels/<name>.env", sup.Env)
+	}
+}
+
+func slicesContain(list []string, want string) bool {
+	for _, s := range list {
+		if s == want {
+			return true
+		}
+	}
+	return false
+}
+
+func TestCTunnelAssetNamesTheOfflineBundleOfEachProcessor(t *testing.T) {
+	for arch, want := range map[string]string{"amd64": "amd64", "arm64": "arm64", "arm": "armv7"} {
+		a, err := ctunnelAsset("v2.1.1", arch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.Name != "ctunnel-offline-"+want+".zip" || a.Member != "ctunnel-engine-linux-"+want {
+			t.Errorf("%s: asset = %+v", arch, a)
+		}
+		if _, ok := ctunnelEngine.Pins[a.Name]; !ok {
+			t.Errorf("%s: the pinned release has no checksum for %s", arch, a.Name)
+		}
+	}
+	if _, err := ctunnelAsset("v2.1.1", "386"); err == nil {
+		t.Fatal("a processor C-Tunnel publishes no build for was accepted")
+	}
+}
+
+func ctunnelBundle(t *testing.T, engineBody, kernelBody string) []byte {
+	t.Helper()
+	files := map[string]string{"ctunnel-offline/ctunnel-engine-linux-amd64": engineBody, "ctunnel-offline/OFFLINE.txt": "docs"}
+	if kernelBody != "" {
+		files["ctunnel-offline/ctunnel-kernel.sh"] = kernelBody
+	}
+	return zipOf(t, files)
+}
+
+func ctunnelTestEngine(archive []byte) Engine {
+	e := testEngine(Asset{Name: "ctunnel-offline-amd64.zip", Member: "ctunnel-engine-linux-amd64"}, map[string]string{"ctunnel-offline-amd64.zip": sumOf(archive)})
+	e.Companion = ctunnelKernel
+	return e
+}
+
+func TestPlaceInstallsTheEngineAndItsKernelHelperTogether(t *testing.T) {
+	archive := ctunnelBundle(t, "ENGINE", "#!/bin/bash\nHELPER")
+	e := ctunnelTestEngine(archive)
+	dest := filepath.Join(t.TempDir(), "bin", "ctunnel")
+	if err := e.Place(engine.Release{Version: "v1.0.0", Archive: archive}, "v1.0.0", "amd64", dest); err != nil {
+		t.Fatal(err)
+	}
+	helper := filepath.Join(filepath.Dir(dest), ctunnelKernel)
+	for path, want := range map[string]string{dest: "ENGINE", helper: "#!/bin/bash\nHELPER"} {
+		got, err := os.ReadFile(path)
+		if err != nil || string(got) != want {
+			t.Fatalf("%s = %q, %v; want %q", path, got, err, want)
+		}
+		if info, _ := os.Stat(path); info.Mode().Perm()&0o100 == 0 {
+			t.Errorf("%s is not executable", path)
+		}
+	}
+	if got := e.InstalledVersion(dest); got != "v1.0.0" {
+		t.Errorf("installed version = %q", got)
+	}
+}
+
+func TestPlaceWritesNothingWhenTheBundleLacksTheKernelHelper(t *testing.T) {
+	archive := ctunnelBundle(t, "ENGINE", "")
+	e := ctunnelTestEngine(archive)
+	dest := filepath.Join(t.TempDir(), "bin", "ctunnel")
+	err := e.Place(engine.Release{Version: "v1.0.0", Archive: archive}, "v1.0.0", "amd64", dest)
+	if err == nil || !strings.Contains(err.Error(), ctunnelKernel) {
+		t.Fatalf("Place = %v, want an error naming %s", err, ctunnelKernel)
+	}
+	if _, statErr := os.Stat(dest); statErr == nil {
+		t.Fatal("the engine was installed without its helper")
+	}
+}
+
+func TestRollbackPutsBackTheEngineAndItsKernelHelperTogether(t *testing.T) {
+	dest := filepath.Join(t.TempDir(), "bin", "ctunnel")
+	helper := filepath.Join(filepath.Dir(dest), ctunnelKernel)
+	for i, body := range []string{"one", "two"} {
+		archive := ctunnelBundle(t, "ENGINE-"+body, "HELPER-"+body)
+		e := ctunnelTestEngine(archive)
+		sums := []byte(sumOf(archive) + "  ctunnel-offline-amd64.zip\n")
+		if err := e.Place(engine.Release{Archive: archive, Sums: sums}, "v1.0."+string(rune('0'+i)), "amd64", dest); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := ctunnelTestEngine(nil).Rollback(dest); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{dest: "ENGINE-one", helper: "HELPER-one"} {
+		if got, _ := os.ReadFile(path); string(got) != want {
+			t.Errorf("%s = %q after rollback, want %q", path, got, want)
+		}
+	}
+}
+
+func TestCTunnelPreflightNamesWhatThisServerLacks(t *testing.T) {
+	has := func(tools ...string) func(string) bool {
+		return func(name string) bool { return slicesContain(tools, name) }
+	}
+	cases := []struct {
+		name string
+		euid int
+		have func(string) bool
+		tun  bool
+		want string
+	}{
+		{"not root", 1000, has("ip", "iptables", "bash"), true, "as root"},
+		{"no iptables", 0, has("ip", "bash"), true, "iptables"},
+		{"no ip command", 0, has("iptables", "bash"), true, "ip"},
+		{"no tun device", 0, has("ip", "iptables", "bash"), false, "/dev/net/tun"},
+		{"everything there", 0, has("ip", "iptables", "bash"), true, ""},
+	}
+	for _, c := range cases {
+		err := ctunnelPreflight(c.euid, c.have, c.tun)
+		switch {
+		case c.want == "" && err != nil:
+			t.Errorf("%s: %v", c.name, err)
+		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Errorf("%s: err = %v, want one naming %q", c.name, err, c.want)
+		}
+	}
+}
+
+func TestCatalogTellsTheFormsWhichEnginesHaveNoRelay(t *testing.T) {
+	got := map[string]bool{}
+	for _, e := range Catalog() {
+		got[e.ID] = e.Relayless
+	}
+	if got[model.TunnelEngineCTunnel] != true || got[model.TunnelEngineCarrier] != false {
+		t.Fatalf("relayless by engine = %v, want ctunnel true and carrier false", got)
+	}
+}

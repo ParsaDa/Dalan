@@ -15,7 +15,7 @@ import (
 
 // NewSupervisor runs one process of the engine per enabled tunnel that uses it, with state kept in dir.
 func (e Engine) NewSupervisor(binary, dir string) *engine.Supervisor {
-	return &engine.Supervisor{
+	sup := &engine.Supervisor{
 		Name: e.Label, Binary: binary, Dir: dir, Ext: e.Ext,
 		Wants: func(t model.ServerTunnel) bool { return t.Engine == e.ID },
 		Render: func(t model.ServerTunnel) (string, error) {
@@ -31,6 +31,16 @@ func (e Engine) NewSupervisor(binary, dir string) *engine.Supervisor {
 			return []string{filepath.Join(dir, name+".crt"), filepath.Join(dir, name+".key")}
 		},
 	}
+	if e.Env != nil {
+		sup.Env = e.Env(dir)
+	}
+	if e.Before != nil {
+		sup.Before = func(name string) []string { return e.Before(binary, name) }
+	}
+	if e.After != nil {
+		sup.After = func(name string) []string { return e.After(binary, name) }
+	}
+	return sup
 }
 
 // socksGreeting offers password authentication, which is the only method the exit's relay inbound accepts.

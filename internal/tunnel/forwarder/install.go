@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"path"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -109,7 +110,22 @@ func (e Engine) Place(rel engine.Release, version, arch, dest string) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", e.Label, err)
 	}
+	if e.Companion == "" {
+		return engine.Replace(dest, binary, version)
+	}
+	// Both files are read out before either is written, so a bundle missing one changes nothing.
+	companion, err := extract(Asset{Name: a.Name, Member: e.Companion}, rel.Archive)
+	if err != nil {
+		return fmt.Errorf("%s: %w", e.Label, err)
+	}
+	if err := engine.Replace(e.companionPath(dest), companion, version); err != nil {
+		return err
+	}
 	return engine.Replace(dest, binary, version)
+}
+
+func (e Engine) companionPath(dest string) string {
+	return filepath.Join(filepath.Dir(dest), e.Companion)
 }
 
 var errAmbiguousMember = errors.New("the release archive must hold exactly one engine binary")
@@ -190,7 +206,15 @@ func (e Engine) RecentVersions(ctx context.Context, client *http.Client, apiURL 
 }
 
 // Rollback puts back the engine the last Place replaced.
-func (e Engine) Rollback(dest string) error { return engine.Rollback(dest, e.Label) }
+func (e Engine) Rollback(dest string) error {
+	if err := engine.Rollback(dest, e.Label); err != nil {
+		return err
+	}
+	if e.Companion == "" {
+		return nil
+	}
+	return engine.Rollback(e.companionPath(dest), e.Label)
+}
 
 // InstalledVersion is the release Place last put at dest; empty when the engine was placed by hand.
 func (e Engine) InstalledVersion(dest string) string { return engine.InstalledVersion(dest) }
