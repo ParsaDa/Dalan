@@ -2747,6 +2747,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "built in",
         "type": "string"
       },
+      "relayless": {
+        "description": "Relayless engines carry forwarded ports only, so a form offers no inbounds to route through them.",
+        "example": false,
+        "type": "boolean"
+      },
       "transports": {
         "items": {
           "$ref": "#/components/schemas/ForwardingTransport"
@@ -2759,6 +2764,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "label",
       "options",
       "pinned",
+      "relayless",
       "transports"
     ],
     "type": "object"
@@ -2786,7 +2792,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "kind": {
-        "description": "Kind is \"ip\" for a setting that takes an IPv4 address; empty means a choice among Choices.",
+        "description": "Kind is \"ip\" for an IPv4 address, \"text\" for free text; empty means a choice among Choices.",
         "example": "ip",
         "type": "string"
       },
@@ -3841,6 +3847,106 @@ export const SCHEMAS: Record<string, unknown> = {
       "installCommand",
       "link",
       "name"
+    ],
+    "type": "object"
+  },
+  "LinkTestResponder": {
+    "description": "LinkTestResponder is the entry end: the server that answers the probes and the link the exit server needs.",
+    "properties": {
+      "active": {
+        "example": true,
+        "type": "boolean"
+      },
+      "expiresAt": {
+        "example": 1795000000000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "host": {
+        "example": "203.0.113.10",
+        "type": "string"
+      },
+      "link": {
+        "example": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+        "type": "string"
+      },
+      "output": {
+        "example": "responder ready: UDP 7712, TCP 7711",
+        "type": "string"
+      }
+    },
+    "required": [
+      "active",
+      "expiresAt",
+      "host",
+      "link",
+      "output"
+    ],
+    "type": "object"
+  },
+  "LinkTestRun": {
+    "description": "LinkTestRun is the exit end: the run that measures every method against the entry server.",
+    "properties": {
+      "error": {
+        "type": "string"
+      },
+      "finishedAt": {
+        "example": 1795000060000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "methods": {
+        "example": [
+          "tcp",
+          "udp"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "output": {
+        "example": "CONNECTION TEST — 203.0.113.10",
+        "type": "string"
+      },
+      "startedAt": {
+        "example": 1795000000000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "status": {
+        "example": "done",
+        "type": "string"
+      }
+    },
+    "required": [
+      "error",
+      "finishedAt",
+      "methods",
+      "output",
+      "startedAt",
+      "status"
+    ],
+    "type": "object"
+  },
+  "LinkTestState": {
+    "description": "State is everything the panel shows of the test on this server.",
+    "properties": {
+      "installed": {
+        "example": true,
+        "type": "boolean"
+      },
+      "responder": {
+        "$ref": "#/components/schemas/LinkTestResponder"
+      },
+      "test": {
+        "$ref": "#/components/schemas/LinkTestRun"
+      }
+    },
+    "required": [
+      "installed",
+      "responder",
+      "test"
     ],
     "type": "object"
   },

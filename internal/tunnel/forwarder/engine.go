@@ -53,7 +53,7 @@ type ForwardingSetting struct {
 	Label   string   `json:"label" example:"Profile"`
 	Choices []string `json:"choices" example:"[\"balanced\",\"ultraspeed\",\"gaming\"]"`
 	Default string   `json:"default" example:"balanced"`
-	// Kind is "ip" for a setting that takes an IPv4 address; empty means a choice among Choices.
+	// Kind is "ip" for an IPv4 address, "text" for free text; empty means a choice among Choices.
 	Kind string `json:"kind,omitempty" example:"ip"`
 }
 
@@ -76,8 +76,17 @@ type Engine struct {
 	Pins map[string]string
 	// Self marks an engine that is the panel's own binary run with a subcommand: nothing to download.
 	Self bool
-	// Preflight says whether this server can run the engine at all; nil means it always can.
-	Preflight func() error
+	// Relayless marks an engine that carries forwarded ports only, with no Xray relay behind them.
+	Relayless bool
+	// Companions are the other files of the release, by the name they get beside the engine; they are placed
+	// and rolled back with it, and the engine's Asset says which archive member each one is.
+	Companions []string
+	// Before and After give the command that sets up and tears down what the engine needs around its process;
+	// Env is the environment those commands and the engine get, from the directory of their files.
+	Before, After func(binary, name string) []string
+	Env           func(dir string) []string
+	// Preflight says whether this server can run the engine with a transport; nil means it always can.
+	Preflight func(transport string) error
 }
 
 var errNoTransport = errors.New("pick a transport for this engine")
@@ -151,6 +160,9 @@ func (e Engine) checkOptions(options map[string]any) error {
 			return fmt.Errorf("%s has no option %q", e.Label, key)
 		}
 		choice, ok := value.(string)
+		if ok && e.Options[i].Kind == settingKindText {
+			continue
+		}
 		if ok && e.Options[i].Kind == settingKindIP {
 			if _, err := parseIPv4(choice); choice != "" && err != nil {
 				return fmt.Errorf("%s option %q must be an IPv4 address", e.Label, key)
@@ -208,9 +220,11 @@ func endpoint(s, defaultHost string) (string, bool) {
 
 // ForwardingEngine is an engine as the panel's forms and API list it.
 type ForwardingEngine struct {
-	ID         string                `json:"id" example:"carrier"`
-	Label      string                `json:"label" example:"Kernel carriers"`
-	Pinned     string                `json:"pinned" example:"built in"`
+	ID     string `json:"id" example:"carrier"`
+	Label  string `json:"label" example:"Kernel carriers"`
+	Pinned string `json:"pinned" example:"built in"`
+	// Relayless engines carry forwarded ports only, so a form offers no inbounds to route through them.
+	Relayless  bool                  `json:"relayless" example:"false"`
 	Transports []ForwardingTransport `json:"transports"`
 	Options    []ForwardingSetting   `json:"options"`
 }
@@ -220,7 +234,7 @@ func Catalog() []ForwardingEngine {
 	out := make([]ForwardingEngine, 0, len(registry))
 	for _, e := range registry {
 		out = append(out, ForwardingEngine{
-			ID: e.ID, Label: e.Label, Pinned: e.Pinned,
+			ID: e.ID, Label: e.Label, Pinned: e.Pinned, Relayless: e.Relayless,
 			Transports: slices.Clone(e.Transports), Options: append([]ForwardingSetting{}, e.Options...),
 		})
 	}
@@ -242,4 +256,4 @@ func ByID(id string) (Engine, bool) {
 	return Engine{}, false
 }
 
-var registry = []Engine{carrierEngine}
+var registry = []Engine{carrierEngine, ctunnelEngine}

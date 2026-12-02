@@ -10,6 +10,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/linktest"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/rakhsh"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 
@@ -20,10 +21,20 @@ type TunnelController struct {
 	tunnelService service.TunnelService
 	poolService   service.TunnelPoolService
 	speedtest     speedtestRunner
+	linkTest      linkTester
+}
+
+// linkTester is the two-server connection test as the controller sees it.
+type linkTester interface {
+	State() linktest.LinkTestState
+	StartResponder(host string) error
+	StopResponder()
+	StartTest(link string, methods []string) error
+	StopTest()
 }
 
 func NewTunnelController(g *gin.RouterGroup) *TunnelController {
-	a := &TunnelController{speedtest: service.NewSpeedtestService()}
+	a := &TunnelController{speedtest: service.NewSpeedtestService(), linkTest: service.NewLinkTestService()}
 	a.initRouter(g)
 	return a
 }
@@ -39,6 +50,7 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.GET("/pools/list", a.poolList)
 	g.GET("/speedtest/status/:id", a.speedtestStatus)
 	g.GET("/speedtest/history/:id", a.speedtestHistory)
+	g.GET("/linktest", a.linkTestState)
 
 	g.POST("/add", a.add)
 	g.POST("/import", a.importLink)
@@ -52,6 +64,10 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.POST("/dial", a.dial)
 	g.POST("/routetest", a.routeTest)
 	g.POST("/speedtest/start/:id", a.speedtestStart)
+	g.POST("/linktest/responder/start", a.linkTestResponderStart)
+	g.POST("/linktest/responder/stop", a.linkTestResponderStop)
+	g.POST("/linktest/run", a.linkTestRun)
+	g.POST("/linktest/stop", a.linkTestStop)
 	g.POST("/pools/add", a.poolAdd)
 	g.POST("/pools/del/:id", a.poolDel)
 }

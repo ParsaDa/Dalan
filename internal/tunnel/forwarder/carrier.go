@@ -11,7 +11,10 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/carrier"
 )
 
-const settingKindIP = "ip"
+const (
+	settingKindIP   = "ip"
+	settingKindText = "text"
+)
 
 // The carrier makes a GRE, IPIP or VXLAN interface between the two servers and relays the tunnel's ports
 // over its private addresses. It is the panel's own binary run as `x-ui carrier <file>`, so there is
@@ -30,7 +33,7 @@ var carrierEngine = Engine{
 	Ext:       ".json",
 	Args:      func(config string) []string { return []string{"carrier", config} },
 	Render:    renderCarrier,
-	Preflight: func() error { return CarrierProbe() },
+	Preflight: func(string) error { return CarrierProbe() },
 }
 
 // CarrierProbe is replaced by tests; it asks this server whether it can make a carrier interface.
@@ -97,7 +100,7 @@ func hostPort(host string, port int) string { return host + ":" + strconv.Itoa(p
 // Preflight asks the engine of a tunnel whether this server can run it; an engine with nothing to check passes.
 func Preflight(t model.ServerTunnel) error {
 	if e, ok := ByID(t.Engine); ok && e.Preflight != nil {
-		return e.Preflight()
+		return e.Preflight(t.Transport)
 	}
 	return nil
 }

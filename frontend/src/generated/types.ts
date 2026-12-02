@@ -642,6 +642,7 @@ export interface ForwardingEngine {
   label: string;
   options: ForwardingSetting[];
   pinned: string;
+  relayless: boolean;
   transports: ForwardingTransport[];
 }
 
@@ -879,6 +880,29 @@ export interface Invitation {
   installCommand: string;
   link: string;
   name: string;
+}
+
+export interface LinkTestResponder {
+  active: boolean;
+  expiresAt: number;
+  host: string;
+  link: string;
+  output: string;
+}
+
+export interface LinkTestRun {
+  error: string;
+  finishedAt: number;
+  methods: string[];
+  output: string;
+  startedAt: number;
+  status: string;
+}
+
+export interface LinkTestState {
+  installed: boolean;
+  responder: LinkTestResponder;
+  test: LinkTestRun;
 }
 
 export interface LogEntry {

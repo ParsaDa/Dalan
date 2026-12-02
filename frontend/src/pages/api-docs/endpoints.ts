@@ -2066,6 +2066,41 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/tunnels/linktest',
+        summary:
+          "State of the two-server connection test on this server: whether the C-Tunnel tool is installed, the responder of an entry server (active, its test link, what it printed, when it stops) and the test of an exit server (status idle, running, done, failed or stopped, the methods asked for, the tool output with the verdict, the error). The test is C-Tunnel's own, run unmodified; one responder and one test exist per panel.",
+        responseSchema: 'LinkTestState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/linktest/responder/start',
+        summary:
+          "Entry server: start answering the connection test and return the state with the test link to paste on the exit server. host is this server's public IPv4 address; empty lets the tool pick one. The responder stops by itself after 30 minutes. The tool needs root and the ports it prints (from 7711 up) open to the exit server.",
+        body: '{\n  "host": "203.0.113.10"\n}',
+        responseSchema: 'LinkTestState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/linktest/responder/stop',
+        summary: 'Entry server: stop the responder. The output of the last run stays in the state.',
+        responseSchema: 'LinkTestState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/linktest/run',
+        summary:
+          'Exit server: measure every method against the entry server of a test link; the result takes a few minutes and is read from /linktest. methods names the methods to test (C-Tunnel method names such as tcp, wss, game-udp, gre); empty tests all of them. Only one test runs at a time.',
+        body: '{\n  "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",\n  "methods": ["tcp", "wss"]\n}',
+        responseSchema: 'LinkTestState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/linktest/stop',
+        summary: 'Exit server: stop the running test.',
+        responseSchema: 'LinkTestState',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/tunnels/engine',
         summary:
           'Whether an engine binary (BackPack, Rakhsh or one of the forwarding engines) is on this server, which release is installed (empty when it was placed by hand), and the release this Dalan version installs by default.',
@@ -2094,7 +2129,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/engines',
         summary:
-          'The forwarding engines (today the kernel carriers GRE, IPIP and VXLAN) with the release Dalan installs, the transports each can run and whether each runs in a reverse tunnel, a direct tunnel or both, and the settings each one reads. Send an engine id as engine and one of its transport ids as transport when adding a tunnel; settings go under options.',
+          'The forwarding engines (the kernel carriers GRE, IPIP and VXLAN, and C-Tunnel with its gaming, stealth and port-only methods) with the release Dalan installs, the transports each can run and whether each runs in a reverse tunnel, a direct tunnel or both, and the settings each one reads. Send an engine id as engine and one of its transport ids as transport when adding a tunnel; settings go under options.',
         responseSchema: 'ForwardingEngine',
         responseSchemaArray: true,
       },

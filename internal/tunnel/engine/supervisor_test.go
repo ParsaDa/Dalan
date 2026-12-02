@@ -86,3 +86,55 @@ func TestRunningFollowsTheDesiredSet(t *testing.T) {
 		t.Fatal("a was removed, yet Running still says so")
 	}
 }
+
+func hookLog(dir string) string { return filepath.Join(dir, "hooks.log") }
+
+func readHookLog(t *testing.T, dir string, want int) []string {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		raw, _ := os.ReadFile(hookLog(dir))
+		if lines := strings.Fields(string(raw)); len(lines) >= want {
+			return lines
+		}
+	}
+	raw, _ := os.ReadFile(hookLog(dir))
+	t.Fatalf("hook log has %q, want %d entries", raw, want)
+	return nil
+}
+
+func logHook(dir, word string) func(name string) []string {
+	return func(name string) []string {
+		return []string{"sh", "-c", "echo " + word + "-" + name + " >> " + hookLog(dir) + "; echo CT=$CT_TEST >> " + hookLog(dir)}
+	}
+}
+
+func TestSupervisorRunsTheBeforeHookAheadOfTheEngineAndTheAfterHookOnStop(t *testing.T) {
+	s := newTestSupervisor(t, ".env", []string{"CT_TEST=x"})
+	s.Before, s.After = logHook(s.Dir, "up"), logHook(s.Dir, "down")
+	if err := s.Reconcile([]model.ServerTunnel{{Name: "a", Enable: true}}); err != nil {
+		t.Fatal(err)
+	}
+	startedLog(t, s.Dir)
+	if got := readHookLog(t, s.Dir, 2); got[0] != "up-a" || got[1] != "CT=x" {
+		t.Fatalf("before hook ran as %v, want up-a with the supervisor's environment", got)
+	}
+	s.StopAll()
+	if got := readHookLog(t, s.Dir, 4); got[2] != "down-a" {
+		t.Fatalf("after hook ran as %v, want down-a once the engine stopped", got)
+	}
+}
+
+func TestSupervisorDoesNotStartAnEngineWhoseBeforeHookFails(t *testing.T) {
+	s := newTestSupervisor(t, ".env", nil)
+	s.Before = func(string) []string { return []string{"sh", "-c", "echo no interface >&2; exit 3"} }
+	err := s.Reconcile([]model.ServerTunnel{{Name: "a", Enable: true}})
+	if err == nil || !strings.Contains(err.Error(), "no interface") {
+		t.Fatalf("Reconcile returned %v, want the hook's own output in the error", err)
+	}
+	if s.Running("a") {
+		t.Fatal("the engine runs although its interface could not be made")
+	}
+	if _, statErr := os.Stat(filepath.Join(s.Dir, "started.log")); statErr == nil {
+		t.Fatal("the engine process was started")
+	}
+}

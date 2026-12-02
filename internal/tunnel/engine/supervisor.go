@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -17,6 +18,7 @@ import (
 const (
 	defaultRestartDelay = 3 * time.Second
 	stopGrace           = 5 * time.Second
+	hookTimeout         = 90 * time.Second
 )
 
 type process struct {
@@ -47,6 +49,9 @@ type Supervisor struct {
 	// Ext is the suffix of the configuration file, ".toml" when empty. Env is extra environment for the process.
 	Ext string
 	Env []string
+	// Before and After give the command line that sets up and tears down what an engine needs around its
+	// process, such as a network interface; nil means none. Before failing keeps the engine from starting.
+	Before, After func(name string) []string
 
 	mu        sync.Mutex
 	processes map[string]*process
@@ -125,6 +130,25 @@ func (s *Supervisor) Reconcile(tunnels []model.ServerTunnel) error {
 	return firstErr
 }
 
+// runHook runs one hook command to the end and returns what it printed when it fails.
+func (s *Supervisor) runHook(hook func(name string) []string, name string) error {
+	if hook == nil {
+		return nil
+	}
+	argv := hook(name)
+	ctx, cancel := context.WithTimeout(context.Background(), hookTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	cmd.Dir = s.Dir
+	if len(s.Env) > 0 {
+		cmd.Env = append(os.Environ(), s.Env...)
+	}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("%s setup for tunnel %q failed: %w: %s", s.Name, name, err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
 func (s *Supervisor) startLocked(name, rendered string) error {
 	if err := os.MkdirAll(s.Dir, 0o700); err != nil {
 		return err
@@ -139,6 +163,10 @@ func (s *Supervisor) startLocked(name, rendered string) error {
 	if err != nil {
 		return err
 	}
+	if err := s.runHook(s.Before, name); err != nil {
+		_ = s.runHook(s.After, name)
+		return err
+	}
 	cmd := exec.CommandContext(context.Background(), binary, s.Args(s.configPath(name))...)
 	cmd.Dir = s.Dir
 	if len(s.Env) > 0 {
@@ -147,6 +175,7 @@ func (s *Supervisor) startLocked(name, rendered string) error {
 	output := s.outputFor(name)
 	cmd.Stdout, cmd.Stderr = output, output
 	if err := cmd.Start(); err != nil {
+		_ = s.runHook(s.After, name)
 		return fmt.Errorf("start %s for tunnel %q: %w", s.Name, name, err)
 	}
 	p := &process{cmd: cmd, config: rendered, exited: make(chan struct{}), output: output}
@@ -173,6 +202,9 @@ func (s *Supervisor) watch(name string, p *process) {
 	}
 	logger.Warningf("%s engine for tunnel %q exited (%v); starting it again. Last output: %s", s.Name, name, err, p.output.finish())
 	delete(s.processes, name)
+	if err := s.runHook(s.After, name); err != nil {
+		logger.Warningf("%v", err)
+	}
 	if err := s.startLocked(name, p.config); err != nil {
 		logger.Warningf("%s engine for tunnel %q could not be restarted: %v", s.Name, name, err)
 	}
@@ -188,6 +220,9 @@ func (s *Supervisor) stopLocked(name string, p *process) {
 	case <-time.After(stopGrace):
 		_ = p.cmd.Process.Kill()
 		<-p.exited
+	}
+	if err := s.runHook(s.After, name); err != nil {
+		logger.Warningf("%v", err)
 	}
 }
 

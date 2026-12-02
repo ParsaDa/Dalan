@@ -19,6 +19,7 @@ import {
 } from '@/components/dl/primitives';
 import { fmtInt } from '@/components/dl/numbers';
 import { EngineCard, FlowArrow, TunnelCard, TunnelRow } from './TunnelParts';
+import LinkTestModal from './LinkTestModal';
 import PortTest from './PortTest';
 import { TunnelSpeedtest } from './TunnelSpeedtest';
 import TunnelEditModal from './TunnelEditModal';
@@ -274,6 +275,7 @@ export default function TunnelsPage() {
   );
   const [deleting, setDeleting] = useState<ServerTunnel | null>(null);
   const [speedtesting, setSpeedtesting] = useState<ServerTunnel | null>(null);
+  const [linkTestOpen, setLinkTestOpen] = useState(false);
   const [removeHere, setRemoveHere] = useState<{ row: ServerTunnel; reason: string } | null>(null);
   const testAll = () => queryClient.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status'] });
   const flowTunnel =
@@ -302,6 +304,9 @@ export default function TunnelsPage() {
         <div className="row wrap">
           <Btn icon="refresh" onClick={testAll}>
             {t('tunnels.testAll')}
+          </Btn>
+          <Btn icon="activity" onClick={() => setLinkTestOpen(true)}>
+            {t('pages.tunnels.linktest.button')}
           </Btn>
           <Btn icon="down" onClick={() => setImportOpen(true)}>
             {t('pages.tunnels.importLink')}
@@ -568,6 +573,7 @@ export default function TunnelsPage() {
       )}
 
       <TunnelSpeedtest tunnel={speedtesting} onClose={() => setSpeedtesting(null)} />
+      <LinkTestModal open={linkTestOpen} onClose={() => setLinkTestOpen(false)} />
       <DlModal
         open={deleting !== null}
         onClose={() => setDeleting(null)}
@@ -844,7 +850,7 @@ export default function TunnelsPage() {
               />
             </>
           )}
-          {!direct && (
+          {!direct && !forwarderDef?.relayless && (
             <Form.Item
               name="routeInbounds"
               label={t('pages.tunnels.routeInbounds')}
@@ -865,6 +871,7 @@ export default function TunnelsPage() {
         <TunnelEditModal
           key={editing.id}
           tunnel={editing}
+          relayless={editingEngine?.relayless ?? false}
           options={
             editingEngine
               ? settingsAsOptions(editingEngine)
