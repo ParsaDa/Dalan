@@ -159,6 +159,11 @@ func run(root, outDir string) error {
 			AliasAllow:  setOf(),
 		},
 		{
+			Path:        resolveRel(root, "internal/tunnel/linktest"),
+			StructAllow: setOf("LinkTestState", "LinkTestResponder", "LinkTestRun"),
+			AliasAllow:  setOf(),
+		},
+		{
 			Path:        resolveRel(root, "internal/portcheck"),
 			StructAllow: setOf("PortStatus", "PortHolder"),
 		},

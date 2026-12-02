@@ -882,6 +882,29 @@ export interface Invitation {
   name: string;
 }
 
+export interface LinkTestResponder {
+  active: boolean;
+  expiresAt: number;
+  host: string;
+  link: string;
+  output: string;
+}
+
+export interface LinkTestRun {
+  error: string;
+  finishedAt: number;
+  methods: string[];
+  output: string;
+  startedAt: number;
+  status: string;
+}
+
+export interface LinkTestState {
+  installed: boolean;
+  responder: LinkTestResponder;
+  test: LinkTestRun;
+}
+
 export interface LogEntry {
   DateTime: string;
   Email: string;

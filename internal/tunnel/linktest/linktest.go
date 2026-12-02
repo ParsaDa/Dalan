@@ -45,14 +45,14 @@ var (
 )
 
 // State is everything the panel shows of the test on this server.
-type State struct {
-	Installed bool           `json:"installed" example:"true"`
-	Responder ResponderState `json:"responder"`
-	Test      TestState      `json:"test"`
+type LinkTestState struct {
+	Installed bool              `json:"installed" example:"true"`
+	Responder LinkTestResponder `json:"responder"`
+	Test      LinkTestRun       `json:"test"`
 }
 
-// ResponderState is the entry end: the server that answers the probes and the link the exit server needs.
-type ResponderState struct {
+// LinkTestResponder is the entry end: the server that answers the probes and the link the exit server needs.
+type LinkTestResponder struct {
 	Active    bool   `json:"active" example:"true"`
 	Host      string `json:"host" example:"203.0.113.10"`
 	Link      string `json:"link" example:"ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0"`
@@ -60,8 +60,8 @@ type ResponderState struct {
 	ExpiresAt int64  `json:"expiresAt" example:"1795000000000"`
 }
 
-// TestState is the exit end: the run that measures every method against the entry server.
-type TestState struct {
+// LinkTestRun is the exit end: the run that measures every method against the entry server.
+type LinkTestRun struct {
 	Status     string   `json:"status" example:"done"`
 	Methods    []string `json:"methods" example:"[\"tcp\",\"udp\"]"`
 	Output     string   `json:"output" example:"CONNECTION TEST — 203.0.113.10"`
@@ -82,7 +82,7 @@ type Session struct {
 	link   string
 	expiry time.Time
 	run    *job
-	test   TestState
+	test   LinkTestRun
 }
 
 // New is a session that runs the ctunnel tool at binary.
@@ -91,10 +91,10 @@ func New(binary string) *Session {
 }
 
 // State reads the session as the panel shows it.
-func (s *Session) State() State {
+func (s *Session) State() LinkTestState {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := State{Installed: s.installed(), Test: s.test}
+	st := LinkTestState{Installed: s.installed(), Test: s.test}
 	st.Test.Methods = append([]string{}, s.test.Methods...)
 	if st.Test.Status == "" {
 		st.Test.Status = StatusIdle
@@ -189,7 +189,7 @@ func (s *Session) StartTest(link string, methods []string) error {
 		return err
 	}
 	s.run = j
-	s.test = TestState{Status: StatusRunning, Methods: only, StartedAt: time.Now().UnixMilli()}
+	s.test = LinkTestRun{Status: StatusRunning, Methods: only, StartedAt: time.Now().UnixMilli()}
 	go s.finish(j)
 	return nil
 }

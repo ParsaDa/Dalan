@@ -51,6 +51,35 @@ _openapi:
       title: The last 20 finished speed tests of one tunnel, newest first.
       url: '#the-last-20-finished-speed-tests-of-one-tunnel-newest-first'
     - depth: 2
+      title: "State of the two-server connection test on this server: whether the
+        C-Tunnel tool is installed, the responder of an entry server (active,
+        its test link, what it printed, when it stops) and the test of an exit
+        server (status idle, running, done, failed or stopped, the methods asked
+        for, the tool output with the verdict, the error). The test is
+        C-Tunnel's own, run unmodified; one responder and one test exist per
+        panel."
+      url: '#state-of-the-two-server-connection-test-on-this-server-whether-the-c-tunnel-tool-is-installed-the-responder-of-an-entry-server-active-its-test-link-what-it-printed-when-it-stops-and-the-test-of-an-exit-server-status-idle-running-done-failed-or-stopped-the-methods-asked-for-the-tool-output-with-the-verdict-the-error-the-test-is-c-tunnels-own-run-unmodified-one-responder-and-one-test-exist-per-panel'
+    - depth: 2
+      title: "Entry server: start answering the connection test and return the state
+        with the test link to paste on the exit server. host is this server's
+        public IPv4 address; empty lets the tool pick one. The responder stops
+        by itself after 30 minutes. The tool needs root and the ports it prints
+        (from 7711 up) open to the exit server."
+      url: '#entry-server-start-answering-the-connection-test-and-return-the-state-with-the-test-link-to-paste-on-the-exit-server-host-is-this-servers-public-ipv4-address-empty-lets-the-tool-pick-one-the-responder-stops-by-itself-after-30-minutes-the-tool-needs-root-and-the-ports-it-prints-from-7711-up-open-to-the-exit-server'
+    - depth: 2
+      title: 'Entry server: stop the responder. The output of the last run stays in
+        the state.'
+      url: '#entry-server-stop-the-responder-the-output-of-the-last-run-stays-in-the-state'
+    - depth: 2
+      title: 'Exit server: measure every method against the entry server of a test
+        link; the result takes a few minutes and is read from /linktest. methods
+        names the methods to test (C-Tunnel method names such as tcp, wss,
+        game-udp, gre); empty tests all of them. Only one test runs at a time.'
+      url: '#exit-server-measure-every-method-against-the-entry-server-of-a-test-link-the-result-takes-a-few-minutes-and-is-read-from-linktest-methods-names-the-methods-to-test-c-tunnel-method-names-such-as-tcp-wss-game-udp-gre-empty-tests-all-of-them-only-one-test-runs-at-a-time'
+    - depth: 2
+      title: 'Exit server: stop the running test.'
+      url: '#exit-server-stop-the-running-test'
+    - depth: 2
       title: Whether an engine binary (BackPack, Rakhsh or one of the forwarding
         engines) is on this server, which release is installed (empty when it
         was placed by hand), and the release this Dalan version installs by
@@ -64,12 +93,13 @@ _openapi:
         Send a chosen entry as route to the install and update calls.'
       url: '#the-ways-an-engine-download-backpack-rakhsh-or-tor-can-travel-for-the-install-dialogs-the-panel-proxy-setting-direct-from-this-server-and-every-outbound-of-the-running-core-tunnels-and-tor-exits-included-a-proxy-address-or-share-link-is-typed-by-the-user-and-is-not-listed-send-a-chosen-entry-as-route-to-the-install-and-update-calls'
     - depth: 2
-      title: The forwarding engines (today the kernel carriers GRE, IPIP and VXLAN)
-        with the release Dalan installs, the transports each can run and whether
-        each runs in a reverse tunnel, a direct tunnel or both, and the settings
-        each one reads. Send an engine id as engine and one of its transport ids
-        as transport when adding a tunnel; settings go under options.
-      url: '#the-forwarding-engines-today-the-kernel-carriers-gre-ipip-and-vxlan-with-the-release-dalan-installs-the-transports-each-can-run-and-whether-each-runs-in-a-reverse-tunnel-a-direct-tunnel-or-both-and-the-settings-each-one-reads-send-an-engine-id-as-engine-and-one-of-its-transport-ids-as-transport-when-adding-a-tunnel-settings-go-under-options'
+      title: The forwarding engines (the kernel carriers GRE, IPIP and VXLAN, and
+        C-Tunnel with its gaming, stealth and port-only methods) with the
+        release Dalan installs, the transports each can run and whether each
+        runs in a reverse tunnel, a direct tunnel or both, and the settings each
+        one reads. Send an engine id as engine and one of its transport ids as
+        transport when adding a tunnel; settings go under options.
+      url: '#the-forwarding-engines-the-kernel-carriers-gre-ipip-and-vxlan-and-c-tunnel-with-its-gaming-stealth-and-port-only-methods-with-the-release-dalan-installs-the-transports-each-can-run-and-whether-each-runs-in-a-reverse-tunnel-a-direct-tunnel-or-both-and-the-settings-each-one-reads-send-an-engine-id-as-engine-and-one-of-its-transport-ids-as-transport-when-adding-a-tunnel-settings-go-under-options'
     - depth: 2
       title: 'Every setting of BackPack or Rakhsh the panel can write, for reverse and
         direct tunnels: key, kind, which end reads it, group, allowed values and
@@ -234,6 +264,31 @@ _openapi:
         id: live-state-of-the-speed-test-of-one-tunnel-phase-ping-download-upload-progress-0-1-and-the-current-rate-in-mbps-plus-the-exit-end-once-it-is-known-and-the-finished-download-rate-while-the-upload-runs-result-holds-the-finished-measurement-its-serverid-is-link-not-a-speedtestnet-host-and-error-says-why-a-run-failed
       - content: The last 20 finished speed tests of one tunnel, newest first.
         id: the-last-20-finished-speed-tests-of-one-tunnel-newest-first
+      - content: "State of the two-server connection test on this server: whether the
+          C-Tunnel tool is installed, the responder of an entry server (active,
+          its test link, what it printed, when it stops) and the test of an exit
+          server (status idle, running, done, failed or stopped, the methods
+          asked for, the tool output with the verdict, the error). The test is
+          C-Tunnel's own, run unmodified; one responder and one test exist per
+          panel."
+        id: state-of-the-two-server-connection-test-on-this-server-whether-the-c-tunnel-tool-is-installed-the-responder-of-an-entry-server-active-its-test-link-what-it-printed-when-it-stops-and-the-test-of-an-exit-server-status-idle-running-done-failed-or-stopped-the-methods-asked-for-the-tool-output-with-the-verdict-the-error-the-test-is-c-tunnels-own-run-unmodified-one-responder-and-one-test-exist-per-panel
+      - content: "Entry server: start answering the connection test and return the state
+          with the test link to paste on the exit server. host is this server's
+          public IPv4 address; empty lets the tool pick one. The responder stops
+          by itself after 30 minutes. The tool needs root and the ports it
+          prints (from 7711 up) open to the exit server."
+        id: entry-server-start-answering-the-connection-test-and-return-the-state-with-the-test-link-to-paste-on-the-exit-server-host-is-this-servers-public-ipv4-address-empty-lets-the-tool-pick-one-the-responder-stops-by-itself-after-30-minutes-the-tool-needs-root-and-the-ports-it-prints-from-7711-up-open-to-the-exit-server
+      - content: 'Entry server: stop the responder. The output of the last run stays in
+          the state.'
+        id: entry-server-stop-the-responder-the-output-of-the-last-run-stays-in-the-state
+      - content: 'Exit server: measure every method against the entry server of a test
+          link; the result takes a few minutes and is read from /linktest.
+          methods names the methods to test (C-Tunnel method names such as tcp,
+          wss, game-udp, gre); empty tests all of them. Only one test runs at a
+          time.'
+        id: exit-server-measure-every-method-against-the-entry-server-of-a-test-link-the-result-takes-a-few-minutes-and-is-read-from-linktest-methods-names-the-methods-to-test-c-tunnel-method-names-such-as-tcp-wss-game-udp-gre-empty-tests-all-of-them-only-one-test-runs-at-a-time
+      - content: 'Exit server: stop the running test.'
+        id: exit-server-stop-the-running-test
       - content: Whether an engine binary (BackPack, Rakhsh or one of the forwarding
           engines) is on this server, which release is installed (empty when it
           was placed by hand), and the release this Dalan version installs by
@@ -246,13 +301,13 @@ _openapi:
           not listed. Send a chosen entry as route to the install and update
           calls.'
         id: the-ways-an-engine-download-backpack-rakhsh-or-tor-can-travel-for-the-install-dialogs-the-panel-proxy-setting-direct-from-this-server-and-every-outbound-of-the-running-core-tunnels-and-tor-exits-included-a-proxy-address-or-share-link-is-typed-by-the-user-and-is-not-listed-send-a-chosen-entry-as-route-to-the-install-and-update-calls
-      - content: The forwarding engines (today the kernel carriers GRE, IPIP and VXLAN)
-          with the release Dalan installs, the transports each can run and
-          whether each runs in a reverse tunnel, a direct tunnel or both, and
-          the settings each one reads. Send an engine id as engine and one of
-          its transport ids as transport when adding a tunnel; settings go under
-          options.
-        id: the-forwarding-engines-today-the-kernel-carriers-gre-ipip-and-vxlan-with-the-release-dalan-installs-the-transports-each-can-run-and-whether-each-runs-in-a-reverse-tunnel-a-direct-tunnel-or-both-and-the-settings-each-one-reads-send-an-engine-id-as-engine-and-one-of-its-transport-ids-as-transport-when-adding-a-tunnel-settings-go-under-options
+      - content: The forwarding engines (the kernel carriers GRE, IPIP and VXLAN, and
+          C-Tunnel with its gaming, stealth and port-only methods) with the
+          release Dalan installs, the transports each can run and whether each
+          runs in a reverse tunnel, a direct tunnel or both, and the settings
+          each one reads. Send an engine id as engine and one of its transport
+          ids as transport when adding a tunnel; settings go under options.
+        id: the-forwarding-engines-the-kernel-carriers-gre-ipip-and-vxlan-and-c-tunnel-with-its-gaming-stealth-and-port-only-methods-with-the-release-dalan-installs-the-transports-each-can-run-and-whether-each-runs-in-a-reverse-tunnel-a-direct-tunnel-or-both-and-the-settings-each-one-reads-send-an-engine-id-as-engine-and-one-of-its-transport-ids-as-transport-when-adding-a-tunnel-settings-go-under-options
       - content: 'Every setting of BackPack or Rakhsh the panel can write, for reverse
           and direct tunnels: key, kind, which end reads it, group, allowed
           values and a hint in English (hintEn) and Persian (hintFa). Send
@@ -378,7 +433,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/pools/list","method":"get"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/pools/add","method":"post"},{"path":"/panel/api/tunnels/pools/del/{id}","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/pools/list","method":"get"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/pools/add","method":"post"},{"path":"/panel/api/tunnels/pools/del/{id}","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
     </>
   );
 }

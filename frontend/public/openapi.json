@@ -2818,7 +2818,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "Kind is \"ip\" for a setting that takes an IPv4 address; empty means a choice among Choices.",
+            "description": "Kind is \"ip\" for an IPv4 address, \"text\" for free text; empty means a choice among Choices.",
             "example": "ip",
             "type": "string"
           },
@@ -3873,6 +3873,106 @@
           "installCommand",
           "link",
           "name"
+        ],
+        "type": "object"
+      },
+      "LinkTestResponder": {
+        "description": "LinkTestResponder is the entry end: the server that answers the probes and the link the exit server needs.",
+        "properties": {
+          "active": {
+            "example": true,
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "example": 1795000000000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "host": {
+            "example": "203.0.113.10",
+            "type": "string"
+          },
+          "link": {
+            "example": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+            "type": "string"
+          },
+          "output": {
+            "example": "responder ready: UDP 7712, TCP 7711",
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "expiresAt",
+          "host",
+          "link",
+          "output"
+        ],
+        "type": "object"
+      },
+      "LinkTestRun": {
+        "description": "LinkTestRun is the exit end: the run that measures every method against the entry server.",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "example": 1795000060000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "methods": {
+            "example": [
+              "tcp",
+              "udp"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "output": {
+            "example": "CONNECTION TEST — 203.0.113.10",
+            "type": "string"
+          },
+          "startedAt": {
+            "example": 1795000000000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "example": "done",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "finishedAt",
+          "methods",
+          "output",
+          "startedAt",
+          "status"
+        ],
+        "type": "object"
+      },
+      "LinkTestState": {
+        "description": "State is everything the panel shows of the test on this server.",
+        "properties": {
+          "installed": {
+            "example": true,
+            "type": "boolean"
+          },
+          "responder": {
+            "$ref": "#/components/schemas/LinkTestResponder"
+          },
+          "test": {
+            "$ref": "#/components/schemas/LinkTestRun"
+          }
+        },
+        "required": [
+          "installed",
+          "responder",
+          "test"
         ],
         "type": "object"
       },
@@ -14760,6 +14860,316 @@
         }
       }
     },
+    "/panel/api/tunnels/linktest": {
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "State of the two-server connection test on this server: whether the C-Tunnel tool is installed, the responder of an entry server (active, its test link, what it printed, when it stops) and the test of an exit server (status idle, running, done, failed or stopped, the methods asked for, the tool output with the verdict, the error). The test is C-Tunnel's own, run unmodified; one responder and one test exist per panel.",
+        "operationId": "get_panel_api_tunnels_linktest",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/LinkTestState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "installed": true,
+                    "responder": {
+                      "active": true,
+                      "expiresAt": 1795000000000,
+                      "host": "203.0.113.10",
+                      "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+                      "output": "responder ready: UDP 7712, TCP 7711"
+                    },
+                    "test": {
+                      "error": "",
+                      "finishedAt": 1795000060000,
+                      "methods": [
+                        "tcp",
+                        "udp"
+                      ],
+                      "output": "CONNECTION TEST — 203.0.113.10",
+                      "startedAt": 1795000000000,
+                      "status": "done"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/linktest/responder/start": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Entry server: start answering the connection test and return the state with the test link to paste on the exit server. host is this server's public IPv4 address; empty lets the tool pick one. The responder stops by itself after 30 minutes. The tool needs root and the ports it prints (from 7711 up) open to the exit server.",
+        "operationId": "post_panel_api_tunnels_linktest_responder_start",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "host": "203.0.113.10"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/LinkTestState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "installed": true,
+                    "responder": {
+                      "active": true,
+                      "expiresAt": 1795000000000,
+                      "host": "203.0.113.10",
+                      "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+                      "output": "responder ready: UDP 7712, TCP 7711"
+                    },
+                    "test": {
+                      "error": "",
+                      "finishedAt": 1795000060000,
+                      "methods": [
+                        "tcp",
+                        "udp"
+                      ],
+                      "output": "CONNECTION TEST — 203.0.113.10",
+                      "startedAt": 1795000000000,
+                      "status": "done"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/linktest/responder/stop": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Entry server: stop the responder. The output of the last run stays in the state.",
+        "operationId": "post_panel_api_tunnels_linktest_responder_stop",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/LinkTestState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "installed": true,
+                    "responder": {
+                      "active": true,
+                      "expiresAt": 1795000000000,
+                      "host": "203.0.113.10",
+                      "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+                      "output": "responder ready: UDP 7712, TCP 7711"
+                    },
+                    "test": {
+                      "error": "",
+                      "finishedAt": 1795000060000,
+                      "methods": [
+                        "tcp",
+                        "udp"
+                      ],
+                      "output": "CONNECTION TEST — 203.0.113.10",
+                      "startedAt": 1795000000000,
+                      "status": "done"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/linktest/run": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Exit server: measure every method against the entry server of a test link; the result takes a few minutes and is read from /linktest. methods names the methods to test (C-Tunnel method names such as tcp, wss, game-udp, gre); empty tests all of them. Only one test runs at a time.",
+        "operationId": "post_panel_api_tunnels_linktest_run",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+                "methods": [
+                  "tcp",
+                  "wss"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/LinkTestState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "installed": true,
+                    "responder": {
+                      "active": true,
+                      "expiresAt": 1795000000000,
+                      "host": "203.0.113.10",
+                      "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+                      "output": "responder ready: UDP 7712, TCP 7711"
+                    },
+                    "test": {
+                      "error": "",
+                      "finishedAt": 1795000060000,
+                      "methods": [
+                        "tcp",
+                        "udp"
+                      ],
+                      "output": "CONNECTION TEST — 203.0.113.10",
+                      "startedAt": 1795000000000,
+                      "status": "done"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/linktest/stop": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Exit server: stop the running test.",
+        "operationId": "post_panel_api_tunnels_linktest_stop",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/LinkTestState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "installed": true,
+                    "responder": {
+                      "active": true,
+                      "expiresAt": 1795000000000,
+                      "host": "203.0.113.10",
+                      "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+                      "output": "responder ready: UDP 7712, TCP 7711"
+                    },
+                    "test": {
+                      "error": "",
+                      "finishedAt": 1795000060000,
+                      "methods": [
+                        "tcp",
+                        "udp"
+                      ],
+                      "output": "CONNECTION TEST — 203.0.113.10",
+                      "startedAt": 1795000000000,
+                      "status": "done"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/tunnels/engine": {
       "get": {
         "tags": [
@@ -14861,7 +15271,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "The forwarding engines (today the kernel carriers GRE, IPIP and VXLAN) with the release Dalan installs, the transports each can run and whether each runs in a reverse tunnel, a direct tunnel or both, and the settings each one reads. Send an engine id as engine and one of its transport ids as transport when adding a tunnel; settings go under options.",
+        "summary": "The forwarding engines (the kernel carriers GRE, IPIP and VXLAN, and C-Tunnel with its gaming, stealth and port-only methods) with the release Dalan installs, the transports each can run and whether each runs in a reverse tunnel, a direct tunnel or both, and the settings each one reads. Send an engine id as engine and one of its transport ids as transport when adding a tunnel; settings go under options.",
         "operationId": "get_panel_api_tunnels_engines",
         "responses": {
           "200": {

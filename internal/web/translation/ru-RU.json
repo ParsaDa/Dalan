@@ -2479,6 +2479,35 @@
       "releaseRecommended": "recommended",
       "releaseInstalled": "installed",
       "installEngine": "Install {engine}",
+      "linktest": {
+        "button": "Connection test",
+        "title": "Connection test between two servers",
+        "intro": "Measures which C-Tunnel methods work between your entry server and your exit server, and how fast each one is. Start the responder on the entry server, then paste its link on the exit server.",
+        "notInstalled": "The C-Tunnel tool is not installed on this server. Create a C-Tunnel tunnel first, or install the C-Tunnel engine.",
+        "entry": "Entry server",
+        "exit": "Exit server",
+        "host": "Public IPv4 address of this server",
+        "hostHint": "Leave empty to let the tool choose an address.",
+        "startResponder": "Start responder",
+        "stopResponder": "Stop responder",
+        "testLink": "Test link for the exit server",
+        "copyLink": "Copy link",
+        "linkCopied": "Test link copied",
+        "expires": "It stops by itself at {time}.",
+        "portsHint": "The panel must run as root, and the exit server must reach the ports named in the output (from 7711 up).",
+        "pasteLink": "Link from the entry server",
+        "methods": "Methods to test",
+        "methodsHint": "Leave empty to test every method.",
+        "run": "Run the test",
+        "stop": "Stop the test",
+        "status": {
+          "idle": "Not run yet",
+          "running": "Running",
+          "done": "Done",
+          "failed": "Failed",
+          "stopped": "Stopped"
+        }
+      },
       "toasts": {
         "list": "Load tunnels",
         "add": "Create tunnel",
@@ -2491,7 +2520,8 @@
         "routeTest": "The route test could not run",
         "updateEngine": "Update the BackPack engine",
         "engineReleases": "List the engine releases",
-        "speedtest": "The speed test could not run"
+        "speedtest": "The speed test could not run",
+        "linktest": "The connection test could not run"
       },
       "nodeEnd": "Create the other end on a node",
       "nodeEndHint": "This panel also sets up the exit end on the chosen node, so nothing needs to be copied or pasted. Deleting the tunnel removes both ends.",

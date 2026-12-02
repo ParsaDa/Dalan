@@ -23,6 +23,7 @@ Why it exists: during internet shutdowns in Iran only connections opened from ou
 | Internal names stay unchanged (Go module path, `x-ui` binary, `/etc/x-ui`, `XUI_*`, unit names) so upstream keeps merging | Claude, accepted |
 | Dalan's own version (`internal/config/dalan_version`) is used only by the update check; `internal/config/version` stays the 3x-ui version, because a master compares a node's reported panel version against upstream release numbers before pushing newer protocols (`internal/web/service/inbound_protocol.go`) | Claude |
 | BackPack runs as its own unmodified binary (AGPL, trademarked name); its code is never copied | Claude |
+| C-Tunnel (AGPL) runs as its own unmodified official release binary, pinned by SHA-256; none of its code is copied (0.7.7). Porting its code would need a NOTICE, attribution and a different product name; do that only if the owner asks | Claude, owner to confirm |
 | PasarGuard code (Python, AGPL) and nx-panel (closed source) are not used; only ideas | Claude |
 
 Design documents live in the claude.ai Project "VPN and Networking": `design/2026-11-15-panel-design.md` and `design/2026-11-15-addendum-xray-reverse.md` (Persian). Section 7.2 of the first describes the reverse management channel (built in 0.3.1).

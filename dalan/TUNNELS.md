@@ -109,6 +109,33 @@ It is behind the **Advanced engines** switch on the Tunnels page, because it cha
 - Open the protocol in the firewall of both servers: IP protocol 47 for GRE, IP protocol 4 for IPIP, and the tunnel's port (UDP) for VXLAN.
 - GRE and IPIP have no encryption or authentication of their own, and many hosting networks drop them or cannot NAT them. Prefer a server with a public IPv4 address and test with **Speed test** before relying on it. A Xray relay is protected by a SOCKS login; a carrier link is not.
 
+## C-Tunnel
+
+The **C-Tunnel** engine runs the official, unmodified release of [C-Tunnel](https://github.com/CIAUB/C-TUNNEL) as a managed process, one per tunnel end, and adds nothing to it. Dalan installs the pinned release (checked against a fixed SHA-256) next to the panel; no C-Tunnel code is part of Dalan. Credit for the methods, the gaming tunnel and the connection test belongs to its authors.
+
+Methods (every one works in reverse and direct mode):
+
+- **Port methods** (forwarded ports only): `tcp`, `tcpmux`, `pck`, `ws`, `wsmux`, `wss`, `wssmux`, `udp`, `udpmux` and `game-kcp`.
+- **Gaming and stealth over an interface**: `game-udp` (lowest delay), `game-fec`, `game-dup`, `game-dtls`, `wg-stealth`, `rudp-fec`, `faketcp`, `stealth-tcp` and `stealth-ws`.
+- **`icmp`** hides the traffic in ping packets and has no port.
+
+The methods that use a TUN interface take an address block from the relay port and an MTU of 1380.
+
+Settings: **Public IPv4 address of the end that dials** (required on both ends), **Profile** (`eco`, `turbo` or `hyper`) and, for the `ws` family only, **Server name (SNI)**.
+
+- The panel must run as **root** on Linux. Before a tunnel is made or its link imported, the panel checks root, the `ip` command and `/dev/net/tun` for the chosen method and refuses with that reason.
+- Open the ports of the method in the firewall of both servers. A C-Tunnel tunnel has no Xray relay, so **Speed test** and **use as outbound** do not apply to it. Its status is only whether its process is running.
+- The methods that need only the kernel (`6to4`, `ipip`, `gre`, `vxlan`, `eoip`, `xgre` and similar) are not offered as C-Tunnel tunnels, because Dalan needs a long-running process to supervise; the **Kernel carriers** engine already covers GRE, IPIP and VXLAN. They are covered by the connection test below.
+
+### Connection test
+
+The **Connection test** button on the Tunnels page runs C-Tunnel's own two-server test: it measures which methods work between the entry server and the exit server and how fast each one is, then prints C-Tunnel's verdict table and best settings. The tool is installed with the C-Tunnel engine.
+
+1. On the **entry server**, open **Connection test**, type this server's public IPv4 address (empty lets the tool choose), and press **Start responder**. Copy the link it shows (`ctunnel-test://…`). The responder stops by itself after 30 minutes.
+2. On the **exit server**, open **Connection test**, paste the link, optionally name the methods to test (empty tests all of them), and press **Run the test**. The result is C-Tunnel's text output; it takes a few minutes.
+
+Both ends need root. The exit server must reach the ports the responder prints (from 7711 up) over TCP and UDP, and the entry server's firewall must allow them. One responder and one test run per panel at a time. The test is the tool's own and only reports; it changes no tunnel.
+
 ## Status
 
 The Tunnels page shows the state each engine reports for every enabled tunnel, on both servers: **Connected** (BackPack has no latency figure; Rakhsh shows how many lanes are up) or **Down**, with the engine's reason on hover. A node's management tunnel is not tested on its own; its state is the node's status in the node list.
@@ -225,3 +252,7 @@ Version 0.6.0 removes the Xray tunnel engine. On the first start after the upgra
 ## Upgrading to 0.7.6
 
 Version 0.7.6 removes the six forwarding engines and **Compare methods**. On the first start after the upgrade Dalan deletes every GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core tunnel, the management tunnels that rode on them and their places in spare pools, and marks a node that joined through one as **must be enrolled again**, as in the upgrade above. Make a BackPack or Rakhsh tunnel in their place. Tunnels named `dalan-bench-*` that an older version left behind are not touched; delete them by hand.
+
+## Upgrading to 0.7.7
+
+Version 0.7.7 adds the C-Tunnel engine and the connection test. Nothing is removed and no existing tunnel changes. The Speed test card shows overall progress, a live trace of the rate and the change since the last test.

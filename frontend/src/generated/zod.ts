@@ -944,6 +944,32 @@ export const InvitationSchema = z.object({
 });
 export type Invitation = z.infer<typeof InvitationSchema>;
 
+export const LinkTestResponderSchema = z.object({
+  active: z.boolean(),
+  expiresAt: z.number().int(),
+  host: z.string(),
+  link: z.string(),
+  output: z.string(),
+});
+export type LinkTestResponder = z.infer<typeof LinkTestResponderSchema>;
+
+export const LinkTestRunSchema = z.object({
+  error: z.string(),
+  finishedAt: z.number().int(),
+  methods: z.array(z.string()),
+  output: z.string(),
+  startedAt: z.number().int(),
+  status: z.string(),
+});
+export type LinkTestRun = z.infer<typeof LinkTestRunSchema>;
+
+export const LinkTestStateSchema = z.object({
+  installed: z.boolean(),
+  responder: z.lazy(() => LinkTestResponderSchema),
+  test: z.lazy(() => LinkTestRunSchema),
+});
+export type LinkTestState = z.infer<typeof LinkTestStateSchema>;
+
 export const LogEntrySchema = z.object({
   DateTime: z.string(),
   Email: z.string(),

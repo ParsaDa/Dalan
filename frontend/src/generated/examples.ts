@@ -998,6 +998,45 @@ export const EXAMPLES: Record<string, unknown> = {
     "link": "dalan://enrol/eyJ2IjoxfQ",
     "name": "de1"
   },
+  "LinkTestResponder": {
+    "active": true,
+    "expiresAt": 1795000000000,
+    "host": "203.0.113.10",
+    "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+    "output": "responder ready: UDP 7712, TCP 7711"
+  },
+  "LinkTestRun": {
+    "error": "",
+    "finishedAt": 1795000060000,
+    "methods": [
+      "tcp",
+      "udp"
+    ],
+    "output": "CONNECTION TEST — 203.0.113.10",
+    "startedAt": 1795000000000,
+    "status": "done"
+  },
+  "LinkTestState": {
+    "installed": true,
+    "responder": {
+      "active": true,
+      "expiresAt": 1795000000000,
+      "host": "203.0.113.10",
+      "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+      "output": "responder ready: UDP 7712, TCP 7711"
+    },
+    "test": {
+      "error": "",
+      "finishedAt": 1795000060000,
+      "methods": [
+        "tcp",
+        "udp"
+      ],
+      "output": "CONNECTION TEST — 203.0.113.10",
+      "startedAt": 1795000000000,
+      "status": "done"
+    }
+  },
   "LogEntry": {
     "DateTime": "2025-01-01T12:00:00Z",
     "Email": "alice@example.com",
