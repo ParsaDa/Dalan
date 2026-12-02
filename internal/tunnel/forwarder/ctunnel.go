@@ -169,9 +169,16 @@ func renderCTunnel(p Plan) (string, error) {
 		mtu, pad = "0", "0"
 	}
 	env := [][2]string{
-		{"NAME", p.Name}, {"DEV", "ct-" + p.Name}, {"KIND", p.Transport},
-		{"PORT", port}, {"MTU", mtu}, {"SECRET", p.Secret},
-		{"LANES", "1"}, {"RATE_MBIT", "0"}, {"PADDING", pad}, {"PROFILE", profile},
+		{"NAME", p.Name},
+		{"DEV", "ct-" + p.Name},
+		{"KIND", p.Transport},
+		{"PORT", port},
+		{"MTU", mtu},
+		{"SECRET", p.Secret},
+		{"LANES", "1"},
+		{"RATE_MBIT", "0"},
+		{"PADDING", pad},
+		{"PROFILE", profile},
 	}
 	local, remote := dialer, p.Host
 	if p.Listens {
