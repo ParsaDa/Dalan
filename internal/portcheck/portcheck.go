@@ -27,10 +27,19 @@ var cloudflarePorts = []struct {
 	port   int
 	scheme string
 }{
-	{80, SchemeHTTP}, {8080, SchemeHTTP}, {8880, SchemeHTTP}, {2052, SchemeHTTP},
-	{2082, SchemeHTTP}, {2086, SchemeHTTP}, {2095, SchemeHTTP},
-	{443, SchemeHTTPS}, {2053, SchemeHTTPS}, {2083, SchemeHTTPS},
-	{2087, SchemeHTTPS}, {2096, SchemeHTTPS}, {8443, SchemeHTTPS},
+	{80, SchemeHTTP},
+	{8080, SchemeHTTP},
+	{8880, SchemeHTTP},
+	{2052, SchemeHTTP},
+	{2082, SchemeHTTP},
+	{2086, SchemeHTTP},
+	{2095, SchemeHTTP},
+	{443, SchemeHTTPS},
+	{2053, SchemeHTTPS},
+	{2083, SchemeHTTPS},
+	{2087, SchemeHTTPS},
+	{2096, SchemeHTTPS},
+	{8443, SchemeHTTPS},
 }
 
 // Listener is one TCP socket in the LISTEN state; Pid is 0 and Process empty when the program holding it
