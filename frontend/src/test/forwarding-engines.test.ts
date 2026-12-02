@@ -108,13 +108,13 @@ describe('forwarding engines', () => {
 
   it('knows which engine is part of the panel and has nothing to install', () => {
     expect(isBuiltIn('carrier')).toBe(true);
-    expect(isBuiltIn('gost')).toBe(false);
+    expect(isBuiltIn('backpack')).toBe(false);
     expect(isBuiltIn(undefined)).toBe(false);
   });
 
   it('tells a forwarding engine id from the two built-in engines', () => {
-    expect(isForwarder('gost')).toBe(true);
-    expect(isForwarder('xraycore')).toBe(true);
+    expect(isForwarder('carrier')).toBe(true);
+    expect(isForwarder('gost')).toBe(false);
     expect(isForwarder('backpack')).toBe(false);
     expect(isForwarder('rakhsh')).toBe(false);
     expect(isForwarder('toString')).toBe(false);

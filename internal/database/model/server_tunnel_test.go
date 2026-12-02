@@ -12,12 +12,9 @@ func TestExternalEngineNamesTheEnginesRunAsOwnProcesses(t *testing.T) {
 		"":                   false,
 		TunnelEngineBackpack: true,
 		TunnelEngineRakhsh:   true,
-		TunnelEngineGost:     true,
-		TunnelEngineRathole:  true,
-		TunnelEngineBackhaul: true,
-		TunnelEngineSingbox:  true,
-		TunnelEngineXrayCore: true,
-		TunnelEngineKariz:    true,
+		TunnelEngineCarrier:  true,
+		"gost":               false,
+		"kariz":              false,
 	} {
 		if got := ExternalEngine(engine); got != want {
 			t.Errorf("ExternalEngine(%q) = %v, want %v", engine, got, want)
@@ -42,7 +39,7 @@ func TestRakhshSecretNeverLeavesInJSON(t *testing.T) {
 }
 
 func TestEngineSecretNeverLeavesInJSON(t *testing.T) {
-	raw, err := json.Marshal(ServerTunnel{Name: "g1", Engine: TunnelEngineGost, EngineSecret: "shared-token-value"})
+	raw, err := json.Marshal(ServerTunnel{Name: "c1", Engine: TunnelEngineCarrier, EngineSecret: "shared-token-value"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -33,6 +33,7 @@ type ServerController struct {
 	settingService     service.SettingService
 	panelService       panel.PanelService
 	xrayMetricsService service.XrayMetricsService
+	portCheckService   service.PortCheckService
 }
 
 // NewServerController creates a new ServerController, initializes routes, and starts background tasks.
@@ -68,6 +69,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/getNewVlessEnc", a.getNewVlessEnc)
 	g.GET("/clientIps", a.getClientIps)
 	g.GET("/fail2banStatus", a.getFail2banStatus)
+	g.GET("/portCheck", a.portCheck)
 	g.GET("/speedtest/status", a.speedtestStatus)
 	g.GET("/speedtest/history", a.speedtestHistory)
 
@@ -117,6 +119,12 @@ func (a *ServerController) status(c *gin.Context) { jsonObj(c, a.serverService.C
 
 func (a *ServerController) getFail2banStatus(c *gin.Context) {
 	jsonObj(c, a.serverService.GetFail2banStatus(), nil)
+}
+
+// portCheck lists the Cloudflare-proxied ports with what holds each on this server.
+func (a *ServerController) portCheck(c *gin.Context) {
+	ports, err := a.portCheckService.Check()
+	jsonObj(c, ports, err)
 }
 
 // speedtestRunner is the speed-test service as the controllers see it; target 0 is this server.

@@ -127,11 +127,6 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
         value={total > 0 ? ratio : 0.06}
         tone={ratio >= 1 ? 'bad' : ratio >= HIGH_USAGE ? 'warn' : undefined}
       />
-      {speed && (speed.up > 0 || speed.down > 0) && (
-        <div className="mut num" style={{ fontSize: 11.5, marginTop: 4 }}>
-          <bdi>{`↑ ${SizeFormatter.speedFormat(speed.up)} · ↓ ${SizeFormatter.speedFormat(speed.down)}`}</bdi>
-        </div>
-      )}
     </div>
   );
   const exp = row.expiryTime ?? 0;
@@ -148,11 +143,19 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
           : IntlUtil.formatRelativeTime(exp)}
     </span>
   );
+  const moving = speed && (speed.up > 0 || speed.down > 0);
   const onlineCell = (
-    <span className="row" style={{ gap: 6, fontWeight: 650 }}>
-      <span className={`dot sd ${online ? 'ok' : 'off'}`} />
-      {online ? t('pages.clients.online') : t('pages.clients.offline')}
-    </span>
+    <div style={{ minWidth: 150 }}>
+      <span className="row" style={{ gap: 6, fontWeight: 650 }}>
+        <span className={`dot sd ${online ? 'ok' : 'off'}`} />
+        {online ? t('pages.clients.online') : t('pages.clients.offline')}
+      </span>
+      {moving && (
+        <div className="mut num" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>
+          <bdi>{`↑ ${SizeFormatter.speedFormat(speed.up)} · ↓ ${SizeFormatter.speedFormat(speed.down)}`}</bdi>
+        </div>
+      )}
+    </div>
   );
   const actions = (
     <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>

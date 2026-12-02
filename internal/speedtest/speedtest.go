@@ -37,6 +37,7 @@ type Phase string
 
 const (
 	PhaseServers  Phase = "servers"
+	PhaseSelect   Phase = "select"
 	PhasePing     Phase = "ping"
 	PhaseDownload Phase = "download"
 	PhaseUpload   Phase = "upload"
@@ -78,12 +79,15 @@ type ServerInfo struct {
 	url string
 }
 
-// Update is a progress report: Mbps is the live rate while a speed phase runs.
+// Update is a progress report: Mbps is the live rate while a speed phase runs. Server is set once the
+// server is known, and DownMbps once the download has finished, so a reader can show both while the upload runs.
 type Update struct {
 	Phase    Phase
 	Progress float64
 	Mbps     float64
 	PingMs   float64
+	Server   ServerInfo
+	DownMbps float64
 }
 
 // Result is one finished run.
@@ -119,13 +123,14 @@ func Run(ctx context.Context, cfg Config, onUpdate func(Update)) (Result, error)
 	if err != nil {
 		return Result{}, fmt.Errorf("could not get the server list from speedtest.net: %w", err)
 	}
+	emit(Update{Phase: PhaseSelect})
 	best, err := pickServer(ctx, client, servers)
 	if err != nil {
 		return Result{}, err
 	}
 
 	res := Result{Server: best}
-	emit(Update{Phase: PhasePing})
+	emit(Update{Phase: PhasePing, Server: best})
 	samples, err := pingSamples(ctx, client, best, cfg.PingSamples, func(ms float64) {
 		emit(Update{Phase: PhasePing, PingMs: ms})
 	})
@@ -139,7 +144,7 @@ func Run(ctx context.Context, cfg Config, onUpdate func(Update)) (Result, error)
 	if res.DownMbps, err = measure(ctx, cfg, PhaseDownload, downloadWorker(client, best), emit); err != nil {
 		return Result{}, err
 	}
-	emit(Update{Phase: PhaseUpload})
+	emit(Update{Phase: PhaseUpload, DownMbps: res.DownMbps})
 	if res.UpMbps, err = measure(ctx, cfg, PhaseUpload, uploadWorker(client, best), emit); err != nil {
 		return Result{}, err
 	}

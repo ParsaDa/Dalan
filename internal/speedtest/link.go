@@ -124,7 +124,7 @@ func dialLink(ctx context.Context, cfg Config, cmd byte) (net.Conn, func(), erro
 
 func runLink(ctx context.Context, cfg Config, emit func(Update)) (Result, error) {
 	res := Result{Server: ServerInfo{ID: LinkServerID, Name: "tunnel link", Host: cfg.LinkAddr}}
-	emit(Update{Phase: PhasePing})
+	emit(Update{Phase: PhasePing, Server: res.Server})
 	samples, err := pingsWhenReady(ctx, cfg, func(ms float64) { emit(Update{Phase: PhasePing, PingMs: ms}) })
 	if err != nil {
 		return Result{}, err
@@ -136,7 +136,7 @@ func runLink(ctx context.Context, cfg Config, emit func(Update)) (Result, error)
 	if res.DownMbps, err = measure(ctx, cfg, PhaseDownload, linkWorker(cfg, linkDownload), emit); err != nil {
 		return Result{}, err
 	}
-	emit(Update{Phase: PhaseUpload})
+	emit(Update{Phase: PhaseUpload, DownMbps: res.DownMbps})
 	if res.UpMbps, err = measure(ctx, cfg, PhaseUpload, linkWorker(cfg, linkUpload), emit); err != nil {
 		return Result{}, err
 	}

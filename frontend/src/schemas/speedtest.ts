@@ -1,14 +1,16 @@
 import { z } from 'zod';
 
+const SpeedtestServerSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  sponsor: z.string(),
+  country: z.string(),
+  host: z.string(),
+  distance: z.number(),
+});
+
 export const SpeedtestResultSchema = z.object({
-  server: z.object({
-    id: z.string(),
-    name: z.string(),
-    sponsor: z.string(),
-    country: z.string(),
-    host: z.string(),
-    distance: z.number(),
-  }),
+  server: SpeedtestServerSchema,
   pingMs: z.number(),
   jitterMs: z.number(),
   downMbps: z.number(),
@@ -23,6 +25,8 @@ export const SpeedtestStatusSchema = z.object({
   progress: z.number(),
   mbps: z.number(),
   pingMs: z.number(),
+  server: SpeedtestServerSchema.optional(),
+  downMbps: z.number().optional(),
   result: SpeedtestResultSchema.nullable(),
   error: z.string(),
 });

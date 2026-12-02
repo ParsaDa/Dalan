@@ -17,7 +17,7 @@ Why it exists: during internet shutdowns in Iran only connections opened from ou
 | **The main panel runs on the Iran server.** Servers abroad are nodes and must dial in | owner |
 | Tunnels are reverse by default (exit server dials the entry server); direct tunnels also wanted | owner |
 | Name: Dalan. Terminal command `dalan` (alias of `x-ui`) | owner |
-| Two engines for tunnels: BackPack and Rakhsh (Rakhsh added in 0.5.0). The Xray VLESS-reverse engine of 0.1-0.5 was removed in 0.6.0 | owner |
+| Two engines for tunnels: BackPack and Rakhsh (Rakhsh added in 0.5.0). The Xray VLESS-reverse engine of 0.1-0.5 was removed in 0.6.0 The six forwarding engines of 0.7.0 (GOST, Rathole, Backhaul, Kariz, sing-box, Xray-core) and Compare methods were removed in 0.7.6; the framework and the kernel carriers stay | owner |
 | A node chosen by the operator is a backup server: encrypted data store only, no automatic takeover | owner |
 | UI redesign comes after tunnels work, and starts with a brainstorm with the owner | owner |
 | Internal names stay unchanged (Go module path, `x-ui` binary, `/etc/x-ui`, `XUI_*`, unit names) so upstream keeps merging | Claude, accepted |
@@ -149,7 +149,7 @@ Verified once by hand, not in CI:
 3. **One shared port for all management tunnels.**
 4. **Node tabs**: the owner's idea — each enrolled node gets a tab in the main panel that shows that node's whole management panel (the main panel already has the node's API token and a path to it through the management tunnel; needs request forwarding plus a node-scoped UI). Fits the UI redesign.
 5. **UI redesign** — the owner wants a detailed design discussion after 0.5.1, then a brief for a separate design chat.
-6. Later: loss-aware switching, a fourth engine or an own tunnel, more engines (Arange-tun, C-Tunnel for GRE, GOST), user-management ideas from PasarGuard, an optional SmartDNS module (idea from hyperdns).
+6. Later: loss-aware switching, a fourth engine or an own tunnel, more engines (Arange-tun; C-Tunnel is the planned next one, its analysis is in the Project doc `research/2026-12-02-c-tunnel-analysis.md`), user-management ideas from PasarGuard, an optional SmartDNS module (idea from hyperdns).
 
 ## How to work in this repo
 

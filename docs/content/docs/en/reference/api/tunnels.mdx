@@ -42,41 +42,14 @@ _openapi:
       url: '#start-a-speed-test-of-an-entry-tunnel-ping-download-and-upload-are-measured-through-the-tunnel-to-the-exit-server-which-answers-on-a-loopback-port-next-to-the-relay-port-so-the-result-is-the-speed-of-the-tunnel-itself-and-speedtestnet-is-not-used-the-exit-server-needs-a-dalan-version-with-this-test-only-one-speed-test-runs-at-a-time-on-a-panel-starting-a-test-of-the-same-tunnel-while-it-runs-joins-it-starting-another-tunnel-meanwhile-fails-only-an-enabled-entry-tunnel-with-a-relay-backpack-rakhsh-or-a-forwarding-engine-can-be-tested-an-exit-end-a-direct-tunnel-and-a-management-tunnel-are-refused'
     - depth: 2
       title: 'Live state of the speed test of one tunnel: phase (ping, download,
-        upload), progress 0-1 and the current rate in Mbps; result holds the
-        finished measurement (its server.id is "link", not a speedtest.net host)
-        and error says why a run failed.'
-      url: '#live-state-of-the-speed-test-of-one-tunnel-phase-ping-download-upload-progress-0-1-and-the-current-rate-in-mbps-result-holds-the-finished-measurement-its-serverid-is-link-not-a-speedtestnet-host-and-error-says-why-a-run-failed'
+        upload), progress 0-1 and the current rate in Mbps, plus the exit end
+        once it is known and the finished download rate while the upload runs;
+        result holds the finished measurement (its server.id is "link", not a
+        speedtest.net host) and error says why a run failed.'
+      url: '#live-state-of-the-speed-test-of-one-tunnel-phase-ping-download-upload-progress-0-1-and-the-current-rate-in-mbps-plus-the-exit-end-once-it-is-known-and-the-finished-download-rate-while-the-upload-runs-result-holds-the-finished-measurement-its-serverid-is-link-not-a-speedtestnet-host-and-error-says-why-a-run-failed'
     - depth: 2
       title: The last 20 finished speed tests of one tunnel, newest first.
       url: '#the-last-20-finished-speed-tests-of-one-tunnel-newest-first'
-    - depth: 2
-      title: Try tunnel methods against one node and rank them. For each method in
-        candidates the panel makes a temporary tunnel on this server and on the
-        node (named dalan-bench-N, a name regular tunnels cannot take), waits
-        until it connects, measures the speed between the two servers through it
-        (the tunnel speed test), then removes it on both servers. objective
-        "speed" ranks by throughput with download weighted over upload;
-        "balanced" weighs throughput, ping and jitter. A reverse method needs
-        address, this server's address as the node dials it; a direct method
-        uses the node's own. At least one method is needed and there is no upper
-        limit; the run stops early when the exit server gives no answer to the
-        speed test for three methods in a row. Only one benchmark runs at a time
-        and it also holds the speed test slot while a method is measured. Poll
-        /benchmark/status for progress.
-      url: '#try-tunnel-methods-against-one-node-and-rank-them-for-each-method-in-candidates-the-panel-makes-a-temporary-tunnel-on-this-server-and-on-the-node-named-dalan-bench-n-a-name-regular-tunnels-cannot-take-waits-until-it-connects-measures-the-speed-between-the-two-servers-through-it-the-tunnel-speed-test-then-removes-it-on-both-servers-objective-speed-ranks-by-throughput-with-download-weighted-over-upload-balanced-weighs-throughput-ping-and-jitter-a-reverse-method-needs-address-this-servers-address-as-the-node-dials-it-a-direct-method-uses-the-nodes-own-at-least-one-method-is-needed-and-there-is-no-upper-limit-the-run-stops-early-when-the-exit-server-gives-no-answer-to-the-speed-test-for-three-methods-in-a-row-only-one-benchmark-runs-at-a-time-and-it-also-holds-the-speed-test-slot-while-a-method-is-measured-poll-benchmarkstatus-for-progress'
-    - depth: 2
-      title: "Progress of the current or last benchmark: how many methods are done,
-        the method and step in progress (create, connect, measure or remove),
-        and one result per finished method with its measurement and score
-        (higher is better; 0 for a method that failed, with error saying why).
-        best names the highest score once the run has ended, and cancelled is
-        true when it was stopped. leftover on a result says what a failed
-        cleanup left behind, such as the node's end of a tunnel."
-      url: '#progress-of-the-current-or-last-benchmark-how-many-methods-are-done-the-method-and-step-in-progress-create-connect-measure-or-remove-and-one-result-per-finished-method-with-its-measurement-and-score-higher-is-better-0-for-a-method-that-failed-with-error-saying-why-best-names-the-highest-score-once-the-run-has-ended-and-cancelled-is-true-when-it-was-stopped-leftover-on-a-result-says-what-a-failed-cleanup-left-behind-such-as-the-nodes-end-of-a-tunnel'
-    - depth: 2
-      title: Stop the running benchmark after the tunnel being measured is removed.
-        Results so far are kept. Does nothing when no benchmark runs.
-      url: '#stop-the-running-benchmark-after-the-tunnel-being-measured-is-removed-results-so-far-are-kept-does-nothing-when-no-benchmark-runs'
     - depth: 2
       title: Whether an engine binary (BackPack, Rakhsh or one of the forwarding
         engines) is on this server, which release is installed (empty when it
@@ -91,13 +64,12 @@ _openapi:
         Send a chosen entry as route to the install and update calls.'
       url: '#the-ways-an-engine-download-backpack-rakhsh-or-tor-can-travel-for-the-install-dialogs-the-panel-proxy-setting-direct-from-this-server-and-every-outbound-of-the-running-core-tunnels-and-tor-exits-included-a-proxy-address-or-share-link-is-typed-by-the-user-and-is-not-listed-send-a-chosen-entry-as-route-to-the-install-and-update-calls'
     - depth: 2
-      title: The forwarding engines (GOST, Rathole, Backhaul, Kariz, sing-box and
-        Xray) with the release Dalan installs, the transports each can run and
-        whether each runs in a reverse tunnel, a direct tunnel or both, and the
-        settings each one reads. Send an engine id as engine and one of its
-        transport ids as transport when adding a tunnel; settings go under
-        options.
-      url: '#the-forwarding-engines-gost-rathole-backhaul-kariz-sing-box-and-xray-with-the-release-dalan-installs-the-transports-each-can-run-and-whether-each-runs-in-a-reverse-tunnel-a-direct-tunnel-or-both-and-the-settings-each-one-reads-send-an-engine-id-as-engine-and-one-of-its-transport-ids-as-transport-when-adding-a-tunnel-settings-go-under-options'
+      title: The forwarding engines (today the kernel carriers GRE, IPIP and VXLAN)
+        with the release Dalan installs, the transports each can run and whether
+        each runs in a reverse tunnel, a direct tunnel or both, and the settings
+        each one reads. Send an engine id as engine and one of its transport ids
+        as transport when adding a tunnel; settings go under options.
+      url: '#the-forwarding-engines-today-the-kernel-carriers-gre-ipip-and-vxlan-with-the-release-dalan-installs-the-transports-each-can-run-and-whether-each-runs-in-a-reverse-tunnel-a-direct-tunnel-or-both-and-the-settings-each-one-reads-send-an-engine-id-as-engine-and-one-of-its-transport-ids-as-transport-when-adding-a-tunnel-settings-go-under-options'
     - depth: 2
       title: 'Every setting of BackPack or Rakhsh the panel can write, for reverse and
         direct tunnels: key, kind, which end reads it, group, allowed values and
@@ -151,7 +123,8 @@ _openapi:
       title: 'Create the entry end of a tunnel on this server. Secrets are generated
         by the panel. routeInbounds lists the local inbound tags whose traffic
         leaves through the tunnel. The engine is "backpack" (default), "rakhsh"
-        or a forwarding engine id from /engines; the former Xray engine was
+        or a forwarding engine id from /engines; the Xray engine and the GOST,
+        Rathole, Backhaul, Kariz, sing-box and Xray-core forwarding engines were
         removed. With a forwarding engine, send transport (one of its transports
         for the chosen mode), mode ("reverse", or "direct" where the transport
         allows it), forwardPorts and options; the panel makes the secret shared
@@ -174,7 +147,7 @@ _openapi:
         dialling end on that node through its management channel; exitOutbound
         then names the outbound traffic leaves from there. If the node does not
         take its end, nothing is created.'
-      url: '#create-the-entry-end-of-a-tunnel-on-this-server-secrets-are-generated-by-the-panel-routeinbounds-lists-the-local-inbound-tags-whose-traffic-leaves-through-the-tunnel-the-engine-is-backpack-default-rakhsh-or-a-forwarding-engine-id-from-engines-the-former-xray-engine-was-removed-with-a-forwarding-engine-send-transport-one-of-its-transports-for-the-chosen-mode-mode-reverse-or-direct-where-the-transport-allows-it-forwardports-and-options-the-panel-makes-the-secret-shared-by-both-ends-and-the-relay-port-so-the-tunnel-is-also-an-xray-outbound-the-setup-link-then-carries-the-secret-so-treat-it-as-one-with-engine-rakhsh-send-transport-the-carrier-such-as-wss-or-quic-forwardports-and-options-see-optionsenginerakhsh-the-entry-end-gets-a-relay-port-like-backpack-so-the-tunnel-is-also-an-xray-outbound-and-the-setup-link-carries-the-exit-end-secret-key-with-engine-backpack-send-transport-forwardports-for-example-4431270012096-and-optionally-fallbacktransports-acceptudp-and-options-see-options-and-routeinbounds-with-mode-direct-and-engine-rakhsh-the-entry-end-dials-the-exit-end-which-listens-and-the-tunnel-stays-an-xray-outbound-optionsl3_addr-adds-a-routed-tun-device-and-needs-root-with-mode-direct-and-engine-backpack-the-entry-end-dials-the-exit-end-over-a-layer-3-link-send-optionscarrier-udp-pck-quic-sni-xdi-or-spoof-and-forwardports-and-the-panel-picks-the-tunnel-addresses-this-mode-needs-root-and-devnettun-on-both-servers-and-the-tunnel-is-not-an-xray-outbound-send-nodeid-to-also-create-the-dialling-end-on-that-node-through-its-management-channel-exitoutbound-then-names-the-outbound-traffic-leaves-from-there-if-the-node-does-not-take-its-end-nothing-is-created'
+      url: '#create-the-entry-end-of-a-tunnel-on-this-server-secrets-are-generated-by-the-panel-routeinbounds-lists-the-local-inbound-tags-whose-traffic-leaves-through-the-tunnel-the-engine-is-backpack-default-rakhsh-or-a-forwarding-engine-id-from-engines-the-xray-engine-and-the-gost-rathole-backhaul-kariz-sing-box-and-xray-core-forwarding-engines-were-removed-with-a-forwarding-engine-send-transport-one-of-its-transports-for-the-chosen-mode-mode-reverse-or-direct-where-the-transport-allows-it-forwardports-and-options-the-panel-makes-the-secret-shared-by-both-ends-and-the-relay-port-so-the-tunnel-is-also-an-xray-outbound-the-setup-link-then-carries-the-secret-so-treat-it-as-one-with-engine-rakhsh-send-transport-the-carrier-such-as-wss-or-quic-forwardports-and-options-see-optionsenginerakhsh-the-entry-end-gets-a-relay-port-like-backpack-so-the-tunnel-is-also-an-xray-outbound-and-the-setup-link-carries-the-exit-end-secret-key-with-engine-backpack-send-transport-forwardports-for-example-4431270012096-and-optionally-fallbacktransports-acceptudp-and-options-see-options-and-routeinbounds-with-mode-direct-and-engine-rakhsh-the-entry-end-dials-the-exit-end-which-listens-and-the-tunnel-stays-an-xray-outbound-optionsl3_addr-adds-a-routed-tun-device-and-needs-root-with-mode-direct-and-engine-backpack-the-entry-end-dials-the-exit-end-over-a-layer-3-link-send-optionscarrier-udp-pck-quic-sni-xdi-or-spoof-and-forwardports-and-the-panel-picks-the-tunnel-addresses-this-mode-needs-root-and-devnettun-on-both-servers-and-the-tunnel-is-not-an-xray-outbound-send-nodeid-to-also-create-the-dialling-end-on-that-node-through-its-management-channel-exitoutbound-then-names-the-outbound-traffic-leaves-from-there-if-the-node-does-not-take-its-end-nothing-is-created'
     - depth: 2
       title: Change a tunnel in place. On an entry end send the shared settings
         (address, port, transport, fallbackTransports, forwardPorts, acceptUdp,
@@ -254,37 +227,13 @@ _openapi:
           an exit end, a direct tunnel and a management tunnel are refused.'
         id: start-a-speed-test-of-an-entry-tunnel-ping-download-and-upload-are-measured-through-the-tunnel-to-the-exit-server-which-answers-on-a-loopback-port-next-to-the-relay-port-so-the-result-is-the-speed-of-the-tunnel-itself-and-speedtestnet-is-not-used-the-exit-server-needs-a-dalan-version-with-this-test-only-one-speed-test-runs-at-a-time-on-a-panel-starting-a-test-of-the-same-tunnel-while-it-runs-joins-it-starting-another-tunnel-meanwhile-fails-only-an-enabled-entry-tunnel-with-a-relay-backpack-rakhsh-or-a-forwarding-engine-can-be-tested-an-exit-end-a-direct-tunnel-and-a-management-tunnel-are-refused
       - content: 'Live state of the speed test of one tunnel: phase (ping, download,
-          upload), progress 0-1 and the current rate in Mbps; result holds the
-          finished measurement (its server.id is "link", not a speedtest.net
-          host) and error says why a run failed.'
-        id: live-state-of-the-speed-test-of-one-tunnel-phase-ping-download-upload-progress-0-1-and-the-current-rate-in-mbps-result-holds-the-finished-measurement-its-serverid-is-link-not-a-speedtestnet-host-and-error-says-why-a-run-failed
+          upload), progress 0-1 and the current rate in Mbps, plus the exit end
+          once it is known and the finished download rate while the upload runs;
+          result holds the finished measurement (its server.id is "link", not a
+          speedtest.net host) and error says why a run failed.'
+        id: live-state-of-the-speed-test-of-one-tunnel-phase-ping-download-upload-progress-0-1-and-the-current-rate-in-mbps-plus-the-exit-end-once-it-is-known-and-the-finished-download-rate-while-the-upload-runs-result-holds-the-finished-measurement-its-serverid-is-link-not-a-speedtestnet-host-and-error-says-why-a-run-failed
       - content: The last 20 finished speed tests of one tunnel, newest first.
         id: the-last-20-finished-speed-tests-of-one-tunnel-newest-first
-      - content: Try tunnel methods against one node and rank them. For each method in
-          candidates the panel makes a temporary tunnel on this server and on
-          the node (named dalan-bench-N, a name regular tunnels cannot take),
-          waits until it connects, measures the speed between the two servers
-          through it (the tunnel speed test), then removes it on both servers.
-          objective "speed" ranks by throughput with download weighted over
-          upload; "balanced" weighs throughput, ping and jitter. A reverse
-          method needs address, this server's address as the node dials it; a
-          direct method uses the node's own. At least one method is needed and
-          there is no upper limit; the run stops early when the exit server
-          gives no answer to the speed test for three methods in a row. Only one
-          benchmark runs at a time and it also holds the speed test slot while a
-          method is measured. Poll /benchmark/status for progress.
-        id: try-tunnel-methods-against-one-node-and-rank-them-for-each-method-in-candidates-the-panel-makes-a-temporary-tunnel-on-this-server-and-on-the-node-named-dalan-bench-n-a-name-regular-tunnels-cannot-take-waits-until-it-connects-measures-the-speed-between-the-two-servers-through-it-the-tunnel-speed-test-then-removes-it-on-both-servers-objective-speed-ranks-by-throughput-with-download-weighted-over-upload-balanced-weighs-throughput-ping-and-jitter-a-reverse-method-needs-address-this-servers-address-as-the-node-dials-it-a-direct-method-uses-the-nodes-own-at-least-one-method-is-needed-and-there-is-no-upper-limit-the-run-stops-early-when-the-exit-server-gives-no-answer-to-the-speed-test-for-three-methods-in-a-row-only-one-benchmark-runs-at-a-time-and-it-also-holds-the-speed-test-slot-while-a-method-is-measured-poll-benchmarkstatus-for-progress
-      - content: "Progress of the current or last benchmark: how many methods are done,
-          the method and step in progress (create, connect, measure or remove),
-          and one result per finished method with its measurement and score
-          (higher is better; 0 for a method that failed, with error saying why).
-          best names the highest score once the run has ended, and cancelled is
-          true when it was stopped. leftover on a result says what a failed
-          cleanup left behind, such as the node's end of a tunnel."
-        id: progress-of-the-current-or-last-benchmark-how-many-methods-are-done-the-method-and-step-in-progress-create-connect-measure-or-remove-and-one-result-per-finished-method-with-its-measurement-and-score-higher-is-better-0-for-a-method-that-failed-with-error-saying-why-best-names-the-highest-score-once-the-run-has-ended-and-cancelled-is-true-when-it-was-stopped-leftover-on-a-result-says-what-a-failed-cleanup-left-behind-such-as-the-nodes-end-of-a-tunnel
-      - content: Stop the running benchmark after the tunnel being measured is removed.
-          Results so far are kept. Does nothing when no benchmark runs.
-        id: stop-the-running-benchmark-after-the-tunnel-being-measured-is-removed-results-so-far-are-kept-does-nothing-when-no-benchmark-runs
       - content: Whether an engine binary (BackPack, Rakhsh or one of the forwarding
           engines) is on this server, which release is installed (empty when it
           was placed by hand), and the release this Dalan version installs by
@@ -297,13 +246,13 @@ _openapi:
           not listed. Send a chosen entry as route to the install and update
           calls.'
         id: the-ways-an-engine-download-backpack-rakhsh-or-tor-can-travel-for-the-install-dialogs-the-panel-proxy-setting-direct-from-this-server-and-every-outbound-of-the-running-core-tunnels-and-tor-exits-included-a-proxy-address-or-share-link-is-typed-by-the-user-and-is-not-listed-send-a-chosen-entry-as-route-to-the-install-and-update-calls
-      - content: The forwarding engines (GOST, Rathole, Backhaul, Kariz, sing-box and
-          Xray) with the release Dalan installs, the transports each can run and
+      - content: The forwarding engines (today the kernel carriers GRE, IPIP and VXLAN)
+          with the release Dalan installs, the transports each can run and
           whether each runs in a reverse tunnel, a direct tunnel or both, and
           the settings each one reads. Send an engine id as engine and one of
           its transport ids as transport when adding a tunnel; settings go under
           options.
-        id: the-forwarding-engines-gost-rathole-backhaul-kariz-sing-box-and-xray-with-the-release-dalan-installs-the-transports-each-can-run-and-whether-each-runs-in-a-reverse-tunnel-a-direct-tunnel-or-both-and-the-settings-each-one-reads-send-an-engine-id-as-engine-and-one-of-its-transport-ids-as-transport-when-adding-a-tunnel-settings-go-under-options
+        id: the-forwarding-engines-today-the-kernel-carriers-gre-ipip-and-vxlan-with-the-release-dalan-installs-the-transports-each-can-run-and-whether-each-runs-in-a-reverse-tunnel-a-direct-tunnel-or-both-and-the-settings-each-one-reads-send-an-engine-id-as-engine-and-one-of-its-transport-ids-as-transport-when-adding-a-tunnel-settings-go-under-options
       - content: 'Every setting of BackPack or Rakhsh the panel can write, for reverse
           and direct tunnels: key, kind, which end reads it, group, allowed
           values and a hint in English (hintEn) and Persian (hintFa). Send
@@ -352,8 +301,9 @@ _openapi:
       - content: 'Create the entry end of a tunnel on this server. Secrets are generated
           by the panel. routeInbounds lists the local inbound tags whose traffic
           leaves through the tunnel. The engine is "backpack" (default),
-          "rakhsh" or a forwarding engine id from /engines; the former Xray
-          engine was removed. With a forwarding engine, send transport (one of
+          "rakhsh" or a forwarding engine id from /engines; the Xray engine and
+          the GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core forwarding
+          engines were removed. With a forwarding engine, send transport (one of
           its transports for the chosen mode), mode ("reverse", or "direct"
           where the transport allows it), forwardPorts and options; the panel
           makes the secret shared by both ends and the relay port, so the tunnel
@@ -376,7 +326,7 @@ _openapi:
           dialling end on that node through its management channel; exitOutbound
           then names the outbound traffic leaves from there. If the node does
           not take its end, nothing is created.'
-        id: create-the-entry-end-of-a-tunnel-on-this-server-secrets-are-generated-by-the-panel-routeinbounds-lists-the-local-inbound-tags-whose-traffic-leaves-through-the-tunnel-the-engine-is-backpack-default-rakhsh-or-a-forwarding-engine-id-from-engines-the-former-xray-engine-was-removed-with-a-forwarding-engine-send-transport-one-of-its-transports-for-the-chosen-mode-mode-reverse-or-direct-where-the-transport-allows-it-forwardports-and-options-the-panel-makes-the-secret-shared-by-both-ends-and-the-relay-port-so-the-tunnel-is-also-an-xray-outbound-the-setup-link-then-carries-the-secret-so-treat-it-as-one-with-engine-rakhsh-send-transport-the-carrier-such-as-wss-or-quic-forwardports-and-options-see-optionsenginerakhsh-the-entry-end-gets-a-relay-port-like-backpack-so-the-tunnel-is-also-an-xray-outbound-and-the-setup-link-carries-the-exit-end-secret-key-with-engine-backpack-send-transport-forwardports-for-example-4431270012096-and-optionally-fallbacktransports-acceptudp-and-options-see-options-and-routeinbounds-with-mode-direct-and-engine-rakhsh-the-entry-end-dials-the-exit-end-which-listens-and-the-tunnel-stays-an-xray-outbound-optionsl3_addr-adds-a-routed-tun-device-and-needs-root-with-mode-direct-and-engine-backpack-the-entry-end-dials-the-exit-end-over-a-layer-3-link-send-optionscarrier-udp-pck-quic-sni-xdi-or-spoof-and-forwardports-and-the-panel-picks-the-tunnel-addresses-this-mode-needs-root-and-devnettun-on-both-servers-and-the-tunnel-is-not-an-xray-outbound-send-nodeid-to-also-create-the-dialling-end-on-that-node-through-its-management-channel-exitoutbound-then-names-the-outbound-traffic-leaves-from-there-if-the-node-does-not-take-its-end-nothing-is-created
+        id: create-the-entry-end-of-a-tunnel-on-this-server-secrets-are-generated-by-the-panel-routeinbounds-lists-the-local-inbound-tags-whose-traffic-leaves-through-the-tunnel-the-engine-is-backpack-default-rakhsh-or-a-forwarding-engine-id-from-engines-the-xray-engine-and-the-gost-rathole-backhaul-kariz-sing-box-and-xray-core-forwarding-engines-were-removed-with-a-forwarding-engine-send-transport-one-of-its-transports-for-the-chosen-mode-mode-reverse-or-direct-where-the-transport-allows-it-forwardports-and-options-the-panel-makes-the-secret-shared-by-both-ends-and-the-relay-port-so-the-tunnel-is-also-an-xray-outbound-the-setup-link-then-carries-the-secret-so-treat-it-as-one-with-engine-rakhsh-send-transport-the-carrier-such-as-wss-or-quic-forwardports-and-options-see-optionsenginerakhsh-the-entry-end-gets-a-relay-port-like-backpack-so-the-tunnel-is-also-an-xray-outbound-and-the-setup-link-carries-the-exit-end-secret-key-with-engine-backpack-send-transport-forwardports-for-example-4431270012096-and-optionally-fallbacktransports-acceptudp-and-options-see-options-and-routeinbounds-with-mode-direct-and-engine-rakhsh-the-entry-end-dials-the-exit-end-which-listens-and-the-tunnel-stays-an-xray-outbound-optionsl3_addr-adds-a-routed-tun-device-and-needs-root-with-mode-direct-and-engine-backpack-the-entry-end-dials-the-exit-end-over-a-layer-3-link-send-optionscarrier-udp-pck-quic-sni-xdi-or-spoof-and-forwardports-and-the-panel-picks-the-tunnel-addresses-this-mode-needs-root-and-devnettun-on-both-servers-and-the-tunnel-is-not-an-xray-outbound-send-nodeid-to-also-create-the-dialling-end-on-that-node-through-its-management-channel-exitoutbound-then-names-the-outbound-traffic-leaves-from-there-if-the-node-does-not-take-its-end-nothing-is-created
       - content: Change a tunnel in place. On an entry end send the shared settings
           (address, port, transport, fallbackTransports, forwardPorts,
           acceptUdp, options, routeInbounds); when this panel made the other end
@@ -428,7 +378,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/benchmark/start","method":"post"},{"path":"/panel/api/tunnels/benchmark/status","method":"get"},{"path":"/panel/api/tunnels/benchmark/cancel","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/pools/list","method":"get"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/pools/add","method":"post"},{"path":"/panel/api/tunnels/pools/del/{id}","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/pools/list","method":"get"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/pools/add","method":"post"},{"path":"/panel/api/tunnels/pools/del/{id}","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
     </>
   );
 }

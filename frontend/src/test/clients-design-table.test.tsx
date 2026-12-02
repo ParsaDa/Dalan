@@ -78,6 +78,17 @@ describe('client table', () => {
     ).toBeTruthy();
   });
 
+  it('shows a live speed with the online mark, not under the usage bar', () => {
+    const busy = { sara: { up: 1024, down: 2048 } };
+    renderTable([client({ email: 'sara' })], { clientSpeed: busy, isOnline: () => true });
+    const row = screen.getByText('sara').closest('tr') as HTMLElement;
+    const cells = within(row).getAllByRole('cell');
+    const usage = cells[4];
+    const online = cells[6];
+    expect(within(online).getByText(/↑.*↓/)).toBeTruthy();
+    expect(within(usage).queryByText(/↑/)).toBeNull();
+  });
+
   it('filters by a client group when the group name is clicked', () => {
     const props = renderTable([client({ email: 'reza', group: 'Office' })]);
     fireEvent.click(screen.getByRole('button', { name: 'Office' }));

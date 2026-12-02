@@ -2491,8 +2491,7 @@
         "routeTest": "The route test could not run",
         "updateEngine": "Update the BackPack engine",
         "engineReleases": "List the engine releases",
-        "speedtest": "The speed test could not run",
-        "benchmark": "The benchmark could not run"
+        "speedtest": "The speed test could not run"
       },
       "nodeEnd": "Create the other end on a node",
       "nodeEndHint": "This panel also sets up the exit end on the chosen node, so nothing needs to be copied or pasted. Deleting the tunnel removes both ends.",
@@ -3276,11 +3275,14 @@
       "history": "Last {n} tests · download and upload",
       "phase": {
         "servers": "Finding the closest server…",
+        "select": "Choosing the best server…",
         "ping": "Testing ping…",
         "download": "Testing download…",
         "upload": "Testing upload…"
       },
-      "serverLink": "Speed between this server and the exit server"
+      "serverLink": "Speed between this server and the exit server",
+      "serverLabel": "Server",
+      "stages": "Test stages"
     }
   },
   "activity": {
@@ -3352,12 +3354,6 @@
     "moreEngines": "Install another engine",
     "moreEnginesHint": "More engines can be added later; the list changes with the backend.",
     "blurb": {
-      "gost": "GOST: a general tunnel with TLS, WebSocket and gRPC carriers, in reverse or direct mode.",
-      "rathole": "Rathole: a light reverse tunnel with plain TCP, Noise encryption or WebSocket.",
-      "backhaul": "Backhaul: a fast reverse tunnel with multiplexed TCP and WebSocket carriers.",
-      "kariz": "Kariz: a reverse or direct tunnel with TCP, QUIC, KCP and a raw-packet mode, with tunable profiles.",
-      "singbox": "sing-box: a direct tunnel over WebSocket with TLS, run by the sing-box core.",
-      "xraycore": "Xray: a direct tunnel over WebSocket with TLS, run as its own Xray process.",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command."
     },
     "installed": "Installed",
@@ -3399,38 +3395,6 @@
       "open": "Speed test",
       "title": "Speed test of {name}",
       "hint": "The test goes through this tunnel and measures its own speed between this server and the exit server: ping, download and upload of the tunnel, not of the internet. Tests run one at a time."
-    },
-    "benchmark": {
-      "open": "Compare methods",
-      "title": "Compare tunnel methods",
-      "hint": "Each method is tried between this server and a node with a temporary tunnel: it is made on both ends, measured, then removed. A run can take several minutes.",
-      "node": "Node",
-      "address": "This server's address",
-      "addressHint": "How the node reaches this server. Reverse methods need it.",
-      "objective": "Rank by",
-      "speed": "Speed",
-      "balanced": "Balanced",
-      "direction": "Direction",
-      "both": "Both",
-      "engines": "Engines",
-      "methods": "{count} methods",
-      "start": "Start",
-      "stop": "Stop",
-      "progress": "{done} of {total} done",
-      "phase": {
-        "create": "Creating the tunnel",
-        "connect": "Waiting for it to connect",
-        "measure": "Measuring",
-        "remove": "Removing the tunnel"
-      },
-      "colMethod": "Method",
-      "colDown": "Down (Mbps)",
-      "colUp": "Up (Mbps)",
-      "colPing": "Ping (ms)",
-      "colScore": "Score",
-      "best": "Best",
-      "use": "Use this method",
-      "leftover": "Left behind: {what}"
     },
     "advancedEngines": "Advanced engines",
     "advancedEnginesHint": "Show engines that change the server network (kernel carriers; they need root)."
@@ -3485,6 +3449,23 @@
     "share": "Share of all group traffic"
   },
   "inbounds": {
+    "portCheck": {
+      "button": "Port checker",
+      "title": "Cloudflare port checker",
+      "intro": "The HTTP and HTTPS ports Cloudflare can proxy, and what holds each one on this server. Inbounds placed on a node are not covered.",
+      "summary": "{free} free · {busy} busy",
+      "colPort": "Port",
+      "colState": "State",
+      "colHeldBy": "Held by",
+      "free": "Free",
+      "inUse": "In use",
+      "reserved": "Reserved",
+      "holderInbound": "Inbound {name}",
+      "holderPanel": "Panel",
+      "holderSubscription": "Subscription server",
+      "unknownProgram": "Unknown program (run the panel as root to see it)",
+      "recheck": "Check again"
+    },
     "subtitle": "The doors users come in through. Each one is a protocol on a port.",
     "import": "Import",
     "filters": "Filter inbounds",

@@ -459,11 +459,6 @@ export const EXAMPLES: Record<string, unknown> = {
     "code": "tools",
     "detail": "awg"
   },
-  "Candidate": {
-    "engine": "gost",
-    "mode": "reverse",
-    "transport": "tls"
-  },
   "Client": {
     "adTag": "0123456789abcdef0123456789abcdef",
     "allowedIPs": [
@@ -691,8 +686,8 @@ export const EXAMPLES: Record<string, unknown> = {
     "path": ""
   },
   "ForwardingEngine": {
-    "id": "gost",
-    "label": "GOST",
+    "id": "carrier",
+    "label": "Kernel carriers",
     "options": [
       {
         "choices": [
@@ -706,7 +701,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "label": "Profile"
       }
     ],
-    "pinned": "v3.3.3",
+    "pinned": "built in",
     "transports": [
       {
         "direct": true,
@@ -1019,26 +1014,6 @@ export const EXAMPLES: Record<string, unknown> = {
     "client": "mlkem768-client",
     "seed": "mlkem768-seed"
   },
-  "Measurement": {
-    "downMbps": 92.4,
-    "jitterMs": 3.2,
-    "pingMs": 84.5,
-    "upMbps": 41.7
-  },
-  "MethodResult": {
-    "connectMs": 2100,
-    "downMbps": 92.4,
-    "engine": "gost",
-    "error": "",
-    "jitterMs": 3.2,
-    "leftover": "",
-    "mode": "reverse",
-    "ok": true,
-    "pingMs": 84.5,
-    "score": 88.4,
-    "transport": "tls",
-    "upMbps": 41.7
-  },
   "Msg": {
     "msg": "",
     "obj": null,
@@ -1221,6 +1196,28 @@ export const EXAMPLES: Record<string, unknown> = {
     "tag": "inbound-51820",
     "up": 1048576
   },
+  "PortHolder": {
+    "address": "0.0.0.0",
+    "kind": "inbound",
+    "name": "VLESS-443",
+    "pid": 812,
+    "process": "xray"
+  },
+  "PortStatus": {
+    "free": false,
+    "holders": [
+      {
+        "address": "0.0.0.0",
+        "kind": "inbound",
+        "name": "VLESS-443",
+        "pid": 812,
+        "process": "xray"
+      }
+    ],
+    "listening": true,
+    "port": 443,
+    "scheme": "https"
+  },
   "ProbeResultUI": {
     "cpuPct": 12.5,
     "error": "",
@@ -1270,32 +1267,6 @@ export const EXAMPLES: Record<string, unknown> = {
     "tls13": true,
     "tlsVersion": "1.3",
     "x25519": true
-  },
-  "RunStatus": {
-    "best": null,
-    "cancelled": false,
-    "current": null,
-    "done": 4,
-    "objective": "balanced",
-    "phase": "measure",
-    "results": [
-      {
-        "connectMs": 2100,
-        "downMbps": 92.4,
-        "engine": "gost",
-        "error": "",
-        "jitterMs": 3.2,
-        "leftover": "",
-        "mode": "reverse",
-        "ok": true,
-        "pingMs": 84.5,
-        "score": 88.4,
-        "transport": "tls",
-        "upMbps": 41.7
-      }
-    ],
-    "running": true,
-    "total": 12
   },
   "ServerSettings": {
     "contentPaddingAddition": "",

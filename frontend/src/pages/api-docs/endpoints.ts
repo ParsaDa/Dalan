@@ -460,6 +460,14 @@ export const sections: readonly Section[] = [
           '{\n  "success": true,\n  "obj": {\n    "enabled": true,\n    "installed": true,\n    "usable": true,\n    "windows": false\n  }\n}',
       },
       {
+        method: 'GET',
+        path: '/panel/api/server/portCheck',
+        responseSchema: 'PortStatus',
+        responseSchemaArray: true,
+        summary:
+          'Checks every port Cloudflare proxies (HTTP 80, 8080, 8880, 2052, 2082, 2086, 2095; HTTPS 443, 2053, 2083, 2087, 2096, 8443) on this server. Each port is free, or held by inbounds, the panel or the subscription server, or by another program (name and pid; the pid needs the panel to run as root). Inbounds that live on a node are not covered.',
+      },
+      {
         method: 'POST',
         path: '/panel/api/server/speedtest/start',
         summary:
@@ -470,9 +478,9 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/server/speedtest/status',
         summary:
-          'Live state of the speed test: phase (servers, ping, download, upload), progress 0-1 and the current rate in Mbps. After a run, result holds the finished measurement or error says why it failed.',
+          'Live state of the speed test: phase (servers, select, ping, download, upload), progress 0-1 and the current rate in Mbps, plus the server chosen once it is known and the finished download rate while the upload runs. After a run, result holds the finished measurement or error says why it failed.',
         response:
-          '{\n  "success": true,\n  "obj": {\n    "running": false,\n    "phase": "",\n    "progress": 0,\n    "mbps": 0,\n    "pingMs": 0,\n    "result": {\n      "server": {\n        "id": "1234",\n        "name": "Tehran",\n        "sponsor": "Example ISP",\n        "country": "Iran",\n        "host": "speedtest.example.ir:8080",\n        "distance": 12.5\n      },\n      "pingMs": 14.2,\n      "jitterMs": 1.3,\n      "downMbps": 412.6,\n      "upMbps": 188.9,\n      "at": 1795000000000\n    },\n    "error": ""\n  }\n}',
+          '{\n  "success": true,\n  "obj": {\n    "running": false,\n    "phase": "",\n    "progress": 0,\n    "mbps": 0,\n    "pingMs": 0,\n    "server": {\n      "id": "",\n      "name": "",\n      "sponsor": "",\n      "country": "",\n      "host": "",\n      "distance": 0\n    },\n    "downMbps": 0,\n    "result": {\n      "server": {\n        "id": "1234",\n        "name": "Tehran",\n        "sponsor": "Example ISP",\n        "country": "Iran",\n        "host": "speedtest.example.ir:8080",\n        "distance": 12.5\n      },\n      "pingMs": 14.2,\n      "jitterMs": 1.3,\n      "downMbps": 412.6,\n      "upMbps": 188.9,\n      "at": 1795000000000\n    },\n    "error": ""\n  }\n}',
       },
       {
         method: 'GET',
@@ -2043,10 +2051,10 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/speedtest/status/:id',
         summary:
-          'Live state of the speed test of one tunnel: phase (ping, download, upload), progress 0-1 and the current rate in Mbps; result holds the finished measurement (its server.id is "link", not a speedtest.net host) and error says why a run failed.',
+          'Live state of the speed test of one tunnel: phase (ping, download, upload), progress 0-1 and the current rate in Mbps, plus the exit end once it is known and the finished download rate while the upload runs; result holds the finished measurement (its server.id is "link", not a speedtest.net host) and error says why a run failed.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
         response:
-          '{\n  "success": true,\n  "obj": {\n    "running": false,\n    "phase": "",\n    "progress": 0,\n    "mbps": 0,\n    "pingMs": 0,\n    "result": {\n    "server": {\n      "id": "1234",\n      "name": "Frankfurt",\n      "sponsor": "Example ISP",\n      "country": "Germany",\n      "host": "speedtest.example.de:8080",\n      "distance": 12.5\n    },\n    "pingMs": 96.2,\n    "jitterMs": 2.1,\n    "downMbps": 212.6,\n    "upMbps": 88.9,\n    "at": 1795000000000\n  },\n    "error": ""\n  }\n}',
+          '{\n  "success": true,\n  "obj": {\n    "running": false,\n    "phase": "",\n    "progress": 0,\n    "mbps": 0,\n    "pingMs": 0,\n    "server": {\n      "id": "",\n      "name": "",\n      "sponsor": "",\n      "country": "",\n      "host": "",\n      "distance": 0\n    },\n    "downMbps": 0,\n    "result": {\n    "server": {\n      "id": "1234",\n      "name": "Frankfurt",\n      "sponsor": "Example ISP",\n      "country": "Germany",\n      "host": "speedtest.example.de:8080",\n      "distance": 12.5\n    },\n    "pingMs": 96.2,\n    "jitterMs": 2.1,\n    "downMbps": 212.6,\n    "upMbps": 88.9,\n    "at": 1795000000000\n  },\n    "error": ""\n  }\n}',
       },
       {
         method: 'GET',
@@ -2055,28 +2063,6 @@ export const sections: readonly Section[] = [
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
         response:
           '{\n  "success": true,\n  "obj": [\n    {\n    "server": {\n      "id": "1234",\n      "name": "Frankfurt",\n      "sponsor": "Example ISP",\n      "country": "Germany",\n      "host": "speedtest.example.de:8080",\n      "distance": 12.5\n    },\n    "pingMs": 96.2,\n    "jitterMs": 2.1,\n    "downMbps": 212.6,\n    "upMbps": 88.9,\n    "at": 1795000000000\n  }\n  ]\n}',
-      },
-      {
-        method: 'POST',
-        path: '/panel/api/tunnels/benchmark/start',
-        summary:
-          'Try tunnel methods against one node and rank them. For each method in candidates the panel makes a temporary tunnel on this server and on the node (named dalan-bench-N, a name regular tunnels cannot take), waits until it connects, measures the speed between the two servers through it (the tunnel speed test), then removes it on both servers. objective "speed" ranks by throughput with download weighted over upload; "balanced" weighs throughput, ping and jitter. A reverse method needs address, this server\'s address as the node dials it; a direct method uses the node\'s own. At least one method is needed and there is no upper limit; the run stops early when the exit server gives no answer to the speed test for three methods in a row. Only one benchmark runs at a time and it also holds the speed test slot while a method is measured. Poll /benchmark/status for progress.',
-        body: '{\n  "nodeId": 3,\n  "address": "203.0.113.10",\n  "objective": "balanced",\n  "candidates": [\n    { "engine": "gost", "transport": "tls", "mode": "reverse" },\n    { "engine": "rathole", "transport": "noise", "mode": "reverse" }\n  ]\n}',
-        errorResponse:
-          '{\n  "success": false,\n  "msg": "The benchmark could not run (a benchmark is already running)"\n}',
-      },
-      {
-        method: 'GET',
-        path: '/panel/api/tunnels/benchmark/status',
-        summary:
-          "Progress of the current or last benchmark: how many methods are done, the method and step in progress (create, connect, measure or remove), and one result per finished method with its measurement and score (higher is better; 0 for a method that failed, with error saying why). best names the highest score once the run has ended, and cancelled is true when it was stopped. leftover on a result says what a failed cleanup left behind, such as the node's end of a tunnel.",
-        responseSchema: 'RunStatus',
-      },
-      {
-        method: 'POST',
-        path: '/panel/api/tunnels/benchmark/cancel',
-        summary:
-          'Stop the running benchmark after the tunnel being measured is removed. Results so far are kept. Does nothing when no benchmark runs.',
       },
       {
         method: 'GET',
@@ -2108,7 +2094,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/engines',
         summary:
-          'The forwarding engines (GOST, Rathole, Backhaul, Kariz, sing-box and Xray) with the release Dalan installs, the transports each can run and whether each runs in a reverse tunnel, a direct tunnel or both, and the settings each one reads. Send an engine id as engine and one of its transport ids as transport when adding a tunnel; settings go under options.',
+          'The forwarding engines (today the kernel carriers GRE, IPIP and VXLAN) with the release Dalan installs, the transports each can run and whether each runs in a reverse tunnel, a direct tunnel or both, and the settings each one reads. Send an engine id as engine and one of its transport ids as transport when adding a tunnel; settings go under options.',
         responseSchema: 'ForwardingEngine',
         responseSchemaArray: true,
       },
@@ -2167,7 +2153,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/tunnels/add',
         summary:
-          'Create the entry end of a tunnel on this server. Secrets are generated by the panel. routeInbounds lists the local inbound tags whose traffic leaves through the tunnel. The engine is "backpack" (default), "rakhsh" or a forwarding engine id from /engines; the former Xray engine was removed. With a forwarding engine, send transport (one of its transports for the chosen mode), mode ("reverse", or "direct" where the transport allows it), forwardPorts and options; the panel makes the secret shared by both ends and the relay port, so the tunnel is also an Xray outbound. The setup link then carries the secret, so treat it as one. With engine "rakhsh", send transport (the carrier, such as wss or quic), forwardPorts and options (see /options?engine=rakhsh); the entry end gets a relay port like BackPack, so the tunnel is also an Xray outbound, and the setup link carries the exit end secret key. With engine "backpack", send transport, forwardPorts (for example "443=127.0.0.1:2096") and optionally fallbackTransports, acceptUdp and options (see /options) and routeInbounds. With mode "direct" and engine "rakhsh" the entry end dials the exit end, which listens, and the tunnel stays an Xray outbound; options.l3_addr adds a routed tun device and needs root. With mode "direct" and engine "backpack" the entry end dials the exit end over a layer-3 link: send options.carrier (udp, pck, quic, sni, xdi or spoof) and forwardPorts, and the panel picks the tunnel addresses; this mode needs root and /dev/net/tun on both servers, and the tunnel is not an Xray outbound. Send nodeId to also create the dialling end on that node through its management channel; exitOutbound then names the outbound traffic leaves from there. If the node does not take its end, nothing is created.',
+          'Create the entry end of a tunnel on this server. Secrets are generated by the panel. routeInbounds lists the local inbound tags whose traffic leaves through the tunnel. The engine is "backpack" (default), "rakhsh" or a forwarding engine id from /engines; the Xray engine and the GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core forwarding engines were removed. With a forwarding engine, send transport (one of its transports for the chosen mode), mode ("reverse", or "direct" where the transport allows it), forwardPorts and options; the panel makes the secret shared by both ends and the relay port, so the tunnel is also an Xray outbound. The setup link then carries the secret, so treat it as one. With engine "rakhsh", send transport (the carrier, such as wss or quic), forwardPorts and options (see /options?engine=rakhsh); the entry end gets a relay port like BackPack, so the tunnel is also an Xray outbound, and the setup link carries the exit end secret key. With engine "backpack", send transport, forwardPorts (for example "443=127.0.0.1:2096") and optionally fallbackTransports, acceptUdp and options (see /options) and routeInbounds. With mode "direct" and engine "rakhsh" the entry end dials the exit end, which listens, and the tunnel stays an Xray outbound; options.l3_addr adds a routed tun device and needs root. With mode "direct" and engine "backpack" the entry end dials the exit end over a layer-3 link: send options.carrier (udp, pck, quic, sni, xdi or spoof) and forwardPorts, and the panel picks the tunnel addresses; this mode needs root and /dev/net/tun on both servers, and the tunnel is not an Xray outbound. Send nodeId to also create the dialling end on that node through its management channel; exitOutbound then names the outbound traffic leaves from there. If the node does not take its end, nothing is created.',
         body: '{\n  "name": "de1",\n  "address": "203.0.113.10",\n  "port": 8443,\n  "engine": "backpack",\n  "transport": "wssmux",\n  "forwardPorts": ["443=127.0.0.1:2096"],\n  "routeInbounds": ["inbound-443"]\n}',
         responseSchema: 'ServerTunnel',
       },

@@ -196,7 +196,8 @@ func TestPreflightAsksTheCarrierEngineWhetherThisServerCanRunIt(t *testing.T) {
 	if err := Preflight(carrierPortal()); err == nil || !strings.Contains(err.Error(), "root") {
 		t.Fatalf("Preflight(carrier) = %v, want the probe's error", err)
 	}
-	if err := Preflight(gostPortal()); err != nil {
-		t.Fatalf("Preflight(gost) = %v, an engine with nothing to probe must pass", err)
+	useFixtureEngine(t)
+	if err := Preflight(fixturePortal()); err != nil {
+		t.Fatalf("Preflight(fixture) = %v, an engine with nothing to probe must pass", err)
 	}
 }

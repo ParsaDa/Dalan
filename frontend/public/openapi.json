@@ -1892,29 +1892,6 @@
         ],
         "type": "object"
       },
-      "Candidate": {
-        "description": "Candidate is one method to try: an engine, one of its transports and the direction of the tunnel.",
-        "properties": {
-          "engine": {
-            "example": "gost",
-            "type": "string"
-          },
-          "mode": {
-            "example": "reverse",
-            "type": "string"
-          },
-          "transport": {
-            "example": "tls",
-            "type": "string"
-          }
-        },
-        "required": [
-          "engine",
-          "mode",
-          "transport"
-        ],
-        "type": "object"
-      },
       "Client": {
         "description": "Client represents a client configuration for Xray inbounds with traffic limits and settings.",
         "properties": {
@@ -2779,11 +2756,11 @@
         "description": "ForwardingEngine is an engine as the panel's forms and API list it.",
         "properties": {
           "id": {
-            "example": "gost",
+            "example": "carrier",
             "type": "string"
           },
           "label": {
-            "example": "GOST",
+            "example": "Kernel carriers",
             "type": "string"
           },
           "options": {
@@ -2793,7 +2770,7 @@
             "type": "array"
           },
           "pinned": {
-            "example": "v3.3.3",
+            "example": "built in",
             "type": "string"
           },
           "transports": {
@@ -3970,101 +3947,6 @@
         ],
         "type": "object"
       },
-      "Measurement": {
-        "description": "Measurement is what one speed test through a tunnel reports.",
-        "properties": {
-          "downMbps": {
-            "example": 92.4,
-            "type": "number"
-          },
-          "jitterMs": {
-            "example": 3.2,
-            "type": "number"
-          },
-          "pingMs": {
-            "example": 84.5,
-            "type": "number"
-          },
-          "upMbps": {
-            "example": 41.7,
-            "type": "number"
-          }
-        },
-        "required": [
-          "downMbps",
-          "jitterMs",
-          "pingMs",
-          "upMbps"
-        ],
-        "type": "object"
-      },
-      "MethodResult": {
-        "description": "MethodResult is the outcome for one candidate; Score is zero for a failure.",
-        "properties": {
-          "connectMs": {
-            "example": 2100,
-            "format": "int64",
-            "type": "integer"
-          },
-          "downMbps": {
-            "example": 92.4,
-            "type": "number"
-          },
-          "engine": {
-            "example": "gost",
-            "type": "string"
-          },
-          "error": {
-            "type": "string"
-          },
-          "jitterMs": {
-            "example": 3.2,
-            "type": "number"
-          },
-          "leftover": {
-            "type": "string"
-          },
-          "mode": {
-            "example": "reverse",
-            "type": "string"
-          },
-          "ok": {
-            "example": true,
-            "type": "boolean"
-          },
-          "pingMs": {
-            "example": 84.5,
-            "type": "number"
-          },
-          "score": {
-            "example": 88.4,
-            "type": "number"
-          },
-          "transport": {
-            "example": "tls",
-            "type": "string"
-          },
-          "upMbps": {
-            "example": 41.7,
-            "type": "number"
-          }
-        },
-        "required": [
-          "connectMs",
-          "downMbps",
-          "engine",
-          "error",
-          "jitterMs",
-          "leftover",
-          "mode",
-          "ok",
-          "pingMs",
-          "score",
-          "transport",
-          "upMbps"
-        ],
-        "type": "object"
-      },
       "Msg": {
         "properties": {
           "msg": {
@@ -4920,6 +4802,71 @@
         ],
         "type": "object"
       },
+      "PortHolder": {
+        "description": "PortHolder is one thing that holds a port.",
+        "properties": {
+          "address": {
+            "example": "0.0.0.0",
+            "type": "string"
+          },
+          "kind": {
+            "example": "inbound",
+            "type": "string"
+          },
+          "name": {
+            "example": "VLESS-443",
+            "type": "string"
+          },
+          "pid": {
+            "example": 812,
+            "type": "integer"
+          },
+          "process": {
+            "example": "xray",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "PortStatus": {
+        "description": "PortStatus is the state of one Cloudflare port on this server.",
+        "properties": {
+          "free": {
+            "example": false,
+            "type": "boolean"
+          },
+          "holders": {
+            "items": {
+              "$ref": "#/components/schemas/PortHolder"
+            },
+            "type": "array"
+          },
+          "listening": {
+            "example": true,
+            "type": "boolean"
+          },
+          "port": {
+            "example": 443,
+            "type": "integer"
+          },
+          "scheme": {
+            "example": "https",
+            "type": "string"
+          }
+        },
+        "required": [
+          "free",
+          "holders",
+          "listening",
+          "port",
+          "scheme"
+        ],
+        "type": "object"
+      },
       "ProbeResultUI": {
         "properties": {
           "cpuPct": {
@@ -5126,67 +5073,6 @@
           "tls13",
           "tlsVersion",
           "x25519"
-        ],
-        "type": "object"
-      },
-      "RunStatus": {
-        "description": "RunStatus is a snapshot that is safe to hold while a run goes on.",
-        "properties": {
-          "best": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Candidate"
-              }
-            ],
-            "nullable": true
-          },
-          "cancelled": {
-            "example": false,
-            "type": "boolean"
-          },
-          "current": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Candidate"
-              }
-            ],
-            "nullable": true
-          },
-          "done": {
-            "example": 4,
-            "type": "integer"
-          },
-          "objective": {
-            "example": "balanced",
-            "type": "string"
-          },
-          "phase": {
-            "example": "measure",
-            "type": "string"
-          },
-          "results": {
-            "items": {
-              "$ref": "#/components/schemas/MethodResult"
-            },
-            "type": "array"
-          },
-          "running": {
-            "example": true,
-            "type": "boolean"
-          },
-          "total": {
-            "example": 12,
-            "type": "integer"
-          }
-        },
-        "required": [
-          "cancelled",
-          "done",
-          "objective",
-          "phase",
-          "results",
-          "running",
-          "total"
         ],
         "type": "object"
       },
@@ -7466,6 +7352,61 @@
         }
       }
     },
+    "/panel/api/server/portCheck": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Checks every port Cloudflare proxies (HTTP 80, 8080, 8880, 2052, 2082, 2086, 2095; HTTPS 443, 2053, 2083, 2087, 2096, 8443) on this server. Each port is free, or held by inbounds, the panel or the subscription server, or by another program (name and pid; the pid needs the panel to run as root). Inbounds that live on a node are not covered.",
+        "operationId": "get_panel_api_server_portCheck",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PortStatus"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "free": false,
+                      "holders": [
+                        {
+                          "address": "0.0.0.0",
+                          "kind": "inbound",
+                          "name": "VLESS-443",
+                          "pid": 812,
+                          "process": "xray"
+                        }
+                      ],
+                      "listening": true,
+                      "port": 443,
+                      "scheme": "https"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/server/speedtest/start": {
       "post": {
         "tags": [
@@ -7505,7 +7446,7 @@
         "tags": [
           "Server"
         ],
-        "summary": "Live state of the speed test: phase (servers, ping, download, upload), progress 0-1 and the current rate in Mbps. After a run, result holds the finished measurement or error says why it failed.",
+        "summary": "Live state of the speed test: phase (servers, select, ping, download, upload), progress 0-1 and the current rate in Mbps, plus the server chosen once it is known and the finished download rate while the upload runs. After a run, result holds the finished measurement or error says why it failed.",
         "operationId": "get_panel_api_server_speedtest_status",
         "responses": {
           "200": {
@@ -7532,6 +7473,15 @@
                     "progress": 0,
                     "mbps": 0,
                     "pingMs": 0,
+                    "server": {
+                      "id": "",
+                      "name": "",
+                      "sponsor": "",
+                      "country": "",
+                      "host": "",
+                      "distance": 0
+                    },
+                    "downMbps": 0,
                     "result": {
                       "server": {
                         "id": "1234",
@@ -14672,7 +14622,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "Live state of the speed test of one tunnel: phase (ping, download, upload), progress 0-1 and the current rate in Mbps; result holds the finished measurement (its server.id is \"link\", not a speedtest.net host) and error says why a run failed.",
+        "summary": "Live state of the speed test of one tunnel: phase (ping, download, upload), progress 0-1 and the current rate in Mbps, plus the exit end once it is known and the finished download rate while the upload runs; result holds the finished measurement (its server.id is \"link\", not a speedtest.net host) and error says why a run failed.",
         "operationId": "get_panel_api_tunnels_speedtest_status_id",
         "parameters": [
           {
@@ -14710,6 +14660,15 @@
                     "progress": 0,
                     "mbps": 0,
                     "pingMs": 0,
+                    "server": {
+                      "id": "",
+                      "name": "",
+                      "sponsor": "",
+                      "country": "",
+                      "host": "",
+                      "distance": 0
+                    },
+                    "downMbps": 0,
                     "result": {
                       "server": {
                         "id": "1234",
@@ -14788,176 +14747,6 @@
                       "at": 1795000000000
                     }
                   ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/panel/api/tunnels/benchmark/start": {
-      "post": {
-        "tags": [
-          "Tunnels"
-        ],
-        "summary": "Try tunnel methods against one node and rank them. For each method in candidates the panel makes a temporary tunnel on this server and on the node (named dalan-bench-N, a name regular tunnels cannot take), waits until it connects, measures the speed between the two servers through it (the tunnel speed test), then removes it on both servers. objective \"speed\" ranks by throughput with download weighted over upload; \"balanced\" weighs throughput, ping and jitter. A reverse method needs address, this server's address as the node dials it; a direct method uses the node's own. At least one method is needed and there is no upper limit; the run stops early when the exit server gives no answer to the speed test for three methods in a row. Only one benchmark runs at a time and it also holds the speed test slot while a method is measured. Poll /benchmark/status for progress.",
-        "operationId": "post_panel_api_tunnels_benchmark_start",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              },
-              "example": {
-                "nodeId": 3,
-                "address": "203.0.113.10",
-                "objective": "balanced",
-                "candidates": [
-                  {
-                    "engine": "gost",
-                    "transport": "tls",
-                    "mode": "reverse"
-                  },
-                  {
-                    "engine": "rathole",
-                    "transport": "noise",
-                    "mode": "reverse"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean"
-                    },
-                    "msg": {
-                      "type": "string"
-                    },
-                    "obj": {}
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean"
-                    },
-                    "msg": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "example": {
-                  "success": false,
-                  "msg": "The benchmark could not run (a benchmark is already running)"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/panel/api/tunnels/benchmark/status": {
-      "get": {
-        "tags": [
-          "Tunnels"
-        ],
-        "summary": "Progress of the current or last benchmark: how many methods are done, the method and step in progress (create, connect, measure or remove), and one result per finished method with its measurement and score (higher is better; 0 for a method that failed, with error saying why). best names the highest score once the run has ended, and cancelled is true when it was stopped. leftover on a result says what a failed cleanup left behind, such as the node's end of a tunnel.",
-        "operationId": "get_panel_api_tunnels_benchmark_status",
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean"
-                    },
-                    "msg": {
-                      "type": "string"
-                    },
-                    "obj": {
-                      "$ref": "#/components/schemas/RunStatus"
-                    }
-                  }
-                },
-                "example": {
-                  "success": true,
-                  "obj": {
-                    "best": null,
-                    "cancelled": false,
-                    "current": null,
-                    "done": 4,
-                    "objective": "balanced",
-                    "phase": "measure",
-                    "results": [
-                      {
-                        "connectMs": 2100,
-                        "downMbps": 92.4,
-                        "engine": "gost",
-                        "error": "",
-                        "jitterMs": 3.2,
-                        "leftover": "",
-                        "mode": "reverse",
-                        "ok": true,
-                        "pingMs": 84.5,
-                        "score": 88.4,
-                        "transport": "tls",
-                        "upMbps": 41.7
-                      }
-                    ],
-                    "running": true,
-                    "total": 12
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/panel/api/tunnels/benchmark/cancel": {
-      "post": {
-        "tags": [
-          "Tunnels"
-        ],
-        "summary": "Stop the running benchmark after the tunnel being measured is removed. Results so far are kept. Does nothing when no benchmark runs.",
-        "operationId": "post_panel_api_tunnels_benchmark_cancel",
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean"
-                    },
-                    "msg": {
-                      "type": "string"
-                    },
-                    "obj": {}
-                  }
                 }
               }
             }
@@ -15066,7 +14855,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "The forwarding engines (GOST, Rathole, Backhaul, Kariz, sing-box and Xray) with the release Dalan installs, the transports each can run and whether each runs in a reverse tunnel, a direct tunnel or both, and the settings each one reads. Send an engine id as engine and one of its transport ids as transport when adding a tunnel; settings go under options.",
+        "summary": "The forwarding engines (today the kernel carriers GRE, IPIP and VXLAN) with the release Dalan installs, the transports each can run and whether each runs in a reverse tunnel, a direct tunnel or both, and the settings each one reads. Send an engine id as engine and one of its transport ids as transport when adding a tunnel; settings go under options.",
         "operationId": "get_panel_api_tunnels_engines",
         "responses": {
           "200": {
@@ -15094,8 +14883,8 @@
                   "success": true,
                   "obj": [
                     {
-                      "id": "gost",
-                      "label": "GOST",
+                      "id": "carrier",
+                      "label": "Kernel carriers",
                       "options": [
                         {
                           "choices": [
@@ -15109,7 +14898,7 @@
                           "label": "Profile"
                         }
                       ],
-                      "pinned": "v3.3.3",
+                      "pinned": "built in",
                       "transports": [
                         {
                           "direct": true,
@@ -15414,7 +15203,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "Create the entry end of a tunnel on this server. Secrets are generated by the panel. routeInbounds lists the local inbound tags whose traffic leaves through the tunnel. The engine is \"backpack\" (default), \"rakhsh\" or a forwarding engine id from /engines; the former Xray engine was removed. With a forwarding engine, send transport (one of its transports for the chosen mode), mode (\"reverse\", or \"direct\" where the transport allows it), forwardPorts and options; the panel makes the secret shared by both ends and the relay port, so the tunnel is also an Xray outbound. The setup link then carries the secret, so treat it as one. With engine \"rakhsh\", send transport (the carrier, such as wss or quic), forwardPorts and options (see /options?engine=rakhsh); the entry end gets a relay port like BackPack, so the tunnel is also an Xray outbound, and the setup link carries the exit end secret key. With engine \"backpack\", send transport, forwardPorts (for example \"443=127.0.0.1:2096\") and optionally fallbackTransports, acceptUdp and options (see /options) and routeInbounds. With mode \"direct\" and engine \"rakhsh\" the entry end dials the exit end, which listens, and the tunnel stays an Xray outbound; options.l3_addr adds a routed tun device and needs root. With mode \"direct\" and engine \"backpack\" the entry end dials the exit end over a layer-3 link: send options.carrier (udp, pck, quic, sni, xdi or spoof) and forwardPorts, and the panel picks the tunnel addresses; this mode needs root and /dev/net/tun on both servers, and the tunnel is not an Xray outbound. Send nodeId to also create the dialling end on that node through its management channel; exitOutbound then names the outbound traffic leaves from there. If the node does not take its end, nothing is created.",
+        "summary": "Create the entry end of a tunnel on this server. Secrets are generated by the panel. routeInbounds lists the local inbound tags whose traffic leaves through the tunnel. The engine is \"backpack\" (default), \"rakhsh\" or a forwarding engine id from /engines; the Xray engine and the GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core forwarding engines were removed. With a forwarding engine, send transport (one of its transports for the chosen mode), mode (\"reverse\", or \"direct\" where the transport allows it), forwardPorts and options; the panel makes the secret shared by both ends and the relay port, so the tunnel is also an Xray outbound. The setup link then carries the secret, so treat it as one. With engine \"rakhsh\", send transport (the carrier, such as wss or quic), forwardPorts and options (see /options?engine=rakhsh); the entry end gets a relay port like BackPack, so the tunnel is also an Xray outbound, and the setup link carries the exit end secret key. With engine \"backpack\", send transport, forwardPorts (for example \"443=127.0.0.1:2096\") and optionally fallbackTransports, acceptUdp and options (see /options) and routeInbounds. With mode \"direct\" and engine \"rakhsh\" the entry end dials the exit end, which listens, and the tunnel stays an Xray outbound; options.l3_addr adds a routed tun device and needs root. With mode \"direct\" and engine \"backpack\" the entry end dials the exit end over a layer-3 link: send options.carrier (udp, pck, quic, sni, xdi or spoof) and forwardPorts, and the panel picks the tunnel addresses; this mode needs root and /dev/net/tun on both servers, and the tunnel is not an Xray outbound. Send nodeId to also create the dialling end on that node through its management channel; exitOutbound then names the outbound traffic leaves from there. If the node does not take its end, nothing is created.",
         "operationId": "post_panel_api_tunnels_add",
         "requestBody": {
           "required": true,

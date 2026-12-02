@@ -3,6 +3,7 @@ package forwarder
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -15,44 +16,64 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
 
-func gostPortal() model.ServerTunnel {
+// fixtureEngine stands in for a downloaded engine: it renders a one-line file and runs with -C.
+var fixtureEngine = Engine{
+	ID: "fixture", Label: "Fixture", Pinned: "v1.0.0",
+	Transports: []ForwardingTransport{
+		{ID: "wss", Label: "WebSocket over TLS", Reverse: true, Direct: true},
+		{ID: "tcp", Label: "TCP", Reverse: true},
+	},
+	Options: []ForwardingSetting{{Key: "profile", Label: "Profile", Choices: []string{"balanced", "gaming"}, Default: "balanced"}},
+	Ext:     ".yml",
+	Args:    func(config string) []string { return []string{"-C", config} },
+	Render: func(p Plan) (string, error) {
+		for _, f := range p.Forwards {
+			if f.UDP {
+				return "", errors.New("the fixture engine carries TCP forwards only")
+			}
+		}
+		return fmt.Sprintf("name=%s entry=%t listens=%t host=%s:%d forwards=%d", p.Name, p.Entry, p.Listens, p.Host, p.Port, len(p.Forwards)), nil
+	},
+}
+
+// useFixtureEngine adds the fixture to the registry for one test.
+func useFixtureEngine(t *testing.T) {
+	t.Helper()
+	saved := registry
+	registry = append(slices.Clone(registry), fixtureEngine)
+	t.Cleanup(func() { registry = saved })
+}
+
+func fixturePortal() model.ServerTunnel {
 	return model.ServerTunnel{
-		Name: "de1", Role: model.TunnelRolePortal, Engine: model.TunnelEngineGost, Mode: model.TunnelModeReverse,
+		Name: "de1", Role: model.TunnelRolePortal, Engine: fixtureEngine.ID, Mode: model.TunnelModeReverse,
 		Address: "203.0.113.10", Port: 8443, Transport: "wss", EngineSecret: "s3cret", RelayPort: 63500, Enable: true,
 	}
 }
 
 func TestSupervisorRendersWhatThePlanRendersAndOnlyForItsOwnEngine(t *testing.T) {
 	dir := t.TempDir()
-	sup := gostEngine.NewSupervisor("/bin/gost", dir)
-	tun := gostPortal()
+	sup := fixtureEngine.NewSupervisor("/bin/fixture", dir)
+	tun := fixturePortal()
 
 	got, err := sup.Render(tun)
 	if err != nil {
 		t.Fatal(err)
 	}
-	plan, err := gostEngine.PlanFor(tun, dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := gostEngine.Render(plan)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != want {
+	if want := "name=de1 entry=true listens=true host=203.0.113.10:8443 forwards=1"; got != want {
 		t.Fatalf("supervisor rendered\n%s\nwant\n%s", got, want)
 	}
 	if !sup.Wants(tun) {
-		t.Fatal("a GOST tunnel must be wanted by the GOST supervisor")
+		t.Fatal("a fixture tunnel must be wanted by the fixture supervisor")
 	}
-	tun.Engine = model.TunnelEngineRathole
+	tun.Engine = model.TunnelEngineCarrier
 	if sup.Wants(tun) {
-		t.Fatal("a Rathole tunnel must not be wanted by the GOST supervisor")
+		t.Fatal("a carrier tunnel must not be wanted by the fixture supervisor")
 	}
 }
 
 func TestSupervisorCommandLineAndFileNameFollowTheEngine(t *testing.T) {
-	sup := gostEngine.NewSupervisor("/bin/gost", t.TempDir())
+	sup := fixtureEngine.NewSupervisor("/bin/fixture", t.TempDir())
 	if sup.Ext != ".yml" || !reflect.DeepEqual(sup.Args("/x/de1.yml"), []string{"-C", "/x/de1.yml"}) {
 		t.Fatalf("ext %q args %v", sup.Ext, sup.Args("/x/de1.yml"))
 	}
@@ -63,7 +84,7 @@ func TestSupervisorCommandLineAndFileNameFollowTheEngine(t *testing.T) {
 
 func TestSupervisorCleansTheCertificateFilesAnEndWrote(t *testing.T) {
 	dir := t.TempDir()
-	sup := ratholeEngine.NewSupervisor("/bin/rathole", dir)
+	sup := fixtureEngine.NewSupervisor("/bin/fixture", dir)
 	got := sup.Leftovers(dir, "de1")
 	want := []string{filepath.Join(dir, "de1.crt"), filepath.Join(dir, "de1.key")}
 	if !slices.Equal(got, want) {
@@ -121,7 +142,7 @@ func TestRelayRTTNeedsASocksServerBehindThePort(t *testing.T) {
 
 func TestCheckOnTheEntryEndFollowsTheRelayAndOnTheExitEndTheProcess(t *testing.T) {
 	port := listenSocks(t, []byte{5, 2})
-	entry := gostPortal()
+	entry := carrierPortal()
 	entry.RelayPort = port
 	exit := entry
 	exit.Role = model.TunnelRoleBridge
@@ -147,8 +168,8 @@ func TestCheckOnTheEntryEndFollowsTheRelayAndOnTheExitEndTheProcess(t *testing.T
 }
 
 func TestSupervisorReportsATunnelWithoutASecretInsteadOfRenderingOne(t *testing.T) {
-	sup := gostEngine.NewSupervisor("/bin/gost", t.TempDir())
-	tun := gostPortal()
+	sup := fixtureEngine.NewSupervisor("/bin/fixture", t.TempDir())
+	tun := fixturePortal()
 	tun.EngineSecret = ""
 	if _, err := sup.Render(tun); err == nil {
 		t.Fatal("a tunnel with no shared secret must not render")
@@ -156,7 +177,8 @@ func TestSupervisorReportsATunnelWithoutASecretInsteadOfRenderingOne(t *testing.
 }
 
 func TestValidateRendersBothEndsAndNamesWhatCannotRun(t *testing.T) {
-	good := gostPortal()
+	useFixtureEngine(t)
+	good := fixturePortal()
 	good.ForwardPorts = []string{"2222=127.0.0.1:22"}
 	if err := Validate(good); err != nil {
 		t.Fatalf("a good tunnel failed: %v", err)
@@ -169,7 +191,7 @@ func TestValidateRendersBothEndsAndNamesWhatCannotRun(t *testing.T) {
 		{"unknown engine", func(t *model.ServerTunnel) { t.Engine = "nope" }, "engine"},
 		{"unknown transport", func(t *model.ServerTunnel) { t.Transport = "carrier-pigeon" }, "transport"},
 		{"direct on a reverse-only engine", func(t *model.ServerTunnel) {
-			t.Engine, t.Transport, t.Mode = model.TunnelEngineRathole, "tcp", model.TunnelModeDirect
+			t.Transport, t.Mode = "tcp", model.TunnelModeDirect
 		}, "direct"},
 		{"broken forward", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"not a port"} }, "forwarded port"},
 		{"no secret", func(t *model.ServerTunnel) { t.EngineSecret = "" }, "secret"},
@@ -189,7 +211,8 @@ func TestValidateRendersBothEndsAndNamesWhatCannotRun(t *testing.T) {
 func TestValidateLeavesNoCertificateBehind(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("TMPDIR", tmp)
-	if err := Validate(gostPortal()); err != nil {
+	useFixtureEngine(t)
+	if err := Validate(fixturePortal()); err != nil {
 		t.Fatal(err)
 	}
 	left, _ := os.ReadDir(tmp)
@@ -199,7 +222,7 @@ func TestValidateLeavesNoCertificateBehind(t *testing.T) {
 }
 
 func TestValidateRefusesATunnelWhoseExitEndCannotBeRendered(t *testing.T) {
-	exitOnlyBroken := gostEngine
+	exitOnlyBroken := fixtureEngine
 	exitOnlyBroken.ID = "exit-broken"
 	exitOnlyBroken.Render = func(p Plan) (string, error) {
 		if !p.Entry {
@@ -211,7 +234,7 @@ func TestValidateRefusesATunnelWhoseExitEndCannotBeRendered(t *testing.T) {
 	registry = append(slices.Clone(registry), exitOnlyBroken)
 	t.Cleanup(func() { registry = saved })
 
-	tun := gostPortal()
+	tun := fixturePortal()
 	tun.Engine = exitOnlyBroken.ID
 	if err := Validate(tun); err == nil || !strings.Contains(err.Error(), "exit end") {
 		t.Fatalf("Validate error = %v, want the exit end's refusal", err)
@@ -219,8 +242,8 @@ func TestValidateRefusesATunnelWhoseExitEndCannotBeRendered(t *testing.T) {
 }
 
 func TestOptionsAreCheckedAgainstTheEnginesCatalog(t *testing.T) {
-	tun := gostPortal()
-	tun.Engine, tun.Transport, tun.Mode = model.TunnelEngineKariz, "tcpmux", model.TunnelModeReverse
+	useFixtureEngine(t)
+	tun := fixturePortal()
 	for _, c := range []struct {
 		name    string
 		options map[string]any
@@ -243,14 +266,15 @@ func TestOptionsAreCheckedAgainstTheEnginesCatalog(t *testing.T) {
 	if err := Validate(good); err != nil {
 		t.Fatalf("a catalogued option failed: %v", err)
 	}
-	other := gostPortal()
-	other.Options = map[string]any{"profile": "gaming"}
+	other := carrierPortal()
+	other.Options = map[string]any{"profile": "gaming", "dialerIp": "198.51.100.7"}
 	if err := Validate(other); err == nil {
-		t.Fatal("GOST has no options, so a profile must be refused")
+		t.Fatal("the carrier has no profile option, so a profile must be refused")
 	}
 }
 
 func TestCatalogListsEveryEngineWithTheDirectionsItCanRun(t *testing.T) {
+	useFixtureEngine(t)
 	byID := map[string]ForwardingEngine{}
 	for _, e := range Catalog() {
 		byID[e.ID] = e
@@ -258,29 +282,24 @@ func TestCatalogListsEveryEngineWithTheDirectionsItCanRun(t *testing.T) {
 	if len(byID) != len(Registry()) {
 		t.Fatalf("catalog has %d engines, registry %d", len(byID), len(Registry()))
 	}
-	rathole := byID[model.TunnelEngineRathole]
-	if len(rathole.Transports) == 0 {
-		t.Fatal("Rathole has no transports in the catalog")
+	fixture := byID[fixtureEngine.ID]
+	if len(fixture.Transports) != 2 || !fixture.Transports[0].Direct || fixture.Transports[1].Direct || !fixture.Transports[1].Reverse {
+		t.Fatalf("the fixture's transports must list the directions each can run: %+v", fixture.Transports)
 	}
-	for _, tr := range rathole.Transports {
-		if !tr.Reverse || tr.Direct {
-			t.Fatalf("Rathole transport %+v must be reverse only", tr)
-		}
+	if opts := fixture.Options; len(opts) != 1 || opts[0].Key != "profile" || opts[0].Default != "balanced" {
+		t.Fatalf("fixture options = %+v, want its profile", opts)
 	}
-	if opts := byID[model.TunnelEngineKariz].Options; len(opts) != 1 || opts[0].Key != "profile" || opts[0].Default != "balanced" {
-		t.Fatalf("Kariz options = %+v, want its profile", opts)
-	}
-	raw, err := json.Marshal(byID[model.TunnelEngineGost])
+	raw, err := json.Marshal(byID[model.TunnelEngineCarrier])
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{`"id":"gost"`, `"label":"GOST"`, `"pinned":"v3.3.3"`, `"transports":[`, `"reverse":true`, `"options":[]`} {
+	for _, key := range []string{`"id":"carrier"`, `"label":"Kernel carriers"`, `"pinned":"built in"`, `"transports":[`, `"reverse":true`} {
 		if !strings.Contains(string(raw), key) {
-			t.Fatalf("GOST's JSON lacks %s: %s", key, raw)
+			t.Fatalf("the carrier's JSON lacks %s: %s", key, raw)
 		}
 	}
-	byID[model.TunnelEngineGost].Transports[0].ID = "tampered"
-	if Catalog()[slices.IndexFunc(Catalog(), func(e ForwardingEngine) bool { return e.ID == model.TunnelEngineGost })].Transports[0].ID == "tampered" {
+	byID[model.TunnelEngineCarrier].Transports[0].ID = "tampered"
+	if Catalog()[slices.IndexFunc(Catalog(), func(e ForwardingEngine) bool { return e.ID == model.TunnelEngineCarrier })].Transports[0].ID == "tampered" {
 		t.Fatal("changing the catalog changed the engine itself")
 	}
 }

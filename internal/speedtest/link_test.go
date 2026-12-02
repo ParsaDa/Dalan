@@ -44,9 +44,17 @@ func TestRunMeasuresTheLinkToTheExitEndInsteadOfSpeedtestNet(t *testing.T) {
 		mu.Unlock()
 		return (&net.Dialer{}).DialContext(ctx, network, a)
 	}
-	res, err := Run(context.Background(), linkConfig(addr, dial), nil)
+	var first Update
+	res, err := Run(context.Background(), linkConfig(addr, dial), func(u Update) {
+		if first.Server.ID == "" && u.Server.ID != "" {
+			first = u
+		}
+	})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if first.Phase != PhasePing || first.Server.Host != addr {
+		t.Fatalf("the link was reported as %+v, want the exit end %q named while pinging", first, addr)
 	}
 	if res.PingMs <= 0 || res.DownMbps <= 0 || res.UpMbps <= 0 {
 		t.Fatalf("ping, download and upload must all be measured, got %+v", res)

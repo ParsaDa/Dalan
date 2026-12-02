@@ -33,6 +33,7 @@ import { InboundList } from './list';
 import { LazyMount } from '@/components/utility';
 const InboundFormModal = lazy(() => import('./form/InboundFormModal'));
 const CloneInboundModal = lazy(() => import('./CloneInboundModal'));
+const PortCheckerModal = lazy(() => import('./PortCheckerModal'));
 const InboundInfoModal = lazy(() => import('./info/InboundInfoModal'));
 const AttachClientsModal = lazy(() => import('./clients/AttachClientsModal'));
 const AttachExistingClientsModal = lazy(() => import('./clients/AttachExistingClientsModal'));
@@ -155,6 +156,8 @@ export default function InboundsPage() {
 
   const [groupOpen, setGroupOpen] = useState(false);
   const [groupSource, setGroupSource] = useState<DBInbound | null>(null);
+
+  const [portCheckOpen, setPortCheckOpen] = useState(false);
 
   const [cloneOpen, setCloneOpen] = useState(false);
   const [cloneSource, setCloneSource] = useState<DBInbound | null>(null);
@@ -746,6 +749,7 @@ export default function InboundsPage() {
           hasActiveNode={showNodeInfo}
           hosts={hosts}
           onAddInbound={onAddInbound}
+          onPortCheck={() => setPortCheckOpen(true)}
           onGeneralAction={onGeneralAction}
           onRowAction={({ key, dbInbound }) =>
             onRowAction({ key, dbInbound: dbInbound as unknown as DBInbound })
@@ -753,6 +757,10 @@ export default function InboundsPage() {
           onBulkDelete={confirmBulkDelete}
         />
       )}
+
+      <LazyMount when={portCheckOpen}>
+        <PortCheckerModal open={portCheckOpen} onClose={() => setPortCheckOpen(false)} />
+      </LazyMount>
 
       <LazyMount when={formOpen}>
         <InboundFormModal

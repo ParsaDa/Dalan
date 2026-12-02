@@ -774,14 +774,6 @@ export default function DashboardPage({ tools }: { tools?: ReactNode }) {
             <HealthTile restart={xray.start} />
             <TunnelsTile nodes={refs} />
             <UsageTile online={online} rate={rate} spark={spark} />
-            <AlertsTile
-              alerts={alerts}
-              nodes={refs}
-              onOpenNode={select}
-              onRestartXray={xray.start}
-            />
-            <ActivityTile nodes={refs} />
-            <SpeedtestTile />
             {direct.length > 0 && (
               <section
                 className="s12"
@@ -818,6 +810,14 @@ export default function DashboardPage({ tools }: { tools?: ReactNode }) {
                 </div>
               </section>
             )}
+            <AlertsTile
+              alerts={alerts}
+              nodes={refs}
+              onOpenNode={select}
+              onRestartXray={xray.start}
+            />
+            <ActivityTile nodes={refs} />
+            <SpeedtestTile />
           </div>
         )}
       </div>
