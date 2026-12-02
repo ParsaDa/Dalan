@@ -41,6 +41,14 @@ The link lives 30 minutes, so create the command right before deploying. If join
 
 BackPack and Rakhsh are installed on demand into the panel's `bin` folder, which is inside the container: put a volume under it too, or reinstall the engine after each deploy. Rakhsh's raw carriers (`faketcp`, `icmp`, `spoof`, `l2tcp`, the `shabdiz-*` layer-3 ones) and any layer-3 device need root and raw sockets, which most platforms do not give a container. Use `tcp`, `tls`, `ws`, `wss` or `quic` there; behind a platform that ends TLS, `ws` is the one that fits the front door's single HTTP port.
 
+## Orbit built from git (no Docker)
+
+Orbit's Go builder runs only `go build`, which fails with `pattern all:dist: no matching files found` because `internal/web/dist/` (the built frontend) is gitignored. Point Orbit at the **`orbit`** branch instead: it is `main` plus the committed `dist/`, rebuilt for every release (`scripts/dalan/orbit-branch.sh`).
+
+The binary needs no container script there: `PORT` becomes the front door and the panel moves to `20530` unless `XUI_PORT` is set, and `DALAN_ADMIN_USER` with `DALAN_ADMIN_PASSWORD` become the first login when the database is empty (both or neither; one alone stops the start). Unlike the image, which resets the login at every start, the binary only uses them to create the first user, so changing them later needs the panel's settings.
+
+The panel needs Xray and the geo files in `bin/`: install them once from the panel (Xray page) after the first start, and keep `/etc/x-ui` and `bin/` on a volume if Orbit offers one.
+
 ## Orbit and AWS
 
 The same image and variables apply. On AWS (ECS, App Runner, Lightsail containers) set the service port to the one the platform passes as `PORT`, or set `DALAN_FRONT_PORT` yourself, and mount persistent storage at `/etc/x-ui`.
