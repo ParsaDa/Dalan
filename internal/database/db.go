@@ -1578,13 +1578,22 @@ func EnsureFirstUser() (username, password string, err error) {
 	if err != nil || !empty {
 		return "", "", err
 	}
-	username, password = random.Seq(10), random.Seq(16)
+	username, password, fromEnv, err := config.GetInitialAdmin()
+	if err != nil {
+		return "", "", err
+	}
+	if !fromEnv {
+		username, password = random.Seq(10), random.Seq(16)
+	}
 	hashedPassword, err := crypto.HashPasswordAsBcrypt(password)
 	if err != nil {
 		return "", "", err
 	}
 	if err := db.Create(&model.User{Username: username, Password: hashedPassword}).Error; err != nil {
 		return "", "", err
+	}
+	if fromEnv {
+		return username, "", nil
 	}
 	return username, password, nil
 }

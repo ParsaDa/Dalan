@@ -125,6 +125,8 @@ func runWebServer() {
 	}
 	if password != "" {
 		log.Printf("No panel user existed, so one was generated. Username: %s  Password: %s  (shown once; change it in Panel Settings)", username, password)
+	} else if username != "" {
+		log.Printf("No panel user existed, so %q was created from DALAN_ADMIN_USER and DALAN_ADMIN_PASSWORD.", username)
 	}
 
 	server := web.NewServer(sub.NewLinkProvider())

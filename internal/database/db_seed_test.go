@@ -108,6 +108,46 @@ func TestEnsureFirstUserCreatesOneWorkingCredential(t *testing.T) {
 	}
 }
 
+// A platform that runs the bare binary (Orbit) cannot read a random first login from a log
+// it never sees, so the operator's own variables must become the stored login.
+func TestEnsureFirstUserTakesTheLoginFromTheEnvironment(t *testing.T) {
+	t.Setenv("DALAN_ADMIN_USER", "owner")
+	t.Setenv("DALAN_ADMIN_PASSWORD", "chosen password")
+	if err := InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	t.Cleanup(func() { _ = CloseDB() })
+
+	username, password, err := EnsureFirstUser()
+	if err != nil || username != "owner" || password != "" {
+		t.Fatalf("EnsureFirstUser = %q, %q, %v; want the name and no password to print", username, password, err)
+	}
+	var stored model.User
+	if err := db.First(&stored).Error; err != nil {
+		t.Fatalf("read user: %v", err)
+	}
+	if stored.Username != "owner" || !crypto.CheckPasswordHash(stored.Password, "chosen password") {
+		t.Fatalf("stored user %q does not log in with the chosen password", stored.Username)
+	}
+}
+
+func TestEnsureFirstUserRefusesAHalfSetLoginAndCreatesNobody(t *testing.T) {
+	t.Setenv("DALAN_ADMIN_USER", "owner")
+	t.Setenv("DALAN_ADMIN_PASSWORD", "")
+	if err := InitDB(filepath.Join(t.TempDir(), "x-ui.db")); err != nil {
+		t.Fatalf("InitDB: %v", err)
+	}
+	t.Cleanup(func() { _ = CloseDB() })
+
+	if _, _, err := EnsureFirstUser(); err == nil {
+		t.Fatal("EnsureFirstUser accepted a user name without a password")
+	}
+	var count int64
+	if err := db.Model(&model.User{}).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("users = %d (%v), want none: a typo must not fall back to a random login", count, err)
+	}
+}
+
 // Old releases drew the cookie-signing secret from a clock-seeded math/rand, and a
 // stored value cannot tell its generator, so an upgrade must replace it exactly once.
 func TestSessionSecretRotatesOnceOnUpgrade(t *testing.T) {

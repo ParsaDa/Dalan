@@ -4,6 +4,7 @@ package config
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -109,14 +110,50 @@ func IsSkipHSTS() bool {
 	return os.Getenv("XUI_SKIP_HSTS") == "true"
 }
 
+// platformPanelPort is where the panel listens once the platform's PORT belongs to the front door.
+const platformPanelPort = 20530
+
 func GetPortOverride() (port int, configured bool, err error) {
-	return portFromEnv("XUI_PORT")
+	if port, configured, err = portFromEnv("XUI_PORT"); configured {
+		return port, configured, err
+	}
+	if frontDoorFromPlatform() {
+		return platformPanelPort, true, nil
+	}
+	return 0, false, nil
 }
 
 // GetFrontDoorPort is the one public HTTP port to put in front of the panel, the subscription
-// server and the WebSocket/XHTTP inbounds; unset means no front door.
+// server and the WebSocket/XHTTP inbounds. DALAN_FRONT_PORT sets it, else the platform's PORT; unset means no front door.
 func GetFrontDoorPort() (port int, configured bool, err error) {
-	return portFromEnv("DALAN_FRONT_PORT")
+	if port, configured, err = portFromEnv("DALAN_FRONT_PORT"); configured {
+		return port, configured, err
+	}
+	return portFromEnv("PORT")
+}
+
+// frontDoorFromPlatform is true when only PORT, not DALAN_FRONT_PORT, names the public port,
+// which is when the panel has to step aside to another port.
+func frontDoorFromPlatform() bool {
+	if _, configured, _ := portFromEnv("DALAN_FRONT_PORT"); configured {
+		return false
+	}
+	_, configured, _ := portFromEnv("PORT")
+	return configured
+}
+
+// GetInitialAdmin is the first panel login a platform sets through DALAN_ADMIN_USER and
+// DALAN_ADMIN_PASSWORD; setting only one of them is an error, not a silent random login.
+func GetInitialAdmin() (username, password string, configured bool, err error) {
+	username = strings.TrimSpace(os.Getenv("DALAN_ADMIN_USER"))
+	password = os.Getenv("DALAN_ADMIN_PASSWORD")
+	switch {
+	case username == "" && password == "":
+		return "", "", false, nil
+	case username == "" || password == "":
+		return "", "", false, errors.New("DALAN_ADMIN_USER and DALAN_ADMIN_PASSWORD must be set together")
+	}
+	return username, password, true, nil
 }
 
 func portFromEnv(name string) (port int, configured bool, err error) {

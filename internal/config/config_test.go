@@ -28,6 +28,8 @@ func TestGetPanelVersion(t *testing.T) {
 }
 
 func TestGetPortOverride(t *testing.T) {
+	t.Setenv("PORT", "")
+	t.Setenv("DALAN_FRONT_PORT", "")
 	tests := []struct {
 		name       string
 		value      string
@@ -92,6 +94,7 @@ func TestDalanVersionIsSeparateFromUpstreamVersion(t *testing.T) {
 }
 
 func TestTheFrontDoorPortComesFromItsOwnVariableNotThePanelPortOne(t *testing.T) {
+	t.Setenv("PORT", "")
 	t.Setenv("XUI_PORT", "20530")
 	t.Setenv("DALAN_FRONT_PORT", "")
 	if _, configured, _ := GetFrontDoorPort(); configured {
@@ -104,5 +107,65 @@ func TestTheFrontDoorPortComesFromItsOwnVariableNotThePanelPortOne(t *testing.T)
 	t.Setenv("DALAN_FRONT_PORT", "http")
 	if _, _, err := GetFrontDoorPort(); err == nil || !strings.Contains(err.Error(), "DALAN_FRONT_PORT") {
 		t.Fatalf("a bad value gave %v, want an error naming DALAN_FRONT_PORT", err)
+	}
+}
+
+// A platform that names only PORT (Orbit, Railway) runs the binary without the container script,
+// so the binary itself must hand that port to the front door and move the panel aside.
+func TestThePlatformPortBecomesTheFrontDoorAndMovesThePanelAside(t *testing.T) {
+	t.Setenv("XUI_PORT", "")
+	t.Setenv("DALAN_FRONT_PORT", "")
+	t.Setenv("PORT", "8080")
+	if port, configured, err := GetFrontDoorPort(); err != nil || !configured || port != 8080 {
+		t.Fatalf("GetFrontDoorPort = %d, %v, %v; want 8080 from PORT", port, configured, err)
+	}
+	if port, configured, err := GetPortOverride(); err != nil || !configured || port != 20530 {
+		t.Fatalf("GetPortOverride = %d, %v, %v; want the panel moved to 20530", port, configured, err)
+	}
+
+	t.Setenv("XUI_PORT", "3000")
+	if port, _, _ := GetPortOverride(); port != 3000 {
+		t.Fatalf("GetPortOverride = %d, want XUI_PORT 3000 to win over the default move", port)
+	}
+
+	t.Setenv("DALAN_FRONT_PORT", "9090")
+	t.Setenv("XUI_PORT", "")
+	if port, _, _ := GetFrontDoorPort(); port != 9090 {
+		t.Fatalf("GetFrontDoorPort = %d, want DALAN_FRONT_PORT 9090 to win over PORT", port)
+	}
+	if _, configured, _ := GetPortOverride(); configured {
+		t.Fatal("an explicit DALAN_FRONT_PORT moved the panel, which only PORT may do")
+	}
+}
+
+func TestGetInitialAdmin(t *testing.T) {
+	tests := []struct {
+		name, user, pass string
+		configured       bool
+		wantUser         string
+		wantErr          bool
+	}{
+		{name: "neither set"},
+		{name: "both set", user: "owner", pass: "s3cret pass", configured: true, wantUser: "owner"},
+		{name: "user is trimmed, password is kept as typed", user: "  owner ", pass: " pw ", configured: true, wantUser: "owner"},
+		{name: "only the user", user: "owner", wantErr: true},
+		{name: "only the password", pass: "s3cret", wantErr: true},
+		{name: "blank user with a password", user: "   ", pass: "s3cret", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("DALAN_ADMIN_USER", tt.user)
+			t.Setenv("DALAN_ADMIN_PASSWORD", tt.pass)
+			user, pass, configured, err := GetInitialAdmin()
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("error = %v, wantErr %t", err, tt.wantErr)
+			}
+			if configured != tt.configured || user != tt.wantUser {
+				t.Fatalf("got user %q configured %t, want %q %t", user, configured, tt.wantUser, tt.configured)
+			}
+			if tt.configured && pass != tt.pass {
+				t.Fatalf("password = %q, want it unchanged %q", pass, tt.pass)
+			}
+		})
 	}
 }
