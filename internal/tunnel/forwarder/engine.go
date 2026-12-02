@@ -53,7 +53,7 @@ type ForwardingSetting struct {
 	Label   string   `json:"label" example:"Profile"`
 	Choices []string `json:"choices" example:"[\"balanced\",\"ultraspeed\",\"gaming\"]"`
 	Default string   `json:"default" example:"balanced"`
-	// Kind is "ip" for a setting that takes an IPv4 address; empty means a choice among Choices.
+	// Kind is "ip" for an IPv4 address, "text" for free text; empty means a choice among Choices.
 	Kind string `json:"kind,omitempty" example:"ip"`
 }
 
@@ -84,8 +84,8 @@ type Engine struct {
 	// Env is the environment those commands and the engine get, from the directory of their files.
 	Before, After func(binary, name string) []string
 	Env           func(dir string) []string
-	// Preflight says whether this server can run the engine at all; nil means it always can.
-	Preflight func() error
+	// Preflight says whether this server can run the engine with a transport; nil means it always can.
+	Preflight func(transport string) error
 }
 
 var errNoTransport = errors.New("pick a transport for this engine")
@@ -159,6 +159,9 @@ func (e Engine) checkOptions(options map[string]any) error {
 			return fmt.Errorf("%s has no option %q", e.Label, key)
 		}
 		choice, ok := value.(string)
+		if ok && e.Options[i].Kind == settingKindText {
+			continue
+		}
 		if ok && e.Options[i].Kind == settingKindIP {
 			if _, err := parseIPv4(choice); choice != "" && err != nil {
 				return fmt.Errorf("%s option %q must be an IPv4 address", e.Label, key)

@@ -55,16 +55,17 @@ export function transportAfterChange(
   return options.some((o) => o.value === current) ? (current as string) : (options[0]?.value ?? '');
 }
 
-// An engine's settings in the shape the shared option form reads: a choice with a default, or an address to type.
+// An engine's settings in the shape the shared option form reads: a choice with a default, an address to
+// type (min 1, so it is required) or free text (min 0, so it may stay empty).
 export function settingsAsOptions(engine: ForwardingEngine | undefined): TunnelOption[] {
   return (engine?.options ?? []).map((setting) => ({
     key: setting.key,
-    kind: setting.kind === 'ip' ? 'text' : 'choice',
+    kind: setting.kind === 'ip' || setting.kind === 'text' ? 'text' : 'choice',
     role: 'both',
     mode: 'both',
     group: 'general',
     choices: setting.choices,
-    min: 0,
+    min: setting.kind === 'ip' ? 1 : 0,
     max: 0,
     hintEn: settingHint(setting),
     hintFa: settingHint(setting),
@@ -72,10 +73,12 @@ export function settingsAsOptions(engine: ForwardingEngine | undefined): TunnelO
 }
 
 function settingHint(setting: ForwardingEngine['options'][number]): string {
-  return setting.kind === 'ip' ? setting.label : `${setting.label}. Default: ${setting.default}.`;
+  return setting.kind === 'ip' || setting.kind === 'text'
+    ? setting.label
+    : `${setting.label}. Default: ${setting.default}.`;
 }
 
 // The settings a tunnel cannot be made without: an address has no default to fall back on.
 export function requiredSettings(options: TunnelOption[]): string[] {
-  return options.filter((o) => o.kind === 'text').map((o) => o.key);
+  return options.filter((o) => o.kind === 'text' && o.min > 0).map((o) => o.key);
 }

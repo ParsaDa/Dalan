@@ -201,7 +201,7 @@ func ctunnelProbe(t *testing.T, err error) {
 	t.Helper()
 	saved := forwarder.CTunnelProbe
 	t.Cleanup(func() { forwarder.CTunnelProbe = saved })
-	forwarder.CTunnelProbe = func() error { return err }
+	forwarder.CTunnelProbe = func(string) error { return err }
 }
 
 func ctunnelSpec(mode string) PortalSpec {

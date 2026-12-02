@@ -120,7 +120,7 @@ func TestCTunnelRefusesWhatItCannotCarry(t *testing.T) {
 	}
 }
 
-func TestCTunnelOffersTheFourGamingMethodsInBothDirections(t *testing.T) {
+func TestCTunnelOffersEveryCurrentMethodOfItsEngineInBothDirections(t *testing.T) {
 	var ids []string
 	for _, tr := range ctunnelEngine.Transports {
 		ids = append(ids, tr.ID)
@@ -128,8 +128,42 @@ func TestCTunnelOffersTheFourGamingMethodsInBothDirections(t *testing.T) {
 			t.Errorf("%s is not offered in both directions", tr.ID)
 		}
 	}
-	if got := strings.Join(ids, " "); got != "game-udp game-fec game-dup game-dtls" {
-		t.Fatalf("transports = %q", got)
+	want := "game-udp game-fec game-dup game-dtls game-kcp wg-stealth rudp-fec faketcp icmp stealth-tcp stealth-ws " +
+		"tcp tcpmux pck ws wsmux wss wssmux udp udpmux"
+	if got := strings.Join(ids, " "); got != want {
+		t.Fatalf("transports = %q\nwant        %q", got, want)
+	}
+}
+
+func TestCTunnelPortMethodsNeedNoInterfaceAndTakeTheDirectionFromTheirFlags(t *testing.T) {
+	for _, transport := range []string{"tcp", "tcpmux", "pck", "ws", "wsmux", "wss", "wssmux", "udp", "udpmux", "game-kcp"} {
+		t.Run(transport, func(t *testing.T) {
+			reverse := ctunnelPortal()
+			reverse.Transport = transport
+			got := renderedCTunnel(t, reverse)
+			if got["REVERSE"] != "1" || got["MTU"] != "0" || got["PADDING"] != "0" || got["KIND"] != transport {
+				t.Errorf("reverse env = %v", got)
+			}
+			if _, has := got["DIRECT_L4"]; has {
+				t.Errorf("a reverse tunnel got DIRECT_L4=%q", got["DIRECT_L4"])
+			}
+			direct := reverse
+			direct.Mode, direct.Address = model.TunnelModeDirect, "198.51.100.7"
+			direct.Options = map[string]any{"dialerIp": "203.0.113.10"}
+			got = renderedCTunnel(t, direct)
+			if got["REVERSE"] != "0" || got["DIRECT_L4"] != "1" {
+				t.Errorf("direct env has REVERSE=%q DIRECT_L4=%q, want 0 and 1", got["REVERSE"], got["DIRECT_L4"])
+			}
+		})
+	}
+}
+
+func TestCTunnelIcmpTunnelHasNoPort(t *testing.T) {
+	tun := ctunnelPortal()
+	tun.Transport = "icmp"
+	got := renderedCTunnel(t, tun)
+	if got["PORT"] != "0" || got["MTU"] != "1380" || got["PADDING"] != "16" {
+		t.Fatalf("icmp env = PORT %q MTU %q PADDING %q, want 0, 1380, 16", got["PORT"], got["MTU"], got["PADDING"])
 	}
 }
 
@@ -252,20 +286,24 @@ func TestCTunnelPreflightNamesWhatThisServerLacks(t *testing.T) {
 		return func(name string) bool { return slicesContain(tools, name) }
 	}
 	cases := []struct {
-		name string
-		euid int
-		have func(string) bool
-		tun  bool
-		want string
+		name      string
+		euid      int
+		have      func(string) bool
+		tun       bool
+		transport string
+		want      string
 	}{
-		{"not root", 1000, has("ip", "iptables", "bash"), true, "as root"},
-		{"no iptables", 0, has("ip", "bash"), true, "iptables"},
-		{"no ip command", 0, has("iptables", "bash"), true, "ip"},
-		{"no tun device", 0, has("ip", "iptables", "bash"), false, "/dev/net/tun"},
-		{"everything there", 0, has("ip", "iptables", "bash"), true, ""},
+		{"not root", 1000, has("ip", "iptables", "bash"), true, "game-udp", "as root"},
+		{"no iptables", 0, has("ip", "bash"), true, "game-udp", "iptables"},
+		{"no ip command", 0, has("iptables", "bash"), true, "icmp", "ip"},
+		{"no tun device", 0, has("ip", "iptables", "bash"), false, "stealth-tcp", "/dev/net/tun"},
+		{"no bash", 0, has("ip", "iptables"), true, "game-udp", "bash"},
+		{"everything there", 0, has("ip", "iptables", "bash"), true, "game-udp", ""},
+		{"a port method needs only bash, as in a container", 0, has("bash"), false, "tcpmux", ""},
+		{"a port method still needs root", 1000, has("bash"), false, "tcpmux", "as root"},
 	}
 	for _, c := range cases {
-		err := ctunnelPreflight(c.euid, c.have, c.tun)
+		err := ctunnelPreflight(c.transport, c.euid, c.have, c.tun)
 		switch {
 		case c.want == "" && err != nil:
 			t.Errorf("%s: %v", c.name, err)
@@ -282,5 +320,44 @@ func TestCatalogTellsTheFormsWhichEnginesHaveNoRelay(t *testing.T) {
 	}
 	if got[model.TunnelEngineCTunnel] != true || got[model.TunnelEngineCarrier] != false {
 		t.Fatalf("relayless by engine = %v, want ctunnel true and carrier false", got)
+	}
+}
+
+func TestCTunnelSniReachesTheWebSocketMethodsAndNoOthers(t *testing.T) {
+	render := func(transport, sni string) (map[string]string, error) {
+		tun := ctunnelPortal()
+		tun.Transport = transport
+		tun.Options = map[string]any{"dialerIp": "198.51.100.7", "sni": sni}
+		p, err := ctunnelEngine.PlanFor(tun, t.TempDir())
+		if err != nil {
+			return nil, err
+		}
+		text, err := ctunnelEngine.Render(p)
+		if err != nil {
+			return nil, err
+		}
+		out := map[string]string{}
+		for _, line := range strings.Split(strings.TrimSpace(text), "\n") {
+			k, v, _ := strings.Cut(line, "=")
+			out[k] = strings.Trim(v, `"`)
+		}
+		return out, nil
+	}
+	for _, transport := range []string{"ws", "wsmux", "wss", "wssmux"} {
+		got, err := render(transport, "cdn.example.com")
+		if err != nil || got["SNI"] != "cdn.example.com" {
+			t.Errorf("%s: SNI = %q, err = %v, want cdn.example.com", transport, got["SNI"], err)
+		}
+		if got, err := render(transport, ""); err != nil || got["SNI"] != "" {
+			t.Errorf("%s with no name: SNI = %q, err = %v, want none", transport, got["SNI"], err)
+		}
+	}
+	if _, err := render("tcp", "cdn.example.com"); err == nil || !strings.Contains(err.Error(), "ws, wsmux, wss and wssmux") {
+		t.Errorf("a name on tcp: err = %v, want one naming the WebSocket methods", err)
+	}
+	for _, bad := range []string{"bad host", "-x.com", "a..b", "x.com/path", strings.Repeat("a", 254)} {
+		if _, err := render("wss", bad); err == nil || !strings.Contains(err.Error(), "host name") {
+			t.Errorf("sni %q: err = %v, want a host name refusal", bad, err)
+		}
 	}
 }

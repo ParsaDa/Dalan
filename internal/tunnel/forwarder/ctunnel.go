@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -20,8 +21,8 @@ const (
 	ctunnelPad    = 16
 )
 
-// C-Tunnel's gaming methods run its unmodified release: ctunnel-engine carries the packets over a TUN
-// interface that ctunnel-kernel.sh makes and, on the entry, points the forwarded ports at.
+// C-Tunnel's methods run its unmodified release: ctunnel-engine carries the packets, over a TUN interface
+// that ctunnel-kernel.sh makes and points the entry's ports at, or for the port methods by itself.
 var ctunnelEngine = Engine{
 	ID: model.TunnelEngineCTunnel, Label: "C-Tunnel gaming", Repo: "CIAUB/C-Tunnel", Pinned: "v2.1.1",
 	Relayless: true, Companion: ctunnelKernel,
@@ -30,10 +31,27 @@ var ctunnelEngine = Engine{
 		{ID: "game-fec", Label: "Game FEC (rebuilds a lost packet)", Reverse: true, Direct: true},
 		{ID: "game-dup", Label: "Game duplicate (sends small packets twice)", Reverse: true, Direct: true},
 		{ID: "game-dtls", Label: "Game DTLS look-alike", Reverse: true, Direct: true},
+		{ID: "game-kcp", Label: "Game KCP (ports only, no interface)", Reverse: true, Direct: true},
+		{ID: "wg-stealth", Label: "WireGuard look-alike (encrypted UDP)", Reverse: true, Direct: true},
+		{ID: "rudp-fec", Label: "Reliable UDP with FEC (for a lossy path)", Reverse: true, Direct: true},
+		{ID: "faketcp", Label: "Fake TCP (UDP that looks like TCP)", Reverse: true, Direct: true},
+		{ID: "icmp", Label: "ICMP (hidden in ping packets)", Reverse: true, Direct: true},
+		{ID: "stealth-tcp", Label: "Stealth TCP (TLS 1.3 records)", Reverse: true, Direct: true},
+		{ID: "stealth-ws", Label: "Stealth WebSocket", Reverse: true, Direct: true},
+		{ID: "tcp", Label: "TCP (ports only, no interface)", Reverse: true, Direct: true},
+		{ID: "tcpmux", Label: "TCP multiplexed (ports only)", Reverse: true, Direct: true},
+		{ID: "pck", Label: "Raw packets (ports only, needs root)", Reverse: true, Direct: true},
+		{ID: "ws", Label: "WebSocket (ports only)", Reverse: true, Direct: true},
+		{ID: "wsmux", Label: "WebSocket multiplexed (ports only)", Reverse: true, Direct: true},
+		{ID: "wss", Label: "WebSocket over TLS (ports only)", Reverse: true, Direct: true},
+		{ID: "wssmux", Label: "WebSocket over TLS multiplexed (ports only)", Reverse: true, Direct: true},
+		{ID: "udp", Label: "UDP (ports only, no interface)", Reverse: true, Direct: true},
+		{ID: "udpmux", Label: "UDP multiplexed (ports only)", Reverse: true, Direct: true},
 	},
 	Options: []ForwardingSetting{
 		{Key: "dialerIp", Label: "Public IPv4 address of the end that dials (the exit in a reverse tunnel, the entry in a direct one)", Choices: []string{}, Kind: settingKindIP},
 		{Key: "profile", Label: "Performance profile", Choices: []string{"eco", "turbo", "hyper"}, Default: "eco"},
+		{Key: "sni", Label: "Host name shown by the WebSocket methods (ws, wsmux, wss, wssmux); empty uses the entry's IP", Choices: []string{}, Kind: settingKindText},
 	},
 	Ext:    ".env",
 	Args:   func(config string) []string { return []string{"-config", config} },
@@ -51,21 +69,30 @@ var ctunnelEngine = Engine{
 		"ctunnel-offline-arm64.zip": "5d3a1643c599599cb7ed6c455a63c5b84a3972e0ae72fd0537d2e2043d00bd7e",
 		"ctunnel-offline-armv7.zip": "fa191e8d79056416206f8efafa7cb5b7f65e0a253274fb848ccc8dab77669abe",
 	},
-	Preflight: func() error { return CTunnelProbe() },
+	Preflight: func(transport string) error { return CTunnelProbe(transport) },
 }
 
 // CTunnelProbe is replaced by tests; it asks this server whether it can run C-Tunnel.
-var CTunnelProbe = func() error {
+var CTunnelProbe = func(transport string) error {
 	have := func(name string) bool { _, err := exec.LookPath(name); return err == nil }
 	_, tunErr := os.Stat("/dev/net/tun")
-	return ctunnelPreflight(os.Geteuid(), have, tunErr == nil)
+	return ctunnelPreflight(transport, os.Geteuid(), have, tunErr == nil)
 }
 
-func ctunnelPreflight(euid int, have func(string) bool, hasTun bool) error {
+// ctunnelPorts are the methods that carry forwarded ports by themselves, with no interface or firewall rule.
+var ctunnelPorts = []string{"tcp", "tcpmux", "pck", "ws", "wsmux", "wss", "wssmux", "udp", "udpmux", "game-kcp"}
+
+func ctunnelPreflight(transport string, euid int, have func(string) bool, hasTun bool) error {
 	if euid != 0 {
-		return errors.New("C-Tunnel makes network interfaces and firewall rules, so the panel must run as root")
+		return errors.New("C-Tunnel binds ports, makes interfaces and sets firewall rules, so the panel must run as root")
 	}
-	for _, tool := range []string{"ip", "iptables", "bash"} {
+	if !have("bash") {
+		return errors.New("C-Tunnel needs bash on this server")
+	}
+	if slices.Contains(ctunnelPorts, transport) {
+		return nil
+	}
+	for _, tool := range []string{"ip", "iptables"} {
 		if !have(tool) {
 			return fmt.Errorf("C-Tunnel needs %s on this server", tool)
 		}
@@ -125,10 +152,22 @@ func renderCTunnel(p Plan) (string, error) {
 	if v, _ := p.Options["profile"].(string); v != "" {
 		profile = v
 	}
+	sni, err := ctunnelSNI(p)
+	if err != nil {
+		return "", err
+	}
+	port, mtu, pad := strconv.Itoa(p.Port), strconv.Itoa(ctunnelMTU), strconv.Itoa(ctunnelPad)
+	ports := slices.Contains(ctunnelPorts, p.Transport)
+	switch {
+	case p.Transport == "icmp":
+		port = "0"
+	case ports:
+		mtu, pad = "0", "0"
+	}
 	env := [][2]string{
 		{"NAME", p.Name}, {"DEV", "ct-" + p.Name}, {"KIND", p.Transport},
-		{"PORT", strconv.Itoa(p.Port)}, {"MTU", strconv.Itoa(ctunnelMTU)}, {"SECRET", p.Secret},
-		{"LANES", "1"}, {"RATE_MBIT", "0"}, {"PADDING", strconv.Itoa(ctunnelPad)}, {"PROFILE", profile},
+		{"PORT", port}, {"MTU", mtu}, {"SECRET", p.Secret},
+		{"LANES", "1"}, {"RATE_MBIT", "0"}, {"PADDING", pad}, {"PROFILE", profile},
 	}
 	local, remote := dialer, p.Host
 	if p.Listens {
@@ -144,6 +183,12 @@ func renderCTunnel(p Plan) (string, error) {
 	}
 	env = append(env, [2]string{"ROLE", role}, [2]string{"LOCAL_IP", local}, [2]string{"REMOTE_IP", remote},
 		[2]string{"TUN_LOCAL4", tunLocal}, [2]string{"TUN_REMOTE4", tunRemote}, [2]string{"REVERSE", reverse})
+	if ports && reverse == "0" {
+		env = append(env, [2]string{"DIRECT_L4", "1"})
+	}
+	if sni != "" {
+		env = append(env, [2]string{"SNI", sni})
+	}
 	if p.Entry && len(forwards) > 0 {
 		env = append(env, [2]string{"FORWARDS", strings.Join(forwards, " ")})
 	}
@@ -181,4 +226,21 @@ func ctunnelForwards(p Plan) ([]string, error) {
 func splitEndpoint(s string) (host, port string) {
 	i := strings.LastIndex(s, ":")
 	return s[:i], s[i+1:]
+}
+
+var ctunnelHostRe = regexp.MustCompile(`^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$`)
+
+// ctunnelSNI reads the host name the WebSocket methods present; it means nothing to the other methods.
+func ctunnelSNI(p Plan) (string, error) {
+	sni, _ := p.Options["sni"].(string)
+	if sni == "" {
+		return "", nil
+	}
+	if !slices.Contains([]string{"ws", "wsmux", "wss", "wssmux"}, p.Transport) {
+		return "", errors.New("the sni setting applies to ws, wsmux, wss and wssmux only")
+	}
+	if len(sni) > 253 || !ctunnelHostRe.MatchString(sni) {
+		return "", fmt.Errorf("the sni setting %q is not a valid host name", sni)
+	}
+	return sni, nil
 }

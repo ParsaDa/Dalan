@@ -111,6 +111,22 @@ describe('forwarding engines', () => {
     expect(requiredSettings(settingsAsOptions(mixed))).toEqual([]);
   });
 
+  it('keeps a free-text setting optional while an address stays required', () => {
+    const withName: ForwardingEngine = {
+      ...carrier,
+      options: [
+        ...carrier.options,
+        { key: 'sni', label: 'Host name', choices: [], default: '', kind: 'text' },
+      ],
+    };
+    const options = settingsAsOptions(withName);
+    expect(options).toMatchObject([
+      { key: 'dialerIp', kind: 'text' },
+      { key: 'sni', kind: 'text', hintEn: 'Host name' },
+    ]);
+    expect(requiredSettings(options)).toEqual(['dialerIp']);
+  });
+
   it('knows which engine is part of the panel and has nothing to install', () => {
     expect(isBuiltIn('carrier')).toBe(true);
     expect(isBuiltIn('backpack')).toBe(false);
