@@ -1,6 +1,7 @@
 package forwarder
 
 import (
+	"errors"
 	"maps"
 	"os"
 	"path/filepath"
@@ -307,6 +308,9 @@ func TestCTunnelPreflightNamesWhatThisServerLacks(t *testing.T) {
 	has := func(tools ...string) func(string) bool {
 		return func(name string) bool { return slicesContain(tools, name) }
 	}
+	offline := func(tools []string) error {
+		return errors.New("C-Tunnel needs " + strings.Join(tools, " and ") + " on this server, and installing it failed")
+	}
 	cases := []struct {
 		name      string
 		euid      int
@@ -325,13 +329,43 @@ func TestCTunnelPreflightNamesWhatThisServerLacks(t *testing.T) {
 		{"a port method still needs root", 1000, has("bash"), false, "tcpmux", "as root"},
 	}
 	for _, c := range cases {
-		err := ctunnelPreflight(c.transport, c.euid, c.have, c.tun)
+		err := ctunnelPreflight(c.transport, c.euid, c.have, c.tun, offline)
 		switch {
 		case c.want == "" && err != nil:
 			t.Errorf("%s: %v", c.name, err)
 		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
 			t.Errorf("%s: err = %v, want one naming %q", c.name, err, c.want)
 		}
+	}
+}
+
+func TestCTunnelPreflightInstallsTheToolsItLacks(t *testing.T) {
+	cases := []struct {
+		name      string
+		have      []string
+		transport string
+		want      []string
+	}{
+		{"a fresh server without iptables", []string{"bash", "ip"}, "game-udp", []string{"iptables"}},
+		{"a minimal image without ip or iptables", []string{"bash"}, "wg-stealth", []string{"ip", "iptables"}},
+		{"a port method asks only for bash", []string{"iptables"}, "tcpmux", []string{"bash"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			have := slices.Clone(c.have)
+			var asked []string
+			install := func(tools []string) error {
+				asked = tools
+				have = append(have, tools...)
+				return nil
+			}
+			if err := ctunnelPreflight(c.transport, 0, func(n string) bool { return slices.Contains(have, n) }, true, install); err != nil {
+				t.Fatalf("preflight = %v, want the missing tools installed", err)
+			}
+			if !slices.Equal(asked, c.want) {
+				t.Fatalf("installed %q, want %q", asked, c.want)
+			}
+		})
 	}
 }
 

@@ -77,28 +77,35 @@ var ctunnelEngine = Engine{
 var CTunnelProbe = func(transport string) error {
 	have := func(name string) bool { _, err := exec.LookPath(name); return err == nil }
 	_, tunErr := os.Stat("/dev/net/tun")
-	return ctunnelPreflight(transport, os.Geteuid(), have, tunErr == nil)
+	install := func(tools []string) error { return hostTools.ensure("C-Tunnel", tools) }
+	return ctunnelPreflight(transport, os.Geteuid(), have, tunErr == nil, install)
 }
 
 // ctunnelPorts are the methods that carry forwarded ports by themselves, with no interface or firewall rule.
 var ctunnelPorts = []string{"tcp", "tcpmux", "pck", "ws", "wsmux", "wss", "wssmux", "udp", "udpmux", "game-kcp"}
 
-func ctunnelPreflight(transport string, euid int, have func(string) bool, hasTun bool) error {
+// ctunnelPreflight hands the tools this server lacks to install, which fails only when they cannot be installed.
+func ctunnelPreflight(transport string, euid int, have func(string) bool, hasTun bool, install func([]string) error) error {
 	if euid != 0 {
 		return errors.New("C-Tunnel binds ports, makes interfaces and sets firewall rules, so the panel must run as root")
 	}
-	if !have("bash") {
-		return errors.New("C-Tunnel needs bash on this server")
+	ports := slices.Contains(ctunnelPorts, transport)
+	need := []string{"bash"}
+	if !ports {
+		need = append(need, "ip", "iptables")
 	}
-	if slices.Contains(ctunnelPorts, transport) {
-		return nil
-	}
-	for _, tool := range []string{"ip", "iptables"} {
+	var missing []string
+	for _, tool := range need {
 		if !have(tool) {
-			return fmt.Errorf("C-Tunnel needs %s on this server", tool)
+			missing = append(missing, tool)
 		}
 	}
-	if !hasTun {
+	if len(missing) > 0 {
+		if err := install(missing); err != nil {
+			return err
+		}
+	}
+	if !ports && !hasTun {
 		return errors.New("C-Tunnel needs /dev/net/tun, which this server does not have (a container usually has none)")
 	}
 	return nil

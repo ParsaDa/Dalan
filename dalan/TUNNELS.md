@@ -123,7 +123,7 @@ The methods that use a TUN interface take an address block from the relay port a
 
 Settings: **Public IPv4 address of the end that dials** (required on both ends), **Profile** (`eco`, `turbo` or `hyper`) and, for the `ws` family only, **Server name (SNI)**.
 
-- The panel must run as **root** on Linux. Before a tunnel is made or its link imported, the panel checks root, the `ip` command and `/dev/net/tun` for the chosen method and refuses with that reason.
+- The panel must run as **root** on Linux. Before a tunnel is made or its link imported, the panel checks root, `bash`, `iptables`, the `ip` command and `/dev/net/tun` for the chosen method. A missing `bash`, `iptables` or `ip` is installed on that server with its own package manager (`apt-get`, `dnf`, `yum` or `apk`). An install that takes longer than a few seconds goes on in the background and the panel asks you to try again in a minute; an install that fails (a server with no internet and no reachable package mirror) is refused with the package manager's own reason and the command to run by hand. A missing `/dev/net/tun` or a panel not running as root is refused with that reason.
 - Open the ports of the method in the firewall of both servers. A C-Tunnel tunnel has no Xray relay, so **Speed test** and **use as outbound** do not apply to it. Its status is only whether its process is running.
 - The methods that need only the kernel (`6to4`, `ipip`, `gre`, `vxlan`, `eoip`, `xgre` and similar) are not offered as C-Tunnel tunnels, because Dalan needs a long-running process to supervise; the **Kernel carriers** engine already covers GRE, IPIP and VXLAN. They are covered by the connection test below.
 
