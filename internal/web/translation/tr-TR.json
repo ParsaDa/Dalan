@@ -1044,7 +1044,16 @@
       "removeFromGroup": "Kullanıcı Çıkar…",
       "removeFromGroupTitle": "«{name}» Grubundan Kullanıcı Çıkar",
       "removeFromGroupDesc": "Bu gruptan çıkarılacak üyeleri seçin. Kullanıcılar korunur (tamamen kaldırmak için «Gruptaki kullanıcıları sil» kullanın).",
-      "removeFromGroupResult": "{name} grubundan {count} kullanıcı çıkarıldı."
+      "removeFromGroupResult": "{name} grubundan {count} kullanıcı çıkarıldı.",
+      "inbounds": "Grup inbound'ları…",
+      "inboundsTitle": "\"{name}\" grubunun inbound'ları",
+      "inboundsDesc": "Bu gruptaki her istemci bu inbound'lara eklenir; gruba sonradan eklenen istemciler de bunları otomatik alır. Bir inbound'u buradan kaldırmak, grubun tüm istemcilerinden kaldırır.",
+      "inboundsReview": "Değişiklikleri incele",
+      "inboundsAddHeading": "Bu istemcilere eklenecek",
+      "inboundsRemoveHeading": "Bu istemcilerden kaldırılacak",
+      "inboundsApply": "Uygula",
+      "inboundsBack": "Geri",
+      "inboundsSaved": "{name} grubunun inbound'ları kaydedildi."
     },
     "nodes": {
       "addNode": "Düğüm Ekle",

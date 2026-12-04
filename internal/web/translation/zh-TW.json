@@ -1044,7 +1044,16 @@
       "removeFromGroup": "移除客戶端…",
       "removeFromGroupTitle": "從群組「{name}」移除客戶端",
       "removeFromGroupDesc": "選擇要從此群組移除的成員。客戶端本身保留(用「刪除群組中的客戶端」完全移除)。",
-      "removeFromGroupResult": "已從 {name} 移除 {count} 個客戶端。"
+      "removeFromGroupResult": "已從 {name} 移除 {count} 個客戶端。",
+      "inbounds": "群組入站…",
+      "inboundsTitle": "群組「{name}」的入站",
+      "inboundsDesc": "此群組中的每個用戶端都會加入這些入站，之後加入群組的用戶端會自動取得它們。在此移除某個入站會將其從群組內所有用戶端移除。",
+      "inboundsReview": "檢視變更",
+      "inboundsAddHeading": "將新增給這些用戶端",
+      "inboundsRemoveHeading": "將從這些用戶端移除",
+      "inboundsApply": "套用",
+      "inboundsBack": "返回",
+      "inboundsSaved": "已儲存群組 {name} 的入站。"
     },
     "nodes": {
       "addNode": "新增節點",

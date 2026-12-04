@@ -138,4 +138,17 @@ describe('useClients query gating', () => {
     expect(posted.some((u) => u.includes('/clients/onlines'))).toBe(false);
     expect(vi.mocked(HttpUtil.get).mock.calls.map((c) => String(c[0]))).toEqual([]);
   });
+
+  it('loads only the inbound options for a mutation-only caller that asks for them', async () => {
+    const pagedUrls = mockPanel({ pageSize: 25 });
+    const { result } = renderHook(() => useClients({ list: false, inboundOptions: true }), {
+      wrapper: wrapperFor(),
+    });
+
+    await waitFor(() => expect(result.current.settingsReady).toBe(true));
+    expect(pagedUrls).toEqual([]);
+    expect(vi.mocked(HttpUtil.get).mock.calls.map((c) => String(c[0]))).toEqual([
+      '/panel/api/inbounds/options',
+    ]);
+  });
 });

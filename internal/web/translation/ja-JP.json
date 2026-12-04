@@ -1044,7 +1044,16 @@
       "removeFromGroup": "クライアントを削除…",
       "removeFromGroupTitle": "グループ「{name}」からクライアントを削除",
       "removeFromGroupDesc": "このグループから外すメンバーを選択してください。クライアント自体は保持されます (完全に削除するには「グループのクライアントを削除」を使用)。",
-      "removeFromGroupResult": "{count} クライアントを {name} から外しました。"
+      "removeFromGroupResult": "{count} クライアントを {name} から外しました。",
+      "inbounds": "グループのインバウンド…",
+      "inboundsTitle": "グループ「{name}」のインバウンド",
+      "inboundsDesc": "このグループのすべてのクライアントがこれらのインバウンドに設定され、後からグループに追加されたクライアントにも自動で適用されます。ここでインバウンドを外すと、グループ内のすべてのクライアントから外れます。",
+      "inboundsReview": "変更を確認",
+      "inboundsAddHeading": "次のクライアントに追加されます",
+      "inboundsRemoveHeading": "次のクライアントから削除されます",
+      "inboundsApply": "適用",
+      "inboundsBack": "戻る",
+      "inboundsSaved": "グループ {name} のインバウンドを保存しました。"
     },
     "nodes": {
       "addNode": "ノードを追加",

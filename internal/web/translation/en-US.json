@@ -1044,7 +1044,16 @@
       "removeFromGroup": "Remove clients…",
       "removeFromGroupTitle": "Remove clients from group \"{name}\"",
       "removeFromGroupDesc": "Select members to remove from this group. Clients themselves are kept (use \"Delete clients in group\" to remove them entirely).",
-      "removeFromGroupResult": "Removed {count} client(s) from {name}."
+      "removeFromGroupResult": "Removed {count} client(s) from {name}.",
+      "inbounds": "Group inbounds…",
+      "inboundsTitle": "Inbounds of group \"{name}\"",
+      "inboundsDesc": "Every client in this group is put on these inbounds, and clients added to the group later get them automatically. Removing an inbound here takes it away from every client in the group.",
+      "inboundsReview": "Review changes",
+      "inboundsAddHeading": "Will be added to these clients",
+      "inboundsRemoveHeading": "Will be removed from these clients",
+      "inboundsApply": "Apply",
+      "inboundsBack": "Back",
+      "inboundsSaved": "Saved the inbounds of group {name}."
     },
     "hosts": {
       "addHost": "Add Host",

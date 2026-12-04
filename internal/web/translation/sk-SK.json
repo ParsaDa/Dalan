@@ -1044,7 +1044,16 @@
       "removeFromGroup": "Odobrať klientov…",
       "removeFromGroupTitle": "Odobrať klientov zo skupiny „{name}“",
       "removeFromGroupDesc": "Vyberte členov, ktorých chcete odobrať zo skupiny. Samotní klienti zostanú zachovaní. Na ich úplné odstránenie použite akciu „Odstrániť klientov v skupine“.",
-      "removeFromGroupResult": "Odobraté zo skupiny {name}: {count}."
+      "removeFromGroupResult": "Odobraté zo skupiny {name}: {count}.",
+      "inbounds": "Inbounds skupiny…",
+      "inboundsTitle": "Inbounds skupiny „{name}“",
+      "inboundsDesc": "Všetci klienti v tejto skupine sa pridajú na tieto inbounds a klienti pridaní do skupiny neskôr ich dostanú automaticky. Odstránenie inboundu tu ho odoberie všetkým klientom skupiny.",
+      "inboundsReview": "Skontrolovať zmeny",
+      "inboundsAddHeading": "Pridá sa týmto klientom",
+      "inboundsRemoveHeading": "Odoberie sa týmto klientom",
+      "inboundsApply": "Použiť",
+      "inboundsBack": "Späť",
+      "inboundsSaved": "Inbounds skupiny {name} boli uložené."
     },
     "hosts": {
       "addHost": "Pridať adresu servera",

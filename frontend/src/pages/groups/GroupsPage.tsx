@@ -19,8 +19,10 @@ import { LazyMount } from '@/components/utility';
 import { keys } from '@/api/queryKeys';
 import {
   ClientRecordSchema,
+  GroupInboundsPlanSchema,
   GroupSummaryListSchema,
   type ClientRecord,
+  type GroupInboundsPlan,
   type GroupSummary,
 } from '@/schemas/client';
 import { parseMsg } from '@/utils/zodValidate';
@@ -34,6 +36,7 @@ const SubLinksModal = lazy(() => import('../clients/SubLinksModal'));
 const ClientBulkAdjustModal = lazy(() => import('../clients/ClientBulkAdjustModal'));
 const GroupAddClientsModal = lazy(() => import('./GroupAddClientsModal'));
 const GroupRemoveClientsModal = lazy(() => import('./GroupRemoveClientsModal'));
+const GroupInboundsModal = lazy(() => import('./GroupInboundsModal'));
 
 const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } } as const;
 
@@ -64,9 +67,8 @@ export default function GroupsPage() {
   }, [messageApi]);
   const queryClient = useQueryClient();
 
-  const { subSettings, bulkAdjust, bulkAddToGroup, bulkRemoveFromGroup, bulkDelete } = useClients({
-    list: false,
-  });
+  const { subSettings, inbounds, bulkAdjust, bulkAddToGroup, bulkRemoveFromGroup, bulkDelete } =
+    useClients({ list: false, inboundOptions: true });
 
   const groupsQuery = useQuery({
     queryKey: keys.clients.groups(),
@@ -113,6 +115,12 @@ export default function GroupsPage() {
     },
   });
 
+  const setInboundsMut = useMutation({
+    mutationFn: (body: { name: string; inboundIds: number[] }) =>
+      HttpUtil.post('/panel/api/clients/groups/setInbounds', body, JSON_HEADERS),
+    onSettled: () => invalidate(),
+  });
+
   const [confirm, setConfirm] = useState<{
     title: string;
     content: string;
@@ -130,6 +138,7 @@ export default function GroupsPage() {
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [addClientsOpen, setAddClientsOpen] = useState(false);
   const [removeClientsOpen, setRemoveClientsOpen] = useState(false);
+  const [inboundsOpen, setInboundsOpen] = useState(false);
   const [groupEmails, setGroupEmails] = useState<string[]>([]);
   const [groupForAction, setGroupForAction] = useState<GroupSummary | null>(null);
 
@@ -308,6 +317,24 @@ export default function GroupsPage() {
     });
   }
 
+  async function previewGroupInbounds(inboundIds: number[]): Promise<GroupInboundsPlan | null> {
+    const msg = await HttpUtil.post(
+      '/panel/api/clients/groups/inboundsPreview',
+      { name: groupForAction?.name ?? '', inboundIds },
+      JSON_HEADERS,
+    );
+    if (!msg?.success) return null;
+    return parseMsg(msg, GroupInboundsPlanSchema, 'clients/groups/inboundsPreview').obj ?? null;
+  }
+
+  async function applyGroupInbounds(inboundIds: number[]): Promise<boolean> {
+    const name = groupForAction?.name ?? '';
+    const msg = await setInboundsMut.mutateAsync({ name, inboundIds });
+    if (!msg?.success) return false;
+    messageApi.success(t('pages.groups.inboundsSaved', { name }));
+    return true;
+  }
+
   function rowActions(row: GroupSummary): MenuAction[] {
     const none = !row.clientCount;
     return [
@@ -337,6 +364,15 @@ export default function GroupsPage() {
         label: t('pages.groups.addToGroup'),
         icon: 'plus',
         onSelect: () => openAddClientsFor(row),
+      },
+      {
+        key: 'inbounds',
+        label: t('pages.groups.inbounds'),
+        icon: 'link',
+        onSelect: () => {
+          setGroupForAction(row);
+          setInboundsOpen(true);
+        },
       },
       {
         key: 'removeClients',
@@ -588,6 +624,18 @@ export default function GroupsPage() {
             }
             return null;
           }}
+        />
+      </LazyMount>
+
+      <LazyMount when={inboundsOpen}>
+        <GroupInboundsModal
+          open={inboundsOpen}
+          groupName={groupForAction?.name ?? null}
+          currentIds={groupForAction?.inboundIds ?? []}
+          inbounds={inbounds}
+          onClose={() => setInboundsOpen(false)}
+          onPreview={previewGroupInbounds}
+          onApply={applyGroupInbounds}
         />
       </LazyMount>
 

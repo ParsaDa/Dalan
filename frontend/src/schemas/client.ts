@@ -298,7 +298,24 @@ export const GroupSummarySchema = z.object({
     .number()
     .nullable()
     .transform((v) => v ?? 0),
+  inboundIds: z
+    .array(z.number())
+    .nullish()
+    .transform((v) => v ?? []),
 });
+
+export const GroupInboundsPlanSchema = z.object({
+  add: z
+    .array(z.object({ inboundId: z.number(), emails: z.array(z.string()) }))
+    .nullish()
+    .transform((v) => v ?? []),
+  remove: z
+    .array(z.object({ inboundId: z.number(), emails: z.array(z.string()) }))
+    .nullish()
+    .transform((v) => v ?? []),
+});
+
+export type GroupInboundsPlan = z.infer<typeof GroupInboundsPlanSchema>;
 
 export const GroupSummaryListSchema = z
   .array(GroupSummarySchema)

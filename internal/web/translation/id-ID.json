@@ -1044,7 +1044,16 @@
       "removeFromGroup": "Hapus klien…",
       "removeFromGroupTitle": "Hapus klien dari grup «{name}»",
       "removeFromGroupDesc": "Pilih anggota untuk dihapus dari grup ini. Klien tetap dipertahankan (gunakan «Hapus klien di grup» untuk menghapus sepenuhnya).",
-      "removeFromGroupResult": "{count} klien dihapus dari {name}."
+      "removeFromGroupResult": "{count} klien dihapus dari {name}.",
+      "inbounds": "Inbound grup…",
+      "inboundsTitle": "Inbound grup \"{name}\"",
+      "inboundsDesc": "Setiap klien dalam grup ini ditempatkan pada inbound ini, dan klien yang ditambahkan ke grup kemudian akan otomatis mendapatkannya. Menghapus inbound di sini akan mencabutnya dari semua klien dalam grup.",
+      "inboundsReview": "Tinjau perubahan",
+      "inboundsAddHeading": "Akan ditambahkan ke klien ini",
+      "inboundsRemoveHeading": "Akan dihapus dari klien ini",
+      "inboundsApply": "Terapkan",
+      "inboundsBack": "Kembali",
+      "inboundsSaved": "Inbound grup {name} disimpan."
     },
     "nodes": {
       "addNode": "Tambah Node",

@@ -1044,7 +1044,16 @@
       "removeFromGroup": "Quitar clientes…",
       "removeFromGroupTitle": "Quitar clientes del grupo «{name}»",
       "removeFromGroupDesc": "Selecciona miembros para quitar de este grupo. Los clientes se conservan (usa «Eliminar clientes del grupo» para eliminarlos por completo).",
-      "removeFromGroupResult": "Quitados {count} cliente(s) de {name}."
+      "removeFromGroupResult": "Quitados {count} cliente(s) de {name}.",
+      "inbounds": "Entradas del grupo…",
+      "inboundsTitle": "Entradas del grupo \"{name}\"",
+      "inboundsDesc": "Todos los clientes de este grupo se colocan en estas entradas, y los clientes que se añadan después las reciben automáticamente. Quitar una entrada aquí la elimina de todos los clientes del grupo.",
+      "inboundsReview": "Revisar cambios",
+      "inboundsAddHeading": "Se añadirá a estos clientes",
+      "inboundsRemoveHeading": "Se quitará de estos clientes",
+      "inboundsApply": "Aplicar",
+      "inboundsBack": "Atrás",
+      "inboundsSaved": "Se guardaron las entradas del grupo {name}."
     },
     "nodes": {
       "addNode": "Agregar nodo",

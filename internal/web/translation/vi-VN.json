@@ -1044,7 +1044,16 @@
       "removeFromGroup": "Xóa client…",
       "removeFromGroupTitle": "Xóa client khỏi nhóm «{name}»",
       "removeFromGroupDesc": "Chọn thành viên để xóa khỏi nhóm này. Bản thân client được giữ lại (dùng «Xóa client trong nhóm» để xóa hoàn toàn).",
-      "removeFromGroupResult": "Đã xóa {count} client khỏi {name}."
+      "removeFromGroupResult": "Đã xóa {count} client khỏi {name}.",
+      "inbounds": "Inbound của nhóm…",
+      "inboundsTitle": "Inbound của nhóm \"{name}\"",
+      "inboundsDesc": "Mọi client trong nhóm này được đặt vào các inbound này, và client được thêm vào nhóm sau đó sẽ tự động nhận chúng. Gỡ một inbound ở đây sẽ gỡ nó khỏi mọi client trong nhóm.",
+      "inboundsReview": "Xem lại thay đổi",
+      "inboundsAddHeading": "Sẽ được thêm cho các client này",
+      "inboundsRemoveHeading": "Sẽ được gỡ khỏi các client này",
+      "inboundsApply": "Áp dụng",
+      "inboundsBack": "Quay lại",
+      "inboundsSaved": "Đã lưu inbound của nhóm {name}."
     },
     "nodes": {
       "addNode": "Thêm nút",

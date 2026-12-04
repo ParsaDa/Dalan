@@ -1044,7 +1044,16 @@
       "removeFromGroup": "إزالة عملاء…",
       "removeFromGroupTitle": "إزالة عملاء من المجموعة «{name}»",
       "removeFromGroupDesc": "اختر الأعضاء لإزالتهم من هذه المجموعة. يُحفظ العملاء (استخدم «حذف عملاء المجموعة» للإزالة الكاملة).",
-      "removeFromGroupResult": "تمت إزالة {count} عميل من {name}."
+      "removeFromGroupResult": "تمت إزالة {count} عميل من {name}.",
+      "inbounds": "إدخالات المجموعة…",
+      "inboundsTitle": "إدخالات المجموعة \"{name}\"",
+      "inboundsDesc": "يتم وضع كل عميل في هذه المجموعة على هذه الإدخالات، والعملاء الذين يُضافون إلى المجموعة لاحقًا يحصلون عليها تلقائيًا. حذف إدخال من هنا يزيله من كل عملاء المجموعة.",
+      "inboundsReview": "مراجعة التغييرات",
+      "inboundsAddHeading": "ستُضاف إلى هؤلاء العملاء",
+      "inboundsRemoveHeading": "ستُزال من هؤلاء العملاء",
+      "inboundsApply": "تطبيق",
+      "inboundsBack": "رجوع",
+      "inboundsSaved": "تم حفظ إدخالات المجموعة {name}."
     },
     "nodes": {
       "addNode": "إضافة نود",

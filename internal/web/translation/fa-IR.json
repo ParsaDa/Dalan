@@ -1044,7 +1044,16 @@
       "removeFromGroup": "حذف کاربران…",
       "removeFromGroupTitle": "حذف کاربران از گروه «{name}»",
       "removeFromGroupDesc": "اعضایی را برای حذف از این گروه انتخاب کنید. خود کاربران حفظ می‌شوند (برای حذف کامل از «حذف کاربران گروه» استفاده کنید).",
-      "removeFromGroupResult": "{count} کاربر از {name} حذف شد."
+      "removeFromGroupResult": "{count} کاربر از {name} حذف شد.",
+      "inbounds": "اینباندهای گروه…",
+      "inboundsTitle": "اینباندهای گروه «{name}»",
+      "inboundsDesc": "همه‌ی کاربران این گروه روی این اینباندها قرار می‌گیرند و کاربرانی که بعداً به گروه اضافه شوند هم خودکار آن‌ها را می‌گیرند. حذف یک اینباند از اینجا آن را از همه‌ی کاربران گروه برمی‌دارد.",
+      "inboundsReview": "بررسی تغییرات",
+      "inboundsAddHeading": "به این کاربران اضافه می‌شود",
+      "inboundsRemoveHeading": "از این کاربران حذف می‌شود",
+      "inboundsApply": "اعمال",
+      "inboundsBack": "بازگشت",
+      "inboundsSaved": "اینباندهای گروه {name} ذخیره شد."
     },
     "nodes": {
       "addNode": "افزودن نود",
