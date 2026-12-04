@@ -2506,7 +2506,18 @@
           "done": "Done",
           "failed": "Failed",
           "stopped": "Stopped"
-        }
+        },
+        "cols": {
+          "mode": "Mode",
+          "method": "Method",
+          "latency": "Latency",
+          "loss": "Loss",
+          "download": "Download",
+          "upload": "Upload",
+          "max": "Max",
+          "total": "Total"
+        },
+        "waitingFor": "Waiting for: {methods}"
       },
       "toasts": {
         "list": "Load tunnels",

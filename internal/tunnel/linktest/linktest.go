@@ -264,7 +264,8 @@ type job struct {
 func start(binary string, args []string, limit time.Duration) (*job, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	out := &tail{}
-	cmd := exec.CommandContext(ctx, binary, args...)
+	argv := underTerminal(binary, args)
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Stdout, cmd.Stderr, cmd.WaitDelay = out, out, killWait
 	if err := cmd.Start(); err != nil {
 		cancel()
@@ -277,6 +278,20 @@ func start(binary string, args []string, limit time.Duration) (*job, error) {
 		close(j.done)
 	}()
 	return j, nil
+}
+
+// underTerminal wraps the command in script(1) so it sees a terminal: ctunnel prints its rows only
+// to one, and the panel then shows them as they arrive. Without script the command runs plain.
+func underTerminal(binary string, args []string) []string {
+	script, err := exec.LookPath("script")
+	if err != nil {
+		return append([]string{binary}, args...)
+	}
+	quoted := make([]string, 0, len(args)+1)
+	for _, word := range append([]string{binary}, args...) {
+		quoted = append(quoted, "'"+strings.ReplaceAll(word, "'", `'\''`)+"'")
+	}
+	return []string{script, "-qefc", strings.Join(quoted, " "), "/dev/null"}
 }
 
 func (j *job) alive() bool {
@@ -339,5 +354,16 @@ func (t *tail) Write(p []byte) (int, error) {
 func (t *tail) String() string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return ansiRe.ReplaceAllString(string(t.b), "")
+	return plainLines(ansiRe.ReplaceAllString(string(t.b), ""))
+}
+
+// plainLines turns terminal line endings into newlines and keeps only the last rewrite of a line.
+func plainLines(text string) string {
+	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
+	for i, line := range lines {
+		if cut := strings.LastIndexByte(line, '\r'); cut >= 0 {
+			lines[i] = line[cut+1:]
+		}
+	}
+	return strings.Join(lines, "\n")
 }

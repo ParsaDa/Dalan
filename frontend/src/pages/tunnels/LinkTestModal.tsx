@@ -10,6 +10,8 @@ import { selectTagRender } from '@/components/form/SelectTag';
 import { Btn, Pill } from '@/components/dl/primitives';
 import type { Status } from '@/components/dl/primitives';
 import { ClipboardManager } from '@/utils';
+import { parseConnTest, pendingMethods } from './connTestParse';
+import type { ConnRow } from './connTestParse';
 
 const STATUS_TONE: Record<string, Status> = {
   idle: 'off',
@@ -27,7 +29,7 @@ function Output({ text }: { text: string }) {
       className="mono"
       style={{
         margin: 0,
-        maxHeight: 260,
+        maxHeight: 420,
         overflow: 'auto',
         fontSize: 12,
         whiteSpace: 'pre-wrap',
@@ -35,6 +37,67 @@ function Output({ text }: { text: string }) {
     >
       {text}
     </pre>
+  );
+}
+
+const CONN_COLUMNS: Array<{ key: string; cell: (row: ConnRow) => string }> = [
+  { key: 'mode', cell: (row) => row.mode },
+  { key: 'method', cell: (row) => row.method },
+  { key: 'latency', cell: (row) => `${row.latencyMs} ms` },
+  { key: 'loss', cell: (row) => `${row.lossPct}%` },
+  { key: 'download', cell: (row) => `${row.downloadMbps} Mbps` },
+  { key: 'upload', cell: (row) => `${row.uploadMbps} Mbps` },
+  { key: 'max', cell: (row) => `${row.maxMbps} Mbps` },
+  { key: 'total', cell: (row) => `${row.totalMbps} Mbps` },
+];
+
+function TestResult({
+  output,
+  chosen,
+  running,
+}: {
+  output: string;
+  chosen: string[];
+  running: boolean;
+}) {
+  const { t } = useTranslation();
+  const parsed = parseConnTest(output);
+  const pending = running ? pendingMethods(chosen, parsed.rows) : [];
+  return (
+    <div className="col" style={{ gap: 8 }}>
+      {parsed.rows.length > 0 && (
+        <div style={{ overflow: 'auto', maxHeight: 420 }}>
+          <table className="mono" style={{ width: '100%', fontSize: 12, whiteSpace: 'nowrap' }}>
+            <thead>
+              <tr>
+                {CONN_COLUMNS.map((col) => (
+                  <th key={col.key} style={{ textAlign: 'start', padding: '4px 10px' }}>
+                    {t(`pages.tunnels.linktest.cols.${col.key}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {parsed.rows.map((row) => (
+                <tr key={`${row.mode}-${row.method}`}>
+                  {CONN_COLUMNS.map((col) => (
+                    <td key={col.key} style={{ padding: '4px 10px' }}>
+                      {col.cell(row)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {pending.length > 0 && (
+        <span className="mut" style={{ fontSize: 12 }}>
+          {t('pages.tunnels.linktest.waitingFor', { methods: pending.join(', ') })}
+        </span>
+      )}
+      <Output text={parsed.other.join('\n')} />
+    </div>
   );
 }
 
@@ -203,7 +266,11 @@ function ExitSide({ state, link }: { state: LinkTestState; link: ReturnType<type
         </Pill>
       </div>
       {test.error && <Alert type="error" showIcon message={test.error} />}
-      <Output text={test.output} />
+      <TestResult
+        output={test.output}
+        chosen={test.methods.length > 0 ? test.methods : suggestions.map((s) => s.value)}
+        running={running}
+      />
     </section>
   );
 }
@@ -213,7 +280,7 @@ export default function LinkTestModal({ open, onClose }: { open: boolean; onClos
   const link = useLinkTest(open);
   const state = link.state;
   return (
-    <Modal open={open} onClose={onClose} label={t('pages.tunnels.linktest.title')} width={720}>
+    <Modal open={open} onClose={onClose} label={t('pages.tunnels.linktest.title')} width={1100}>
       <div className="col" style={{ gap: 16 }}>
         <h2 className="h2">{t('pages.tunnels.linktest.title')}</h2>
         <p className="mut" style={{ margin: 0, fontSize: 13 }}>

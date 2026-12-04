@@ -2506,7 +2506,18 @@
           "done": "تمام شد",
           "failed": "ناموفق",
           "stopped": "متوقف شد"
-        }
+        },
+        "cols": {
+          "mode": "حالت",
+          "method": "روش",
+          "latency": "تأخیر",
+          "loss": "افت بسته",
+          "download": "دانلود",
+          "upload": "آپلود",
+          "max": "حداکثر",
+          "total": "مجموع"
+        },
+        "waitingFor": "در انتظار: {methods}"
       },
       "toasts": {
         "list": "دریافت تانل‌ها",

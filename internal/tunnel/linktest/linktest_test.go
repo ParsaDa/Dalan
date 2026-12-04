@@ -191,3 +191,42 @@ func TestTheOutputKeepsItsTailAndLosesTerminalCodes(t *testing.T) {
 		t.Fatalf("output tail = %q", out[max(0, len(out)-60):])
 	}
 }
+
+func TestTheTestShowsWhatACLIPrintsOnlyToATerminalWhileItIsStillRunning(t *testing.T) {
+	s := New(fakeCLI(t, `if [ -t 1 ]; then echo "rev+tcp 12 ms"; fi; sleep 30`))
+	if err := s.StartTest(testLink, nil); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.StopTest)
+	waitFor(t, "the first row while the test runs", func() bool {
+		st := s.State().Test
+		return st.Status == StatusRunning && strings.Contains(st.Output, "rev+tcp 12 ms")
+	})
+}
+
+func TestTheStopEndsTheCLIRunningUnderTheTerminalToo(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "alive")
+	s := New(fakeCLI(t, `while true; do date +%s%N > '`+marker+`'; sleep 0.1; done`))
+	if err := s.StartTest(testLink, nil); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the CLI to run", func() bool { _, err := os.Stat(marker); return err == nil })
+	s.StopTest()
+	waitFor(t, "the test to stop", func() bool { return s.State().Test.Status == StatusStopped })
+	before, _ := os.ReadFile(marker)
+	time.Sleep(400 * time.Millisecond)
+	after, _ := os.ReadFile(marker)
+	if string(before) != string(after) {
+		t.Fatal("the CLI kept running after the stop")
+	}
+}
+
+func TestTerminalLineEndingsAndRewrittenLinesReadAsPlainLines(t *testing.T) {
+	var out tail
+	if _, err := out.Write([]byte("a\r\nprogress 10%\rprogress 90%\r\nlast")); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := out.String(), "a\nprogress 90%\nlast"; got != want {
+		t.Fatalf("output = %q, want %q", got, want)
+	}
+}

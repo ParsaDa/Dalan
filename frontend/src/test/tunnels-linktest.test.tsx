@@ -170,3 +170,34 @@ test('shows why a finished test failed', async () => {
   expect(await dialog.findByText('Failed')).toBeTruthy();
   expect(dialog.getByText('connection refused')).toBeTruthy();
 });
+
+test('shows a running test as a table of the methods done so far and lists the ones still waiting', async () => {
+  state.test = {
+    status: 'running',
+    methods: ['wg-stealth', 'tcp'],
+    output: [
+      'CONNECTION TEST — 193.3.231.117',
+      '🟢 REVERSE  rev+wg-stealth  85.6 ms ±0.9  0%  29.6 Mbps  36.4 Mbps  47.3 Mbps  66.0 Mbps',
+      'probing tcp...',
+    ].join('\n'),
+    error: '',
+    startedAt: 1,
+    finishedAt: 0,
+  };
+  const dialog = within(await openModal());
+
+  const table = await dialog.findByRole('table');
+  const cells = within(table)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent);
+  expect(cells).toContain('wg-stealth');
+  expect(cells).toContain('29.6 Mbps');
+  expect(cells).toContain('85.6 ms');
+  expect(
+    within(table)
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent),
+  ).toContain('Download');
+  expect(dialog.getByText('Waiting for: tcp')).toBeTruthy();
+  expect(dialog.getByText('probing tcp...')).toBeTruthy();
+});
