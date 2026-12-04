@@ -234,3 +234,9 @@ func (s *Supervisor) StopAll() {
 		s.stopLocked(name, p)
 	}
 }
+
+// Restart stops every engine and starts the ones the given tunnels want, even when their configuration is unchanged.
+func (s *Supervisor) Restart(tunnels []model.ServerTunnel) error {
+	s.StopAll()
+	return s.Reconcile(tunnels)
+}

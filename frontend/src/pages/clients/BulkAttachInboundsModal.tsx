@@ -5,20 +5,8 @@ import { Alert, Modal, Select, Typography, message } from 'antd';
 import { SelectAllClearButtons, selectTagRender } from '@/components/form';
 import type { InboundOption } from '@/hooks/useClients';
 import { formatInboundLabel } from '@/lib/inbounds/label';
+import { MULTI_USER_PROTOCOLS } from '@/lib/inbounds/multiUser';
 import type { BulkAttachResult } from '@/schemas/client';
-
-const MULTI_USER_PROTOCOLS = new Set([
-  'vmess',
-  'vless',
-  'trojan',
-  'hysteria',
-  'shadowsocks',
-  'wireguard',
-  'mtproto',
-  'amneziawg',
-  'tuic',
-  'masque',
-]);
 
 interface BulkAttachInboundsModalProps {
   open: boolean;

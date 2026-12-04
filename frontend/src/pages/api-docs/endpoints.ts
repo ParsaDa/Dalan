@@ -1521,6 +1521,23 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/clients/groups/inboundsPreview',
+        summary:
+          'Say what saving a new inbound list for a group would do, without changing anything. add holds each inbound that joins the list with the members that are not on it yet; remove holds each inbound that leaves the list with the members that are on it. Show it to the admin before calling /groups/setInbounds.',
+        body: '{\n  "name": "customer-a",\n  "inboundIds": [7, 9]\n}',
+        response:
+          '{\n  "success": true,\n  "obj": {\n    "add": [{ "inboundId": 9, "emails": ["alice", "bob"] }],\n    "remove": []\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/clients/groups/setInbounds',
+        summary:
+          'Set the inbounds a group puts its clients on. Every member is attached to each inbound that joined the list and detached from each inbound that left it, then the list is stored; clients added to the group later (bulk add, create or edit with the group set) are attached to the list automatically, and leaving a group keeps the inbounds a client holds. The list is stored only when every change applied, so a failed call can be repeated. Triggers an Xray restart when a running inbound changed.',
+        body: '{\n  "name": "customer-a",\n  "inboundIds": [7, 9]\n}',
+        response: '{\n  "success": true,\n  "obj": {\n    "name": "customer-a"\n  }\n}',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/clients/bulkAttach',
         summary:
           'Attach many existing clients to many inbounds in one call. Each client keeps its identity (email/UUID/password/subId) and a shared traffic row; all clients are added to a target inbound in a single AddInboundClient call. Clients already present on a target are reported under skipped. Returns per-email attached/skipped/errors lists and triggers a single Xray restart if any target inbound was running.',
@@ -1577,9 +1594,9 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/clients/groups',
         summary:
-          'List all client groups with their member counts. Merges persisted groups (rows in client_groups, including empty placeholders) with the distinct group_name values currently set on clients. Sorted alphabetically (case-insensitive).',
+          'List all client groups with their member counts and the inbounds each group puts its clients on (inboundIds, only inbounds that still exist). Merges persisted groups (rows in client_groups, including empty placeholders) with the distinct group_name values currently set on clients. Sorted alphabetically (case-insensitive).',
         response:
-          '{\n  "success": true,\n  "obj": [\n    { "name": "customer-a", "clientCount": 5 },\n    { "name": "internal", "clientCount": 0 }\n  ]\n}',
+          '{\n  "success": true,\n  "obj": [\n    { "name": "customer-a", "clientCount": 5, "inboundIds": [7, 9] },\n    { "name": "internal", "clientCount": 0, "inboundIds": [] }\n  ]\n}',
       },
       {
         method: 'GET',
@@ -2160,6 +2177,13 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/tunnels/engine/control',
+        summary:
+          'Start, stop or restart the processes of one engine on this server: engine is backpack, rakhsh or a forwarding engine id such as ctunnel, action is start, stop or restart. A stop lasts until the next start or the next change to a stored tunnel, which reconciles every engine again; a restart replaces every process of that engine, so its connections drop for a moment. Needs an admin or node-admin token.',
+        body: '{\n  "engine": "rakhsh",\n  "action": "restart"\n}',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/tunnels/engine/releases',
         summary:
           'List the newest four releases of an engine (engine is backpack, rakhsh or a forwarding engine id), newest first, so one can be picked for install or update. With nodeId the node reads the list, for a server that cannot reach GitHub; otherwise this server reads it through route (see GET /panel/api/tunnels/engine/routes). Fails with the reason when GitHub cannot be reached. Needs an admin or node-admin token.',
@@ -2382,6 +2406,13 @@ export const sections: readonly Section[] = [
         summary:
           'Cancel a waiting enrolment and close its tunnel. An enrolment that belongs to a joined node is removed by deleting the node.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Enrolment ID.' }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/enrolments/join',
+        summary:
+          'Make this server a node of the main panel that issued an enrolment link: the button form of `dalan enrol`, for a server without a shell. link may be the bare dalan://enrol/ link or the whole command the main panel showed. It works once and expires with the link.',
+        body: '{\n  "link": "dalan enrol \'dalan://enrol/…\'"\n}',
       },
     ],
   },

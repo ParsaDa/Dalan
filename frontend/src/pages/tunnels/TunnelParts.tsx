@@ -40,36 +40,6 @@ export interface RowProps {
   onSpeedtest: () => void;
 }
 
-// The arrow between two boxes of the flow tile; reverse points back at the entry, as the exit dials in.
-export function FlowArrow({ reverse }: { reverse?: boolean }) {
-  return (
-    <svg width="70" height="16" className="flipx" aria-hidden="true">
-      <path
-        d={reverse ? 'M62 8H2' : 'M2 8h60'}
-        stroke="var(--acc-line)"
-        strokeWidth="2"
-        strokeDasharray="4 5"
-        strokeLinecap="round"
-      >
-        <animate
-          attributeName="stroke-dashoffset"
-          from={reverse ? '0' : '18'}
-          to={reverse ? '18' : '0'}
-          dur="1.2s"
-          repeatCount="indefinite"
-        />
-      </path>
-      <path
-        d={reverse ? 'm8 3-6 5 6 5' : 'm58 3 6 5-6 5'}
-        fill="none"
-        stroke="var(--acc-line)"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: TunnelStatus) {
   const { t } = useTranslation();
   const info = tunnelRow(row, nodes);

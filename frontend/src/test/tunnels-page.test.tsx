@@ -808,9 +808,20 @@ test('offers a speed test only on an entry tunnel with a relay and starts it for
   expect(screen.queryByRole('button', { name: 'Speed test bp1' })).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Speed test de1' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Run speed test' }));
+  fireEvent.click(
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Run speed test' }),
+  );
 
   await waitFor(() =>
     expect(HttpUtil.post).toHaveBeenCalledWith('/panel/api/tunnels/speedtest/start/1'),
   );
+});
+
+test('carries the server speed test card and no longer the install-another-engine or traffic-flow cards', async () => {
+  openTunnels();
+  await screen.findByText('de1');
+
+  expect(screen.getByLabelText('Speed test')).toBeTruthy();
+  expect(screen.queryByText('Install another engine')).toBeNull();
+  expect(screen.queryByLabelText('How traffic flows')).toBeNull();
 });

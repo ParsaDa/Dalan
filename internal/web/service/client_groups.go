@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 
@@ -19,6 +20,7 @@ type GroupSummary struct {
 	TrafficUsed int64  `json:"trafficUsed"`
 	Up          int64  `json:"up"`
 	Down        int64  `json:"down"`
+	InboundIds  []int  `json:"inboundIds"`
 }
 
 func (s *ClientService) ListGroups() ([]GroupSummary, error) {
@@ -40,11 +42,17 @@ func (s *ClientService) ListGroups() ([]GroupSummary, error) {
 	}
 	baseUp := make(map[string]int64, len(stored))
 	baseDown := make(map[string]int64, len(stored))
+	inboundsOf := make(map[string][]int, len(stored))
 	merged := make(map[string]groupAgg, len(derived)+len(stored))
 	for _, g := range stored {
 		merged[g.Name] = groupAgg{}
 		baseUp[g.Name] = g.ResetUp
 		baseDown[g.Name] = g.ResetDown
+		live, err := existingInboundIds(db, g.InboundIds)
+		if err != nil {
+			return nil, err
+		}
+		inboundsOf[g.Name] = live
 	}
 	for name, g := range derived {
 		merged[name] = groupAgg{count: g.clients, up: g.up, down: g.down}
@@ -53,7 +61,11 @@ func (s *ClientService) ListGroups() ([]GroupSummary, error) {
 	for name, agg := range merged {
 		up := max(clampedTrafficAdd(agg.up, -baseUp[name]), 0)
 		down := max(clampedTrafficAdd(agg.down, -baseDown[name]), 0)
-		out = append(out, GroupSummary{Name: name, ClientCount: agg.count, TrafficUsed: clampedTrafficAdd(up, down), Up: up, Down: down})
+		inbounds := inboundsOf[name]
+		if inbounds == nil {
+			inbounds = []int{}
+		}
+		out = append(out, GroupSummary{Name: name, ClientCount: agg.count, TrafficUsed: clampedTrafficAdd(up, down), Up: up, Down: down, InboundIds: inbounds})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
@@ -488,4 +500,225 @@ func sumGroupTraffic(tx *gorm.DB, where string, args ...any) (map[string]*groupC
 		agg.down = clampedTrafficAdd(agg.down, r.Down)
 	}
 	return totals, nil
+}
+
+// existingInboundIds keeps the ids that still name an inbound, in their order.
+func existingInboundIds(db *gorm.DB, ids []int) ([]int, error) {
+	live := []int{}
+	if len(ids) == 0 {
+		return live, nil
+	}
+	var found []int
+	if err := db.Model(&model.Inbound{}).Where("id IN ?", ids).Pluck("id", &found).Error; err != nil {
+		return nil, err
+	}
+	present := make(map[int]struct{}, len(found))
+	for _, id := range found {
+		present[id] = struct{}{}
+	}
+	for _, id := range ids {
+		if _, ok := present[id]; ok {
+			live = append(live, id)
+		}
+	}
+	return live, nil
+}
+
+func (s *ClientService) groupInboundIds(group string) ([]int, error) {
+	db := database.GetDB()
+	var row model.ClientGroup
+	err := db.Where("name = ?", group).First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return []int{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return existingInboundIds(db, row.InboundIds)
+}
+
+func (s *ClientService) storeGroupInbounds(group string, ids []int) error {
+	db := database.GetDB()
+	var row model.ClientGroup
+	err := db.Where("name = ?", group).First(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return db.Create(&model.ClientGroup{Name: group, InboundIds: ids}).Error
+	}
+	if err != nil {
+		return err
+	}
+	row.InboundIds = ids
+	return db.Save(&row).Error
+}
+
+// GroupInboundChange is one inbound a save would change, with the clients it would change it for.
+type GroupInboundChange struct {
+	InboundId int      `json:"inboundId"`
+	Emails    []string `json:"emails"`
+}
+
+// GroupInboundsPlan is what saving a new inbound list for a group does, so it can be confirmed first.
+type GroupInboundsPlan struct {
+	Add    []GroupInboundChange `json:"add"`
+	Remove []GroupInboundChange `json:"remove"`
+}
+
+// PlanGroupInbounds names the clients each inbound that joins or leaves the group's list would touch. It
+// changes nothing.
+func (s *ClientService) PlanGroupInbounds(group string, inboundIds []int) (GroupInboundsPlan, error) {
+	plan := GroupInboundsPlan{Add: []GroupInboundChange{}, Remove: []GroupInboundChange{}}
+	group = strings.TrimSpace(group)
+	if group == "" {
+		return plan, errors.New("group name is required")
+	}
+	current, err := s.groupInboundIds(group)
+	if err != nil {
+		return plan, err
+	}
+	members, err := s.EmailsByGroup(group)
+	if err != nil {
+		return plan, err
+	}
+	type attachment struct {
+		Email     string `gorm:"column:email"`
+		InboundId int    `gorm:"column:inbound_id"`
+	}
+	var rows []attachment
+	if err := database.GetDB().Table("client_inbounds").
+		Select("clients.email AS email, client_inbounds.inbound_id AS inbound_id").
+		Joins("JOIN clients ON clients.id = client_inbounds.client_id").
+		Where("clients.group_name = ?", group).
+		Scan(&rows).Error; err != nil {
+		return plan, err
+	}
+	on := make(map[int]map[string]struct{})
+	for _, row := range rows {
+		if on[row.InboundId] == nil {
+			on[row.InboundId] = map[string]struct{}{}
+		}
+		on[row.InboundId][row.Email] = struct{}{}
+	}
+	wanted := uniqueInts(inboundIds)
+	for _, id := range wanted {
+		if slices.Contains(current, id) {
+			continue
+		}
+		var missing []string
+		for _, email := range members {
+			if _, there := on[id][email]; !there {
+				missing = append(missing, email)
+			}
+		}
+		if len(missing) > 0 {
+			plan.Add = append(plan.Add, GroupInboundChange{InboundId: id, Emails: missing})
+		}
+	}
+	for _, id := range current {
+		if slices.Contains(wanted, id) {
+			continue
+		}
+		var held []string
+		for _, email := range members {
+			if _, there := on[id][email]; there {
+				held = append(held, email)
+			}
+		}
+		if len(held) > 0 {
+			plan.Remove = append(plan.Remove, GroupInboundChange{InboundId: id, Emails: held})
+		}
+	}
+	return plan, nil
+}
+
+// SetGroupInbounds makes the clients of a group match a new inbound list and stores the list. The list is
+// stored only once every change applied, so a failed save can be tried again with the same plan.
+func (s *ClientService) SetGroupInbounds(inboundSvc *InboundService, group string, inboundIds []int) (bool, error) {
+	group = strings.TrimSpace(group)
+	wanted := uniqueInts(inboundIds)
+	if wanted == nil {
+		wanted = []int{}
+	}
+	plan, err := s.PlanGroupInbounds(group, wanted)
+	if err != nil {
+		return false, err
+	}
+	needRestart := false
+	var problems []string
+	for _, change := range plan.Add {
+		res, restart, err := s.BulkAttach(inboundSvc, change.Emails, []int{change.InboundId})
+		needRestart = needRestart || restart
+		if err != nil {
+			problems = append(problems, err.Error())
+			continue
+		}
+		problems = append(problems, res.Errors...)
+	}
+	for _, change := range plan.Remove {
+		res, restart, err := s.BulkDetach(inboundSvc, change.Emails, []int{change.InboundId})
+		needRestart = needRestart || restart
+		if err != nil {
+			problems = append(problems, err.Error())
+			continue
+		}
+		problems = append(problems, res.Errors...)
+	}
+	if len(problems) > 0 {
+		return needRestart, errors.New(strings.Join(problems, "; "))
+	}
+	return needRestart, s.storeGroupInbounds(group, wanted)
+}
+
+// attachGroupInbounds puts the clients on the inbounds of their group; clients already there are left alone.
+func (s *ClientService) attachGroupInbounds(inboundSvc *InboundService, emails []string, group string) (bool, error) {
+	group = strings.TrimSpace(group)
+	if group == "" || len(emails) == 0 {
+		return false, nil
+	}
+	ids, err := s.groupInboundIds(group)
+	if err != nil || len(ids) == 0 {
+		return false, err
+	}
+	res, needRestart, err := s.BulkAttach(inboundSvc, emails, ids)
+	if err != nil {
+		return needRestart, err
+	}
+	if len(res.Errors) > 0 {
+		return needRestart, errors.New(strings.Join(res.Errors, "; "))
+	}
+	return needRestart, nil
+}
+
+// attachGroupInboundsForPayloads does the same for the clients a bulk create made in a group.
+func (s *ClientService) attachGroupInboundsForPayloads(inboundSvc *InboundService, payloads []ClientCreatePayload, result BulkCreateResult) (bool, error) {
+	skipped := make(map[string]struct{}, len(result.Skipped))
+	for _, report := range result.Skipped {
+		skipped[strings.ToLower(report.Email)] = struct{}{}
+	}
+	byGroup := map[string][]string{}
+	for _, p := range payloads {
+		group := strings.TrimSpace(p.Client.Group)
+		if _, no := skipped[strings.ToLower(p.Client.Email)]; group == "" || no {
+			continue
+		}
+		byGroup[group] = append(byGroup[group], p.Client.Email)
+	}
+	needRestart := false
+	var failed error
+	for group, emails := range byGroup {
+		restart, err := s.attachGroupInbounds(inboundSvc, emails, group)
+		needRestart = needRestart || restart
+		failed = errors.Join(failed, err)
+	}
+	return needRestart, failed
+}
+
+// AddToGroupWithInbounds adds clients to a group and puts them on the group's inbounds. Leaving a group keeps
+// whatever a client already holds.
+func (s *ClientService) AddToGroupWithInbounds(inboundSvc *InboundService, emails []string, group string) (int, bool, error) {
+	affected, err := s.AddToGroup(emails, group)
+	if err != nil {
+		return affected, false, err
+	}
+	needRestart, err := s.attachGroupInbounds(inboundSvc, emails, group)
+	return affected, needRestart, err
 }

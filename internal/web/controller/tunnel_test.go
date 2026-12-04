@@ -352,3 +352,25 @@ func TestInstallEngineRefusesALinkItCannotUse(t *testing.T) {
 		t.Fatalf("success=%v msg=%q, want a refusal that talks about the link", env.Success, env.Msg)
 	}
 }
+
+func TestEngineControlRouteRunsAnEngineActionAndRefusesWhatItCannotDo(t *testing.T) {
+	engine := newTunnelEngine(t)
+
+	for _, body := range []map[string]any{
+		{"engine": "backpack", "action": "restart"},
+		{"engine": "rakhsh", "action": "stop"},
+		{"engine": "ctunnel", "action": "start"},
+	} {
+		if done := doHostReq(t, engine, http.MethodPost, "/panel/api/tunnels/engine/control", body); !done.Success {
+			t.Fatalf("control %v refused: %s", body, done.Msg)
+		}
+	}
+	for _, body := range []map[string]any{
+		{"engine": "xray", "action": "stop"},
+		{"engine": "backpack", "action": "pause"},
+	} {
+		if refused := doHostReq(t, engine, http.MethodPost, "/panel/api/tunnels/engine/control", body); refused.Success {
+			t.Fatalf("control %v succeeded, want a refusal", body)
+		}
+	}
+}

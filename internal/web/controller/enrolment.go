@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -19,14 +20,22 @@ const enrolmentBodyLimit = 16 << 10
 
 type EnrolmentController struct {
 	enrolments enrolment.Service
+	joiner     mainPanelJoiner
+}
+
+// mainPanelJoiner makes this server a node of the main panel named in an enrolment link.
+type mainPanelJoiner interface {
+	Join(ctx context.Context, link string) error
 }
 
 // NewEnrolmentController registers the operator routes on api and the node-facing route on the panel's base group.
 func NewEnrolmentController(api, base *gin.RouterGroup) *EnrolmentController {
 	a := &EnrolmentController{}
+	a.joiner = &a.enrolments
 	api.GET("/list", a.list)
 	api.POST("/add", a.add)
 	api.POST("/del/:id", a.del)
+	api.POST("/join", a.join)
 	// Public on purpose: a node holds no session, and the sealed body is its credential.
 	base.POST("/"+enrol.RedeemPath, middleware.MaxBodyBytes(enrolmentBodyLimit), a.redeem)
 	return a
@@ -65,6 +74,23 @@ func (a *EnrolmentController) del(c *gin.Context) {
 		return
 	}
 	jsonMsg(c, I18nWeb(c, "pages.enrolments.toasts.del"), a.enrolments.Delete(id))
+}
+
+// join is the button form of "dalan enrol": a server without a shell joins a main panel from its own page.
+func (a *EnrolmentController) join(c *gin.Context) {
+	var req struct {
+		Link string `json:"link"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.enrolments.toasts.join"), err)
+		return
+	}
+	link, ok := enrol.FindLink(req.Link)
+	if !ok {
+		jsonMsg(c, I18nWeb(c, "pages.enrolments.toasts.join"), errors.New("no dalan://enrol/ link in the text"))
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.enrolments.toasts.join"), a.joiner.Join(c.Request.Context(), link))
 }
 
 func (a *EnrolmentController) redeem(c *gin.Context) {

@@ -171,6 +171,8 @@ export interface UseClientsOptions {
   // list whose result they never read, which on a large panel means a full
   // summary aggregate every 5 seconds for nothing.
   list?: boolean;
+  // A mutation-only caller that also lists inbounds (the groups page) asks for just that query.
+  inboundOptions?: boolean;
 }
 
 export function useClients(options: UseClientsOptions = {}) {
@@ -226,7 +228,7 @@ export function useClients(options: UseClientsOptions = {}) {
   const inboundOptionsQuery = useQuery({
     queryKey: keys.inbounds.options(),
     queryFn: fetchInboundOptions,
-    enabled: withList,
+    enabled: options.inboundOptions ?? withList,
     staleTime: Infinity,
   });
 

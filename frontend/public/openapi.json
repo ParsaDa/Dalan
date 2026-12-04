@@ -11279,6 +11279,121 @@
         }
       }
     },
+    "/panel/api/clients/groups/inboundsPreview": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Say what saving a new inbound list for a group would do, without changing anything. add holds each inbound that joins the list with the members that are not on it yet; remove holds each inbound that leaves the list with the members that are on it. Show it to the admin before calling /groups/setInbounds.",
+        "operationId": "post_panel_api_clients_groups_inboundsPreview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "customer-a",
+                "inboundIds": [
+                  7,
+                  9
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "add": [
+                      {
+                        "inboundId": 9,
+                        "emails": [
+                          "alice",
+                          "bob"
+                        ]
+                      }
+                    ],
+                    "remove": []
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/clients/groups/setInbounds": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Set the inbounds a group puts its clients on. Every member is attached to each inbound that joined the list and detached from each inbound that left it, then the list is stored; clients added to the group later (bulk add, create or edit with the group set) are attached to the list automatically, and leaving a group keeps the inbounds a client holds. The list is stored only when every change applied, so a failed call can be repeated. Triggers an Xray restart when a running inbound changed.",
+        "operationId": "post_panel_api_clients_groups_setInbounds",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "customer-a",
+                "inboundIds": [
+                  7,
+                  9
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "name": "customer-a"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/clients/bulkAttach": {
       "post": {
         "tags": [
@@ -11500,7 +11615,7 @@
         "tags": [
           "Clients"
         ],
-        "summary": "List all client groups with their member counts. Merges persisted groups (rows in client_groups, including empty placeholders) with the distinct group_name values currently set on clients. Sorted alphabetically (case-insensitive).",
+        "summary": "List all client groups with their member counts and the inbounds each group puts its clients on (inboundIds, only inbounds that still exist). Merges persisted groups (rows in client_groups, including empty placeholders) with the distinct group_name values currently set on clients. Sorted alphabetically (case-insensitive).",
         "operationId": "get_panel_api_clients_groups",
         "responses": {
           "200": {
@@ -11524,11 +11639,16 @@
                   "obj": [
                     {
                       "name": "customer-a",
-                      "clientCount": 5
+                      "clientCount": 5,
+                      "inboundIds": [
+                        7,
+                        9
+                      ]
                     },
                     {
                       "name": "internal",
-                      "clientCount": 0
+                      "clientCount": 0,
+                      "inboundIds": []
                     }
                   ]
                 }
@@ -15448,6 +15568,50 @@
         }
       }
     },
+    "/panel/api/tunnels/engine/control": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Start, stop or restart the processes of one engine on this server: engine is backpack, rakhsh or a forwarding engine id such as ctunnel, action is start, stop or restart. A stop lasts until the next start or the next change to a stored tunnel, which reconciles every engine again; a restart replaces every process of that engine, so its connections drop for a moment. Needs an admin or node-admin token.",
+        "operationId": "post_panel_api_tunnels_engine_control",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "engine": "rakhsh",
+                "action": "restart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/tunnels/engine/releases": {
       "post": {
         "tags": [
@@ -16844,6 +17008,49 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/enrolments/join": {
+      "post": {
+        "tags": [
+          "Node enrolment"
+        ],
+        "summary": "Make this server a node of the main panel that issued an enrolment link: the button form of `dalan enrol`, for a server without a shell. link may be the bare dalan://enrol/ link or the whole command the main panel showed. It works once and expires with the link.",
+        "operationId": "post_panel_api_enrolments_join",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "link": "dalan enrol 'dalan://enrol/…'"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful response",

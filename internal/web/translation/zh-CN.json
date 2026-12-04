@@ -1044,7 +1044,16 @@
       "removeFromGroup": "移除客户端…",
       "removeFromGroupTitle": "从分组 “{name}” 移除客户端",
       "removeFromGroupDesc": "选择要从此分组中移除的成员。客户端本身保留(使用 “删除分组中的客户端” 完全移除)。",
-      "removeFromGroupResult": "已从 {name} 移除 {count} 个客户端。"
+      "removeFromGroupResult": "已从 {name} 移除 {count} 个客户端。",
+      "inbounds": "分组入站…",
+      "inboundsTitle": "分组“{name}”的入站",
+      "inboundsDesc": "该分组中的每个客户端都会加入这些入站，之后加入分组的客户端会自动获得它们。在此移除某个入站会将其从分组内所有客户端上移除。",
+      "inboundsReview": "查看更改",
+      "inboundsAddHeading": "将添加给这些客户端",
+      "inboundsRemoveHeading": "将从这些客户端移除",
+      "inboundsApply": "应用",
+      "inboundsBack": "返回",
+      "inboundsSaved": "已保存分组 {name} 的入站。"
     },
     "nodes": {
       "addNode": "添加节点",
@@ -2506,7 +2515,18 @@
           "done": "Done",
           "failed": "Failed",
           "stopped": "Stopped"
-        }
+        },
+        "cols": {
+          "mode": "Mode",
+          "method": "Method",
+          "latency": "Latency",
+          "loss": "Loss",
+          "download": "Download",
+          "upload": "Upload",
+          "max": "Max",
+          "total": "Total"
+        },
+        "waitingFor": "Waiting for: {methods}"
       },
       "toasts": {
         "list": "Load tunnels",
@@ -2521,7 +2541,8 @@
         "updateEngine": "Update the BackPack engine",
         "engineReleases": "List the engine releases",
         "speedtest": "The speed test could not run",
-        "linktest": "The connection test could not run"
+        "linktest": "The connection test could not run",
+        "controlEngine": "The engine could not be controlled"
       },
       "nodeEnd": "Create the other end on a node",
       "nodeEndHint": "This panel also sets up the exit end on the chosen node, so nothing needs to be copied or pasted. Deleting the tunnel removes both ends.",
@@ -2608,7 +2629,8 @@
       "toasts": {
         "list": "Load enrolments",
         "add": "Create node enrolment",
-        "del": "Cancel enrolment"
+        "del": "Cancel enrolment",
+        "join": "Join a main panel"
       },
       "tunnel": "How should it connect?",
       "tunnelNew": "A new tunnel only for this node",
@@ -2618,7 +2640,10 @@
       "copyInstall": "Copy install command",
       "needsReenrol": "{name} must be enrolled again",
       "needsReenrolHint": "This node joined through an Xray tunnel, which Dalan no longer has. Enrol it again to bring it back; its settings and inbounds stay.",
-      "reenrol": "Enrol again"
+      "reenrol": "Enrol again",
+      "join": "Join",
+      "joinTitle": "Join a main panel",
+      "joinIntro": "Paste the command a main panel gave you under \"Add node with a command\". This server then becomes a node of that panel. It works once and expires in 30 minutes."
     },
     "tor": {
       "toasts": {
@@ -3218,7 +3243,9 @@
     "health": {
       "title": "Server health",
       "memory": "Memory",
-      "disk": "Disk"
+      "disk": "Disk",
+      "cores": "{cores} cores · {threads} threads",
+      "ofTotal": "{used} of {total}"
     },
     "xray": {
       "core": "Xray core",
@@ -3290,7 +3317,21 @@
       "title": "Server tools",
       "versions": "Panel {panel} · Xray {xray}",
       "awgLogs": "AmneziaWG logs",
-      "metrics": "Xray metrics"
+      "metrics": "Xray metrics",
+      "engineStart": "Start",
+      "engineStop": "Stop",
+      "engineRestart": "Restart",
+      "engineTunnels": "Tunnels affected: {n}",
+      "engineConfirmStart": "Start {engine}?",
+      "engineConfirmStop": "Stop {engine}?",
+      "engineConfirmRestart": "Restart {engine}?",
+      "engineDoStart": "Start {engine}",
+      "engineDoStop": "Stop {engine}",
+      "engineDoRestart": "Restart {engine}",
+      "engineStopNote": "It stays stopped until you start it again or change a tunnel.",
+      "engineStarted": "{engine} started",
+      "engineStopped": "{engine} stopped",
+      "engineRestarted": "{engine} restarted"
     },
     "speedtest": {
       "title": "Speed test",
@@ -3315,6 +3356,10 @@
       "liveSpeed": "Live speed",
       "serverLabel": "Server",
       "stages": "Test stages"
+    },
+    "map": {
+      "ms": "{n} ms",
+      "clientsN": "{n} clients"
     }
   },
   "activity": {
@@ -3383,8 +3428,6 @@
     "import": "Import",
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
-    "moreEngines": "Install another engine",
-    "moreEnginesHint": "More engines can be added later; the list changes with the backend.",
     "blurb": {
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command."
     },
@@ -3396,13 +3439,7 @@
     "downloadOn": "Download on",
     "flowTitle": "How traffic flows",
     "flowHint": "Users always enter in Iran. Reverse tunnels are opened from outside, so they survive cuts.",
-    "flowUsers": "Users",
-    "flowUsersSub": "in Iran",
     "flowEntry": "entry and subscriptions",
-    "flowExitNode": "Exit node",
-    "flowOpens": "opens the reverse tunnel",
-    "flowDials": "is dialled directly",
-    "flowInternet": "→ internet",
     "filters": "Filter tunnels",
     "filter": {
       "all": "All",

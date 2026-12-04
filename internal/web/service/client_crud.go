@@ -311,6 +311,11 @@ func (s *ClientService) Create(inboundSvc *InboundService, payload *ClientCreate
 		// already existed, and a create the panel reported as failed must not.
 		return needRestart, fanoutErr
 	}
+	groupRestart, groupErr := s.attachGroupInbounds(inboundSvc, []string{client.Email}, client.Group)
+	needRestart = needRestart || groupRestart
+	if groupErr != nil {
+		return needRestart, groupErr
+	}
 	// nil means omitted and preserves the stored binding.
 	if client.ClientHostRuleIds != nil {
 		if err := database.GetDB().Model(&model.ClientRecord{}).
@@ -975,6 +980,18 @@ func (s *ClientService) update(inboundSvc *InboundService, id int, updated model
 		Where("id = ?", id).
 		UpdateColumn("group_name", strings.TrimSpace(updated.Group)).Error; err != nil {
 		return needRestart, err
+	}
+	// Only a client that moved into a group takes its inbounds, so a detach done by hand survives later edits.
+	if strings.TrimSpace(updated.Group) != existing.Group {
+		groupEmail := strings.TrimSpace(updated.Email)
+		if groupEmail == "" {
+			groupEmail = existing.Email
+		}
+		groupRestart, groupErr := s.attachGroupInbounds(inboundSvc, []string{groupEmail}, updated.Group)
+		needRestart = needRestart || groupRestart
+		if groupErr != nil {
+			return needRestart, groupErr
+		}
 	}
 
 	// The AmneziaWG forwards too: the record merge keeps a stored spec when the settings

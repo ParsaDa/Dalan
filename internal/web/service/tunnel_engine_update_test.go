@@ -157,3 +157,40 @@ func TestOnlyAPlainBackpackVersionIsAsked(t *testing.T) {
 		}
 	}
 }
+
+func TestControlEngineStopsStartsAndRestartsOnlyWhatItIsAskedAndRefusesTheRest(t *testing.T) {
+	svc := newTunnelDB(t)
+	sup := fakeBackpack(t)
+	portal, err := svc.CreatePortal(backpackPortalSpec(), nil)
+	if err != nil {
+		t.Fatalf("CreatePortal: %v", err)
+	}
+	waitForStatus(t, svc, portal.Id, true)
+
+	if err := svc.ControlEngine("backpack", EngineStop); err != nil {
+		t.Fatalf("stop: %v", err)
+	}
+	if sup.Running(portal.Name) {
+		t.Fatal("the engine process still runs after a stop")
+	}
+	if err := svc.ControlEngine("backpack", EngineStart); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	if !sup.Running(portal.Name) {
+		t.Fatal("the engine process is not back after a start")
+	}
+	if err := svc.ControlEngine("backpack", EngineRestart); err != nil {
+		t.Fatalf("restart: %v", err)
+	}
+	waitForStatus(t, svc, portal.Id, true)
+
+	if err := svc.ControlEngine("backpack", "pause"); !errors.Is(err, errUnknownEngineAction) {
+		t.Fatalf("unknown action: err = %v, want errUnknownEngineAction", err)
+	}
+	if err := svc.ControlEngine("xray", EngineStop); !errors.Is(err, errEngineHasNoBinary) {
+		t.Fatalf("Xray: err = %v, want errEngineHasNoBinary", err)
+	}
+	if !sup.Running(portal.Name) {
+		t.Fatal("a refused request stopped the engine")
+	}
+}

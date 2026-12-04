@@ -10,8 +10,9 @@ import (
 )
 
 type GroupController struct {
-	clientService service.ClientService
-	xrayService   service.XrayService
+	clientService  service.ClientService
+	inboundService service.InboundService
+	xrayService    service.XrayService
 }
 
 func NewGroupController(g *gin.RouterGroup) *GroupController {
@@ -29,6 +30,8 @@ func (a *GroupController) initRouter(g *gin.RouterGroup) {
 	g.POST("/groups/resetTraffic", a.resetTraffic)
 	g.POST("/groups/bulkAdd", a.bulkAdd)
 	g.POST("/groups/bulkRemove", a.bulkRemove)
+	g.POST("/groups/inboundsPreview", a.inboundsPreview)
+	g.POST("/groups/setInbounds", a.setInbounds)
 }
 
 func (a *GroupController) list(c *gin.Context) {
@@ -142,12 +145,15 @@ func (a *GroupController) bulkAdd(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), common.NewError("group name is required"))
 		return
 	}
-	affected, err := a.clientService.AddToGroup(req.Emails, req.Group)
+	affected, needRestart, err := a.clientService.AddToGroupWithInbounds(&a.inboundService, req.Emails, req.Group)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
 	jsonObj(c, gin.H{"affected": affected}, nil)
+	if needRestart {
+		a.xrayService.SetToNeedRestart()
+	}
 	notifyClientsChanged()
 }
 
@@ -168,5 +174,43 @@ func (a *GroupController) bulkRemove(c *gin.Context) {
 	}
 	jsonObj(c, gin.H{"affected": affected}, nil)
 	a.xrayService.SetToNeedRestart()
+	notifyClientsChanged()
+}
+
+type groupInboundsBody struct {
+	Name       string `json:"name"`
+	InboundIds []int  `json:"inboundIds"`
+}
+
+func (a *GroupController) inboundsPreview(c *gin.Context) {
+	var body groupInboundsBody
+	if err := c.ShouldBindJSON(&body); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	plan, err := a.clientService.PlanGroupInbounds(body.Name, body.InboundIds)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, plan, nil)
+}
+
+func (a *GroupController) setInbounds(c *gin.Context) {
+	var body groupInboundsBody
+	if err := c.ShouldBindJSON(&body); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	needRestart, err := a.clientService.SetGroupInbounds(&a.inboundService, body.Name, body.InboundIds)
+	if needRestart {
+		a.xrayService.SetToNeedRestart()
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		notifyClientsChanged()
+		return
+	}
+	jsonObj(c, gin.H{"name": body.Name}, nil)
 	notifyClientsChanged()
 }

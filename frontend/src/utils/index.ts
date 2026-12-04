@@ -31,6 +31,17 @@ export interface HttpModal {
   close: () => void;
 }
 
+// The server lists the fields it refused in obj.issues; without them the toast cannot say what to fix.
+function withFieldIssues(msg: Msg): string {
+  const issues = (msg.obj as { issues?: unknown } | null)?.issues;
+  if (!Array.isArray(issues) || issues.length === 0) return msg.msg;
+  const named = issues.map(
+    (issue: { field?: string; rule?: string; param?: string }) =>
+      `${issue.field} (${[issue.rule, issue.param].filter(Boolean).join(' ')})`,
+  );
+  return `${msg.msg}: ${named.join(', ')}`;
+}
+
 export class HttpUtil {
   static _handleMsg(msg: unknown, silentSuccess = false): void {
     if (!(msg instanceof Msg) || msg.msg === '') {
@@ -49,7 +60,7 @@ export class HttpUtil {
       }
       return;
     }
-    getMessage().error(msg.msg);
+    getMessage().error(withFieldIssues(msg));
   }
 
   static _respToMsg(resp: HttpResponse | undefined): Msg {

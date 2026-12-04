@@ -17,6 +17,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 )
 
@@ -127,6 +128,15 @@ func NewOffer(panelURL string) (Offer, error) {
 		ID: id, Token: token, PrivateKey: b64.EncodeToString(key.Bytes()),
 		Link: linkPrefix + b64.EncodeToString(raw),
 	}, nil
+}
+
+var linkInText = regexp.MustCompile(regexp.QuoteMeta(linkPrefix) + `[A-Za-z0-9_-]+`)
+
+// FindLink picks the enrolment link out of what an operator pasted: the link alone or the whole
+// command the main panel showed, quotes and all.
+func FindLink(text string) (string, bool) {
+	link := linkInText.FindString(text)
+	return link, link != ""
 }
 
 // ParseLink reads an enrolment link.

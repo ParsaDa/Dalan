@@ -1272,7 +1272,11 @@ type BulkCreateReport struct {
 
 func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []ClientCreatePayload) (BulkCreateResult, bool, error) {
 	result, _, needRestart, err := s.bulkCreate(inboundSvc, payloads)
-	return result, needRestart, err
+	if err != nil {
+		return result, needRestart, err
+	}
+	groupRestart, groupErr := s.attachGroupInboundsForPayloads(inboundSvc, payloads, result)
+	return result, needRestart || groupRestart, groupErr
 }
 
 // bulkCreate also returns the payload indexes that inserted a new client record;

@@ -177,6 +177,22 @@ _openapi:
         JSON. Groups become empty if all their members are removed.
       url: '#clear-the-group-label-on-many-clients-in-one-call-inverse-of-groupsbulkadd-clients-themselves-are-kept--only-the-group-label-is-cleared-from-clientsgroup_name-and-from-each-owning-inbounds-settings-json-groups-become-empty-if-all-their-members-are-removed'
     - depth: 2
+      title: Say what saving a new inbound list for a group would do, without changing
+        anything. add holds each inbound that joins the list with the members
+        that are not on it yet; remove holds each inbound that leaves the list
+        with the members that are on it. Show it to the admin before calling
+        /groups/setInbounds.
+      url: '#say-what-saving-a-new-inbound-list-for-a-group-would-do-without-changing-anything-add-holds-each-inbound-that-joins-the-list-with-the-members-that-are-not-on-it-yet-remove-holds-each-inbound-that-leaves-the-list-with-the-members-that-are-on-it-show-it-to-the-admin-before-calling-groupssetinbounds'
+    - depth: 2
+      title: Set the inbounds a group puts its clients on. Every member is attached to
+        each inbound that joined the list and detached from each inbound that
+        left it, then the list is stored; clients added to the group later (bulk
+        add, create or edit with the group set) are attached to the list
+        automatically, and leaving a group keeps the inbounds a client holds.
+        The list is stored only when every change applied, so a failed call can
+        be repeated. Triggers an Xray restart when a running inbound changed.
+      url: '#set-the-inbounds-a-group-puts-its-clients-on-every-member-is-attached-to-each-inbound-that-joined-the-list-and-detached-from-each-inbound-that-left-it-then-the-list-is-stored-clients-added-to-the-group-later-bulk-add-create-or-edit-with-the-group-set-are-attached-to-the-list-automatically-and-leaving-a-group-keeps-the-inbounds-a-client-holds-the-list-is-stored-only-when-every-change-applied-so-a-failed-call-can-be-repeated-triggers-an-xray-restart-when-a-running-inbound-changed'
+    - depth: 2
       title: Attach many existing clients to many inbounds in one call. Each client
         keeps its identity (email/UUID/password/subId) and a shared traffic row;
         all clients are added to a target inbound in a single AddInboundClient
@@ -203,11 +219,12 @@ _openapi:
         clients.
       url: '#zero-updown-counters-for-many-clients-in-one-call-loops-the-single-reset-path-so-each-client-its-quota-had-disabled-is-re-enabled-across-its-attached-inbounds-and-pushed-to-xrayremote-nodes-a-client-disabled-by-hand-stays-disabled-returns-the-count-of-successfully-reset-clients'
     - depth: 2
-      title: List all client groups with their member counts. Merges persisted groups
-        (rows in client_groups, including empty placeholders) with the distinct
-        group_name values currently set on clients. Sorted alphabetically
-        (case-insensitive).
-      url: '#list-all-client-groups-with-their-member-counts-merges-persisted-groups-rows-in-client_groups-including-empty-placeholders-with-the-distinct-group_name-values-currently-set-on-clients-sorted-alphabetically-case-insensitive'
+      title: List all client groups with their member counts and the inbounds each
+        group puts its clients on (inboundIds, only inbounds that still exist).
+        Merges persisted groups (rows in client_groups, including empty
+        placeholders) with the distinct group_name values currently set on
+        clients. Sorted alphabetically (case-insensitive).
+      url: '#list-all-client-groups-with-their-member-counts-and-the-inbounds-each-group-puts-its-clients-on-inboundids-only-inbounds-that-still-exist-merges-persisted-groups-rows-in-client_groups-including-empty-placeholders-with-the-distinct-group_name-values-currently-set-on-clients-sorted-alphabetically-case-insensitive'
     - depth: 2
       title: Return just the email list of clients that currently belong to the given
         group. Useful for fanning a single bulk action over an entire group
@@ -466,6 +483,21 @@ _openapi:
           cleared from clients.group_name and from each owning inbound's
           settings JSON. Groups become empty if all their members are removed.
         id: clear-the-group-label-on-many-clients-in-one-call-inverse-of-groupsbulkadd-clients-themselves-are-kept--only-the-group-label-is-cleared-from-clientsgroup_name-and-from-each-owning-inbounds-settings-json-groups-become-empty-if-all-their-members-are-removed
+      - content: Say what saving a new inbound list for a group would do, without
+          changing anything. add holds each inbound that joins the list with the
+          members that are not on it yet; remove holds each inbound that leaves
+          the list with the members that are on it. Show it to the admin before
+          calling /groups/setInbounds.
+        id: say-what-saving-a-new-inbound-list-for-a-group-would-do-without-changing-anything-add-holds-each-inbound-that-joins-the-list-with-the-members-that-are-not-on-it-yet-remove-holds-each-inbound-that-leaves-the-list-with-the-members-that-are-on-it-show-it-to-the-admin-before-calling-groupssetinbounds
+      - content: Set the inbounds a group puts its clients on. Every member is attached
+          to each inbound that joined the list and detached from each inbound
+          that left it, then the list is stored; clients added to the group
+          later (bulk add, create or edit with the group set) are attached to
+          the list automatically, and leaving a group keeps the inbounds a
+          client holds. The list is stored only when every change applied, so a
+          failed call can be repeated. Triggers an Xray restart when a running
+          inbound changed.
+        id: set-the-inbounds-a-group-puts-its-clients-on-every-member-is-attached-to-each-inbound-that-joined-the-list-and-detached-from-each-inbound-that-left-it-then-the-list-is-stored-clients-added-to-the-group-later-bulk-add-create-or-edit-with-the-group-set-are-attached-to-the-list-automatically-and-leaving-a-group-keeps-the-inbounds-a-client-holds-the-list-is-stored-only-when-every-change-applied-so-a-failed-call-can-be-repeated-triggers-an-xray-restart-when-a-running-inbound-changed
       - content: Attach many existing clients to many inbounds in one call. Each client
           keeps its identity (email/UUID/password/subId) and a shared traffic
           row; all clients are added to a target inbound in a single
@@ -490,11 +522,12 @@ _openapi:
           disabled by hand stays disabled. Returns the count of successfully
           reset clients.
         id: zero-updown-counters-for-many-clients-in-one-call-loops-the-single-reset-path-so-each-client-its-quota-had-disabled-is-re-enabled-across-its-attached-inbounds-and-pushed-to-xrayremote-nodes-a-client-disabled-by-hand-stays-disabled-returns-the-count-of-successfully-reset-clients
-      - content: List all client groups with their member counts. Merges persisted
-          groups (rows in client_groups, including empty placeholders) with the
-          distinct group_name values currently set on clients. Sorted
-          alphabetically (case-insensitive).
-        id: list-all-client-groups-with-their-member-counts-merges-persisted-groups-rows-in-client_groups-including-empty-placeholders-with-the-distinct-group_name-values-currently-set-on-clients-sorted-alphabetically-case-insensitive
+      - content: List all client groups with their member counts and the inbounds each
+          group puts its clients on (inboundIds, only inbounds that still
+          exist). Merges persisted groups (rows in client_groups, including
+          empty placeholders) with the distinct group_name values currently set
+          on clients. Sorted alphabetically (case-insensitive).
+        id: list-all-client-groups-with-their-member-counts-and-the-inbounds-each-group-puts-its-clients-on-inboundids-only-inbounds-that-still-exist-merges-persisted-groups-rows-in-client_groups-including-empty-placeholders-with-the-distinct-group_name-values-currently-set-on-clients-sorted-alphabetically-case-insensitive
       - content: Return just the email list of clients that currently belong to the
           given group. Useful for fanning a single bulk action over an entire
           group without round-tripping the full client list.
@@ -748,7 +781,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/clients/list","method":"get"},{"path":"/panel/api/clients/list/paged","method":"get"},{"path":"/panel/api/clients/get/{email}","method":"get"},{"path":"/panel/api/clients/get","method":"get"},{"path":"/panel/api/clients/get/subId/{subId}","method":"get"},{"path":"/panel/api/clients/get/tgId/{tgId}","method":"get"},{"path":"/panel/api/clients/add","method":"post"},{"path":"/panel/api/clients/renewalPreview","method":"post"},{"path":"/panel/api/clients/update/{email}","method":"post"},{"path":"/panel/api/clients/update","method":"post"},{"path":"/panel/api/clients/del/{email}","method":"post"},{"path":"/panel/api/clients/del","method":"post"},{"path":"/panel/api/clients/{email}/attach","method":"post"},{"path":"/panel/api/clients/{email}/detach","method":"post"},{"path":"/panel/api/clients/{email}/externalLinks","method":"post"},{"path":"/panel/api/clients/resetAllTraffics","method":"post"},{"path":"/panel/api/clients/delDepleted","method":"post"},{"path":"/panel/api/clients/delOrphans","method":"post"},{"path":"/panel/api/clients/export","method":"get"},{"path":"/panel/api/clients/import","method":"post"},{"path":"/panel/api/clients/bulkAdjust","method":"post"},{"path":"/panel/api/clients/bulkEnable","method":"post"},{"path":"/panel/api/clients/bulkDisable","method":"post"},{"path":"/panel/api/clients/bulkDel","method":"post"},{"path":"/panel/api/clients/bulkCreate","method":"post"},{"path":"/panel/api/clients/groups/bulkAdd","method":"post"},{"path":"/panel/api/clients/groups/bulkRemove","method":"post"},{"path":"/panel/api/clients/bulkAttach","method":"post"},{"path":"/panel/api/clients/bulkDetach","method":"post"},{"path":"/panel/api/clients/bulkResetTraffic","method":"post"},{"path":"/panel/api/clients/groups","method":"get"},{"path":"/panel/api/clients/groups/{name}/emails","method":"get"},{"path":"/panel/api/clients/groups/create","method":"post"},{"path":"/panel/api/clients/groups/rename","method":"post"},{"path":"/panel/api/clients/groups/delete","method":"post"},{"path":"/panel/api/clients/groups/resetTraffic","method":"post"},{"path":"/panel/api/clients/resetTraffic/{email}","method":"post"},{"path":"/panel/api/clients/updateTraffic/{email}","method":"post"},{"path":"/panel/api/clients/ips/{email}","method":"post"},{"path":"/panel/api/clients/clearIps/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"delete"},{"path":"/panel/api/clients/hwids/{email}/{id}","method":"delete"},{"path":"/panel/api/clients/onlines","method":"post"},{"path":"/panel/api/clients/onlinesByGuid","method":"post"},{"path":"/panel/api/clients/clientIpsByGuid","method":"post"},{"path":"/panel/api/clients/activeInbounds","method":"post"},{"path":"/panel/api/clients/lastOnline","method":"post"},{"path":"/panel/api/clients/traffic/{email}","method":"get"},{"path":"/panel/api/clients/subLinks/{subId}","method":"get"},{"path":"/panel/api/clients/happLink/{id}","method":"post"},{"path":"/panel/api/clients/links/{email}","method":"get"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/clients/list","method":"get"},{"path":"/panel/api/clients/list/paged","method":"get"},{"path":"/panel/api/clients/get/{email}","method":"get"},{"path":"/panel/api/clients/get","method":"get"},{"path":"/panel/api/clients/get/subId/{subId}","method":"get"},{"path":"/panel/api/clients/get/tgId/{tgId}","method":"get"},{"path":"/panel/api/clients/add","method":"post"},{"path":"/panel/api/clients/renewalPreview","method":"post"},{"path":"/panel/api/clients/update/{email}","method":"post"},{"path":"/panel/api/clients/update","method":"post"},{"path":"/panel/api/clients/del/{email}","method":"post"},{"path":"/panel/api/clients/del","method":"post"},{"path":"/panel/api/clients/{email}/attach","method":"post"},{"path":"/panel/api/clients/{email}/detach","method":"post"},{"path":"/panel/api/clients/{email}/externalLinks","method":"post"},{"path":"/panel/api/clients/resetAllTraffics","method":"post"},{"path":"/panel/api/clients/delDepleted","method":"post"},{"path":"/panel/api/clients/delOrphans","method":"post"},{"path":"/panel/api/clients/export","method":"get"},{"path":"/panel/api/clients/import","method":"post"},{"path":"/panel/api/clients/bulkAdjust","method":"post"},{"path":"/panel/api/clients/bulkEnable","method":"post"},{"path":"/panel/api/clients/bulkDisable","method":"post"},{"path":"/panel/api/clients/bulkDel","method":"post"},{"path":"/panel/api/clients/bulkCreate","method":"post"},{"path":"/panel/api/clients/groups/bulkAdd","method":"post"},{"path":"/panel/api/clients/groups/bulkRemove","method":"post"},{"path":"/panel/api/clients/groups/inboundsPreview","method":"post"},{"path":"/panel/api/clients/groups/setInbounds","method":"post"},{"path":"/panel/api/clients/bulkAttach","method":"post"},{"path":"/panel/api/clients/bulkDetach","method":"post"},{"path":"/panel/api/clients/bulkResetTraffic","method":"post"},{"path":"/panel/api/clients/groups","method":"get"},{"path":"/panel/api/clients/groups/{name}/emails","method":"get"},{"path":"/panel/api/clients/groups/create","method":"post"},{"path":"/panel/api/clients/groups/rename","method":"post"},{"path":"/panel/api/clients/groups/delete","method":"post"},{"path":"/panel/api/clients/groups/resetTraffic","method":"post"},{"path":"/panel/api/clients/resetTraffic/{email}","method":"post"},{"path":"/panel/api/clients/updateTraffic/{email}","method":"post"},{"path":"/panel/api/clients/ips/{email}","method":"post"},{"path":"/panel/api/clients/clearIps/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"delete"},{"path":"/panel/api/clients/hwids/{email}/{id}","method":"delete"},{"path":"/panel/api/clients/onlines","method":"post"},{"path":"/panel/api/clients/onlinesByGuid","method":"post"},{"path":"/panel/api/clients/clientIpsByGuid","method":"post"},{"path":"/panel/api/clients/activeInbounds","method":"post"},{"path":"/panel/api/clients/lastOnline","method":"post"},{"path":"/panel/api/clients/traffic/{email}","method":"get"},{"path":"/panel/api/clients/subLinks/{subId}","method":"get"},{"path":"/panel/api/clients/happLink/{id}","method":"post"},{"path":"/panel/api/clients/links/{email}","method":"get"}]} showTitle />
     </>
   );
 }
