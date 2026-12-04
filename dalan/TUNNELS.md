@@ -132,7 +132,7 @@ Settings: **Public IPv4 address of the end that dials** (required on both ends),
 The **Connection test** button on the Tunnels page runs C-Tunnel's own two-server test: it measures which methods work between the entry server and the exit server and how fast each one is, then prints C-Tunnel's verdict table and best settings. The tool is installed with the C-Tunnel engine.
 
 1. On the **entry server**, open **Connection test**, type this server's public IPv4 address (empty lets the tool choose), and press **Start responder**. Copy the link it shows (`ctunnel-test://…`). The responder stops by itself after 30 minutes.
-2. On the **exit server**, open **Connection test**, paste the link, optionally name the methods to test (empty tests all of them), and press **Run the test**. The result is C-Tunnel's text output; it takes a few minutes.
+2. On the **exit server**, open **Connection test**, paste the link, optionally name the methods to test (empty tests all of them), and press **Run the test**. The result opens in a wide dialog as a table that fills in method by method while the test runs (from 0.7.8); it takes a few minutes.
 
 Both ends need root. The exit server must reach the ports the responder prints (from 7711 up) over TCP and UDP, and the entry server's firewall must allow them. One responder and one test run per panel at a time. The test is the tool's own and only reports; it changes no tunnel.
 
@@ -149,7 +149,7 @@ How it works: every exit end of a tunnel answers speed tests on a loopback port 
 - Only an enabled reverse entry tunnel (BackPack, Rakhsh or a kernel carrier) can be tested. An exit end, a direct tunnel (it has no relay) and a management tunnel are refused.
 - The exit server must run a Dalan version that has this test (0.7.0 or newer). An older one is reported as not answering the speed test, and the message says whether nothing listens there or nothing replied. A tunnel that was just made is not ready on the exit end at once (the exit's Xray picks up the relay on its next restart pass, up to 30 seconds), so the test keeps trying for 45 seconds before it reports that.
 - One speed test runs at a time on a panel. Starting the same tunnel again joins the running test; starting another tunnel waits until it ends.
-- The Speed test card on the dashboard still measures this server itself against speedtest.net and does not go through any tunnel.
+- The **Run speed test** card on the Tunnels page (it was on the dashboard before 0.7.8) measures this server itself against speedtest.net and does not go through any tunnel.
 
 ## Nodes that dial in
 
@@ -217,6 +217,10 @@ The **Traffic** column of an entry tunnel shows what has passed through it, up a
 
 On the Tunnels page, **Install BackPack**, **Install Rakhsh** and each engine's **Update engine** fetch the newest release of that engine (**Install** the one this Dalan version pins: BackPack 1.9.0, Rakhsh 0.1.0). The page shows one bar per engine that a tunnel on it uses. The release is checked against the checksums published with it before it replaces the engine, and the engine it replaces is kept. After an update, tunnels that were connected must reconnect within about 75 seconds; if they do not, the earlier engine is put back and the update fails with that reason.
 
+## Starting and stopping an engine
+
+**System tools** has a start, stop and restart button for each of C-Tunnel, Rakhsh and BackPack, and the confirmation names how many tunnels run on that engine. A **stop** ends every process of the engine and lasts until the next **start** or the next change to a stored tunnel, which reconciles every engine again. A **restart** replaces every process, so connections drop for a moment. Xray's own restart and core controls are in the same place.
+
 ## Download route
 
 Every install and update button on this server (Tunnels, and the Tor window) has a **Download route** menu beside it. It decides how the release travels from the release server to this panel:
@@ -257,3 +261,7 @@ Version 0.7.6 removes the six forwarding engines and **Compare methods**. On the
 ## Upgrading to 0.7.7
 
 Version 0.7.7 adds the C-Tunnel engine and the connection test. Nothing is removed and no existing tunnel changes. The Speed test card shows overall progress, a live trace of the rate and the change since the last test.
+
+## Upgrading to 0.7.8
+
+Version 0.7.8 changes where things are: the Speed test card is on the Tunnels page, **Install another engine** is gone, **How traffic flows** became the traffic map on the dashboard, and the engine controls are in **System tools**. Nothing is removed from tunnels and no existing tunnel changes.
