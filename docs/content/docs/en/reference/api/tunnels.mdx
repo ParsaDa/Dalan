@@ -119,6 +119,14 @@ _openapi:
         /panel/api/tunnels/engine/routes."
       url: '#download-a-release-of-an-engine-backpack-by-default-or-another-one-with-its-engine-id-for-this-cpu-the-one-named-in-version-or-when-it-is-empty-the-pinned-one-verify-it-against-the-checksums-published-with-it-put-it-in-the-panel-bin-folder-and-start-that-engines-tunnels-can-take-a-few-minutes-route-says-how-the-download-travels-via-is-panel-as-the-panel-proxy-is-set-the-default-direct-straight-from-this-server-outbound-value-is-the-tag-of-one-of-the-outbounds-of-the-panel-a-tunnel-or-a-tor-exit-included-or-link-value-is-a-socks5-or-http-proxy-address-or-a-vlessvmesstrojanss-share-link-see-get-panelapitunnelsengineroutes'
     - depth: 2
+      title: 'Start, stop or restart the processes of one engine on this server:
+        engine is backpack, rakhsh or a forwarding engine id such as ctunnel,
+        action is start, stop or restart. A stop lasts until the next start or
+        the next change to a stored tunnel, which reconciles every engine again;
+        a restart replaces every process of that engine, so its connections drop
+        for a moment. Needs an admin or node-admin token.'
+      url: '#start-stop-or-restart-the-processes-of-one-engine-on-this-server-engine-is-backpack-rakhsh-or-a-forwarding-engine-id-such-as-ctunnel-action-is-start-stop-or-restart-a-stop-lasts-until-the-next-start-or-the-next-change-to-a-stored-tunnel-which-reconciles-every-engine-again-a-restart-replaces-every-process-of-that-engine-so-its-connections-drop-for-a-moment-needs-an-admin-or-node-admin-token'
+    - depth: 2
       title: List the newest four releases of an engine (engine is backpack, rakhsh or
         a forwarding engine id), newest first, so one can be picked for install
         or update. With nodeId the node reads the list, for a server that cannot
@@ -325,6 +333,13 @@ _openapi:
           vless/vmess/trojan/ss share link). See GET
           /panel/api/tunnels/engine/routes."
         id: download-a-release-of-an-engine-backpack-by-default-or-another-one-with-its-engine-id-for-this-cpu-the-one-named-in-version-or-when-it-is-empty-the-pinned-one-verify-it-against-the-checksums-published-with-it-put-it-in-the-panel-bin-folder-and-start-that-engines-tunnels-can-take-a-few-minutes-route-says-how-the-download-travels-via-is-panel-as-the-panel-proxy-is-set-the-default-direct-straight-from-this-server-outbound-value-is-the-tag-of-one-of-the-outbounds-of-the-panel-a-tunnel-or-a-tor-exit-included-or-link-value-is-a-socks5-or-http-proxy-address-or-a-vlessvmesstrojanss-share-link-see-get-panelapitunnelsengineroutes
+      - content: 'Start, stop or restart the processes of one engine on this server:
+          engine is backpack, rakhsh or a forwarding engine id such as ctunnel,
+          action is start, stop or restart. A stop lasts until the next start or
+          the next change to a stored tunnel, which reconciles every engine
+          again; a restart replaces every process of that engine, so its
+          connections drop for a moment. Needs an admin or node-admin token.'
+        id: start-stop-or-restart-the-processes-of-one-engine-on-this-server-engine-is-backpack-rakhsh-or-a-forwarding-engine-id-such-as-ctunnel-action-is-start-stop-or-restart-a-stop-lasts-until-the-next-start-or-the-next-change-to-a-stored-tunnel-which-reconciles-every-engine-again-a-restart-replaces-every-process-of-that-engine-so-its-connections-drop-for-a-moment-needs-an-admin-or-node-admin-token
       - content: List the newest four releases of an engine (engine is backpack, rakhsh
           or a forwarding engine id), newest first, so one can be picked for
           install or update. With nodeId the node reads the list, for a server
@@ -433,7 +448,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/pools/list","method":"get"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/pools/add","method":"post"},{"path":"/panel/api/tunnels/pools/del/{id}","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/pools/list","method":"get"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/pools/add","method":"post"},{"path":"/panel/api/tunnels/pools/del/{id}","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
     </>
   );
 }

@@ -2532,7 +2532,8 @@
         "updateEngine": "Update the BackPack engine",
         "engineReleases": "List the engine releases",
         "speedtest": "The speed test could not run",
-        "linktest": "The connection test could not run"
+        "linktest": "The connection test could not run",
+        "controlEngine": "The engine could not be controlled"
       },
       "nodeEnd": "Create the other end on a node",
       "nodeEndHint": "This panel also sets up the exit end on the chosen node, so nothing needs to be copied or pasted. Deleting the tunnel removes both ends.",
@@ -3233,7 +3234,9 @@
     "health": {
       "title": "Server health",
       "memory": "Memory",
-      "disk": "Disk"
+      "disk": "Disk",
+      "cores": "{cores} cores · {threads} threads",
+      "ofTotal": "{used} of {total}"
     },
     "xray": {
       "core": "Xray core",
@@ -3305,7 +3308,21 @@
       "title": "Server tools",
       "versions": "Panel {panel} · Xray {xray}",
       "awgLogs": "AmneziaWG logs",
-      "metrics": "Xray metrics"
+      "metrics": "Xray metrics",
+      "engineStart": "Start",
+      "engineStop": "Stop",
+      "engineRestart": "Restart",
+      "engineTunnels": "Tunnels affected: {n}",
+      "engineConfirmStart": "Start {engine}?",
+      "engineConfirmStop": "Stop {engine}?",
+      "engineConfirmRestart": "Restart {engine}?",
+      "engineDoStart": "Start {engine}",
+      "engineDoStop": "Stop {engine}",
+      "engineDoRestart": "Restart {engine}",
+      "engineStopNote": "It stays stopped until you start it again or change a tunnel.",
+      "engineStarted": "{engine} started",
+      "engineStopped": "{engine} stopped",
+      "engineRestarted": "{engine} restarted"
     },
     "speedtest": {
       "title": "Speed test",

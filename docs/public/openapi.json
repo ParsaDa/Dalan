@@ -15448,6 +15448,50 @@
         }
       }
     },
+    "/panel/api/tunnels/engine/control": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Start, stop or restart the processes of one engine on this server: engine is backpack, rakhsh or a forwarding engine id such as ctunnel, action is start, stop or restart. A stop lasts until the next start or the next change to a stored tunnel, which reconciles every engine again; a restart replaces every process of that engine, so its connections drop for a moment. Needs an admin or node-admin token.",
+        "operationId": "post_panel_api_tunnels_engine_control",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "engine": "rakhsh",
+                "action": "restart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/tunnels/engine/releases": {
       "post": {
         "tags": [

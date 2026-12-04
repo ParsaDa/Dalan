@@ -55,6 +55,7 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.POST("/add", a.add)
 	g.POST("/import", a.importLink)
 	g.POST("/engine/install", a.installEngine)
+	g.POST("/engine/control", a.controlEngine)
 	g.POST("/engine/update", a.updateEngine)
 	g.POST("/engine/release", a.engineRelease)
 	g.POST("/engine/releases", a.engineReleases)
@@ -407,6 +408,18 @@ func (a *TunnelController) installEngine(c *gin.Context) {
 		}
 	}
 	jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.installEngine"), a.tunnelService.InstallEngineVersion(req.Engine, req.Version, req.Route))
+}
+
+func (a *TunnelController) controlEngine(c *gin.Context) {
+	var req struct {
+		Engine string `json:"engine"`
+		Action string `json:"action"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.controlEngine"), err)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.controlEngine"), a.tunnelService.ControlEngine(req.Engine, req.Action))
 }
 
 // speedtestTunnelId reads the tunnel id of a speed-test route; 0 is this server's own test, not a tunnel.

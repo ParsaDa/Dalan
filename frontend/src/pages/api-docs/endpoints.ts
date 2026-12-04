@@ -2160,6 +2160,13 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/tunnels/engine/control',
+        summary:
+          'Start, stop or restart the processes of one engine on this server: engine is backpack, rakhsh or a forwarding engine id such as ctunnel, action is start, stop or restart. A stop lasts until the next start or the next change to a stored tunnel, which reconciles every engine again; a restart replaces every process of that engine, so its connections drop for a moment. Needs an admin or node-admin token.',
+        body: '{\n  "engine": "rakhsh",\n  "action": "restart"\n}',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/tunnels/engine/releases',
         summary:
           'List the newest four releases of an engine (engine is backpack, rakhsh or a forwarding engine id), newest first, so one can be picked for install or update. With nodeId the node reads the list, for a server that cannot reach GitHub; otherwise this server reads it through route (see GET /panel/api/tunnels/engine/routes). Fails with the reason when GitHub cannot be reached. Needs an admin or node-admin token.',

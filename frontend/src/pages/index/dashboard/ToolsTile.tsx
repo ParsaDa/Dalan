@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Badge, Btn, TileHead } from '@/components/dl/primitives';
 import { formatPanelVersion } from '@/lib/panel-version';
+import { EngineControls } from './EngineControls';
+import { XrayControls } from './XrayControls';
 
 export interface ToolsActions {
   onAmneziaWGLogs?: () => void;
@@ -59,6 +61,11 @@ export function ToolsTile({
         <Btn size="sm" icon="activity" onClick={actions.onMetrics}>
           {t('dashboard.tools.metrics')}
         </Btn>
+      </div>
+      <div className="sep" />
+      <div className="col" style={{ gap: 14 }}>
+        <XrayControls />
+        <EngineControls />
       </div>
     </section>
   );

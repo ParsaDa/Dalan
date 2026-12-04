@@ -138,3 +138,48 @@ func TestSupervisorDoesNotStartAnEngineWhoseBeforeHookFails(t *testing.T) {
 		t.Fatal("the engine process was started")
 	}
 }
+
+// pidOf reads the pid the engine process of a tunnel runs under.
+func pidOf(t *testing.T, s *Supervisor, name string) int {
+	t.Helper()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.processes[name]
+	if !ok {
+		t.Fatalf("no engine process for %q", name)
+	}
+	return p.cmd.Process.Pid
+}
+
+func TestRestartReplacesTheRunningEngineEvenWhenItsConfigIsUnchanged(t *testing.T) {
+	s := newTestSupervisor(t, "", nil)
+	tunnels := []model.ServerTunnel{{Name: "a", Enable: true}}
+	if err := s.Reconcile(tunnels); err != nil {
+		t.Fatal(err)
+	}
+	before := pidOf(t, s, "a")
+	if err := s.Restart(tunnels); err != nil {
+		t.Fatal(err)
+	}
+	if after := pidOf(t, s, "a"); after == before {
+		t.Fatalf("pid is still %d, want a new process", before)
+	}
+}
+
+func TestStopAllThenReconcileBringsStoppedEnginesBack(t *testing.T) {
+	s := newTestSupervisor(t, "", nil)
+	tunnels := []model.ServerTunnel{{Name: "a", Enable: true}}
+	if err := s.Reconcile(tunnels); err != nil {
+		t.Fatal(err)
+	}
+	s.StopAll()
+	if s.Running("a") {
+		t.Fatal("the engine runs after StopAll")
+	}
+	if err := s.Reconcile(tunnels); err != nil {
+		t.Fatal(err)
+	}
+	if !s.Running("a") {
+		t.Fatal("Reconcile did not start the stopped engine again")
+	}
+}

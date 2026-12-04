@@ -2532,7 +2532,8 @@
         "updateEngine": "به‌روزرسانی موتور BackPack",
         "engineReleases": "گرفتن فهرست نسخه‌های موتور",
         "speedtest": "تست سرعت اجرا نشد",
-        "linktest": "تست ارتباط اجرا نشد"
+        "linktest": "تست ارتباط اجرا نشد",
+        "controlEngine": "کنترل موتور انجام نشد"
       },
       "nodeEnd": "ساخت سر دیگر تانل روی یک نود",
       "nodeEndHint": "این پنل سمت خروج را هم روی نود انتخاب‌شده می‌سازد و دیگر لازم نیست چیزی کپی و پیست شود. با حذف تانل هر دو سمت حذف می‌شود.",
@@ -3233,7 +3234,9 @@
     "health": {
       "title": "سلامت سرور",
       "memory": "حافظه",
-      "disk": "دیسک"
+      "disk": "دیسک",
+      "cores": "{cores} هسته · {threads} رشته",
+      "ofTotal": "{used} از {total}"
     },
     "xray": {
       "core": "هسته Xray",
@@ -3305,7 +3308,21 @@
       "title": "ابزارهای سرور",
       "versions": "پنل {panel} · Xray {xray}",
       "awgLogs": "لاگ AmneziaWG",
-      "metrics": "آمار Xray"
+      "metrics": "آمار Xray",
+      "engineStart": "شروع",
+      "engineStop": "توقف",
+      "engineRestart": "راه‌اندازی مجدد",
+      "engineTunnels": "تونل‌های تحت تأثیر: {n}",
+      "engineConfirmStart": "{engine} شروع شود؟",
+      "engineConfirmStop": "{engine} متوقف شود؟",
+      "engineConfirmRestart": "{engine} دوباره راه‌اندازی شود؟",
+      "engineDoStart": "شروع {engine}",
+      "engineDoStop": "توقف {engine}",
+      "engineDoRestart": "راه‌اندازی مجدد {engine}",
+      "engineStopNote": "تا وقتی دوباره شروعش نکنید یا تونلی را تغییر ندهید، متوقف می‌ماند.",
+      "engineStarted": "{engine} شروع شد",
+      "engineStopped": "{engine} متوقف شد",
+      "engineRestarted": "{engine} دوباره راه‌اندازی شد"
     },
     "speedtest": {
       "title": "تست سرعت",

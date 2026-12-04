@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 
 import { keys } from '@/api/queryKeys';
 import { Status } from '@/models/status';
-import { HealthTile } from '@/pages/index/dashboard/DashboardPage';
+import { XrayControls } from '@/pages/index/dashboard/XrayControls';
 import { HttpUtil } from '@/utils';
 import { makeTestQueryClient, renderWithProviders } from './test-utils';
 
@@ -25,7 +25,7 @@ describe('dashboard Xray switch', () => {
       .mockResolvedValue({ success: true, msg: '', obj: null });
     renderWithProviders(
       <MemoryRouter>
-        <HealthTile restart={() => {}} />
+        <XrayControls />
       </MemoryRouter>,
       { queryClient },
     );

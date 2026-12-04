@@ -453,3 +453,37 @@ func (s *TunnelService) updateEngineFrom(ctx context.Context, kind externalEngin
 	}
 	return fmt.Errorf("%s %s did not reconnect %d tunnel(s) within %s; rolled back to the previous engine", kind.label, version, len(connected), engineSettleTimeout)
 }
+
+// What ControlEngine does to the processes of one engine.
+const (
+	EngineStart   = "start"
+	EngineStop    = "stop"
+	EngineRestart = "restart"
+)
+
+var errUnknownEngineAction = errors.New("the engine action must be start, stop or restart")
+
+// ControlEngine starts, stops or restarts the processes of one engine on this server. A stop lasts until the
+// next start or the next stored tunnel change, which reconciles every engine again.
+func (s *TunnelService) ControlEngine(id, action string) error {
+	kind, err := externalEngineFor(id)
+	if err != nil {
+		return err
+	}
+	tunnels, err := s.GetAll()
+	if err != nil {
+		return err
+	}
+	tunnels = engine.WithManagement(tunnels)
+	sup := kind.supervisor()
+	switch action {
+	case EngineStart:
+		return sup.Reconcile(tunnels)
+	case EngineStop:
+		sup.StopAll()
+		return nil
+	case EngineRestart:
+		return sup.Restart(tunnels)
+	}
+	return errUnknownEngineAction
+}

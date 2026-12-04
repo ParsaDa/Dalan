@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { keys } from '@/api/queryKeys';
 import { useStatusQuery } from '@/api/queries/useStatusQuery';
@@ -16,11 +16,9 @@ import { useTunnelMutations, useTunnelsQuery, useTunnelStatus } from '@/api/quer
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import CountUp from '@/components/ui/CountUp';
 import Icon from '@/components/dl/Icon';
-import Mark from '@/components/dl/Mark';
 import { IlloOffline } from '@/components/dl/Illustrations';
 import {
   Badge,
-  Bar,
   Btn,
   Empty,
   FlagDot,
@@ -31,14 +29,14 @@ import {
   Toggle,
 } from '@/components/dl/primitives';
 import type { Status } from '@/components/dl/primitives';
-import { Modal, useToast } from '@/components/dl/overlays';
+import { useToast } from '@/components/dl/overlays';
 import { useActiveNode } from '@/components/dl/shell/data';
 import { useThisServer } from '@/components/dl/shell/useThisServer';
 import { useShellPrefs } from '@/components/dl/shell/shellPrefs';
 import { nodeStatus } from '@/components/dl/shell/useFrameStatus';
 import { fetchSlimInbounds } from '@/pages/inbounds/useInbounds';
 import { countryName } from '@/pages/xray/outbounds/outbounds-tab-helpers';
-import { HttpUtil, SizeFormatter } from '@/utils';
+import { SizeFormatter } from '@/utils';
 import { ActivityList } from './ActivityList';
 import { AlertsTile } from './AlertsTile';
 import { TrafficMapTile } from './TrafficMapTile';
@@ -47,7 +45,7 @@ import type { NodeRef } from './tunnelRow';
 import { fmtInt, useNum } from '@/components/dl/numbers';
 import { accentScope } from '@/components/dl/accentScope';
 import { useTheme } from '@/hooks/useTheme';
-import { XRAY_RESTART_STEPS, runXrayRestart } from './xrayRestart';
+import { RestartModal, useXrayRestart } from './xrayRestartUi';
 import { useSparkHistory } from './useSparkHistory';
 import { useOverviewHistory } from '../useOverviewHistory';
 
@@ -70,96 +68,17 @@ function useNodeTraffic(): Map<number, number> {
   }, [q.data]);
 }
 
-function useXrayRestart() {
+export function HealthTile() {
   const { t } = useTranslation();
-  const toast = useToast();
-  const qc = useQueryClient();
-  const [step, setStep] = useState<number | null>(null);
-  const start = async () => {
-    const result = await runXrayRestart({
-      restart: () => HttpUtil.post('/panel/api/server/restartXrayService'),
-      readState: async () => {
-        const msg = await HttpUtil.get<{ xray?: { state?: string } }>(
-          '/panel/api/server/status',
-          undefined,
-          { silent: true },
-        );
-        return msg?.obj?.xray?.state ?? '';
-      },
-      onStep: setStep,
-    });
-    qc.invalidateQueries({ queryKey: keys.server.status() });
-    setStep(null);
-    if (result.ok) toast(t('dashboard.xray.restarted'));
-    else toast(t('dashboard.xray.restartFailed', { error: result.error }), 'bad');
-  };
-  return { step, start };
-}
-
-function RestartModal({ step, where }: { step: number | null; where: string }) {
-  const { t } = useTranslation();
-  const labels = [
-    t('dashboard.xray.stepSend'),
-    t('dashboard.xray.stepWait'),
-    t('dashboard.xray.stepDone'),
-  ];
-  return (
-    <Modal
-      open={step !== null}
-      onClose={() => {}}
-      label={t('dashboard.xray.restarting')}
-      width={460}
-    >
-      <div className="row">
-        <Mark size={40} motion="loop" />
-        <div>
-          <h2 className="h2">{t('dashboard.xray.restarting')}</h2>
-          <div className="mut">{t('dashboard.xray.restartingSub', { where })}</div>
-        </div>
-      </div>
-      <Bar large value={((step ?? 0) + 1) / XRAY_RESTART_STEPS} />
-      <div className="prog" aria-live="polite">
-        {labels.map((l, i) => {
-          const s = step ?? 0;
-          const cls = i < s ? 'done' : i === s ? 'now' : 'todo';
-          return (
-            <div key={l} className={`pstep ${cls}`}>
-              <span className="pi">{i < s && <Icon name="check" />}</span>
-              <span className="f1">{l}</span>
-            </div>
-          );
-        })}
-      </div>
-    </Modal>
-  );
-}
-
-export function HealthTile({ restart }: { restart: () => void }) {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const qc = useQueryClient();
   const { status } = useStatusQuery();
-  const [busy, setBusy] = useState(false);
-  const [confirmStop, setConfirmStop] = useState(false);
   const running = status.xray.state === 'running';
   const st: Status = status.xray.state === 'error' ? 'bad' : running ? 'ok' : 'off';
   const highLabel = t('dashboard.high');
-  const flip = async (on: boolean) => {
-    setBusy(true);
-    const msg = await HttpUtil.post(
-      on ? '/panel/api/server/restartXrayService' : '/panel/api/server/stopXrayService',
-    );
-    await qc.invalidateQueries({ queryKey: keys.server.status() });
-    setBusy(false);
-    if (msg?.success) toast(t(on ? 'dashboard.xray.started' : 'dashboard.xray.stopped'));
-  };
-  const word = busy
-    ? t(running ? 'dashboard.xray.stopping' : 'dashboard.xray.starting')
-    : running
-      ? t('dashboard.xray.runningFor', { n: fmtInt(days(status.appStats.uptime)) })
-      : st === 'bad'
-        ? status.xray.errorMsg || t('pages.index.xrayStatusError')
-        : t('dashboard.xray.stoppedSub');
+  const ofTotal = (used: number, total: number) =>
+    t('dashboard.health.ofTotal', {
+      used: SizeFormatter.sizeFormat(used),
+      total: SizeFormatter.sizeFormat(total),
+    });
   return (
     <section className="tile edge s4" aria-label={t('dashboard.health.title')}>
       <TileHead
@@ -183,64 +102,28 @@ export function HealthTile({ restart }: { restart: () => void }) {
           value={status.cpu.percent / 100}
           highLabel={highLabel}
           shown={status.metricAvailable('cpu') ? undefined : '–'}
+          note={
+            status.cpuCores > 0
+              ? t('dashboard.health.cores', {
+                  cores: status.cpuCores,
+                  threads: status.logicalPro || status.cpuCores,
+                })
+              : undefined
+          }
         />
         <Meter
           label={t('dashboard.health.memory')}
           value={status.mem.percent / 100}
           highLabel={highLabel}
+          note={ofTotal(status.mem.current, status.mem.total)}
         />
         <Meter
           label={t('dashboard.health.disk')}
           value={status.disk.percent / 100}
           highLabel={highLabel}
+          note={ofTotal(status.disk.current, status.disk.total)}
         />
-        <div className="sep" />
-        <div className="row sp">
-          <div className="f1">
-            <div className="h3">{t('dashboard.xray.core')}</div>
-            <div className="mut" style={{ fontSize: 12.5 }}>
-              {word}
-            </div>
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            <Btn size="sm" icon="refresh" onClick={restart} disabled={!running}>
-              {t('pages.index.restartXray')}
-            </Btn>
-            <Toggle
-              on={running}
-              busy={busy}
-              label={t('dashboard.xray.core')}
-              onChange={(on) => (on ? flip(true) : setConfirmStop(true))}
-            />
-          </div>
-        </div>
       </div>
-      <Modal
-        open={confirmStop}
-        onClose={() => setConfirmStop(false)}
-        label={t('pages.index.stopXrayConfirmTitle')}
-        width={440}
-      >
-        <h2 className="h2">{t('pages.index.stopXrayConfirmTitle')}</h2>
-        <p className="mut" style={{ margin: 0 }}>
-          {t('pages.index.stopXrayConfirmContent')}
-        </p>
-        <div className="mfoot">
-          <Btn kind="ghost" onClick={() => setConfirmStop(false)}>
-            {t('cancel')}
-          </Btn>
-          <Btn
-            kind="dng"
-            icon="power"
-            onClick={() => {
-              setConfirmStop(false);
-              flip(false);
-            }}
-          >
-            {t('pages.index.stopXrayConfirmOk')}
-          </Btn>
-        </div>
-      </Modal>
     </section>
   );
 }
@@ -771,7 +654,7 @@ export default function DashboardPage({ tools }: { tools?: ReactNode }) {
         ) : (
           <div className="grid">
             {!simple && tools}
-            <HealthTile restart={xray.start} />
+            <HealthTile />
             <TunnelsTile nodes={refs} />
             <UsageTile online={online} rate={rate} spark={spark} />
             {direct.length > 0 && (
