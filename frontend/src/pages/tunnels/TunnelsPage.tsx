@@ -8,17 +8,10 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import Icon from '@/components/dl/Icon';
 import { IlloEmpty, IlloOffline } from '@/components/dl/Illustrations';
 import { FormModal, Modal as DlModal } from '@/components/dl/overlays';
-import {
-  Btn,
-  Chip,
-  Empty as DlEmpty,
-  FlagDot,
-  Sk,
-  TileHead,
-  Toggle,
-} from '@/components/dl/primitives';
+import { Btn, Chip, Empty as DlEmpty, Sk, Toggle } from '@/components/dl/primitives';
 import { fmtInt } from '@/components/dl/numbers';
-import { EngineCard, FlowArrow, TunnelCard, TunnelRow } from './TunnelParts';
+import { SpeedtestTile } from '@/pages/index/dashboard/SpeedtestTile';
+import { EngineCard, TunnelCard, TunnelRow } from './TunnelParts';
 import LinkTestModal from './LinkTestModal';
 import PortTest from './PortTest';
 import { TunnelSpeedtest } from './TunnelSpeedtest';
@@ -278,10 +271,6 @@ export default function TunnelsPage() {
   const [linkTestOpen, setLinkTestOpen] = useState(false);
   const [removeHere, setRemoveHere] = useState<{ row: ServerTunnel; reason: string } | null>(null);
   const testAll = () => queryClient.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status'] });
-  const flowTunnel =
-    tunnels.find((tu) => tu.enable && tu.role === 'portal' && tu.mode === 'reverse' && tu.nodeId) ??
-    tunnels.find((tu) => tu.enable && tu.nodeId);
-  const flowNode = flowTunnel ? nodes.find((n) => n.id === flowTunnel.nodeId) : undefined;
   const count = (f: typeof filter) =>
     tunnels.filter((tu) =>
       f === 'forwarding'
@@ -376,98 +365,7 @@ export default function TunnelsPage() {
                 report={report}
               />
             ))}
-            <section
-              className="tile s4"
-              style={{
-                borderStyle: 'dashed',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: 'center',
-                textAlign: 'center',
-                gap: 8,
-                minHeight: 170,
-              }}
-            >
-              <span className="ico">
-                <Icon name="plus" />
-              </span>
-              <div className="h3">{t('tunnels.moreEngines')}</div>
-              <div className="mut" style={{ fontSize: 12.5, maxWidth: 260 }}>
-                {t('tunnels.moreEnginesHint')}
-              </div>
-            </section>
-            <section className="tile s12" aria-label={t('tunnels.flowTitle')}>
-              <TileHead
-                icon="tunnel"
-                title={t('tunnels.flowTitle')}
-                right={
-                  <span className="mut" style={{ fontSize: 12.5, fontWeight: 650 }}>
-                    {t('tunnels.flowHint')}
-                  </span>
-                }
-              />
-              <div className="row wrap" style={{ gap: 14, alignItems: 'center' }}>
-                <div
-                  className="tile"
-                  style={{
-                    padding: '14px 16px',
-                    display: 'flex',
-                    gap: 10,
-                    alignItems: 'center',
-                  }}
-                >
-                  <span className="ico">
-                    <Icon name="users" />
-                  </span>
-                  <div>
-                    <b>{t('tunnels.flowUsers')}</b>
-                    <div className="mut" style={{ fontSize: 12 }}>
-                      {t('tunnels.flowUsersSub')}
-                    </div>
-                  </div>
-                </div>
-                <FlowArrow />
-                <div
-                  className="tile edge"
-                  style={{
-                    padding: '14px 16px',
-                    display: 'flex',
-                    gap: 10,
-                    alignItems: 'center',
-                  }}
-                >
-                  <FlagDot size={28} />
-                  <div>
-                    <b>{t('pages.index.thisServer')}</b>
-                    <div className="mut" style={{ fontSize: 12 }}>
-                      {t('tunnels.flowEntry')}
-                    </div>
-                  </div>
-                </div>
-                <FlowArrow reverse={flowTunnel?.mode !== 'direct'} />
-                <div
-                  className="tile"
-                  style={{
-                    padding: '14px 16px',
-                    display: 'flex',
-                    gap: 10,
-                    alignItems: 'center',
-                  }}
-                >
-                  <FlagDot country={flowNode?.country} size={28} />
-                  <div>
-                    <b>{flowNode?.name ?? t('tunnels.flowExitNode')}</b>
-                    <div className="mut" style={{ fontSize: 12 }}>
-                      {t(flowTunnel?.mode === 'direct' ? 'tunnels.flowDials' : 'tunnels.flowOpens')}
-                    </div>
-                  </div>
-                </div>
-                <span className="mut" style={{ fontWeight: 650, fontSize: 13 }}>
-                  {t('tunnels.flowInternet')}
-                </span>
-              </div>
-            </section>
+            <SpeedtestTile />
           </div>
           {tunnels.some((tunnel) => tunnel.role === 'portal') && (
             <div className="row mut" style={{ gap: 8, fontSize: 13, fontWeight: 650 }}>

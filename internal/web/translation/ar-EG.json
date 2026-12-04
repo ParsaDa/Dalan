@@ -3330,6 +3330,10 @@
       "liveSpeed": "Live speed",
       "serverLabel": "Server",
       "stages": "Test stages"
+    },
+    "map": {
+      "ms": "{n} ms",
+      "clientsN": "{n} clients"
     }
   },
   "activity": {
@@ -3398,8 +3402,6 @@
     "import": "Import",
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
-    "moreEngines": "Install another engine",
-    "moreEnginesHint": "More engines can be added later; the list changes with the backend.",
     "blurb": {
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command."
     },
@@ -3411,13 +3413,7 @@
     "downloadOn": "Download on",
     "flowTitle": "How traffic flows",
     "flowHint": "Users always enter in Iran. Reverse tunnels are opened from outside, so they survive cuts.",
-    "flowUsers": "Users",
-    "flowUsersSub": "in Iran",
     "flowEntry": "entry and subscriptions",
-    "flowExitNode": "Exit node",
-    "flowOpens": "opens the reverse tunnel",
-    "flowDials": "is dialled directly",
-    "flowInternet": "→ internet",
     "filters": "Filter tunnels",
     "filter": {
       "all": "All",
