@@ -29,10 +29,13 @@ export class AllSetting {
   tgBotEnable = false;
   tgBotToken = '';
   tgBotAPIServer = '';
+  tgBotProxy = '';
   tgBotChatId = '';
   tgRunTime = '@daily';
   tgBotBackup = false;
   tgCpu = 80;
+  trafficCapGB = 0;
+  trafficResetDay = 1;
   tgMemory = 80;
   tgLang = 'en-US';
   twoFactorEnable = false;
@@ -179,6 +182,7 @@ export class AllSetting {
   smtpEnabledEvents = 'login.attempt,cpu.high';
   smtpCpu = 80;
   smtpMemory = 80;
+  warpUpdateInterval = 0;
   outboundDownThreshold = 3;
   nodeDownThreshold = 1;
   hasTgBotToken = false;

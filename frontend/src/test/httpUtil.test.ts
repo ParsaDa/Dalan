@@ -43,6 +43,35 @@ describe('HttpUtil', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
+  it('names the fields the server refused, so the toast says what to fix', async () => {
+    mockRequest.mockResolvedValue(
+      envelope({
+        success: false,
+        msg: 'request body failed validation',
+        obj: {
+          issues: [
+            { field: 'trafficResetDay', rule: 'gte', param: '1', message: 'long text' },
+            { field: 'subPort', rule: 'lte', param: '65535', message: 'long text' },
+          ],
+        },
+      }),
+    );
+
+    await HttpUtil.post('/x', {});
+
+    expect(toast.error).toHaveBeenCalledWith(
+      'request body failed validation: trafficResetDay (gte 1), subPort (lte 65535)',
+    );
+  });
+
+  it('shows the plain message when a failure carries no field issues', async () => {
+    mockRequest.mockResolvedValue(envelope({ success: false, msg: 'nope', obj: { issues: [] } }));
+
+    await HttpUtil.post('/x', {});
+
+    expect(toast.error).toHaveBeenCalledWith('nope');
+  });
+
   it('unwraps a success envelope and shows a success toast', async () => {
     mockRequest.mockResolvedValue(envelope({ success: true, msg: 'done', obj: { id: 1 } }));
 
