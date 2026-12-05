@@ -103,7 +103,7 @@ func TestAnEngineThatHangsOnTheNetworkDoesNotHoldUpTheOthers(t *testing.T) {
 		return engine.Release{}, ctx.Err()
 	})
 	if took := time.Since(start); took > 3*time.Second {
-		t.Fatalf("three hanging downloads took %v, want about 3 x the per-engine limit", took)
+		t.Fatalf("hanging downloads took %v, want about one per-engine limit each", took)
 	}
 	for _, r := range got {
 		if r.Installed || !errors.Is(r.Err, context.DeadlineExceeded) {
@@ -116,8 +116,8 @@ func TestAnUnusableRouteLeavesEveryEngineNotInstalledWithTheReason(t *testing.T)
 	emptyEngineSlots(t)
 	useTorLayout(t)
 	got := InstallMissingEngines(context.Background(), EngineRoute{Via: "carrier-pigeon"})
-	if len(got) != 3 {
-		t.Fatalf("got %d results, want one for BackPack, Rakhsh and Tor", len(got))
+	if len(got) != 4 {
+		t.Fatalf("got %d results, want one for BackPack, Rakhsh, C-Tunnel and Tor", len(got))
 	}
 	for _, r := range got {
 		if r.Installed || !errors.Is(r.Err, errUnknownRoute) {

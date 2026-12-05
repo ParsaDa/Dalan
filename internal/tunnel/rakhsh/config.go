@@ -3,6 +3,7 @@ package rakhsh
 import (
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
@@ -211,8 +212,31 @@ type forward struct {
 	udp            bool
 }
 
-// forwardsOf lists what the entry end accepts: the user's forwards, then the Xray relay.
+var errOneUDPForward = errors.New("a shabdiz carrier carries exactly one UDP forward (listen=target/udp) and nothing else")
+
+func datagramForward(entries []string) ([]forward, error) {
+	if len(entries) != 1 {
+		return nil, errOneUDPForward
+	}
+	listen, target, udp, ok := splitForward(entries[0])
+	if !ok {
+		return nil, fmt.Errorf("forwarded port %q is not valid", entries[0])
+	}
+	if !udp {
+		return nil, errOneUDPForward
+	}
+	return []forward{{listen, target, true}}, nil
+}
+
+// IsDatagram says whether a carrier is a shabdiz one, which carries one UDP forward instead of a session.
+func IsDatagram(carrier string) bool { return strings.HasPrefix(carrier, "shabdiz-") }
+
+// forwardsOf lists what the entry end accepts: the user's forwards, then the Xray relay. A shabdiz tunnel
+// carries exactly one UDP forward, and both ends need it: the exit delivers to its target.
 func forwardsOf(t model.ServerTunnel) ([]forward, error) {
+	if IsDatagram(t.Transport) {
+		return datagramForward(t.ForwardPorts)
+	}
 	if t.Role != model.TunnelRolePortal {
 		return nil, nil
 	}
