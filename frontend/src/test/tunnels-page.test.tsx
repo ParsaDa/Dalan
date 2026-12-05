@@ -471,7 +471,7 @@ test('creates a BackPack entry tunnel with its transport and forwarded ports', a
       {
         name: 'bp2',
         address: '198.51.100.7',
-        port: 8443,
+        port: 8444,
         engine: 'backpack',
         transport: 'tcpmux',
         fallbackTransports: [],
@@ -649,7 +649,7 @@ test('creates a direct tunnel with a carrier, no transport and no routed inbound
       {
         name: 'gm2',
         address: '198.51.100.7',
-        port: 8443,
+        port: 8444,
         engine: 'backpack',
         transport: '',
         fallbackTransports: [],
@@ -677,7 +677,11 @@ test('refuses to create a direct tunnel before a carrier is chosen', async () =>
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
 
   expect(await screen.findByText('This setting is required.')).toBeTruthy();
-  expect(HttpUtil.post).not.toHaveBeenCalled();
+  expect(HttpUtil.post).not.toHaveBeenCalledWith(
+    '/panel/api/tunnels/add',
+    expect.anything(),
+    expect.anything(),
+  );
 });
 
 test('sends the advanced options the operator set and leaves the rest to the engine', async () => {

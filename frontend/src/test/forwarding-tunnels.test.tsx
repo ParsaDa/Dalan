@@ -154,7 +154,11 @@ test('a kernel carrier tunnel cannot be made without the public address of the d
 
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
   expect(await screen.findByText('This setting is required.')).toBeTruthy();
-  expect(HttpUtil.post).not.toHaveBeenCalled();
+  expect(HttpUtil.post).not.toHaveBeenCalledWith(
+    '/panel/api/tunnels/add',
+    expect.anything(),
+    expect.anything(),
+  );
 
   fireEvent.change(screen.getByLabelText('dialerIp'), { target: { value: '198.51.100.9' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));

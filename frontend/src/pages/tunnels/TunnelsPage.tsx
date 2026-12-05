@@ -52,6 +52,8 @@ import {
 import { selectTagRender } from '@/components/form/SelectTag';
 import { ClipboardManager } from '@/utils';
 import { setMessageInstance } from '@/utils/messageBus';
+import { useAllSettings } from '@/api/queries/useAllSettings';
+import { freeTunnelPort } from '@/lib/tunnel-defaults';
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,30}$/;
 
@@ -108,6 +110,19 @@ export default function TunnelsPage() {
   const chosenNode = Form.useWatch('nodeId', portalForm);
   const chosenAddress = Form.useWatch('address', portalForm);
   const chosenTransport = Form.useWatch('transport', portalForm);
+  const { allSetting } = useAllSettings();
+  // A new tunnel starts on this server's saved address and a port no tunnel here uses yet.
+  useEffect(() => {
+    if (!portalOpen) return;
+    const saved = allSetting.serverAddress?.trim();
+    if (saved && !portalForm.isFieldTouched('address') && !portalForm.getFieldValue('address')) {
+      portalForm.setFieldValue('address', saved);
+    }
+    if (!portalForm.isFieldTouched('port'))
+      portalForm.setFieldValue('port', freeTunnelPort(tunnels));
+    // Only on opening: later list refreshes must not move what the user is about to submit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portalOpen]);
   const chosenLinks = Form.useWatch(['options', 'links'], portalForm) as
     | { carrier?: string }[]
     | undefined;
@@ -564,7 +579,7 @@ export default function TunnelsPage() {
             if (!changed.engine) return;
             // setFieldsValue merges objects, so only setFieldValue can empty the options.
             portalForm.setFieldValue('options', {});
-            portalForm.setFieldValue('transport', changed.engine === 'rakhsh' ? 'tcp' : 'tcpmux');
+            portalForm.setFieldValue('transport', changed.engine === 'rakhsh' ? 'wss' : 'tcpmux');
           }}
           initialValues={{
             engine: 'backpack',
