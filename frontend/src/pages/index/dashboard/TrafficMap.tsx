@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { Popover } from 'antd';
 
 import { FlagDot, Pill, TileHead } from '@/components/dl/primitives';
+import { SizeFormatter } from '@/utils';
 import { engineLabel } from '@/pages/tunnels/forwardingEngines';
 
 export interface MapInbound {
@@ -10,12 +13,17 @@ export interface MapInbound {
   clients: number;
 }
 
+export type LinkState = 'up' | 'down' | 'unknown';
+
 export interface MapTunnel {
   id: number;
   name: string;
   engine: string;
   mode: string;
   pingMs?: number;
+  // up: its test came back; down: it did not; unknown: not tested yet.
+  state?: LinkState;
+  traffic?: number;
   nodeId?: number | null;
   nodeName: string;
   country?: string;
@@ -76,6 +84,8 @@ interface TunnelIn {
   enable: boolean;
   nodeId?: number | null;
   managePort?: number;
+  up?: number;
+  down?: number;
 }
 
 export function toMapTunnels(
@@ -95,6 +105,8 @@ export function toMapTunnels(
       engine: engineLabel(tunnel.engine),
       mode: tunnel.mode === 'direct' ? 'direct' : 'reverse',
       pingMs: status?.connected && status.latencyMs > 0 ? status.latencyMs : undefined,
+      state: status ? (status.connected ? 'up' : 'down') : 'unknown',
+      traffic: (tunnel.up ?? 0) + (tunnel.down ?? 0),
       nodeId: tunnel.nodeId,
       nodeName: node?.name ?? tunnel.name,
       country: node?.country || undefined,
@@ -121,27 +133,64 @@ function Links({
   to,
   height,
   pairs,
+  stateOf,
 }: {
   from: number[];
   to: number[];
   height: number;
   pairs?: [number, number][];
+  stateOf?: (i: number, j: number) => LinkState;
 }) {
   const joined = pairs ?? from.flatMap((_, i) => to.map((__, j): [number, number] => [i, j]));
   return (
     <svg width={LINK_W} height={height} aria-hidden="true" style={{ flex: 'none' }}>
-      {joined.map(([i, j]) => (
-        <path
-          key={`${i}-${j}`}
-          d={`M0 ${from[i]}C${LINK_W / 2} ${from[i]} ${LINK_W / 2} ${to[j]} ${LINK_W} ${to[j]}`}
-          fill="none"
-          stroke="var(--acc-line)"
-          strokeWidth="2"
-          strokeDasharray="4 5"
-          strokeLinecap="round"
-        />
-      ))}
+      {joined.map(([i, j]) => {
+        const state = stateOf?.(i, j);
+        return (
+          <path
+            key={`${i}-${j}`}
+            data-link={state}
+            className={state ? `map-link ${state}` : 'map-link'}
+            d={`M0 ${from[i]}C${LINK_W / 2} ${from[i]} ${LINK_W / 2} ${to[j]} ${LINK_W} ${to[j]}`}
+            fill="none"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        );
+      })}
     </svg>
+  );
+}
+
+// TunnelDetails is what a click on a tunnel shows: its state, ping, carried traffic and the way to manage it.
+function TunnelDetails({ tunnel }: { tunnel: MapTunnel }) {
+  const { t } = useTranslation();
+  const word =
+    tunnel.state === 'up'
+      ? t('dashboard.tunnels.up')
+      : tunnel.state === 'down'
+        ? t('dashboard.tunnels.down')
+        : t('dashboard.tunnels.testing');
+  return (
+    <div style={{ display: 'grid', gap: 6, minWidth: 200 }}>
+      <b>{tunnel.name}</b>
+      <div className="mut" style={{ fontSize: 12.5 }}>
+        {tunnel.engine} · {t(`dashboard.tunnels.${tunnel.mode}`)} · {word}
+      </div>
+      <div className="row sp" style={{ fontSize: 12.5 }}>
+        <span className="mut">{t('dashboard.map.traffic')}</span>
+        <span className="num">{SizeFormatter.sizeFormat(tunnel.traffic ?? 0)}</span>
+      </div>
+      <div className="row sp" style={{ fontSize: 12.5 }}>
+        <span className="mut">{t('dashboard.map.ping')}</span>
+        <span className="num">
+          {tunnel.pingMs ? t('dashboard.map.ms', { n: tunnel.pingMs }) : '–'}
+        </span>
+      </div>
+      <Link className="btn sm" to="/tunnels">
+        {t('dashboard.map.openTunnels')}
+      </Link>
+    </div>
   );
 }
 
@@ -276,22 +325,50 @@ export function TrafficMap({
           </Column>
           {tunnels.length > 0 && (
             <>
-              <Links from={middle} to={tunnelY} height={height} />
+              <Links
+                from={middle}
+                to={tunnelY}
+                height={height}
+                stateOf={(_, j) => tunnels[j].state ?? 'unknown'}
+              />
               <Column height={height}>
                 {tunnels.map((tunnel) => (
-                  <Box key={tunnel.id} map="tunnel">
-                    <div>
-                      <b>{tunnel.name}</b>
-                      <div className="mut row" style={{ fontSize: 12, gap: 6 }}>
-                        <span>{tunnel.engine}</span>
-                        <span>{t(`dashboard.tunnels.${tunnel.mode}`)}</span>
-                      </div>
-                    </div>
-                    <Pill tone="neutral">{ms(tunnel.pingMs)}</Pill>
-                  </Box>
+                  <Popover
+                    key={tunnel.id}
+                    trigger="click"
+                    content={<TunnelDetails tunnel={tunnel} />}
+                    styles={{ root: { maxWidth: 280 } }}
+                  >
+                    <button
+                      type="button"
+                      aria-label={tunnel.name}
+                      style={{ all: 'unset', cursor: 'pointer', display: 'block' }}
+                    >
+                      <Box map="tunnel">
+                        <div>
+                          <b>{tunnel.name}</b>
+                          <div className="mut row" style={{ fontSize: 12, gap: 6 }}>
+                            <span>{tunnel.engine}</span>
+                            <span>{t(`dashboard.tunnels.${tunnel.mode}`)}</span>
+                          </div>
+                        </div>
+                        {tunnel.state === 'down' ? (
+                          <Pill status="bad">{t('dashboard.tunnels.down')}</Pill>
+                        ) : (
+                          <Pill tone="neutral">{ms(tunnel.pingMs)}</Pill>
+                        )}
+                      </Box>
+                    </button>
+                  </Popover>
                 ))}
               </Column>
-              <Links from={tunnelY} to={nodeY} pairs={pairs} height={height} />
+              <Links
+                from={tunnelY}
+                to={nodeY}
+                pairs={pairs}
+                height={height}
+                stateOf={(i) => tunnels[i].state ?? 'unknown'}
+              />
               <Column height={height}>
                 {nodes.map((node) => (
                   <Box key={node.key} map="node">

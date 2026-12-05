@@ -1,4 +1,5 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TrafficMap, toMapInbounds, toMapTunnels } from '@/pages/index/dashboard/TrafficMap';
@@ -86,6 +87,8 @@ describe('toMapTunnels', () => {
         engine: 'Rakhsh',
         mode: 'reverse',
         pingMs: 85,
+        state: 'up',
+        traffic: 0,
         nodeId: 7,
         nodeName: 'Frankfurt',
         country: 'DE',
@@ -177,5 +180,54 @@ describe('TrafficMapTile', () => {
     expect(container.textContent).toBe('');
     expect(get).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe('TrafficMap live state', () => {
+  const tunnel = (id: number, name: string, state: 'up' | 'down' | 'unknown') => ({
+    id,
+    name,
+    engine: 'BackPack',
+    mode: 'reverse',
+    state,
+    traffic: 3 * 1024 * 1024,
+    nodeId: 7,
+    nodeName: 'nl1',
+    country: 'NL',
+    nodeMs: 12,
+  });
+
+  it('animates the lines of a working tunnel and marks a broken one', () => {
+    renderWithProviders(
+      <TrafficMap
+        clients={0}
+        thisServer="This server"
+        inbounds={[]}
+        tunnels={[tunnel(1, 'good', 'up'), tunnel(2, 'broken', 'down')]}
+      />,
+    );
+    const lines = [...document.querySelectorAll('path[data-link]')].map((p) =>
+      p.getAttribute('data-link'),
+    );
+    expect(lines.filter((s) => s === 'up')).toHaveLength(2);
+    expect(lines.filter((s) => s === 'down')).toHaveLength(2);
+    const broken = within(screen.getByText('broken').closest('[data-map="tunnel"]') as HTMLElement);
+    expect(broken.getByText('Down')).toBeTruthy();
+  });
+
+  it('shows a tunnel’s details when it is clicked', async () => {
+    renderWithProviders(
+      <MemoryRouter>
+        <TrafficMap
+          clients={0}
+          thisServer="This server"
+          inbounds={[]}
+          tunnels={[tunnel(1, 'good', 'up')]}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /good/ }));
+    expect(await screen.findByText('3.00 MB')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Open Tunnels' })).toBeTruthy();
   });
 });

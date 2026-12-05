@@ -3371,7 +3371,10 @@
     },
     "map": {
       "ms": "{n} ms",
-      "clientsN": "{n} clients"
+      "clientsN": "{n} clients",
+      "traffic": "Traffic",
+      "ping": "Ping",
+      "openTunnels": "Open Tunnels"
     }
   },
   "activity": {

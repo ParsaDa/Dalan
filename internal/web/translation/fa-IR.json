@@ -3371,7 +3371,10 @@
     },
     "map": {
       "ms": "{n} میلی‌ثانیه",
-      "clientsN": "{n} کاربر"
+      "clientsN": "{n} کاربر",
+      "traffic": "ترافیک",
+      "ping": "پینگ",
+      "openTunnels": "رفتن به تانل‌ها"
     }
   },
   "activity": {

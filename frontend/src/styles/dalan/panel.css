@@ -412,3 +412,29 @@ body[data-effects='off'] .ant-drawer-mask {
 [dir='rtl'] .ov-tile-detail {
   text-align: right;
 }
+
+/* traffic map: a working tunnel's lines flow, a broken one's turn red, an untested one stays still */
+.map-link {
+  stroke: var(--acc-line);
+  stroke-dasharray: 4 5;
+}
+.map-link.up {
+  animation: dl-flow 1.1s linear infinite;
+}
+.map-link.down {
+  stroke: var(--bad);
+  stroke-dasharray: 2 6;
+}
+@keyframes dl-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+body[data-effects='off'] .map-link.up {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-link.up {
+    animation: none;
+  }
+}
