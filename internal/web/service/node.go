@@ -33,12 +33,14 @@ import (
 )
 
 type HeartbeatPatch struct {
-	Status             string
-	LastHeartbeat      int64
-	LatencyMs          int
-	XrayVersion        string
-	PanelVersion       string
-	DalanVersion       string
+	Status        string
+	LastHeartbeat int64
+	LatencyMs     int
+	XrayVersion   string
+	PanelVersion  string
+	DalanVersion  string
+	// Country is the one the node chose in its own setup; it only fills an empty country here.
+	Country            string
 	Guid               string
 	CpuPct             float64
 	MemPct             float64
@@ -1047,6 +1049,12 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 	if err := db.Model(model.Node{}).Where("id = ?", id).Updates(updates).Error; err != nil {
 		return err
 	}
+	if p.Country != "" {
+		if err := db.Model(model.Node{}).Where("id = ? AND (country = '' OR country IS NULL)", id).
+			Update("country", p.Country).Error; err != nil {
+			return err
+		}
+	}
 	if p.Status == "online" {
 		now := time.Unix(p.LastHeartbeat, 0)
 		if !slices.Contains(p.UnavailableMetrics, "cpu") {
@@ -1399,6 +1407,7 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 			} `json:"xray"`
 			PanelVersion string `json:"panelVersion"`
 			DalanVersion string `json:"dalanVersion"`
+			Country      string `json:"country"`
 			PanelGuid    string `json:"panelGuid"`
 			Uptime       uint64 `json:"uptime"`
 			NetIO        struct {
@@ -1432,6 +1441,9 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 	patch.XrayError = o.Xray.ErrorMsg
 	patch.PanelVersion = o.PanelVersion
 	patch.DalanVersion = o.DalanVersion
+	if countryCodePattern.MatchString(o.Country) {
+		patch.Country = o.Country
+	}
 	if len(o.PanelGuid) > maxPanelGuidLen {
 		patch.LastError = fmt.Sprintf("remote panel reported a %d-byte panelGuid", len(o.PanelGuid))
 		return patch, errors.New(patch.LastError)
