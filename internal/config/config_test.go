@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -165,6 +166,23 @@ func TestGetInitialAdmin(t *testing.T) {
 			}
 			if tt.configured && pass != tt.pass {
 				t.Fatalf("password = %q, want it unchanged %q", pass, tt.pass)
+			}
+		})
+	}
+}
+
+func TestTheBinFolderIsAbsoluteSoEnginesStartedInAnotherFolderFindIt(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	for _, env := range []string{"", "engines"} {
+		t.Run("XUI_BIN_FOLDER="+env, func(t *testing.T) {
+			t.Setenv("XUI_BIN_FOLDER", env)
+			want := filepath.Join(dir, "bin")
+			if env != "" {
+				want = filepath.Join(dir, env)
+			}
+			if got := GetBinFolderPath(); got != want {
+				t.Errorf("GetBinFolderPath() = %q, want %q: a relative path breaks C-Tunnel's helper and Tor's libraries, which run in /etc/x-ui", got, want)
 			}
 		})
 	}
