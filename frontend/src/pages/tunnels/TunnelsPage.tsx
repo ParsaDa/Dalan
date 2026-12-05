@@ -689,6 +689,7 @@ export default function TunnelsPage() {
                   options={forwarderOptions}
                   mode={mode}
                   pinned={requiredSettings(forwarderOptions)}
+                  pinnedFilledByPanel={!!chosenNode}
                 />
               ) : (
                 <TunnelOptionFields
@@ -696,6 +697,7 @@ export default function TunnelsPage() {
                   mode={mode}
                   forRole="portal"
                   pinned={rakhshNeedsPeerIp ? ['peer_ip'] : []}
+                  pinnedFilledByPanel={!!chosenNode}
                 />
               )}
             </>

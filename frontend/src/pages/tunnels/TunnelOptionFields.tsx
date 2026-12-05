@@ -118,12 +118,15 @@ export function OptionControl({
 export function TunnelOptionField({
   option,
   required,
+  filledByPanel,
 }: {
   option: TunnelOption;
   required?: boolean;
+  filledByPanel?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const hint = i18n.language.startsWith('fa') ? option.hintFa : option.hintEn;
+  const own = i18n.language.startsWith('fa') ? option.hintFa : option.hintEn;
+  const hint = filledByPanel ? `${own} ${t('pages.tunnels.filledFromNode')}` : own;
   return (
     <Form.Item
       name={['options', option.key]}
@@ -141,7 +144,9 @@ export function TunnelOptionField({
       }
       extra={hint}
       rules={
-        required ? [{ required: true, message: t('pages.tunnels.optionRequired') }] : undefined
+        required && !filledByPanel
+          ? [{ required: true, message: t('pages.tunnels.optionRequired') }]
+          : undefined
       }
     >
       <OptionControl option={option} />
@@ -156,6 +161,8 @@ interface Props {
   skip?: string[];
   // Keys shown up front and required, because the chosen carrier cannot work without them.
   pinned?: string[];
+  // A node is chosen, so the panel knows the dialling address and fills the pinned keys in when empty.
+  pinnedFilledByPanel?: boolean;
   // Hides settings only the other end reads; BackPack's catalog is shown whole, so it passes none.
   forRole?: 'portal' | 'bridge';
 }
@@ -166,6 +173,7 @@ export default function TunnelOptionFields({
   mode,
   skip = [],
   pinned = [],
+  pinnedFilledByPanel,
   forRole,
 }: Props) {
   const { t } = useTranslation();
@@ -182,7 +190,12 @@ export default function TunnelOptionFields({
   return (
     <CatalogContext.Provider value={options}>
       {pinnedOptions.map((option) => (
-        <TunnelOptionField key={option.key} option={option} required />
+        <TunnelOptionField
+          key={option.key}
+          option={option}
+          required
+          filledByPanel={pinnedFilledByPanel}
+        />
       ))}
       {groups.size > 0 && (
         <Collapse
