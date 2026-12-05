@@ -18,7 +18,7 @@ import (
 const (
 	ctunnelKernel = "ctunnel-kernel.sh"
 	ctunnelCLI    = "ctunnel-cli"
-	ctunnelMTU    = 1380
+	ctunnelMTU    = 1280
 	ctunnelPad    = 16
 )
 
@@ -53,6 +53,7 @@ var ctunnelEngine = Engine{
 		{Key: "dialerIp", Label: "Public IPv4 address of the end that dials (the exit in a reverse tunnel, the entry in a direct one)", Choices: []string{}, Kind: settingKindIP},
 		{Key: "profile", Label: "Performance profile", Choices: []string{"eco", "turbo", "hyper"}, Default: "eco"},
 		{Key: "sni", Label: "Host name shown by the WebSocket methods (ws, wsmux, wss, wssmux); empty uses the entry's IP", Choices: []string{}, Kind: settingKindText},
+		{Key: "mtu", Label: "Tunnel MTU for the interface methods. Raise it to what the connection test recommends; lower it if big transfers stall", Choices: []string{"1200", "1280", "1320", "1360", "1400", "1420", "1440"}, Default: "1280"},
 	},
 	Ext:    ".env",
 	Args:   func(config string) []string { return []string{"-config", config} },
@@ -162,6 +163,9 @@ func renderCTunnel(p Plan) (string, error) {
 		return "", err
 	}
 	port, mtu, pad := strconv.Itoa(p.Port), strconv.Itoa(ctunnelMTU), strconv.Itoa(ctunnelPad)
+	if v, _ := p.Options["mtu"].(string); v != "" {
+		mtu = v
+	}
 	ports := slices.Contains(ctunnelPorts, p.Transport)
 	switch {
 	case p.Transport == "icmp":
