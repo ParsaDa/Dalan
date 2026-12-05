@@ -311,6 +311,13 @@ func TestRakhshRelayMakesAnEntryTunnelRoutable(t *testing.T) {
 	}
 }
 
+func TestACTunnelEntryIsNoOutboundBecauseItHasNoRelay(t *testing.T) {
+	entry := model.ServerTunnel{Name: "ct1", Role: model.TunnelRolePortal, Engine: model.TunnelEngineCTunnel, Enable: true}
+	if Routable(entry) {
+		t.Fatal("a C-Tunnel entry tunnel is listed as an Xray outbound, but it carries forwarded ports only")
+	}
+}
+
 func TestRakhshRelayGetsTheSameXrayWiringAsBackpack(t *testing.T) {
 	portal := model.ServerTunnel{
 		Id: 7, Name: "r1", Role: model.TunnelRolePortal, Engine: model.TunnelEngineRakhsh, Enable: true,

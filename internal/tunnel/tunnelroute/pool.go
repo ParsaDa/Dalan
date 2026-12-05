@@ -12,12 +12,13 @@ import (
 // PoolBalancerTag is the balancer a pool appears as; routing rules may target it.
 func PoolBalancerTag(name string) string { return "pool-" + name }
 
-// Routable reports whether an entry tunnel exists as an outbound in the generated config.
+// Routable reports whether an entry tunnel exists as an outbound in the generated config: every engine
+// reaches Xray through its relay port, so a tunnel without one (C-Tunnel, shabdiz, direct) is none.
 func Routable(t model.ServerTunnel) bool {
 	if !t.Enable || t.Role != model.TunnelRolePortal || t.ManagePort > 0 {
 		return false
 	}
-	return !model.ExternalEngine(t.Engine) || t.RelayPort > 0
+	return t.RelayPort > 0
 }
 
 // ActiveMember is the pool's member that carries traffic: the stored active one while it still
