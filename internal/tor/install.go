@@ -11,14 +11,17 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/engine"
 )
 
 const (
-	// PinnedVersion is the Tor Expert Bundle release Dalan installs; it moves only with a Dalan release.
-	PinnedVersion = "16.0.1"
+	// PinnedVersion is the Tor Expert Bundle release Dalan prefers; FetchAvailable falls back to a newer one once it is gone.
+	PinnedVersion = "16.0.3"
 	// ReleaseBaseURL is where the Tor Project publishes the bundle.
 	ReleaseBaseURL = "https://dist.torproject.org"
 
@@ -55,6 +58,45 @@ func Fetch(ctx context.Context, client *http.Client, baseURL, version, goarch st
 		return engine.Release{}, err
 	}
 	return engine.Release{Version: version, Archive: archive, Sums: sums}, nil
+}
+
+var stableRelease = regexp.MustCompile(`href="(\d+)\.(\d+)\.(\d+)/"`)
+
+// FetchAvailable fetches the preferred bundle, or the newest stable one when the Tor Project no longer
+// publishes it: dist.torproject.org keeps only the current releases, so any pin goes stale.
+func FetchAvailable(ctx context.Context, client *http.Client, baseURL, preferred, goarch string) (engine.Release, error) {
+	rel, err := Fetch(ctx, client, baseURL, preferred, goarch)
+	var status *engine.StatusError
+	if err == nil || !errors.As(err, &status) || status.Code != http.StatusNotFound {
+		return rel, err
+	}
+	latest, listErr := latestStable(ctx, client, baseURL)
+	if listErr != nil {
+		return engine.Release{}, fmt.Errorf("%w; the release list could not be read either: %v", err, listErr)
+	}
+	return Fetch(ctx, client, baseURL, latest, goarch)
+}
+
+func latestStable(ctx context.Context, client *http.Client, baseURL string) (string, error) {
+	index, err := engine.Download(ctx, client, baseURL+"/torbrowser/")
+	if err != nil {
+		return "", err
+	}
+	var best [3]int
+	found := false
+	for _, m := range stableRelease.FindAllSubmatch(index, -1) {
+		var v [3]int
+		for i := range v {
+			v[i], _ = strconv.Atoi(string(m[i+1]))
+		}
+		if !found || slices.Compare(v[:], best[:]) > 0 {
+			best, found = v, true
+		}
+	}
+	if !found {
+		return "", errors.New("the Tor release list names no stable release")
+	}
+	return fmt.Sprintf("%d.%d.%d", best[0], best[1], best[2]), nil
 }
 
 func previousDir(dest string) string { return dest + ".previous" }

@@ -22,8 +22,8 @@ type EngineInstall struct {
 	Err       error
 }
 
-// InstallMissingEngines puts BackPack and Rakhsh in place at their pinned version when they are missing; the
-// forwarding engines are large and are installed from the panel when a tunnel needs one.
+// InstallMissingEngines puts the preinstalled engines (BackPack, Rakhsh, C-Tunnel) and Tor in place when missing;
+// the kernel carriers need nothing downloaded.
 // It never starts an engine and never fails as a whole: each engine reports its own outcome. route is how the downloads travel.
 func InstallMissingEngines(ctx context.Context, route EngineRoute) []EngineInstall {
 	client, release, err := (&EngineRouteService{}).Client(route, engineInstallTimeout)
@@ -33,7 +33,7 @@ func InstallMissingEngines(ctx context.Context, route EngineRoute) []EngineInsta
 	}
 	defer release()
 	return installMissingEngines(ctx, engineSourceWith(client), func(ctx context.Context) (engine.Release, error) {
-		return tor.Fetch(ctx, client, torReleaseBase, tor.PinnedVersion, runtime.GOARCH)
+		return tor.FetchAvailable(ctx, client, torReleaseBase, tor.PinnedVersion, runtime.GOARCH)
 	})
 }
 
@@ -80,7 +80,8 @@ func installTorBundle(ctx context.Context, fetch func(context.Context) (engine.R
 	}
 	rel, err := fetch(ctx)
 	if err == nil {
-		err = tor.Place(rel, tor.PinnedVersion, runtime.GOARCH, torLayout.BundleDir)
+		result.Version = rel.Version
+		err = tor.Place(rel, rel.Version, runtime.GOARCH, torLayout.BundleDir)
 	}
 	result.Installed, result.Err = err == nil, err
 	return result

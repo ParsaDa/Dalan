@@ -61,10 +61,18 @@ func Download(ctx context.Context, client *http.Client, url string) ([]byte, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("download %s: status %d", url, resp.StatusCode)
+		return nil, &StatusError{URL: url, Code: resp.StatusCode}
 	}
 	return io.ReadAll(io.LimitReader(resp.Body, maxDownload))
 }
+
+// StatusError is a download the server answered with something other than 200, such as a release it no longer has.
+type StatusError struct {
+	URL  string
+	Code int
+}
+
+func (e *StatusError) Error() string { return fmt.Sprintf("download %s: status %d", e.URL, e.Code) }
 
 // LatestTag is the tag of the newest release of repo, read from the GitHub API at apiURL.
 func LatestTag(ctx context.Context, client *http.Client, apiURL, repo, label string) (string, error) {
