@@ -2,7 +2,6 @@ package controller
 
 import (
 	"encoding/json"
-	"github.com/mhsanaei/3x-ui/v3/internal/web/locale"
 	"net"
 	"net/http"
 	"strconv"
@@ -12,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/locale"
 )
 
 func newTunnelEngine(t *testing.T) *gin.Engine {

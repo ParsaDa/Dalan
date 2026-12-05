@@ -72,7 +72,7 @@ func FetchAvailable(ctx context.Context, client *http.Client, baseURL, preferred
 	}
 	latest, listErr := latestStable(ctx, client, baseURL)
 	if listErr != nil {
-		return engine.Release{}, fmt.Errorf("%w; the release list could not be read either: %v", err, listErr)
+		return engine.Release{}, fmt.Errorf("%w; the release list could not be read either: %w", err, listErr)
 	}
 	return Fetch(ctx, client, baseURL, latest, goarch)
 }

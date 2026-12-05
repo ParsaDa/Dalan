@@ -244,7 +244,7 @@ var Catalog = []Option{
 	{
 		Key: "carrier", Kind: KindChoice, Role: roleBoth, Mode: modeDirect, Group: "carrier", Choices: DirectCarriers,
 		HintEn: "What carries the link: pck sends raw TCP segments; sni adds a TLS hello to them; xdi hides in ICMP. Both ends must match.",
-		HintFa: "چه چیزی لینک را حمل می\u200cکند: pck بسته\u200cهای خام TCP؛ sni یک TLS hello به آن‌ها اضافه می\u200cکند؛ xdi داخل ICMP پنهان می\u200cشود. دو سر باید یکی باشند.",
+		HintFa: "چه چیزی لینک را حمل می\u200cکند: pck بسته\u200cهای خام TCP؛ sni یک TLS hello به آن\u200cها اضافه می\u200cکند؛ xdi داخل ICMP پنهان می\u200cشود. دو سر باید یکی باشند.",
 	},
 	{
 		Key: "local_ip", Kind: KindString, Role: roleBoth, Mode: modeDirect, Group: "carrier", pattern: hostPattern,
