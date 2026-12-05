@@ -73,7 +73,7 @@ func directEnd(role string, options map[string]any) model.ServerTunnel {
 	t := model.ServerTunnel{
 		Name: "gm1", Role: role, Engine: model.TunnelEngineBackpack, Mode: model.TunnelModeDirect, Id: 7,
 		Address: "203.0.113.20", Port: 9000, UUID: optionsToken, ForwardPorts: []string{"27015"}, AcceptUDP: true,
-		Options: map[string]any{"carrier": "udp", "local_ip": "10.10.7.1/30", "peer_ip": "10.10.7.2"},
+		Options: map[string]any{"carrier": "pck", "local_ip": "10.10.7.1/30", "peer_ip": "10.10.7.2"},
 	}
 	for k, v := range options {
 		t.Options[k] = v
@@ -91,7 +91,7 @@ mode = "dial"
 addr = "203.0.113.20:9000"
 token = "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10"
 iface = "dl7"
-carrier = "udp"
+carrier = "pck"
 local_ip = "10.10.7.1/30"
 peer_ip = "10.10.7.2"
 ports = ["27015"]
@@ -117,7 +117,7 @@ mode = "listen"
 addr = "0.0.0.0:9000"
 token = "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10"
 iface = "dl7"
-carrier = "udp"
+carrier = "pck"
 local_ip = "10.10.7.2/30"
 peer_ip = "10.10.7.1"
 `

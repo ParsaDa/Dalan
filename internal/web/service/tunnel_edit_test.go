@@ -197,7 +197,7 @@ func TestImportingAnExistingTunnelsLinkUpdatesItInPlaceAndRefusesAnotherKind(t *
 func directNodeSpec() tunnel.PortalSpec {
 	return tunnel.PortalSpec{
 		Name: "gm1", Port: 9000, Engine: model.TunnelEngineBackpack, Mode: model.TunnelModeDirect,
-		ForwardPorts: []string{"27015"}, AcceptUDP: true, Options: map[string]any{"carrier": "udp"},
+		ForwardPorts: []string{"27015"}, AcceptUDP: true, Options: map[string]any{"carrier": "pck"},
 	}
 }
 
@@ -256,7 +256,7 @@ func TestTwoDirectTunnelsOnOneServerNeverShareAnAddressPair(t *testing.T) {
 	named := func(name string) tunnel.PortalSpec {
 		spec := directNodeSpecWithAddress()
 		spec.Name = name
-		spec.Options = map[string]any{"carrier": "udp", "local_ip": "10.10.5.1/30", "peer_ip": "10.10.5.2"}
+		spec.Options = map[string]any{"carrier": "pck", "local_ip": "10.10.5.1/30", "peer_ip": "10.10.5.2"}
 		return spec
 	}
 	if _, err := svc.CreatePortal(named("gm1"), nil); err != nil {
@@ -267,7 +267,7 @@ func TestTwoDirectTunnelsOnOneServerNeverShareAnAddressPair(t *testing.T) {
 	}
 	auto := directNodeSpecWithAddress()
 	auto.Name = "gm3"
-	auto.Options = map[string]any{"carrier": "udp"}
+	auto.Options = map[string]any{"carrier": "pck"}
 	one, err := svc.CreatePortal(auto, nil)
 	if err != nil {
 		t.Fatalf("CreatePortal with a generated pair: %v", err)

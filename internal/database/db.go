@@ -228,6 +228,9 @@ func initModels() error {
 	if err := migrateRemoveForwardingEngines(); err != nil {
 		return err
 	}
+	if err := migrateBackPackDirectCarriers(); err != nil {
+		return err
+	}
 	if IsPostgres() {
 		if err := resyncPostgresSequences(db, models); err != nil {
 			log.Printf("Error resyncing postgres sequences: %v", err)
@@ -434,6 +437,33 @@ func migrateRemoveXrayTunnels() error {
 // go the same way as the Xray ones did. BackPack, Rakhsh and the kernel carrier are untouched.
 func migrateRemoveForwardingEngines() error {
 	return removeTunnels("engine IN ?", []string{"gost", "rathole", "backhaul", "kariz", "singbox", "xraycore"})
+}
+
+// BackPack v2 refuses a direct tunnel on udp, quic or no carrier (which meant udp) and dropped paths.
+// Both ends migrate the same way, so they keep matching on pck. Safe to run on every start.
+func migrateBackPackDirectCarriers() error {
+	var tunnels []model.ServerTunnel
+	if err := db.Where("engine = ? AND mode = ?", "backpack", "direct").Find(&tunnels).Error; err != nil {
+		return err
+	}
+	for _, t := range tunnels {
+		carrier, _ := t.Options["carrier"].(string)
+		_, hasPaths := t.Options["paths"]
+		if carrier != "" && carrier != "udp" && carrier != "quic" && !hasPaths {
+			continue
+		}
+		if t.Options == nil {
+			t.Options = map[string]any{}
+		}
+		if carrier == "" || carrier == "udp" || carrier == "quic" {
+			t.Options["carrier"] = "pck"
+		}
+		delete(t.Options, "paths")
+		if err := db.Model(&t).Select("options").Updates(&t).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func removeTunnels(where string, args ...any) error {

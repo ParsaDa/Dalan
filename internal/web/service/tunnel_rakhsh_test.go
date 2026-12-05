@@ -333,7 +333,7 @@ func TestARakhshLayer3AddressMayNotClashWithABackpackDirectPair(t *testing.T) {
 	fakeRakhsh(t)
 	spec := directNodeSpecWithAddress()
 	spec.Name = "gm1"
-	spec.Options = map[string]any{"carrier": "udp", "local_ip": "10.10.5.1/30", "peer_ip": "10.10.5.2"}
+	spec.Options = map[string]any{"carrier": "pck", "local_ip": "10.10.5.1/30", "peer_ip": "10.10.5.2"}
 	if _, err := svc.CreatePortal(spec, nil); err != nil {
 		t.Fatalf("CreatePortal backpack: %v", err)
 	}
