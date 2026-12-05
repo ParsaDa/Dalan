@@ -267,6 +267,8 @@ const EngineInfoSchema = z.object({
   installed: z.boolean(),
   version: z.string(),
   pinned: z.string(),
+  tunnels: z.number().default(0),
+  running: z.number().default(0),
 });
 
 export function useTunnelEngine(engine: TunnelEngine) {

@@ -143,3 +143,49 @@ test('shows CPU cores and threads, and memory and disk used out of their total, 
   expect(screen.getByText('20.00 GB of 100.00 GB')).toBeTruthy();
   expect(screen.queryByRole('switch', { name: 'Xray core' })).toBeNull();
 });
+
+test('says per engine whether its tunnels are running, stopped or the engine is missing', async () => {
+  const info: Record<string, object> = {
+    rakhsh: {
+      engine: 'rakhsh',
+      installed: true,
+      version: 'v0.1.0',
+      pinned: 'v0.1.0',
+      tunnels: 2,
+      running: 0,
+    },
+    backpack: {
+      engine: 'backpack',
+      installed: true,
+      version: 'v2.0.0',
+      pinned: 'v2.0.0',
+      tunnels: 1,
+      running: 1,
+    },
+    ctunnel: {
+      engine: 'ctunnel',
+      installed: false,
+      version: '',
+      pinned: 'v2.1.1',
+      tunnels: 0,
+      running: 0,
+    },
+  };
+  vi.spyOn(HttpUtil, 'get').mockImplementation(async (url, params) => {
+    if (url === '/panel/api/tunnels/engine') {
+      return new Msg(true, '', info[(params as { engine: string }).engine] as never);
+    }
+    return url === '/panel/api/tunnels/list'
+      ? new Msg(true, '', [tunnel(1, 'rakhsh'), tunnel(2, 'rakhsh'), tunnel(4, 'backpack')])
+      : new Msg(true, '', []);
+  });
+  renderTools(new Status({ xray: { state: 'running', errorMsg: '', version: '25.1' } }));
+  const row = async (name: string) =>
+    within((await screen.findByText(name)).closest('[data-engine]') as HTMLElement);
+
+  expect(await (await row('Rakhsh')).findByText('Stopped')).toBeTruthy();
+  expect(await (await row('BackPack')).findByText('Running')).toBeTruthy();
+  const ctunnel = await row('C-Tunnel');
+  expect(await ctunnel.findByText('Not installed')).toBeTruthy();
+  expect((ctunnel.getByRole('button', { name: 'Start' }) as HTMLButtonElement).disabled).toBe(true);
+});

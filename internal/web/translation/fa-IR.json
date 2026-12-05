@@ -3331,7 +3331,11 @@
       "engineStopNote": "تا وقتی دوباره شروعش نکنید یا تونلی را تغییر ندهید، متوقف می‌ماند.",
       "engineStarted": "{engine} شروع شد",
       "engineStopped": "{engine} متوقف شد",
-      "engineRestarted": "{engine} دوباره راه‌اندازی شد"
+      "engineRestarted": "{engine} دوباره راه‌اندازی شد",
+      "engineRunning": "در حال اجرا",
+      "engineStoppedState": "متوقف",
+      "engineNotInstalled": "نصب نیست",
+      "engineIdle": "بدون تانل"
     },
     "speedtest": {
       "title": "تست سرعت",

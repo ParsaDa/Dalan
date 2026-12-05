@@ -3331,7 +3331,11 @@
       "engineStopNote": "It stays stopped until you start it again or change a tunnel.",
       "engineStarted": "{engine} started",
       "engineStopped": "{engine} stopped",
-      "engineRestarted": "{engine} restarted"
+      "engineRestarted": "{engine} restarted",
+      "engineRunning": "Running",
+      "engineStoppedState": "Stopped",
+      "engineNotInstalled": "Not installed",
+      "engineIdle": "No tunnels"
     },
     "speedtest": {
       "title": "Speed test",
