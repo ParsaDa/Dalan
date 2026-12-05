@@ -90,6 +90,8 @@ async function startTunnel(name: string, engine: string, firstTransport: string)
 }
 
 beforeEach(() => {
+  // These tests read the table; the cards view has its own tests.
+  localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [];
   vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) => {
     if (url === '/panel/api/tunnels/list') return new Msg(true, '', listed);

@@ -93,6 +93,8 @@ async function startRakhshTunnel(name: string) {
 }
 
 beforeEach(() => {
+  // These tests read the table; the cards view has its own tests.
+  localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [];
   rakhshInstalled = true;
   rakhshStatus = {

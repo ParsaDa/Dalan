@@ -67,6 +67,8 @@ function openTunnels() {
 }
 
 beforeEach(() => {
+  // These tests read the table; the cards view has its own tests.
+  localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [portal, bridge];
   engineInstalled = true;
   statusOfPortal = {
@@ -828,4 +830,20 @@ test('carries the server speed test card and no longer the install-another-engin
   expect(screen.getByLabelText('Speed test')).toBeTruthy();
   expect(screen.queryByText('Install another engine')).toBeNull();
   expect(screen.queryByLabelText('How traffic flows')).toBeNull();
+});
+
+test('the cards view puts each node’s tunnels on one card with how many of them work', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  openTunnels();
+
+  await screen.findAllByText('de1');
+  const row = document.querySelector('[data-tunnel="de1"]') as HTMLElement;
+  const card = row.closest('[data-group]') as HTMLElement;
+  expect(card).toBeTruthy();
+  expect(await within(card).findByText(/of 1 working/)).toBeTruthy();
+  expect(screen.queryByRole('table')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+  expect(await screen.findByRole('table')).toBeTruthy();
+  expect(localStorage.getItem('dalan.tunnelsView')).toBe('table');
 });

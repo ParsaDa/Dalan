@@ -3482,7 +3482,11 @@
       "hint": "The test goes through this tunnel and measures its own speed between this server and the exit server: ping, download and upload of the tunnel, not of the internet. Tests run one at a time."
     },
     "advancedEngines": "Advanced engines",
-    "advancedEnginesHint": "Show engines that change the server network (kernel carriers; they need root)."
+    "advancedEnginesHint": "Show engines that change the server network (kernel carriers; they need root).",
+    "view": "View",
+    "viewCards": "Cards",
+    "viewTable": "Table",
+    "groupUp": "{up} of {n} working"
   },
   "outbounds": {
     "title": "Outbounds and routing",
