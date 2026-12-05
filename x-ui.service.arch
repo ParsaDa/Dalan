@@ -69,8 +69,9 @@ RestrictSUIDSGID=yes
 RestrictNamespaces=yes
 UMask=0077
 # AF_NETLINK for interface/route lookups and the ip(8) child used by the
-# AmneziaWG IPv6-alias feature.
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# AmneziaWG IPv6-alias feature. AF_PACKET for the raw-packet tunnel carriers
+# (BackPack pck/sni, Rakhsh l2tcp, C-Tunnel pck/faketcp and the game methods).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK AF_PACKET
 # NET_ADMIN for ip(8)/tproxy, NET_BIND_SERVICE for ports below 1024, NET_RAW
 # for raw sockets and SO_BINDTODEVICE.
 #
