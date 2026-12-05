@@ -4,6 +4,7 @@ package tunnelroute
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
@@ -12,6 +13,10 @@ import (
 )
 
 const defaultExitOutbound = "direct"
+
+// speedtestOutboundTag carries the link speed test to the exit's loopback responder; "direct" blocks
+// private addresses, so the test was accepted and never answered.
+const speedtestOutboundTag = "tunnel-speedtest"
 
 // PortalOutboundTag is the routable outbound a portal tunnel appears as; balancers and rules may target it.
 func PortalOutboundTag(name string) string { return "tunnel-" + name }
@@ -34,7 +39,7 @@ func Apply(cfg *xray.Config, tunnels []model.ServerTunnel) error {
 	}
 	existing, _ := routing["rules"].([]any)
 	var rules []any
-	changed := false
+	changed, speedtestOut := false, false
 
 	for _, t := range tunnels {
 		if !t.Enable || t.ParentId > 0 || !model.ExternalEngine(t.Engine) || t.RelayPort == 0 {
@@ -51,6 +56,15 @@ func Apply(cfg *xray.Config, tunnels []model.ServerTunnel) error {
 			}
 		case model.TunnelRoleBridge:
 			cfg.InboundConfigs = append(cfg.InboundConfigs, relayInbound(t))
+			if !speedtestOut {
+				outbounds = append(outbounds, map[string]any{"tag": speedtestOutboundTag, "protocol": "freedom"})
+				speedtestOut = true
+			}
+			rules = append(rules, map[string]any{
+				"type": "field", "inboundTag": []string{relayInboundTag(t.Name)},
+				"ip": []string{"127.0.0.1"}, "port": strconv.Itoa(backpack.ThroughputPort(t.RelayPort)),
+				"outboundTag": speedtestOutboundTag,
+			})
 			exit := t.ExitOutbound
 			if exit == "" {
 				exit = defaultExitOutbound

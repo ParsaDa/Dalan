@@ -427,7 +427,7 @@ func (s *TunnelService) SpeedtestDial(id int) (func(ctx context.Context, network
 	case !t.Enable:
 		return nil, errors.New("the tunnel is disabled")
 	case !model.ExternalEngine(t.Engine) || t.RelayPort == 0:
-		return nil, errors.New("this tunnel has no relay to test through (a direct tunnel carries only its forwarded ports)")
+		return nil, errors.New("this tunnel has no relay to test through: it carries forwarded ports only (C-Tunnel, shabdiz and direct tunnels do)")
 	}
 	return backpack.RelayDial(*t), nil
 }
