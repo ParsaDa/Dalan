@@ -689,7 +689,7 @@ func main() {
 
 	flag.Parse()
 	if showVersion {
-		fmt.Println(config.GetPanelVersion())
+		fmt.Println(config.GetDalanDisplayVersion())
 		return
 	}
 

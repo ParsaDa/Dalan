@@ -20,7 +20,7 @@ import { nodeStatus } from '@/components/dl/shell/useFrameStatus';
 import { fetchSlimInbounds } from '@/pages/inbounds/useInbounds';
 import { keys } from '@/api/queryKeys';
 import { countryName } from '@/pages/xray/outbounds/outbounds-tab-helpers';
-import { formatPanelVersion } from '@/lib/panel-version';
+import { formatPanelVersion, isPanelUpdateAvailable } from '@/lib/panel-version';
 import { HttpUtil, SizeFormatter } from '@/utils';
 import type { PanelUpdateInfo } from '../index/PanelUpdateModal';
 import { EnrolNodeDialog } from './EnrolNode';
@@ -28,6 +28,7 @@ import { JoinMainPanelDialog } from './JoinMainPanel';
 import NodeFormModal from './NodeFormModal';
 import NodeHistoryPanel from './NodeHistoryPanel';
 import ReenrolNotices from './ReenrolNotices';
+import { engineLabel } from '@/pages/tunnels/forwardingEngines';
 
 function useNodeTraffic(): Map<number, number> {
   const q = useQuery({
@@ -45,13 +46,18 @@ function useNodeTraffic(): Map<number, number> {
   }, [q.data]);
 }
 
-function since(t: ReturnType<typeof useTranslation>['t'], sec: number): string {
-  if (!sec) return t('pages.nodes.never');
+// lastSeen words when an offline node was last heard from; "just now" and "never" take no "ago".
+function lastSeen(t: ReturnType<typeof useTranslation>['t'], sec: number): string {
+  if (!sec) return t('dashboard.nodes.neverSeen');
   const s = Math.max(0, Date.now() / 1000 - sec);
-  if (s < 60) return t('pages.nodes.justNow');
-  if (s < 3600) return t('dashboard.ago.min', { n: fmtInt(Math.floor(s / 60)) });
-  if (s < 86400) return t('dashboard.ago.hour', { n: fmtInt(Math.floor(s / 3600)) });
-  return t('dashboard.ago.day', { n: fmtInt(Math.floor(s / 86400)) });
+  if (s < 60) return t('dashboard.nodes.seenJustNow');
+  const ago =
+    s < 3600
+      ? t('dashboard.ago.min', { n: fmtInt(Math.floor(s / 60)) })
+      : s < 86400
+        ? t('dashboard.ago.hour', { n: fmtInt(Math.floor(s / 3600)) })
+        : t('dashboard.ago.day', { n: fmtInt(Math.floor(s / 86400)) });
+  return t('dashboard.nodes.lastSeen', { ago });
 }
 
 interface CardProps {
@@ -98,14 +104,15 @@ export function NodeCard({
           : 'shell.status.paused',
   );
   const missing = new Set(node.unavailableMetrics ?? []);
+  // Only a node's Dalan version compares with the latest Dalan release; panelVersion is the 3x-ui base.
   const updatable =
     !!latest &&
     !!node.panelVersion &&
-    formatPanelVersion(node.panelVersion) !== formatPanelVersion(latest);
+    (!node.dalanVersion || isPanelUpdateAvailable(latest, node.dalanVersion));
   const sub = [
     node.country ? countryName(node.country, i18n.language) : '',
     offline
-      ? t('dashboard.nodes.lastSeen', { ago: since(t, node.lastHeartbeat ?? 0) })
+      ? lastSeen(t, node.lastHeartbeat ?? 0)
       : node.latencyMs
         ? t('shell.ms', { n: fmtInt(node.latencyMs) })
         : '',
@@ -164,7 +171,7 @@ export function NodeCard({
           </dd>
           <dt>{t('dashboard.nodes.version')}</dt>
           <dd className="num">
-            {node.panelVersion ? formatPanelVersion(node.panelVersion) : '–'}
+            {node.dalanVersion ? formatPanelVersion(node.dalanVersion) : '–'}
             {updatable && (
               <>
                 {' '}
@@ -269,7 +276,7 @@ export default function NodesPage() {
   const linkFor = (n: NodeRecord) => {
     const tu = tunnels.find((x) => x.nodeId === n.id);
     return tu
-      ? `${tu.engine === 'rakhsh' ? 'Rakhsh' : 'BackPack'} · ${t(tu.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse')}`
+      ? `${engineLabel(tu.engine)} · ${t(tu.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse')}`
       : undefined;
   };
   const runProbe = async (n: NodeRecord) => {

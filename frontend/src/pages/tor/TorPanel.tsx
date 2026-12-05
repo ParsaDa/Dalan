@@ -8,6 +8,7 @@ import { engineRouteReady, PANEL_ROUTE, type EngineRoute } from '@/schemas/engin
 import { useTorBridges, useTorEngine, useTorExits, useTorMutations } from '@/api/queries/useTor';
 import { countryName } from '@/pages/xray/outbounds/outbounds-tab-helpers';
 import { TOR_COUNTRIES } from '@/pages/xray/overrides/torCountries';
+import { isPanelUpdateAvailable } from '@/lib/panel-version';
 
 interface RowResult {
   ok: boolean;
@@ -80,7 +81,7 @@ export default function TorPanel({ onChanged }: { onChanged?: () => void }) {
   }
 
   const pinned = engine?.pinned ?? '';
-  const needsUpdate = !!engine?.installed && !!pinned && engine.version !== pinned;
+  const needsUpdate = !!engine?.installed && isPanelUpdateAvailable(pinned, engine.version);
 
   const statusText = (state?: string, ms?: number, progress?: number) =>
     state === 'connected'

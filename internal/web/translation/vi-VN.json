@@ -116,7 +116,8 @@
     "subFormats": "Sub Formats",
     "tunnels": "Tunnels",
     "activity": "Activity",
-    "logs": "Logs"
+    "logs": "Logs",
+    "health": "Server health"
   },
   "pages": {
     "login": {
@@ -1107,8 +1108,6 @@
       "testConnection": "Kiểm tra kết nối",
       "connectionOk": "Kết nối OK ({ms} ms)",
       "connectionFailed": "Kết nối thất bại",
-      "never": "chưa bao giờ",
-      "justNow": "vừa xong",
       "deleteConfirmTitle": "Xóa nút \"{name}\"?",
       "deleteConfirmContent": "Việc này dừng giám sát nút. Panel từ xa không bị ảnh hưởng.",
       "toasts": {
@@ -2542,7 +2541,13 @@
         "engineReleases": "List the engine releases",
         "speedtest": "The speed test could not run",
         "linktest": "The connection test could not run",
-        "controlEngine": "The engine could not be controlled"
+        "controlEngine": "The engine could not be controlled",
+        "created": "Tunnel created",
+        "updated": "Tunnel saved",
+        "imported": "Tunnel imported",
+        "deleted": "Tunnel deleted",
+        "poolCreated": "Pool created",
+        "poolDeleted": "Pool deleted"
       },
       "nodeEnd": "Create the other end on a node",
       "nodeEndHint": "This panel also sets up the exit end on the chosen node, so nothing needs to be copied or pasted. Deleting the tunnel removes both ends.",
@@ -2607,7 +2612,8 @@
       "linkSetting": "Link {n} {key}",
       "rakhshRawHint": "This carrier forges packets, so it needs root on both servers and the other server's address in the peer_ip option.",
       "rakhshForwardPortsHint": "Optional. Ports opened on this server and carried to the other server as listen=target, for example 443=127.0.0.1:2096; add /udp after the target for UDP. To send inbound traffic out through this tunnel, use the inbounds field below instead. Press Enter after each one.",
-      "modeDirectHintRakhsh": "The entry server dials the exit server, which listens on the port above. The tunnel is still an Xray outbound. Set l3_addr in the advanced options to also get a routed tun device (needs root)."
+      "modeDirectHintRakhsh": "The entry server dials the exit server, which listens on the port above. The tunnel is still an Xray outbound. Set l3_addr in the advanced options to also get a routed tun device (needs root).",
+      "filledFromNode": "Leave it empty: the panel fills in the dialling server's address because it creates both ends."
     },
     "enrolments": {
       "title": "Add node with a command",
@@ -3311,7 +3317,9 @@
       "manage": "Manage",
       "behindTitle": "Nodes behind {name}",
       "behindSub": "Reached through {name}, shown only here",
-      "via": "via {name} · {n} ms"
+      "via": "via {name} · {n} ms",
+      "seenJustNow": "last seen just now",
+      "neverSeen": "never seen"
     },
     "tools": {
       "title": "Server tools",
@@ -3331,7 +3339,11 @@
       "engineStopNote": "It stays stopped until you start it again or change a tunnel.",
       "engineStarted": "{engine} started",
       "engineStopped": "{engine} stopped",
-      "engineRestarted": "{engine} restarted"
+      "engineRestarted": "{engine} restarted",
+      "engineRunning": "Running",
+      "engineStoppedState": "Stopped",
+      "engineNotInstalled": "Not installed",
+      "engineIdle": "No tunnels"
     },
     "speedtest": {
       "title": "Speed test",
@@ -3359,7 +3371,10 @@
     },
     "map": {
       "ms": "{n} ms",
-      "clientsN": "{n} clients"
+      "clientsN": "{n} clients",
+      "traffic": "Traffic",
+      "ping": "Ping",
+      "openTunnels": "Open Tunnels"
     }
   },
   "activity": {
@@ -3429,7 +3444,8 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
-      "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command."
+      "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
+      "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
     "installed": "Installed",
     "notInstalled": "Not installed",
@@ -3466,7 +3482,11 @@
       "hint": "The test goes through this tunnel and measures its own speed between this server and the exit server: ping, download and upload of the tunnel, not of the internet. Tests run one at a time."
     },
     "advancedEngines": "Advanced engines",
-    "advancedEnginesHint": "Show engines that change the server network (kernel carriers; they need root)."
+    "advancedEnginesHint": "Show engines that change the server network (kernel carriers; they need root).",
+    "view": "View",
+    "viewCards": "Cards",
+    "viewTable": "Table",
+    "groupUp": "{up} of {n} working"
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -3750,5 +3770,47 @@
   "confirmDelete": {
     "word": "DELETE",
     "type": "Type {word} to confirm"
+  },
+  "health": {
+    "subtitle": "What the tunnel engines need from this server, checked now.",
+    "recheck": "Check again",
+    "allGood": "Everything is ready",
+    "needAttention": "{n} need attention",
+    "install": "Install",
+    "status": {
+      "ok": "OK",
+      "warn": "Missing",
+      "bad": "Problem"
+    },
+    "engine": {
+      "title": "{engine} engine",
+      "hint": "Installed and ready to run its tunnels."
+    },
+    "checks": {
+      "root": {
+        "title": "Running as root",
+        "hint": "Raw carriers, interfaces and firewall rules need root."
+      },
+      "packet": {
+        "title": "Raw packet sockets",
+        "hint": "BackPack pck/sni, Rakhsh l2tcp and C-Tunnel pck, faketcp and game methods. If blocked, update the panel so its service allows AF_PACKET."
+      },
+      "tun": {
+        "title": "TUN device",
+        "hint": "/dev/net/tun, for C-Tunnel interface methods and BackPack direct tunnels. Containers often lack it."
+      },
+      "tool-ip": {
+        "title": "The ip command",
+        "hint": "Sets up interfaces and routes for interface tunnels."
+      },
+      "tool-iptables": {
+        "title": "The iptables command",
+        "hint": "Forwards ports into interface tunnels."
+      },
+      "bin": {
+        "title": "Engine folder",
+        "hint": "The panel's bin folder must be writable to install and update engines."
+      }
+    }
   }
 }

@@ -49,7 +49,7 @@ func TestCTunnelEntryOfAReverseTunnelListensAndForwardsToTheExitsTunnelAddress(t
 		"NAME": "ir1", "DEV": "ct-ir1", "ROLE": "iran", "KIND": "game-udp",
 		"LOCAL_IP": "203.0.113.10", "REMOTE_IP": "198.51.100.7",
 		"TUN_LOCAL4": "10.222.119.5", "TUN_REMOTE4": "10.222.119.6",
-		"PORT": "24001", "MTU": "1380", "SECRET": ctunnelSecret, "REVERSE": "1",
+		"PORT": "24001", "MTU": "1280", "SECRET": ctunnelSecret, "REVERSE": "1",
 		"LANES": "1", "RATE_MBIT": "0", "PADDING": "16", "PROFILE": "eco", "FORWARDS": "27015=27015",
 	}
 	if !maps.Equal(got, want) {
@@ -163,8 +163,16 @@ func TestCTunnelIcmpTunnelHasNoPort(t *testing.T) {
 	tun := ctunnelPortal()
 	tun.Transport = "icmp"
 	got := renderedCTunnel(t, tun)
-	if got["PORT"] != "0" || got["MTU"] != "1380" || got["PADDING"] != "16" {
-		t.Fatalf("icmp env = PORT %q MTU %q PADDING %q, want 0, 1380, 16", got["PORT"], got["MTU"], got["PADDING"])
+	if got["PORT"] != "0" || got["MTU"] != "1280" || got["PADDING"] != "16" {
+		t.Fatalf("icmp env = PORT %q MTU %q PADDING %q, want 0, 1280, 16", got["PORT"], got["MTU"], got["PADDING"])
+	}
+}
+
+func TestCTunnelTakesTheMTUTheOperatorChose(t *testing.T) {
+	tun := ctunnelPortal()
+	tun.Options["mtu"] = "1400"
+	if got := renderedCTunnel(t, tun)["MTU"]; got != "1400" {
+		t.Fatalf("MTU = %q, want the chosen 1400 (the connection test recommends one per path)", got)
 	}
 }
 

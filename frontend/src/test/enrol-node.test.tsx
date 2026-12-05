@@ -112,7 +112,11 @@ test('refuses a name the tunnel cannot carry without calling the panel', async (
   expect(
     await screen.findByText('Lower-case letters, digits and dashes, at most 26 characters.'),
   ).toBeTruthy();
-  expect(HttpUtil.post).not.toHaveBeenCalled();
+  expect(HttpUtil.post).not.toHaveBeenCalledWith(
+    '/panel/api/enrolments/add',
+    expect.anything(),
+    expect.anything(),
+  );
 });
 
 test('lists only the enrolments still waiting and cancels one', async () => {

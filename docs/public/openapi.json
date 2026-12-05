@@ -2713,6 +2713,33 @@
         ],
         "type": "object"
       },
+      "DoctorCheck": {
+        "description": "DoctorCheck is one thing tunnels need from this server: ok, warn (works, with less) or bad, with the\nreason and, when the panel can fix it, the action (install:<engine>).",
+        "properties": {
+          "detail": {
+            "example": "address family not supported by protocol",
+            "type": "string"
+          },
+          "fix": {
+            "example": "install:ctunnel",
+            "type": "string"
+          },
+          "id": {
+            "example": "packet",
+            "type": "string"
+          },
+          "status": {
+            "example": "bad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
       "EngineRouteChoice": {
         "description": "EngineRouteChoice is one entry the install dialogs offer.",
         "properties": {
@@ -4128,6 +4155,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "dalanVersion": {
+            "example": "0.7.9",
+            "type": "string"
+          },
           "depletedCount": {
             "example": 1,
             "type": "integer"
@@ -4293,6 +4324,7 @@
           "country",
           "cpuPct",
           "createdAt",
+          "dalanVersion",
           "depletedCount",
           "disabledCount",
           "enable",
@@ -4529,6 +4561,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "dalanVersion": {
+            "example": "0.7.9",
+            "type": "string"
+          },
           "depletedCount": {
             "example": 1,
             "type": "integer"
@@ -4686,6 +4722,7 @@
           "country",
           "cpuPct",
           "createdAt",
+          "dalanVersion",
           "depletedCount",
           "disabledCount",
           "enable",
@@ -4979,6 +5016,10 @@
             "example": 12.5,
             "type": "number"
           },
+          "dalanVersion": {
+            "example": "0.7.9",
+            "type": "string"
+          },
           "error": {
             "type": "string"
           },
@@ -5023,6 +5064,7 @@
         },
         "required": [
           "cpuPct",
+          "dalanVersion",
           "error",
           "latencyMs",
           "memPct",
@@ -7504,6 +7546,52 @@
                       "listening": true,
                       "port": 443,
                       "scheme": "https"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/doctor": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Checks this server for what the tunnel engines need: root, raw packet sockets (AF_PACKET), /dev/net/tun, the ip and iptables commands, a writable bin folder, and whether BackPack, Rakhsh, C-Tunnel and Tor are installed. Each check is ok, warn or bad, with the reason, and fix names what the panel can do about it (install:<engine>).",
+        "operationId": "get_panel_api_server_doctor",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DoctorCheck"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "detail": "address family not supported by protocol",
+                      "fix": "install:ctunnel",
+                      "id": "packet",
+                      "status": "bad"
                     }
                   ]
                 }
@@ -12678,6 +12766,7 @@
                       "country": "NL",
                       "cpuPct": 12.5,
                       "createdAt": 1700000000,
+                      "dalanVersion": "0.7.9",
                       "depletedCount": 1,
                       "disabledCount": 2,
                       "enable": true,
@@ -12885,6 +12974,7 @@
                     "country": "NL",
                     "cpuPct": 12.5,
                     "createdAt": 1700000000,
+                    "dalanVersion": "0.7.9",
                     "depletedCount": 1,
                     "disabledCount": 2,
                     "enable": true,
@@ -13041,6 +13131,7 @@
                     "country": "NL",
                     "cpuPct": 12.5,
                     "createdAt": 1700000000,
+                    "dalanVersion": "0.7.9",
                     "depletedCount": 1,
                     "disabledCount": 2,
                     "enable": true,
@@ -13292,6 +13383,7 @@
                   "success": true,
                   "obj": {
                     "cpuPct": 12.5,
+                    "dalanVersion": "0.7.9",
                     "error": "",
                     "latencyMs": 42,
                     "memPct": 45.2,
@@ -15784,7 +15876,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "Create the entry end of a tunnel on this server. Secrets are generated by the panel. routeInbounds lists the local inbound tags whose traffic leaves through the tunnel. The engine is \"backpack\" (default), \"rakhsh\" or a forwarding engine id from /engines; the Xray engine and the GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core forwarding engines were removed. With a forwarding engine, send transport (one of its transports for the chosen mode), mode (\"reverse\", or \"direct\" where the transport allows it), forwardPorts and options; the panel makes the secret shared by both ends and the relay port, so the tunnel is also an Xray outbound. The setup link then carries the secret, so treat it as one. With engine \"rakhsh\", send transport (the carrier, such as wss or quic), forwardPorts and options (see /options?engine=rakhsh); the entry end gets a relay port like BackPack, so the tunnel is also an Xray outbound, and the setup link carries the exit end secret key. With engine \"backpack\", send transport, forwardPorts (for example \"443=127.0.0.1:2096\") and optionally fallbackTransports, acceptUdp and options (see /options) and routeInbounds. With mode \"direct\" and engine \"rakhsh\" the entry end dials the exit end, which listens, and the tunnel stays an Xray outbound; options.l3_addr adds a routed tun device and needs root. With mode \"direct\" and engine \"backpack\" the entry end dials the exit end over a layer-3 link: send options.carrier (udp, pck, quic, sni, xdi or spoof) and forwardPorts, and the panel picks the tunnel addresses; this mode needs root and /dev/net/tun on both servers, and the tunnel is not an Xray outbound. Send nodeId to also create the dialling end on that node through its management channel; exitOutbound then names the outbound traffic leaves from there. If the node does not take its end, nothing is created.",
+        "summary": "Create the entry end of a tunnel on this server. Secrets are generated by the panel. routeInbounds lists the local inbound tags whose traffic leaves through the tunnel. The engine is \"backpack\" (default), \"rakhsh\" or a forwarding engine id from /engines; the Xray engine and the GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core forwarding engines were removed. With a forwarding engine, send transport (one of its transports for the chosen mode), mode (\"reverse\", or \"direct\" where the transport allows it), forwardPorts and options; the panel makes the secret shared by both ends and the relay port, so the tunnel is also an Xray outbound. The setup link then carries the secret, so treat it as one. With engine \"rakhsh\", send transport (the carrier, such as wss or quic), forwardPorts and options (see /options?engine=rakhsh); the entry end gets a relay port like BackPack, so the tunnel is also an Xray outbound, and the setup link carries the exit end secret key. With engine \"backpack\", send transport, forwardPorts (for example \"443=127.0.0.1:2096\") and optionally fallbackTransports, acceptUdp and options (see /options) and routeInbounds. With mode \"direct\" and engine \"rakhsh\" the entry end dials the exit end, which listens, and the tunnel stays an Xray outbound; options.l3_addr adds a routed tun device and needs root. With mode \"direct\" and engine \"backpack\" the entry end dials the exit end over a layer-3 link: send options.carrier (pck, sni or xdi) and forwardPorts, and the panel picks the tunnel addresses; this mode needs root and /dev/net/tun on both servers, and the tunnel is not an Xray outbound. Send nodeId to also create the dialling end on that node through its management channel; exitOutbound then names the outbound traffic leaves from there. If the node does not take its end, nothing is created.",
         "operationId": "post_panel_api_tunnels_add",
         "requestBody": {
           "required": true,
@@ -21024,6 +21116,7 @@
                   "country": "NL",
                   "cpuPct": 12.5,
                   "createdAt": 1700000000,
+                  "dalanVersion": "0.7.9",
                   "depletedCount": 1,
                   "disabledCount": 2,
                   "enable": true,

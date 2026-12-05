@@ -35,6 +35,8 @@ function openModal() {
 }
 
 beforeEach(() => {
+  // These tests read the table; the cards view has its own tests.
+  localStorage.setItem('dalan.tunnelsView', 'table');
   state = structuredClone(idle);
   vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) => {
     if (url === '/panel/api/tunnels/linktest') return new Msg(true, '', state);

@@ -87,6 +87,8 @@ type Engine struct {
 	Env           func(dir string) []string
 	// Preflight says whether this server can run the engine with a transport; nil means it always can.
 	Preflight func(transport string) error
+	// Preinstalled engines are put in place by the install script, like BackPack and Rakhsh.
+	Preinstalled bool
 }
 
 var errNoTransport = errors.New("pick a transport for this engine")

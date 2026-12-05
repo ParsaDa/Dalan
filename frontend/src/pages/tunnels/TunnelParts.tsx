@@ -180,7 +180,7 @@ export function TunnelRow(p: RowProps) {
   const x = useRowText(p.row, p.nodes, p.status);
   const latency = p.status?.connected && p.status.latencyMs > 0 ? p.status.latencyMs : 0;
   return (
-    <tr>
+    <tr data-tunnel={p.row.name}>
       <td>
         <div className="row">
           <Toggle
@@ -254,14 +254,18 @@ export function TunnelRow(p: RowProps) {
   );
 }
 
-// The phone layout of one tunnel: the same facts as a table row, stacked.
-export function TunnelCard(p: RowProps) {
+// The phone layout of one tunnel, and a row of a node's card: the same facts as a table row, stacked.
+export function TunnelCard(p: RowProps & { spark?: boolean }) {
   const { t } = useTranslation();
   const num = useNum();
   const x = useRowText(p.row, p.nodes, p.status);
   const latency = p.status?.connected && p.status.latencyMs > 0 ? p.status.latencyMs : 0;
   return (
-    <div className="li" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+    <div
+      className="li"
+      data-tunnel={p.row.name}
+      style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}
+    >
       <div className="row" style={{ gap: 10 }}>
         <Toggle
           on={p.row.enable}
@@ -287,6 +291,7 @@ export function TunnelCard(p: RowProps) {
       <div className="mut" style={{ fontSize: 12 }}>
         {[x.role, x.exit, x.detail].filter(Boolean).join(' · ')}
       </div>
+      {p.spark && <LatencySpark status={p.status} />}
       <div className="row sp">
         {x.traffic ? (
           <bdi className="num mut" style={{ fontSize: 12 }}>
@@ -304,6 +309,38 @@ export function TunnelCard(p: RowProps) {
         />
       </div>
     </div>
+  );
+}
+
+// TunnelGroup is one node's card: its flag and name, how many of its tunnels work, and each tunnel.
+export function TunnelGroup({
+  title,
+  country,
+  rows,
+}: {
+  title: string;
+  country?: string;
+  rows: RowProps[];
+}) {
+  const { t } = useTranslation();
+  const up = rows.filter((r) => r.state === 'ok').length;
+  return (
+    <section className="tile" data-group={title} aria-label={title}>
+      <div className="row" style={{ gap: 10, marginBottom: 10 }}>
+        <FlagDot country={country} size={30} />
+        <b className="f1" style={{ fontSize: 16 }}>
+          {title}
+        </b>
+        <Pill status={up === rows.length ? 'ok' : up === 0 ? 'bad' : 'warn'}>
+          {t('tunnels.groupUp', { up, n: rows.length })}
+        </Pill>
+      </div>
+      <div className="list">
+        {rows.map((r) => (
+          <TunnelCard key={r.row.id} {...r} spark />
+        ))}
+      </div>
+    </section>
   );
 }
 

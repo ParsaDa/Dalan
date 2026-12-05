@@ -90,6 +90,8 @@ async function startTunnel(name: string, engine: string, firstTransport: string)
 }
 
 beforeEach(() => {
+  // These tests read the table; the cards view has its own tests.
+  localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [];
   vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) => {
     if (url === '/panel/api/tunnels/list') return new Msg(true, '', listed);
@@ -154,7 +156,11 @@ test('a kernel carrier tunnel cannot be made without the public address of the d
 
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
   expect(await screen.findByText('This setting is required.')).toBeTruthy();
-  expect(HttpUtil.post).not.toHaveBeenCalled();
+  expect(HttpUtil.post).not.toHaveBeenCalledWith(
+    '/panel/api/tunnels/add',
+    expect.anything(),
+    expect.anything(),
+  );
 
   fireEvent.change(screen.getByLabelText('dialerIp'), { target: { value: '198.51.100.9' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));

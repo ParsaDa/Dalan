@@ -230,3 +230,23 @@ func TestTerminalLineEndingsAndRewrittenLinesReadAsPlainLines(t *testing.T) {
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }
+
+func TestTheLiveTableRewritesItsRowsInPlaceLikeATerminal(t *testing.T) {
+	var out tail
+	write := func(s string) {
+		if _, err := out.Write([]byte(s)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("CONNECTION TEST\nMODE METHOD\n🟡 DIRECT game-udp TESTING 0/15\n🟡 DIRECT tcp TESTING 0/15\n")
+	write("\x1b[2F\x1b[2K🟢 DIRECT game-udp OK 15/15\x1b[2E")
+	write("\x1b[1F\x1b[2K🟢 DIRECT tcp OK 15/15\x1b[1E")
+	want := "CONNECTION TEST\nMODE METHOD\n🟢 DIRECT game-udp OK 15/15\n🟢 DIRECT tcp OK 15/15\n"
+	if got := out.String(); got != want {
+		t.Fatalf("live table = %q\nwant %q: each redraw used to be appended, so rows repeated", got, want)
+	}
+	write("\x1b[4F\x1b[JVERDICT\nbest: game-udp\n")
+	if got, want := out.String(), "VERDICT\nbest: game-udp\n"; got != want {
+		t.Fatalf("after the table is cleared = %q, want only the verdict %q", got, want)
+	}
+}

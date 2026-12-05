@@ -42,7 +42,7 @@ The Xray tunnel engine of earlier versions was removed in 0.6.0; see "Upgrading"
 
 ### A BackPack tunnel
 
-1. On both servers open **Tunnels**. If a notice says the BackPack engine is not installed, press **Install BackPack**. Dalan downloads the pinned BackPack release (1.9.0), checks it against the checksums published with it, and puts it in the panel's `bin` folder. A server that cannot reach GitHub needs the `backpack` binary copied into that folder by hand.
+1. On both servers open **Tunnels**. If a notice says the BackPack engine is not installed, press **Install BackPack**. Dalan downloads the pinned BackPack release (2.0.0), checks it against the checksums published with it, and puts it in the panel's `bin` folder. A server that cannot reach GitHub needs the `backpack` binary copied into that folder by hand.
 2. On the **exit** server, create the inbound users will use, for example VLESS on port 2096.
 3. On the **entry** server, **New tunnel**, choose **BackPack**:
    - *Transport*: how the tunnel looks on the wire (`wssmux`, `tcpmux`, `quic`, `kcp`, ...).
@@ -82,7 +82,7 @@ What it does not do: Dalan does not switch carriers by measured packet loss (the
 Every tunnel is labelled **Reverse** or **Direct** in the Tunnels page and in the Outbounds table.
 
 - **Reverse** (the default): the exit server dials the entry server, so the entry server never needs to reach the exit server. It passes filtering that only blocks inbound connections, works with CDN transports (`ws`, `wss`) and carries Xray traffic.
-- **Direct** (BackPack layer 3, BackPack 1.9.0 and newer): the entry server dials the exit server and they exchange IP packets through an encrypted GRE link. It is for games and anything that needs the lowest ping, because the packets are not wrapped in a TCP stream. Choose **BackPack**, then **Direct**, then a *carrier* (`udp`, `pck`, `quic`, `sni` or `xdi`) and the ports to forward (`27015`, or `27015=10.10.7.2:27015`, with *Accept UDP* for UDP games). The panel picks a private `/30` in `10.10.0.0/16` for the link and shows nothing about it; the two ends get mirrored addresses.
+- **Direct** (BackPack layer 3, BackPack 2.0.0 and newer): the entry server dials the exit server and they exchange IP packets through an encrypted GRE link. It is for games and anything that needs the lowest ping, because the packets are not wrapped in a TCP stream. Choose **BackPack**, then **Direct**, then a *carrier* (`pck`, `sni` or `xdi`; BackPack 2 removed `udp` and `quic`, and Dalan moves a tunnel that used them to `pck` on both ends) and the ports to forward (`27015`, or `27015=10.10.7.2:27015`, with *Accept UDP* for UDP games). The panel picks a private `/30` in `10.10.0.0/16` for the link and shows nothing about it; the two ends get mirrored addresses.
 
 A direct tunnel needs root and `/dev/net/tun` on **both** servers, so it does not work in most containers. Its carriers are UDP, raw packets or QUIC, which a CDN does not pass: for a CDN use a reverse tunnel with `ws`/`wss`. A direct tunnel is **not** an Xray outbound (there is no loopback relay in it), so it is not offered in Routing; it carries only the forwarded ports. It shows **Connected** when its link interface (`dl<id>`) is up; the exit server must be reachable on the tunnel's port.
 
@@ -215,7 +215,7 @@ The **Traffic** column of an entry tunnel shows what has passed through it, up a
 
 ## Installing and updating the engines
 
-On the Tunnels page, **Install BackPack**, **Install Rakhsh** and each engine's **Update engine** fetch the newest release of that engine (**Install** the one this Dalan version pins: BackPack 1.9.0, Rakhsh 0.1.0). The page shows one bar per engine that a tunnel on it uses. The release is checked against the checksums published with it before it replaces the engine, and the engine it replaces is kept. After an update, tunnels that were connected must reconnect within about 75 seconds; if they do not, the earlier engine is put back and the update fails with that reason.
+On the Tunnels page, **Install BackPack**, **Install Rakhsh** and each engine's **Update engine** fetch the newest release of that engine (**Install** the one this Dalan version pins: BackPack 2.0.0, Rakhsh 0.1.0). The page shows one bar per engine that a tunnel on it uses. The release is checked against the checksums published with it before it replaces the engine, and the engine it replaces is kept. After an update, tunnels that were connected must reconnect within about 75 seconds; if they do not, the earlier engine is put back and the update fails with that reason.
 
 ## Starting and stopping an engine
 

@@ -14,6 +14,13 @@ export const FORWARDER_ENGINES = Object.keys(FORWARDER_LABELS) as ForwarderEngin
 // Engines that are part of the panel itself: nothing to install, and kept behind the advanced switch.
 export const BUILT_IN_ENGINES: readonly ForwarderEngine[] = ['carrier'];
 
+// engineLabel names a tunnel engine the way the panel shows it, for an engine id a tunnel stores.
+export function engineLabel(engine: string): string {
+  if (engine === 'backpack') return 'BackPack';
+  if (engine === 'rakhsh') return 'Rakhsh';
+  return isForwarder(engine) ? FORWARDER_LABELS[engine] : engine;
+}
+
 export function isBuiltIn(engine: string | undefined): boolean {
   return BUILT_IN_ENGINES.some((id) => id === engine);
 }

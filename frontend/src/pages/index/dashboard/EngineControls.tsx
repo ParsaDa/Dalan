@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { TUNNELS_KEY, useTunnelsQuery } from '@/api/queries/useTunnels';
-import { Btn } from '@/components/dl/primitives';
+import { TUNNELS_KEY, useTunnelEngine, useTunnelsQuery } from '@/api/queries/useTunnels';
+import { Btn, Pill } from '@/components/dl/primitives';
 import { Modal, useToast } from '@/components/dl/overlays';
 import { HttpUtil } from '@/utils';
 
@@ -63,26 +63,12 @@ export function EngineControls() {
   return (
     <>
       {ENGINES.map((engine) => (
-        <div key={engine.id} className="row sp" data-engine={engine.id}>
-          <div className="f1">
-            <div className="h3">{engine.label}</div>
-            <div className="mut" style={{ fontSize: 12.5 }}>
-              {t('dashboard.tools.engineTunnels', { n: affected(engine.id) })}
-            </div>
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            {ACTIONS.map((action) => (
-              <Btn
-                key={action}
-                size="sm"
-                icon={action === 'stop' ? 'power' : 'refresh'}
-                onClick={() => setPending({ id: engine.id, label: engine.label, action })}
-              >
-                {t(ACTION_LABEL[action])}
-              </Btn>
-            ))}
-          </div>
-        </div>
+        <EngineRow
+          key={engine.id}
+          engine={engine}
+          affected={affected(engine.id)}
+          onAction={(action) => setPending({ id: engine.id, label: engine.label, action })}
+        />
       ))}
       <Modal
         open={pending !== null}
@@ -113,5 +99,56 @@ export function EngineControls() {
         )}
       </Modal>
     </>
+  );
+}
+
+// One engine with its state: Running/Stopped come from its processes, so a stop that took shows at once.
+function EngineRow({
+  engine,
+  affected,
+  onAction,
+}: {
+  engine: (typeof ENGINES)[number];
+  affected: number;
+  onAction: (action: Action) => void;
+}) {
+  const { t } = useTranslation();
+  const info = useTunnelEngine(engine.id).data;
+  const missing = info?.installed === false;
+  const running = info ? info.running > 0 : false;
+  return (
+    <div className="row sp" data-engine={engine.id}>
+      <div className="f1">
+        <div className="row" style={{ gap: 8 }}>
+          <span className="h3">{engine.label}</span>
+          {info &&
+            (missing ? (
+              <Pill status="warn">{t('dashboard.tools.engineNotInstalled')}</Pill>
+            ) : info.tunnels === 0 ? (
+              <Pill tone="neutral">{t('dashboard.tools.engineIdle')}</Pill>
+            ) : running ? (
+              <Pill status="ok">{t('dashboard.tools.engineRunning')}</Pill>
+            ) : (
+              <Pill status="off">{t('dashboard.tools.engineStoppedState')}</Pill>
+            ))}
+        </div>
+        <div className="mut" style={{ fontSize: 12.5 }}>
+          {t('dashboard.tools.engineTunnels', { n: affected })}
+        </div>
+      </div>
+      <div className="row" style={{ gap: 8 }}>
+        {ACTIONS.map((action) => (
+          <Btn
+            key={action}
+            size="sm"
+            icon={action === 'stop' ? 'power' : 'refresh'}
+            disabled={missing}
+            onClick={() => onAction(action)}
+          >
+            {t(ACTION_LABEL[action])}
+          </Btn>
+        ))}
+      </div>
+    </div>
   );
 }

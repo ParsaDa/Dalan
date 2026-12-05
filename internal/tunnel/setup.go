@@ -230,11 +230,13 @@ func newRakhshPortal(portal model.ServerTunnel, spec PortalSpec) (model.ServerTu
 	default:
 		return model.ServerTunnel{}, fmt.Errorf("tunnel mode %q is not supported", spec.Mode)
 	}
-	relay, err := backpack.NewRelayPort()
-	if err != nil {
-		return model.ServerTunnel{}, err
+	if !rakhsh.IsDatagram(spec.Transport) {
+		relay, err := backpack.NewRelayPort()
+		if err != nil {
+			return model.ServerTunnel{}, err
+		}
+		portal.RelayPort = relay
 	}
-	portal.RelayPort = relay
 	secret, _, err := rakhsh.GenerateKeyPair()
 	if err != nil {
 		return model.ServerTunnel{}, err
@@ -295,6 +297,9 @@ func SetupLink(portal model.ServerTunnel) (string, error) {
 		}
 		payload.Version = setupLinkRakhsh
 		payload.Transport, payload.RelayPort = portal.Transport, portal.RelayPort
+		if rakhsh.IsDatagram(portal.Transport) {
+			payload.ForwardPorts = portal.ForwardPorts
+		}
 		payload.Mode, payload.Options = portal.Mode, rakhsh.SharedOptions(portal.Options)
 		payload.RakhshSecret, payload.RakhshPeer = bridgeSecret, portalPublic
 	}
@@ -385,6 +390,9 @@ func parseRakhshLink(bridge model.ServerTunnel, p setupPayload) (model.ServerTun
 	}
 	bridge.Engine = model.TunnelEngineRakhsh
 	bridge.Transport, bridge.RelayPort = p.Transport, p.RelayPort
+	if rakhsh.IsDatagram(p.Transport) {
+		bridge.ForwardPorts = p.ForwardPorts
+	}
 	bridge.Mode, bridge.Options = model.TunnelModeReverse, p.Options
 	if p.Mode == model.TunnelModeDirect {
 		bridge.Mode = model.TunnelModeDirect

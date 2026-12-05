@@ -141,8 +141,8 @@ func TestTorEngineAndTestAnswerBeforeTheBundleIsInstalled(t *testing.T) {
 		Installed bool   `json:"installed"`
 		Pinned    string `json:"pinned"`
 	}
-	if err := json.Unmarshal(info.Obj, &engineInfo); err != nil || engineInfo.Engine != "tor" || engineInfo.Installed || engineInfo.Pinned != "16.0.1" {
-		t.Fatalf("engine = %s (%v), want tor, not installed, pinned 16.0.1", info.Obj, err)
+	if err := json.Unmarshal(info.Obj, &engineInfo); err != nil || engineInfo.Engine != "tor" || engineInfo.Installed || engineInfo.Pinned != "16.0.3" {
+		t.Fatalf("engine = %s (%v), want tor, not installed, pinned 16.0.3", info.Obj, err)
 	}
 
 	if test := doHostReq(t, engine, http.MethodPost, "/panel/api/tor/test", map[string]any{"country": "de"}); test.Success || !strings.Contains(test.Msg, "not installed") {

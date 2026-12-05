@@ -174,6 +174,7 @@ func TestEditingAForwardingEngineTunnelChecksTheNewTransportAndKeepsTheOldOnRefu
 }
 
 func TestTheCarrierEngineIsThePanelItselfAndNeedsNoInstall(t *testing.T) {
+	newTunnelDB(t)
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)

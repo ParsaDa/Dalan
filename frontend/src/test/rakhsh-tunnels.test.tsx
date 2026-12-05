@@ -93,6 +93,8 @@ async function startRakhshTunnel(name: string) {
 }
 
 beforeEach(() => {
+  // These tests read the table; the cards view has its own tests.
+  localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [];
   rakhshInstalled = true;
   rakhshStatus = {
@@ -182,7 +184,7 @@ test('creates a Rakhsh tunnel with its carrier, forwarded ports and the options 
         address: '198.51.100.7',
         port: 8443,
         engine: 'rakhsh',
-        transport: 'tcp',
+        transport: 'wss',
         forwardPorts: ['443=127.0.0.1:2096'],
         routeInbounds: [],
         mode: 'reverse',
@@ -204,7 +206,11 @@ test('a raw carrier warns that it needs root and refuses to be created without p
   expect(await screen.findByText(/forges packets/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
   expect(await screen.findByText('This setting is required.')).toBeTruthy();
-  expect(HttpUtil.post).not.toHaveBeenCalled();
+  expect(HttpUtil.post).not.toHaveBeenCalledWith(
+    '/panel/api/tunnels/add',
+    expect.anything(),
+    expect.anything(),
+  );
 
   fireEvent.change(screen.getByLabelText('peer_ip'), { target: { value: '203.0.113.9' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));

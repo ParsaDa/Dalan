@@ -67,6 +67,8 @@ function openTunnels() {
 }
 
 beforeEach(() => {
+  // These tests read the table; the cards view has its own tests.
+  localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [portal, bridge];
   engineInstalled = true;
   statusOfPortal = {
@@ -471,7 +473,7 @@ test('creates a BackPack entry tunnel with its transport and forwarded ports', a
       {
         name: 'bp2',
         address: '198.51.100.7',
-        port: 8443,
+        port: 8444,
         engine: 'backpack',
         transport: 'tcpmux',
         fallbackTransports: [],
@@ -649,7 +651,7 @@ test('creates a direct tunnel with a carrier, no transport and no routed inbound
       {
         name: 'gm2',
         address: '198.51.100.7',
-        port: 8443,
+        port: 8444,
         engine: 'backpack',
         transport: '',
         fallbackTransports: [],
@@ -677,7 +679,11 @@ test('refuses to create a direct tunnel before a carrier is chosen', async () =>
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
 
   expect(await screen.findByText('This setting is required.')).toBeTruthy();
-  expect(HttpUtil.post).not.toHaveBeenCalled();
+  expect(HttpUtil.post).not.toHaveBeenCalledWith(
+    '/panel/api/tunnels/add',
+    expect.anything(),
+    expect.anything(),
+  );
 });
 
 test('sends the advanced options the operator set and leaves the rest to the engine', async () => {
@@ -824,4 +830,20 @@ test('carries the server speed test card and no longer the install-another-engin
   expect(screen.getByLabelText('Speed test')).toBeTruthy();
   expect(screen.queryByText('Install another engine')).toBeNull();
   expect(screen.queryByLabelText('How traffic flows')).toBeNull();
+});
+
+test('the cards view puts each node’s tunnels on one card with how many of them work', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  openTunnels();
+
+  await screen.findAllByText('de1');
+  const row = document.querySelector('[data-tunnel="de1"]') as HTMLElement;
+  const card = row.closest('[data-group]') as HTMLElement;
+  expect(card).toBeTruthy();
+  expect(await within(card).findByText(/of 1 working/)).toBeTruthy();
+  expect(screen.queryByRole('table')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+  expect(await screen.findByRole('table')).toBeTruthy();
+  expect(localStorage.getItem('dalan.tunnelsView')).toBe('table');
 });

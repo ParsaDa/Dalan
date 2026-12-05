@@ -3,6 +3,7 @@ package engine
 
 import (
 	"bytes"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -42,8 +43,11 @@ func (o *outputLog) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+// terminalCode matches the colour and cursor escapes engines print for a terminal; the panel log is not one.
+var terminalCode = regexp.MustCompile("\x1b\\[[0-9;?]*[ -/]*[@-~]")
+
 func (o *outputLog) line(text string) {
-	text = strings.TrimSpace(text)
+	text = strings.TrimSpace(terminalCode.ReplaceAllString(text, ""))
 	if text == "" {
 		return
 	}

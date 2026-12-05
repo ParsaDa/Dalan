@@ -676,6 +676,12 @@ export const EXAMPLES: Record<string, unknown> = {
   "CurrentUser": {
     "username": "admin"
   },
+  "DoctorCheck": {
+    "detail": "address family not supported by protocol",
+    "fix": "install:ctunnel",
+    "id": "packet",
+    "status": "bad"
+  },
   "EngineRouteChoice": {
     "kind": "tor",
     "value": "tor-de",
@@ -1074,6 +1080,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "country": "NL",
     "cpuPct": 23.5,
     "createdAt": 1700000000,
+    "dalanVersion": "0.7.9",
     "depletedCount": 1,
     "disabledCount": 3,
     "enable": true,
@@ -1157,6 +1164,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "country": "NL",
     "cpuPct": 12.5,
     "createdAt": 1700000000,
+    "dalanVersion": "0.7.9",
     "depletedCount": 1,
     "disabledCount": 2,
     "enable": true,
@@ -1260,6 +1268,7 @@ export const EXAMPLES: Record<string, unknown> = {
   },
   "ProbeResultUI": {
     "cpuPct": 12.5,
+    "dalanVersion": "0.7.9",
     "error": "",
     "latencyMs": 42,
     "memPct": 45.2,

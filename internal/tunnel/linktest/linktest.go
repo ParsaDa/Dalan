@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -41,7 +42,6 @@ var (
 	linkRe   = regexp.MustCompile(`ctunnel-test://[A-Za-z0-9_-]+`)
 	wholeRe  = regexp.MustCompile(`^ctunnel-test://[A-Za-z0-9_-]+$`)
 	methodRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,19}$`)
-	ansiRe   = regexp.MustCompile("\x1b\\[[0-9;?]*[ -/]*[@-~]")
 )
 
 // State is everything the panel shows of the test on this server.
@@ -332,38 +332,154 @@ func (j *job) waitFor(re *regexp.Regexp, within time.Duration) (string, error) {
 	}
 }
 
-// tail keeps the end of what a run printed, which is where its verdict is.
+// tail keeps the end of what a run printed, which is where its verdict is. It plays the output like a
+// terminal would, so a live table that redraws its rows in place reads as one table, not a log of redraws.
 type tail struct {
-	mu sync.Mutex
-	b  []byte
+	mu      sync.Mutex
+	lines   [][]rune
+	row     int
+	col     int
+	pending []byte
 }
 
 func (t *tail) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.b = append(t.b, p...)
-	if over := len(t.b) - maxOutput; over > 0 {
-		t.b = t.b[over:]
-		for len(t.b) > 0 && !utf8.RuneStart(t.b[0]) {
-			t.b = t.b[1:]
+	data := append(t.pending, p...)
+	t.pending = nil
+	for len(data) > 0 {
+		if data[0] == 0x1b {
+			n, complete := t.escape(data)
+			if !complete {
+				t.pending = append([]byte(nil), data...)
+				break
+			}
+			data = data[n:]
+			continue
+		}
+		r, size := utf8.DecodeRune(data)
+		if r == utf8.RuneError && size == 1 && !utf8.FullRune(data) {
+			t.pending = append([]byte(nil), data...)
+			break
+		}
+		data = data[size:]
+		t.put(r)
+	}
+	t.trim()
+	return len(p), nil
+}
+
+// escape applies one escape sequence at the start of data and says how long it was; complete is false
+// while the rest of it has not arrived yet.
+func (t *tail) escape(data []byte) (n int, complete bool) {
+	if len(data) < 2 {
+		return 0, false
+	}
+	if data[1] != '[' {
+		return 2, true
+	}
+	end := 2
+	for end < len(data) && (data[end] < 0x40 || data[end] > 0x7e) {
+		end++
+	}
+	if end == len(data) {
+		return 0, false
+	}
+	count := 1
+	if v, err := strconv.Atoi(strings.TrimLeft(string(data[2:end]), "?")); err == nil && v > 0 {
+		count = v
+	}
+	arg := string(data[2:end])
+	switch data[end] {
+	case 'A':
+		t.row = max(0, t.row-count)
+	case 'B':
+		t.moveDown(count)
+	case 'F':
+		t.row, t.col = max(0, t.row-count), 0
+	case 'E':
+		t.moveDown(count)
+		t.col = 0
+	case 'H':
+		t.row, t.col = 0, 0
+	case 'J':
+		t.ensure()
+		if arg == "2" || arg == "3" {
+			t.lines, t.row, t.col = [][]rune{{}}, 0, 0
+		} else {
+			t.lines = append(t.lines[:t.row], clip(t.lines[t.row], t.col))
+		}
+	case 'K':
+		t.ensure()
+		if arg == "2" {
+			t.lines[t.row] = []rune{}
+		} else {
+			t.lines[t.row] = clip(t.lines[t.row], t.col)
 		}
 	}
-	return len(p), nil
+	return end + 1, true
+}
+
+func (t *tail) put(r rune) {
+	switch r {
+	case '\n':
+		t.moveDown(1)
+		t.col = 0
+	case '\r':
+		t.col = 0
+	default:
+		t.ensure()
+		line := t.lines[t.row]
+		for len(line) < t.col {
+			line = append(line, ' ')
+		}
+		if t.col < len(line) {
+			line[t.col] = r
+		} else {
+			line = append(line, r)
+		}
+		t.lines[t.row] = line
+		t.col++
+	}
+}
+
+func (t *tail) moveDown(n int) {
+	t.row += n
+	t.ensure()
+}
+
+func (t *tail) ensure() {
+	for len(t.lines) <= t.row {
+		t.lines = append(t.lines, []rune{})
+	}
+}
+
+func clip(line []rune, col int) []rune {
+	if col < len(line) {
+		return line[:col]
+	}
+	return line
+}
+
+// trim drops the oldest lines once the screen outgrows maxOutput; the cursor moves up with them.
+func (t *tail) trim() {
+	size := 0
+	for _, l := range t.lines {
+		size += len(string(l)) + 1
+	}
+	for size > maxOutput && len(t.lines) > 1 && t.row > 0 {
+		size -= len(string(t.lines[0])) + 1
+		t.lines = t.lines[1:]
+		t.row--
+	}
 }
 
 func (t *tail) String() string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return plainLines(ansiRe.ReplaceAllString(string(t.b), ""))
-}
-
-// plainLines turns terminal line endings into newlines and keeps only the last rewrite of a line.
-func plainLines(text string) string {
-	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
-	for i, line := range lines {
-		if cut := strings.LastIndexByte(line, '\r'); cut >= 0 {
-			lines[i] = line[cut+1:]
-		}
+	parts := make([]string, len(t.lines))
+	for i, l := range t.lines {
+		parts[i] = string(l)
 	}
-	return strings.Join(lines, "\n")
+	return strings.Join(parts, "\n")
 }

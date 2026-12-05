@@ -292,7 +292,7 @@ func (s *TorService) EngineInfo() (EngineInfo, error) {
 	}, nil
 }
 
-// InstallEngine downloads the pinned bundle through route and starts the enabled exits.
+// InstallEngine downloads the pinned bundle (or a newer one once it is gone) through route and starts the enabled exits.
 func (s *TorService) InstallEngine(route EngineRoute) error {
 	client, release, err := (&EngineRouteService{}).Client(route, engineInstallTimeout)
 	if err != nil {
@@ -301,11 +301,11 @@ func (s *TorService) InstallEngine(route EngineRoute) error {
 	defer release()
 	ctx, cancel := context.WithTimeout(context.Background(), engineInstallTimeout)
 	defer cancel()
-	rel, err := tor.Fetch(ctx, client, torReleaseBase, tor.PinnedVersion, runtime.GOARCH)
+	rel, err := tor.FetchAvailable(ctx, client, torReleaseBase, tor.PinnedVersion, runtime.GOARCH)
 	if err != nil {
 		return err
 	}
-	if err := tor.Place(rel, tor.PinnedVersion, runtime.GOARCH, torLayout.BundleDir); err != nil {
+	if err := tor.Place(rel, rel.Version, runtime.GOARCH, torLayout.BundleDir); err != nil {
 		return err
 	}
 	return s.restartExits()

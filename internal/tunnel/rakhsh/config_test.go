@@ -270,6 +270,7 @@ func rawTunnel(role, mode string) model.ServerTunnel {
 		t = bridgeTunnel()
 	}
 	t.Mode, t.Transport = mode, "shabdiz-gre"
+	t.ForwardPorts, t.RelayPort = []string{"37024=127.0.0.1:37021/udp"}, 0
 	t.Options = map[string]any{
 		"peer_ip": "198.51.100.9", "spoof_src_ip": "192.0.2.1", "spoof_peer_src": "192.0.2.2", "spoof_peer_ip": "198.51.100.9",
 	}

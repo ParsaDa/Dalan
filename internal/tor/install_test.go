@@ -219,3 +219,50 @@ func TestFetchReadsTheArchiveAndItsChecksumFile(t *testing.T) {
 		t.Fatal("Fetch of a release the server does not have succeeded")
 	}
 }
+
+func TestFetchAvailableTakesTheNewestStableBundleWhenThePinnedOneIsGone(t *testing.T) {
+	rel := release(t, "16.0.3", "amd64", goodEntries("three"))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/torbrowser/":
+			_, _ = w.Write([]byte(`<a href="../">../</a><a href="16.0.2/">16.0.2/</a><a href="16.0.3/">16.0.3/</a><a href="17.0a1/">17.0a1/</a>`))
+		case "/torbrowser/16.0.3/tor-expert-bundle-linux-x86_64-16.0.3.tar.gz":
+			_, _ = w.Write(rel.Archive)
+		case "/torbrowser/16.0.3/sha256sums-signed-build.txt":
+			_, _ = w.Write(rel.Sums)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	got, err := FetchAvailable(context.Background(), server.Client(), server.URL, "16.0.1", "amd64")
+	if err != nil {
+		t.Fatalf("FetchAvailable with the pinned 16.0.1 deleted upstream: %v", err)
+	}
+	if got.Version != "16.0.3" || !bytes.Equal(got.Archive, rel.Archive) {
+		t.Fatalf("FetchAvailable = version %q, want the newest stable 16.0.3 (not the 17.0a1 alpha)", got.Version)
+	}
+}
+
+func TestFetchAvailableKeepsThePinnedBundleWhileItIsPublished(t *testing.T) {
+	rel := release(t, "16.0.1", "amd64", goodEntries("one"))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/torbrowser/":
+			_, _ = w.Write([]byte(`<a href="16.0.1/">16.0.1/</a><a href="16.0.3/">16.0.3/</a>`))
+		case "/torbrowser/16.0.1/tor-expert-bundle-linux-x86_64-16.0.1.tar.gz":
+			_, _ = w.Write(rel.Archive)
+		case "/torbrowser/16.0.1/sha256sums-signed-build.txt":
+			_, _ = w.Write(rel.Sums)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	got, err := FetchAvailable(context.Background(), server.Client(), server.URL, "16.0.1", "amd64")
+	if err != nil || got.Version != "16.0.1" {
+		t.Fatalf("FetchAvailable = %q, %v; want the pinned 16.0.1 it can still download", got.Version, err)
+	}
+}

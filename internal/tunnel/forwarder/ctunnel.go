@@ -18,7 +18,7 @@ import (
 const (
 	ctunnelKernel = "ctunnel-kernel.sh"
 	ctunnelCLI    = "ctunnel-cli"
-	ctunnelMTU    = 1380
+	ctunnelMTU    = 1280
 	ctunnelPad    = 16
 )
 
@@ -53,6 +53,7 @@ var ctunnelEngine = Engine{
 		{Key: "dialerIp", Label: "Public IPv4 address of the end that dials (the exit in a reverse tunnel, the entry in a direct one)", Choices: []string{}, Kind: settingKindIP},
 		{Key: "profile", Label: "Performance profile", Choices: []string{"eco", "turbo", "hyper"}, Default: "eco"},
 		{Key: "sni", Label: "Host name shown by the WebSocket methods (ws, wsmux, wss, wssmux); empty uses the entry's IP", Choices: []string{}, Kind: settingKindText},
+		{Key: "mtu", Label: "Tunnel MTU for the interface methods. Raise it to what the connection test recommends; lower it if big transfers stall", Choices: []string{"1200", "1280", "1320", "1360", "1400", "1420", "1440"}, Default: "1280"},
 	},
 	Ext:    ".env",
 	Args:   func(config string) []string { return []string{"-config", config} },
@@ -70,7 +71,8 @@ var ctunnelEngine = Engine{
 		"ctunnel-offline-arm64.zip": "5d3a1643c599599cb7ed6c455a63c5b84a3972e0ae72fd0537d2e2043d00bd7e",
 		"ctunnel-offline-armv7.zip": "fa191e8d79056416206f8efafa7cb5b7f65e0a253274fb848ccc8dab77669abe",
 	},
-	Preflight: func(transport string) error { return CTunnelProbe(transport) },
+	Preflight:    func(transport string) error { return CTunnelProbe(transport) },
+	Preinstalled: true,
 }
 
 // CTunnelProbe is replaced by tests; it asks this server whether it can run C-Tunnel.
@@ -161,6 +163,9 @@ func renderCTunnel(p Plan) (string, error) {
 		return "", err
 	}
 	port, mtu, pad := strconv.Itoa(p.Port), strconv.Itoa(ctunnelMTU), strconv.Itoa(ctunnelPad)
+	if v, _ := p.Options["mtu"].(string); v != "" {
+		mtu = v
+	}
 	ports := slices.Contains(ctunnelPorts, p.Transport)
 	switch {
 	case p.Transport == "icmp":

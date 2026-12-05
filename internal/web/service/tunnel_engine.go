@@ -126,7 +126,7 @@ func forwarderKind(e forwarder.Engine) externalEngine {
 		return selfKind(e)
 	}
 	return externalEngine{
-		id: e.ID, label: e.Label,
+		id: e.ID, label: e.Label, preinstalled: e.Preinstalled,
 		supervisor: func() *engine.Supervisor { return forwarderEngines[e.ID] },
 		pinned:     e.Pinned,
 		arch:       func() (string, error) { return forwarder.Arch(), nil },

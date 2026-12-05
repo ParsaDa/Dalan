@@ -40,8 +40,8 @@ var (
 	emailPattern     = regexp.MustCompile(`^[^\s@"\\]{1,64}@[0-9A-Za-z.-]{1,253}$`)
 	logLevels        = []string{"trace", "debug", "info", "warn", "error", "fatal"}
 	queueDisciplines = []string{"fq_codel", "fq", "pfifo_fast", "cake"}
-	// DirectCarriers are the datagram carriers a direct tunnel can run on, as BackPack v1.9.0 spells them.
-	DirectCarriers = []string{"udp", "pck", "quic", "sni", "xdi"}
+	// DirectCarriers are the raw-socket carriers a direct tunnel can run on; BackPack v2.0.0 removed udp and quic.
+	DirectCarriers = []string{"pck", "sni", "xdi"}
 )
 
 // Option is one BackPack setting the panel can write: its key, shape and a hint in both languages.
@@ -243,8 +243,8 @@ var Catalog = []Option{
 
 	{
 		Key: "carrier", Kind: KindChoice, Role: roleBoth, Mode: modeDirect, Group: "carrier", Choices: DirectCarriers,
-		HintEn: "What carries the link: udp is plain; pck sends raw TCP segments; quic looks like HTTP/3; sni adds a TLS hello; xdi hides in ICMP. Both ends must match.",
-		HintFa: "چه چیزی لینک را حمل می\u200cکند: udp ساده است؛ pck بسته\u200cهای خام TCP؛ quic شبیه HTTP/3؛ sni یک TLS hello اضافه می\u200cکند؛ xdi داخل ICMP پنهان می\u200cشود. دو سر باید یکی باشند.",
+		HintEn: "What carries the link: pck sends raw TCP segments; sni adds a TLS hello to them; xdi hides in ICMP. Both ends must match.",
+		HintFa: "چه چیزی لینک را حمل می\u200cکند: pck بسته\u200cهای خام TCP؛ sni یک TLS hello به آن\u200cها اضافه می\u200cکند؛ xdi داخل ICMP پنهان می\u200cشود. دو سر باید یکی باشند.",
 	},
 	{
 		Key: "local_ip", Kind: KindString, Role: roleBoth, Mode: modeDirect, Group: "carrier", pattern: hostPattern,
@@ -260,11 +260,6 @@ var Catalog = []Option{
 		Key: "sni_domain", Kind: KindString, Role: roleBoth, Mode: modeDirect, Group: "carrier", pattern: hostPattern,
 		HintEn: "The server name the sni carrier puts in its TLS hello. Pick a domain the path already lets through.",
 		HintFa: "نام سروری که حامل sni در TLS hello می\u200cگذارد. دامنه\u200cای انتخاب کنید که مسیر از قبل از آن رد می\u200cکند.",
-	},
-	{
-		Key: "paths", Kind: KindInt, Role: roleBoth, Mode: modeDirect, Group: "carrier", Min: 1, Max: 16,
-		HintEn: "Spread the udp carrier over this many consecutive ports, for paths that rate-limit one flow. Same on both ends; the ports must be open.",
-		HintFa: "حامل udp را روی این تعداد پورت پشت\u200cسرهم پخش می\u200cکند، برای مسیرهایی که هر جریان را محدود می\u200cکنند. هر دو سر یکی باشد و پورت\u200cها باز باشند.",
 	},
 	{
 		Key: "gre_key", Kind: KindInt, Role: roleBoth, Mode: modeDirect, Group: "carrier", Max: math.MaxUint32,

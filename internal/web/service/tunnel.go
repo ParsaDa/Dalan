@@ -46,8 +46,11 @@ const engineInstallTimeout = 5 * time.Minute
 type EngineInfo struct {
 	Engine    string `json:"engine" example:"backpack"`
 	Installed bool   `json:"installed" example:"true"`
-	Version   string `json:"version" example:"v1.9.0"`
-	Pinned    string `json:"pinned" example:"v1.9.0"`
+	Version   string `json:"version" example:"v2.0.0"`
+	Pinned    string `json:"pinned" example:"v2.0.0"`
+	// Tunnels counts the enabled tunnels this engine runs and Running how many of their processes are up.
+	Tunnels int `json:"tunnels" example:"2"`
+	Running int `json:"running" example:"2"`
 }
 
 // TunnelService stores the tunnel ends this panel owns and schedules Xray to pick up changes.
@@ -424,7 +427,7 @@ func (s *TunnelService) SpeedtestDial(id int) (func(ctx context.Context, network
 	case !t.Enable:
 		return nil, errors.New("the tunnel is disabled")
 	case !model.ExternalEngine(t.Engine) || t.RelayPort == 0:
-		return nil, errors.New("this tunnel has no relay to test through (a direct tunnel carries only its forwarded ports)")
+		return nil, errors.New("this tunnel has no relay to test through: it carries forwarded ports only (C-Tunnel, shabdiz and direct tunnels do)")
 	}
 	return backpack.RelayDial(*t), nil
 }
@@ -499,9 +502,23 @@ func (s *TunnelService) EngineInfo(id string) (EngineInfo, error) {
 	if err != nil {
 		return EngineInfo{}, err
 	}
-	binary := kind.supervisor().Binary
-	_, statErr := os.Stat(binary)
-	return EngineInfo{Engine: kind.id, Installed: statErr == nil, Version: kind.installed(binary), Pinned: kind.pinned}, nil
+	sup := kind.supervisor()
+	_, statErr := os.Stat(sup.Binary)
+	info := EngineInfo{Engine: kind.id, Installed: statErr == nil, Version: kind.installed(sup.Binary), Pinned: kind.pinned}
+	tunnels, err := s.GetAll()
+	if err != nil {
+		return EngineInfo{}, err
+	}
+	for _, t := range engine.WithManagement(tunnels) {
+		if !t.Enable || sup.Wants == nil || !sup.Wants(t) {
+			continue
+		}
+		info.Tunnels++
+		if sup.Running(t.Name) {
+			info.Running++
+		}
+	}
+	return info, nil
 }
 
 // InstallEngine downloads the pinned release of one engine through route and starts its tunnels.

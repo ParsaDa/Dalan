@@ -184,7 +184,7 @@ func TestNewPortalRefusesOptionsItCannotWrite(t *testing.T) {
 func directSpec() PortalSpec {
 	return PortalSpec{
 		Name: "gm1", Address: "203.0.113.20", Port: 9000, Engine: model.TunnelEngineBackpack, Mode: model.TunnelModeDirect,
-		ForwardPorts: []string{"27015"}, AcceptUDP: true, Options: map[string]any{"carrier": "udp", "fec_data": float64(10), "fec_parity": float64(2)},
+		ForwardPorts: []string{"27015"}, AcceptUDP: true, Options: map[string]any{"carrier": "pck", "fec_data": float64(10), "fec_parity": float64(2)},
 	}
 }
 
@@ -210,7 +210,7 @@ func TestADirectPortalGetsAnAddressPairAndItsBridgeGetsTheMirror(t *testing.T) {
 	prefix := strings.TrimSuffix(local, ".1/30")
 	if bridge.Mode != model.TunnelModeDirect || bridge.Role != model.TunnelRoleBridge ||
 		bridge.Options["local_ip"] != prefix+".2/30" || bridge.Options["peer_ip"] != prefix+".1" ||
-		bridge.Options["carrier"] != "udp" || bridge.Options["fec_data"] != float64(10) || len(bridge.ForwardPorts) != 0 {
+		bridge.Options["carrier"] != "pck" || bridge.Options["fec_data"] != float64(10) || len(bridge.ForwardPorts) != 0 {
 		t.Fatalf("bridge = %+v, want the mirrored addresses and the shared carrier and error correction", bridge)
 	}
 }
@@ -416,5 +416,55 @@ func TestParseSetupLinkRefusesAnXrayVersionOneLink(t *testing.T) {
 	want := "tunnel link is version 1; this panel understands versions 2 to 5"
 	if err == nil || err.Error() != want {
 		t.Fatalf("ParseSetupLink of an Xray link: err = %v, want %q", err, want)
+	}
+}
+
+func TestAShabdizTunnelCarriesItsOneUDPForwardToBothEndsAndHasNoRelay(t *testing.T) {
+	spec := rakhshSpec()
+	spec.Transport = "shabdiz-gre"
+	spec.ForwardPorts = []string{"37024=127.0.0.1:37021/udp"}
+	spec.Options = map[string]any{"peer_ip": "198.51.100.7"}
+	portal, err := NewPortal(spec)
+	if err != nil {
+		t.Fatalf("NewPortal: %v", err)
+	}
+	if portal.RelayPort != 0 {
+		t.Fatalf("relay port = %d, want none: shabdiz carries one UDP forward and refuses a TCP relay", portal.RelayPort)
+	}
+	link, err := SetupLink(portal)
+	if err != nil {
+		t.Fatalf("SetupLink: %v", err)
+	}
+	bridge, err := ParseSetupLink(link)
+	if err != nil {
+		t.Fatalf("ParseSetupLink: %v", err)
+	}
+	want := "target = \"127.0.0.1:37021\"\nudp = true\n"
+	for name, end := range map[string]model.ServerTunnel{"entry": portal, "exit": bridge} {
+		text, err := rakhsh.RenderConfig(end, "")
+		if err != nil {
+			t.Fatalf("%s end does not render: %v", name, err)
+		}
+		if strings.Count(text, "[[forward]]") != 1 || !strings.Contains(text, want) {
+			t.Errorf("%s end must hold exactly the one UDP forward (Rakhsh exits otherwise):\n%s", name, text)
+		}
+	}
+}
+
+func TestNewPortalRefusesAShabdizTunnelWithoutExactlyOneUDPForward(t *testing.T) {
+	for name, forwards := range map[string][]string{
+		"a TCP forward":    {"443=127.0.0.1:2096"},
+		"two UDP forwards": {"5000=127.0.0.1:5000/udp", "5001=127.0.0.1:5001/udp"},
+		"a TCP beside UDP": {"5000=127.0.0.1:5000/udp", "443=127.0.0.1:2096"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			spec := rakhshSpec()
+			spec.Transport = "shabdiz-udp"
+			spec.ForwardPorts = forwards
+			_, err := NewPortal(spec)
+			if err == nil || !strings.Contains(err.Error(), "one UDP forward") {
+				t.Fatalf("NewPortal with %s = %v, want a refusal that says shabdiz carries one UDP forward", name, err)
+			}
+		})
 	}
 }

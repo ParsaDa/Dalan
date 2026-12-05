@@ -216,6 +216,8 @@ export default defineConfig({
           runtime: `((window.X_UI_BASE_PATH||'/')+${JSON.stringify(filename)})`,
         };
       }
+      // CSS sits in assets/ beside its fonts, so a relative url keeps working under any panel base path.
+      if (hostType === 'css') return { relative: true };
       return undefined;
     },
   },

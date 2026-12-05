@@ -173,11 +173,15 @@ func portFromEnv(name string) (port int, configured bool, err error) {
 	return port, true, nil
 }
 
-// GetBinFolderPath returns the path to the binary folder, defaulting to "bin" if not set via XUI_BIN_FOLDER.
+// GetBinFolderPath returns the absolute binary folder: XUI_BIN_FOLDER, or "bin" under the working directory.
+// Engines run with other working directories, so a relative path would point them at the wrong folder.
 func GetBinFolderPath() string {
 	binFolderPath := os.Getenv("XUI_BIN_FOLDER")
 	if binFolderPath == "" {
 		binFolderPath = "bin"
+	}
+	if abs, err := filepath.Abs(binFolderPath); err == nil {
+		return abs
 	}
 	return binFolderPath
 }

@@ -24,6 +24,8 @@ import {
   type Invitation,
 } from '@/api/queries/useEnrolments';
 import { useTunnelsQuery } from '@/api/queries/useTunnels';
+import { useAllSettings } from '@/api/queries/useAllSettings';
+import { freeTunnelPort, panelUrlAt, publicHost } from '@/lib/tunnel-defaults';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { EnrolmentFormSchema, type EnrolmentFormValues } from '@/schemas/enrolment';
 import { ClipboardManager } from '@/utils';
@@ -32,12 +34,12 @@ import { RAKHSH_STREAM_CARRIERS } from '../tunnels/rakhshCarriers';
 
 const DEFAULT_TRANSPORT = { backpack: 'wssmux', rakhsh: 'wss' } as const;
 
-function defaultValues(name = ''): EnrolmentFormValues {
+function defaultValues(name: string, saved: string, port: number): EnrolmentFormValues {
   return {
     name,
-    panelUrl: window.location.origin + withBasePath('/'),
-    address: window.location.hostname,
-    port: 8443,
+    panelUrl: panelUrlAt(saved, window.location.origin, withBasePath('/')),
+    address: publicHost(saved, window.location.hostname),
+    port,
     engine: 'backpack',
     transport: DEFAULT_TRANSPORT.backpack,
     tunnelId: 0,
@@ -71,10 +73,17 @@ function EnrolNodeModal({ onClose, initialName }: Omit<EnrolNodeDialogProps, 'op
   const { t } = useTranslation();
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [messageApi, messageContextHolder] = message.useMessage();
-  const methods = useForm<EnrolmentFormValues>({ defaultValues: defaultValues(initialName) });
+  const { allSetting } = useAllSettings();
+  const { tunnels } = useTunnelsQuery();
+  const methods = useForm<EnrolmentFormValues>({
+    defaultValues: defaultValues(
+      initialName ?? '',
+      allSetting.serverAddress,
+      freeTunnelPort(tunnels),
+    ),
+  });
   const engine = useWatch({ control: methods.control, name: 'engine' });
   const tunnelId = useWatch({ control: methods.control, name: 'tunnelId' });
-  const { tunnels } = useTunnelsQuery();
   const carriers = tunnels.filter(
     (row) =>
       row.role === 'portal' &&

@@ -44,6 +44,7 @@ function exit(id: number, country: string, state = 'connected'): FakeExit {
 interface Server {
   exits: FakeExit[];
   installed: boolean;
+  installedVersion: string;
   bridges: string;
   addError: string;
   bridgesError: string;
@@ -55,6 +56,7 @@ function fakeServer(over: Partial<Server> = {}): Server {
   const server: Server = {
     exits: [],
     installed: true,
+    installedVersion: '16.0.1',
     bridges: '',
     addError: '',
     bridgesError: '',
@@ -68,7 +70,7 @@ function fakeServer(over: Partial<Server> = {}): Server {
       return new Msg(true, '', {
         engine: 'tor',
         installed: server.installed,
-        version: server.installed ? '16.0.1' : '',
+        version: server.installed ? server.installedVersion : '',
         pinned: '16.0.1',
       } as never);
     }
@@ -303,6 +305,19 @@ describe('TorModal', () => {
       server.posts.find((p) => p.url === '/panel/api/tor/engine/install')?.config,
     ).toMatchObject({ headers: { 'Content-Type': 'application/json' } });
     await waitFor(() => expect(screen.getByText('Installed')).toBeTruthy());
+  });
+
+  it('offers an update only to an older bundle, never a downgrade from a newer one', async () => {
+    fakeServer({ installedVersion: '16.0.3' });
+    await openModal();
+    await screen.findByText(/16\.0\.3/);
+    expect(screen.queryByRole('button', { name: /16\.0\.1/ })).toBeNull();
+  });
+
+  it('offers the pinned bundle as an update to an older one', async () => {
+    fakeServer({ installedVersion: '16.0.0' });
+    await openModal();
+    expect(await screen.findByRole('button', { name: /Update to 16\.0\.1/ })).toBeTruthy();
   });
 
   it('installs through a proxy address typed into the download route', async () => {

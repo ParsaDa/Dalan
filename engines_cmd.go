@@ -30,14 +30,17 @@ func engineRouteFromEnv() service.EngineRoute {
 	return service.EngineRoute{Via: service.RoutePanel}
 }
 
-// engineReport words the outcome for the install script; an engine that could not be fetched is not shown as an error.
+// engineReport words the outcome for the install script, with the reason each missing engine gave.
 func engineReport(results []service.EngineInstall) string {
 	var ready, missing []string
 	for _, r := range results {
-		if r.Installed {
+		switch {
+		case r.Installed:
 			ready = append(ready, r.Label+" "+r.Version)
-		} else {
-			missing = append(missing, r.Label)
+		case r.Err != nil:
+			missing = append(missing, "  "+r.Label+": "+r.Err.Error())
+		default:
+			missing = append(missing, "  "+r.Label)
 		}
 	}
 	var b strings.Builder
@@ -45,7 +48,7 @@ func engineReport(results []service.EngineInstall) string {
 		fmt.Fprintf(&b, "Tunnel engines ready: %s.\n", strings.Join(ready, ", "))
 	}
 	if len(missing) > 0 {
-		fmt.Fprintf(&b, "Some engines were not installed (%s). Install them later from the panel.\n", strings.Join(missing, ", "))
+		fmt.Fprintf(&b, "Some engines were not installed; install them later from the panel:\n%s\n", strings.Join(missing, "\n"))
 	}
 	return b.String()
 }

@@ -1,16 +1,16 @@
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 
 import { keys } from '@/api/queryKeys';
 import { useTunnelsQuery, useTunnelStatuses } from '@/api/queries/useTunnels';
 import { useActiveNode } from '@/components/dl/shell/data';
+import { useThisServer } from '@/components/dl/shell/useThisServer';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { fetchSlimInbounds } from '@/pages/inbounds/useInbounds';
 import { TrafficMap, toMapInbounds, toMapTunnels } from './TrafficMap';
 
 function LoadedTrafficMap() {
-  const { t } = useTranslation();
+  const here = useThisServer();
   const { nodes } = useActiveNode();
   const { tunnels } = useTunnelsQuery();
   const statuses = useTunnelStatuses(tunnels);
@@ -30,7 +30,8 @@ function LoadedTrafficMap() {
       clients={clients}
       inbounds={inbounds}
       tunnels={rows}
-      thisServer={t('pages.index.thisServer')}
+      thisServer={here.name}
+      thisCountry={here.country}
     />
   );
 }

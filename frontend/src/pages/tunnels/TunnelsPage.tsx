@@ -8,10 +8,11 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import Icon from '@/components/dl/Icon';
 import { IlloEmpty, IlloOffline } from '@/components/dl/Illustrations';
 import { FormModal, Modal as DlModal } from '@/components/dl/overlays';
-import { Btn, Chip, Empty as DlEmpty, Sk, Toggle } from '@/components/dl/primitives';
+import { Btn, Chip, Empty as DlEmpty, Seg, Sk, Toggle } from '@/components/dl/primitives';
 import { fmtInt } from '@/components/dl/numbers';
 import { SpeedtestTile } from '@/pages/index/dashboard/SpeedtestTile';
-import { EngineCard, TunnelCard, TunnelRow } from './TunnelParts';
+import { EngineCard, TunnelCard, TunnelGroup, TunnelRow, type RowProps } from './TunnelParts';
+import { tunnelRow } from '@/pages/index/dashboard/tunnelRow';
 import LinkTestModal from './LinkTestModal';
 import PortTest from './PortTest';
 import { TunnelSpeedtest } from './TunnelSpeedtest';
@@ -52,6 +53,8 @@ import {
 import { selectTagRender } from '@/components/form/SelectTag';
 import { ClipboardManager } from '@/utils';
 import { setMessageInstance } from '@/utils/messageBus';
+import { useAllSettings } from '@/api/queries/useAllSettings';
+import { freeTunnelPort } from '@/lib/tunnel-defaults';
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,30}$/;
 
@@ -72,10 +75,20 @@ interface PortalFormValues {
   options?: TunnelOptionValues;
 }
 
+const TUNNELS_VIEW_KEY = 'dalan.tunnelsView';
+
 export default function TunnelsPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { isMobile: narrow } = useMediaQuery(700);
+  // Cards group the tunnels by node; the table stays for a dense look. The choice is remembered.
+  const [view, setView] = useState<'cards' | 'table'>(() =>
+    localStorage.getItem(TUNNELS_VIEW_KEY) === 'table' ? 'table' : 'cards',
+  );
+  const chooseView = (v: 'cards' | 'table') => {
+    localStorage.setItem(TUNNELS_VIEW_KEY, v);
+    setView(v);
+  };
   const [messageApi, messageContextHolder] = message.useMessage();
   useEffect(() => {
     setMessageInstance(messageApi);
@@ -108,6 +121,19 @@ export default function TunnelsPage() {
   const chosenNode = Form.useWatch('nodeId', portalForm);
   const chosenAddress = Form.useWatch('address', portalForm);
   const chosenTransport = Form.useWatch('transport', portalForm);
+  const { allSetting } = useAllSettings();
+  // A new tunnel starts on this server's saved address and a port no tunnel here uses yet.
+  useEffect(() => {
+    if (!portalOpen) return;
+    const saved = allSetting.serverAddress?.trim();
+    if (saved && !portalForm.isFieldTouched('address') && !portalForm.getFieldValue('address')) {
+      portalForm.setFieldValue('address', saved);
+    }
+    if (!portalForm.isFieldTouched('port'))
+      portalForm.setFieldValue('port', freeTunnelPort(tunnels));
+    // Only on opening: later list refreshes must not move what the user is about to submit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portalOpen]);
   const chosenLinks = Form.useWatch(['options', 'links'], portalForm) as
     | { carrier?: string }[]
     | undefined;
@@ -266,6 +292,19 @@ export default function TunnelsPage() {
           ? tu.engine === filter
           : stateOf(tu) === filter,
   );
+  const rowProps = (row: ServerTunnel): RowProps => ({
+    row,
+    nodes: nodeRefs,
+    status: statusOf(row.id),
+    state: stateOf(row),
+    onToggle: async (on) => {
+      report(await setEnable({ id: row.id, enable: on }));
+    },
+    onEdit: () => setEditing(row),
+    onCopy: () => copyLink(row.id),
+    onDelete: () => setDeleting(row),
+    onSpeedtest: () => setSpeedtesting(row),
+  });
   const [deleting, setDeleting] = useState<ServerTunnel | null>(null);
   const [speedtesting, setSpeedtesting] = useState<ServerTunnel | null>(null);
   const [linkTestOpen, setLinkTestOpen] = useState(false);
@@ -385,6 +424,17 @@ export default function TunnelsPage() {
               </Chip>
             ))}
           </div>
+          {!narrow && tunnels.length > 0 && (
+            <Seg
+              label={t('tunnels.view')}
+              value={view}
+              onChange={chooseView}
+              options={[
+                { value: 'cards', label: t('tunnels.viewCards') },
+                { value: 'table', label: t('tunnels.viewTable') },
+              ]}
+            />
+          )}
           {tunnels.length === 0 ? (
             <section className="tile">
               <DlEmpty
@@ -397,6 +447,18 @@ export default function TunnelsPage() {
                 }
               />
             </section>
+          ) : !narrow && view === 'cards' ? (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
+                gap: 16,
+              }}
+            >
+              {groupByNode(shown.map(rowProps), nodeRefs).map((g) => (
+                <TunnelGroup key={g.key} title={g.title} country={g.country} rows={g.rows} />
+              ))}
+            </div>
           ) : (
             <section className="tile dense" style={{ padding: 20 }}>
               {narrow ? (
@@ -564,7 +626,7 @@ export default function TunnelsPage() {
             if (!changed.engine) return;
             // setFieldsValue merges objects, so only setFieldValue can empty the options.
             portalForm.setFieldValue('options', {});
-            portalForm.setFieldValue('transport', changed.engine === 'rakhsh' ? 'tcp' : 'tcpmux');
+            portalForm.setFieldValue('transport', changed.engine === 'rakhsh' ? 'wss' : 'tcpmux');
           }}
           initialValues={{
             engine: 'backpack',
@@ -689,6 +751,7 @@ export default function TunnelsPage() {
                   options={forwarderOptions}
                   mode={mode}
                   pinned={requiredSettings(forwarderOptions)}
+                  pinnedFilledByPanel={!!chosenNode}
                 />
               ) : (
                 <TunnelOptionFields
@@ -696,6 +759,7 @@ export default function TunnelsPage() {
                   mode={mode}
                   forRole="portal"
                   pinned={rakhshNeedsPeerIp ? ['peer_ip'] : []}
+                  pinnedFilledByPanel={!!chosenNode}
                 />
               )}
             </>
@@ -833,4 +897,17 @@ export default function TunnelsPage() {
       </FormModal>
     </div>
   );
+}
+
+// groupByNode puts each tunnel under the node at its other end; a tunnel made by hand is its own group.
+function groupByNode(rows: RowProps[], nodes: RowProps['nodes']) {
+  const groups: { key: string; title: string; country?: string; rows: RowProps[] }[] = [];
+  for (const r of rows) {
+    const info = tunnelRow(r.row, nodes);
+    const key = r.row.nodeId ? `n${r.row.nodeId}` : `t${r.row.id}`;
+    const group = groups.find((g) => g.key === key);
+    if (group) group.rows.push(r);
+    else groups.push({ key, title: info.to, country: info.country, rows: [r] });
+  }
+  return groups;
 }

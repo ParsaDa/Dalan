@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import {
   ApiOutlined,
   ClusterOutlined,
+  MedicineBoxOutlined,
   NodeIndexOutlined,
   DashboardOutlined,
   FileTextOutlined,
@@ -31,6 +32,7 @@ const ApiDocsPage = lazy(() => import('@/pages/api-docs/ApiDocsPage'));
 const MorePage = lazy(() => import('@/pages/more/MorePage'));
 const ActivityPage = lazy(() => import('@/pages/activity/ActivityPage'));
 const LogsPage = lazy(() => import('@/pages/logs/LogsPage'));
+const HealthPage = lazy(() => import('@/pages/health/HealthPage'));
 
 export interface PanelRoute {
   path: string;
@@ -55,6 +57,7 @@ export const PANEL_ROUTES: PanelRoute[] = [
   { path: '/settings', titleKey: 'menu.settings', icon: SettingOutlined, component: SettingsPage },
   { path: '/xray', titleKey: 'menu.xray', icon: ToolOutlined, component: XrayPage },
   { path: '/logs', titleKey: 'menu.logs', icon: FileTextOutlined, component: LogsPage },
+  { path: '/health', titleKey: 'menu.health', icon: MedicineBoxOutlined, component: HealthPage },
   { path: '/api-docs', titleKey: 'menu.apiDocs', icon: ApiOutlined, component: ApiDocsPage },
   { path: '/more', titleKey: 'shell.nav.more', icon: MenuOutlined, component: MorePage },
 ];

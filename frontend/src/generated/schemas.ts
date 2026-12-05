@@ -2687,6 +2687,33 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DoctorCheck": {
+    "description": "DoctorCheck is one thing tunnels need from this server: ok, warn (works, with less) or bad, with the\nreason and, when the panel can fix it, the action (install:\u003cengine\u003e).",
+    "properties": {
+      "detail": {
+        "example": "address family not supported by protocol",
+        "type": "string"
+      },
+      "fix": {
+        "example": "install:ctunnel",
+        "type": "string"
+      },
+      "id": {
+        "example": "packet",
+        "type": "string"
+      },
+      "status": {
+        "example": "bad",
+        "type": "string"
+      }
+    },
+    "required": [
+      "detail",
+      "id",
+      "status"
+    ],
+    "type": "object"
+  },
   "EngineRouteChoice": {
     "description": "EngineRouteChoice is one entry the install dialogs offer.",
     "properties": {
@@ -4102,6 +4129,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "dalanVersion": {
+        "example": "0.7.9",
+        "type": "string"
+      },
       "depletedCount": {
         "example": 1,
         "type": "integer"
@@ -4267,6 +4298,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "country",
       "cpuPct",
       "createdAt",
+      "dalanVersion",
       "depletedCount",
       "disabledCount",
       "enable",
@@ -4503,6 +4535,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "dalanVersion": {
+        "example": "0.7.9",
+        "type": "string"
+      },
       "depletedCount": {
         "example": 1,
         "type": "integer"
@@ -4660,6 +4696,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "country",
       "cpuPct",
       "createdAt",
+      "dalanVersion",
       "depletedCount",
       "disabledCount",
       "enable",
@@ -4953,6 +4990,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 12.5,
         "type": "number"
       },
+      "dalanVersion": {
+        "example": "0.7.9",
+        "type": "string"
+      },
       "error": {
         "type": "string"
       },
@@ -4997,6 +5038,7 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "cpuPct",
+      "dalanVersion",
       "error",
       "latencyMs",
       "memPct",
