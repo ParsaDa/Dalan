@@ -101,6 +101,7 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
   '/tunnels': ['tunnels', 'reverse tunnel', 'bridge', 'portal', 'setup link'],
   '/activity': ['activity', 'audit log', 'history', 'who changed', 'events'],
   '/logs': ['logs', 'log', 'errors', 'access log', 'journal'],
+  '/health': ['health', 'doctor', 'check', 'root', 'af_packet', 'tun', 'engines', 'install'],
   '/hosts': ['hosts', 'sni', 'domains'],
   '/outbound': [
     'outbounds',

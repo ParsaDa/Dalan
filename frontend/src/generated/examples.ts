@@ -676,6 +676,12 @@ export const EXAMPLES: Record<string, unknown> = {
   "CurrentUser": {
     "username": "admin"
   },
+  "DoctorCheck": {
+    "detail": "address family not supported by protocol",
+    "fix": "install:ctunnel",
+    "id": "packet",
+    "status": "bad"
+  },
   "EngineRouteChoice": {
     "kind": "tor",
     "value": "tor-de",

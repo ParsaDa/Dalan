@@ -70,6 +70,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/clientIps", a.getClientIps)
 	g.GET("/fail2banStatus", a.getFail2banStatus)
 	g.GET("/portCheck", a.portCheck)
+	g.GET("/doctor", a.doctor)
 	g.GET("/speedtest/status", a.speedtestStatus)
 	g.GET("/speedtest/history", a.speedtestHistory)
 
@@ -122,6 +123,11 @@ func (a *ServerController) getFail2banStatus(c *gin.Context) {
 }
 
 // portCheck lists the Cloudflare-proxied ports with what holds each on this server.
+// doctor checks this server for what the tunnel engines need.
+func (a *ServerController) doctor(c *gin.Context) {
+	jsonObj(c, (&service.DoctorService{}).Run(), nil)
+}
+
 func (a *ServerController) portCheck(c *gin.Context) {
 	ports, err := a.portCheckService.Check()
 	jsonObj(c, ports, err)

@@ -626,6 +626,13 @@ export interface CurrentUser {
   username: string;
 }
 
+export interface DoctorCheck {
+  detail: string;
+  fix?: string;
+  id: string;
+  status: string;
+}
+
 export interface EngineRouteChoice {
   kind: string;
   value: string;

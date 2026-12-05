@@ -116,7 +116,8 @@
     "subFormats": "Formáty odberu",
     "tunnels": "Tunnels",
     "activity": "Activity",
-    "logs": "Logs"
+    "logs": "Logs",
+    "health": "Server health"
   },
   "pages": {
     "login": {
@@ -3762,5 +3763,47 @@
   "confirmDelete": {
     "word": "DELETE",
     "type": "Type {word} to confirm"
+  },
+  "health": {
+    "subtitle": "What the tunnel engines need from this server, checked now.",
+    "recheck": "Check again",
+    "allGood": "Everything is ready",
+    "needAttention": "{n} need attention",
+    "install": "Install",
+    "status": {
+      "ok": "OK",
+      "warn": "Missing",
+      "bad": "Problem"
+    },
+    "engine": {
+      "title": "{engine} engine",
+      "hint": "Installed and ready to run its tunnels."
+    },
+    "checks": {
+      "root": {
+        "title": "Running as root",
+        "hint": "Raw carriers, interfaces and firewall rules need root."
+      },
+      "packet": {
+        "title": "Raw packet sockets",
+        "hint": "BackPack pck/sni, Rakhsh l2tcp and C-Tunnel pck, faketcp and game methods. If blocked, update the panel so its service allows AF_PACKET."
+      },
+      "tun": {
+        "title": "TUN device",
+        "hint": "/dev/net/tun, for C-Tunnel interface methods and BackPack direct tunnels. Containers often lack it."
+      },
+      "tool-ip": {
+        "title": "The ip command",
+        "hint": "Sets up interfaces and routes for interface tunnels."
+      },
+      "tool-iptables": {
+        "title": "The iptables command",
+        "hint": "Forwards ports into interface tunnels."
+      },
+      "bin": {
+        "title": "Engine folder",
+        "hint": "The panel's bin folder must be writable to install and update engines."
+      }
+    }
   }
 }

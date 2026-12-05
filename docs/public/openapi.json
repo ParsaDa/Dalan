@@ -2713,6 +2713,33 @@
         ],
         "type": "object"
       },
+      "DoctorCheck": {
+        "description": "DoctorCheck is one thing tunnels need from this server: ok, warn (works, with less) or bad, with the\nreason and, when the panel can fix it, the action (install:<engine>).",
+        "properties": {
+          "detail": {
+            "example": "address family not supported by protocol",
+            "type": "string"
+          },
+          "fix": {
+            "example": "install:ctunnel",
+            "type": "string"
+          },
+          "id": {
+            "example": "packet",
+            "type": "string"
+          },
+          "status": {
+            "example": "bad",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "id",
+          "status"
+        ],
+        "type": "object"
+      },
       "EngineRouteChoice": {
         "description": "EngineRouteChoice is one entry the install dialogs offer.",
         "properties": {
@@ -7519,6 +7546,52 @@
                       "listening": true,
                       "port": 443,
                       "scheme": "https"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/doctor": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Checks this server for what the tunnel engines need: root, raw packet sockets (AF_PACKET), /dev/net/tun, the ip and iptables commands, a writable bin folder, and whether BackPack, Rakhsh, C-Tunnel and Tor are installed. Each check is ok, warn or bad, with the reason, and fix names what the panel can do about it (install:<engine>).",
+        "operationId": "get_panel_api_server_doctor",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DoctorCheck"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "detail": "address family not supported by protocol",
+                      "fix": "install:ctunnel",
+                      "id": "packet",
+                      "status": "bad"
                     }
                   ]
                 }

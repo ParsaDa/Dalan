@@ -468,6 +468,14 @@ export const sections: readonly Section[] = [
           'Checks every port Cloudflare proxies (HTTP 80, 8080, 8880, 2052, 2082, 2086, 2095; HTTPS 443, 2053, 2083, 2087, 2096, 8443) on this server. Each port is free, or held by inbounds, the panel or the subscription server, or by another program (name and pid; the pid needs the panel to run as root). Inbounds that live on a node are not covered.',
       },
       {
+        method: 'GET',
+        path: '/panel/api/server/doctor',
+        responseSchema: 'DoctorCheck',
+        responseSchemaArray: true,
+        summary:
+          'Checks this server for what the tunnel engines need: root, raw packet sockets (AF_PACKET), /dev/net/tun, the ip and iptables commands, a writable bin folder, and whether BackPack, Rakhsh, C-Tunnel and Tor are installed. Each check is ok, warn or bad, with the reason, and fix names what the panel can do about it (install:<engine>).',
+      },
+      {
         method: 'POST',
         path: '/panel/api/server/speedtest/start',
         summary:

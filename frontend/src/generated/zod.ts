@@ -666,6 +666,14 @@ export const CurrentUserSchema = z.object({
 });
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 
+export const DoctorCheckSchema = z.object({
+  detail: z.string(),
+  fix: z.string().optional(),
+  id: z.string(),
+  status: z.string(),
+});
+export type DoctorCheck = z.infer<typeof DoctorCheckSchema>;
+
 export const EngineRouteChoiceSchema = z.object({
   kind: z.string(),
   value: z.string(),
