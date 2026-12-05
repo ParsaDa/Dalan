@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -16,6 +18,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/rakhsh"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
 )
 
@@ -91,6 +94,7 @@ func (s *TunnelService) CreateOnNode(nodeID int, spec tunnel.PortalSpec, routeIn
 	if spec.Mode == model.TunnelModeDirect && strings.TrimSpace(spec.Address) == "" {
 		spec.Address = node.Address
 	}
+	spec.Options = withDiallerAddress(spec, node)
 	portal, err := s.CreatePortal(spec, routeInbounds)
 	if err != nil {
 		return nil, err
@@ -112,6 +116,42 @@ func (s *TunnelService) CreateOnNode(nodeID int, spec tunnel.PortalSpec, routeIn
 		return nil, fmt.Errorf("the node did not take its end of tunnel %q: %w", spec.Name, err)
 	}
 	return portal, nil
+}
+
+// diallerAddressKey is the option an engine reads the dialling server's public address from, if it needs one.
+func diallerAddressKey(spec tunnel.PortalSpec) string {
+	switch {
+	case spec.Engine == model.TunnelEngineRakhsh && slices.Contains(rakhsh.RawCarriers, spec.Transport):
+		return "peer_ip"
+	case spec.Engine == model.TunnelEngineCTunnel:
+		return "dialerIp"
+	}
+	return ""
+}
+
+// withDiallerAddress fills in the dialling server's address when the form left it empty: the node in a
+// reverse tunnel, this server in a direct one. Only a plain IP is used, because that is what the engines take.
+func withDiallerAddress(spec tunnel.PortalSpec, node *model.Node) map[string]any {
+	key := diallerAddressKey(spec)
+	if key == "" {
+		return spec.Options
+	}
+	if v, _ := spec.Options[key].(string); strings.TrimSpace(v) != "" {
+		return spec.Options
+	}
+	addr := node.ShareAddress()
+	if spec.Mode == model.TunnelModeDirect {
+		addr, _ = (&SettingService{}).GetServerAddress()
+	}
+	if net.ParseIP(strings.TrimSpace(addr)) == nil {
+		return spec.Options
+	}
+	options := maps.Clone(spec.Options)
+	if options == nil {
+		options = map[string]any{}
+	}
+	options[key] = strings.TrimSpace(addr)
+	return options
 }
 
 // deleteNodeEnd removes the dialling end a node holds for this tunnel; an end already gone is not an error.
