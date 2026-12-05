@@ -1107,8 +1107,6 @@
       "testConnection": "Probar conexión",
       "connectionOk": "Conexión correcta ({ms} ms)",
       "connectionFailed": "Conexión fallida",
-      "never": "nunca",
-      "justNow": "ahora mismo",
       "deleteConfirmTitle": "¿Eliminar el nodo \"{name}\"?",
       "deleteConfirmContent": "Esto detiene la monitorización del nodo. El panel remoto en sí no se ve afectado.",
       "toasts": {
@@ -2542,7 +2540,13 @@
         "engineReleases": "List the engine releases",
         "speedtest": "The speed test could not run",
         "linktest": "The connection test could not run",
-        "controlEngine": "The engine could not be controlled"
+        "controlEngine": "The engine could not be controlled",
+        "created": "Tunnel created",
+        "updated": "Tunnel saved",
+        "imported": "Tunnel imported",
+        "deleted": "Tunnel deleted",
+        "poolCreated": "Pool created",
+        "poolDeleted": "Pool deleted"
       },
       "nodeEnd": "Create the other end on a node",
       "nodeEndHint": "This panel also sets up the exit end on the chosen node, so nothing needs to be copied or pasted. Deleting the tunnel removes both ends.",
@@ -2607,7 +2611,8 @@
       "linkSetting": "Link {n} {key}",
       "rakhshRawHint": "This carrier forges packets, so it needs root on both servers and the other server's address in the peer_ip option.",
       "rakhshForwardPortsHint": "Optional. Ports opened on this server and carried to the other server as listen=target, for example 443=127.0.0.1:2096; add /udp after the target for UDP. To send inbound traffic out through this tunnel, use the inbounds field below instead. Press Enter after each one.",
-      "modeDirectHintRakhsh": "The entry server dials the exit server, which listens on the port above. The tunnel is still an Xray outbound. Set l3_addr in the advanced options to also get a routed tun device (needs root)."
+      "modeDirectHintRakhsh": "The entry server dials the exit server, which listens on the port above. The tunnel is still an Xray outbound. Set l3_addr in the advanced options to also get a routed tun device (needs root).",
+      "filledFromNode": "Leave it empty: the panel fills in the dialling server's address because it creates both ends."
     },
     "enrolments": {
       "title": "Add node with a command",
@@ -3311,7 +3316,9 @@
       "manage": "Manage",
       "behindTitle": "Nodes behind {name}",
       "behindSub": "Reached through {name}, shown only here",
-      "via": "via {name} · {n} ms"
+      "via": "via {name} · {n} ms",
+      "seenJustNow": "last seen just now",
+      "neverSeen": "never seen"
     },
     "tools": {
       "title": "Server tools",

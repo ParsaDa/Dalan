@@ -46,13 +46,18 @@ function useNodeTraffic(): Map<number, number> {
   }, [q.data]);
 }
 
-function since(t: ReturnType<typeof useTranslation>['t'], sec: number): string {
-  if (!sec) return t('pages.nodes.never');
+// lastSeen words when an offline node was last heard from; "just now" and "never" take no "ago".
+function lastSeen(t: ReturnType<typeof useTranslation>['t'], sec: number): string {
+  if (!sec) return t('dashboard.nodes.neverSeen');
   const s = Math.max(0, Date.now() / 1000 - sec);
-  if (s < 60) return t('pages.nodes.justNow');
-  if (s < 3600) return t('dashboard.ago.min', { n: fmtInt(Math.floor(s / 60)) });
-  if (s < 86400) return t('dashboard.ago.hour', { n: fmtInt(Math.floor(s / 3600)) });
-  return t('dashboard.ago.day', { n: fmtInt(Math.floor(s / 86400)) });
+  if (s < 60) return t('dashboard.nodes.seenJustNow');
+  const ago =
+    s < 3600
+      ? t('dashboard.ago.min', { n: fmtInt(Math.floor(s / 60)) })
+      : s < 86400
+        ? t('dashboard.ago.hour', { n: fmtInt(Math.floor(s / 3600)) })
+        : t('dashboard.ago.day', { n: fmtInt(Math.floor(s / 86400)) });
+  return t('dashboard.nodes.lastSeen', { ago });
 }
 
 interface CardProps {
@@ -107,7 +112,7 @@ export function NodeCard({
   const sub = [
     node.country ? countryName(node.country, i18n.language) : '',
     offline
-      ? t('dashboard.nodes.lastSeen', { ago: since(t, node.lastHeartbeat ?? 0) })
+      ? lastSeen(t, node.lastHeartbeat ?? 0)
       : node.latencyMs
         ? t('shell.ms', { n: fmtInt(node.latencyMs) })
         : '',

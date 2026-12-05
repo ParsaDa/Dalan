@@ -140,7 +140,7 @@ func (a *TunnelController) poolAdd(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.add"), err)
 		return
 	}
-	jsonMsgObj(c, I18nWeb(c, "pages.tunnels.toasts.add"), pool, nil)
+	jsonMsgObj(c, I18nWeb(c, "pages.tunnels.toasts.poolCreated"), pool, nil)
 }
 
 func (a *TunnelController) poolDel(c *gin.Context) {
@@ -149,7 +149,7 @@ func (a *TunnelController) poolDel(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.del"), err)
 		return
 	}
-	jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.del"), a.poolService.Delete(id))
+	replyDone(c, "pages.tunnels.toasts.del", "pages.tunnels.toasts.poolDeleted", a.poolService.Delete(id))
 }
 
 func (a *TunnelController) list(c *gin.Context) {
@@ -215,7 +215,7 @@ func (a *TunnelController) add(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.add"), err)
 		return
 	}
-	jsonMsgObj(c, I18nWeb(c, "pages.tunnels.toasts.add"), portal, nil)
+	jsonMsgObj(c, I18nWeb(c, "pages.tunnels.toasts.created"), portal, nil)
 }
 
 // options lists every setting of an engine the panel can write (the engine query is backpack or rakhsh,
@@ -252,7 +252,7 @@ func (a *TunnelController) update(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.update"), err)
 		return
 	}
-	jsonMsgObj(c, I18nWeb(c, "pages.tunnels.toasts.update"), updated, nil)
+	jsonMsgObj(c, I18nWeb(c, "pages.tunnels.toasts.updated"), updated, nil)
 }
 
 func (a *TunnelController) importLink(c *gin.Context) {
@@ -269,7 +269,7 @@ func (a *TunnelController) importLink(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.import"), err)
 		return
 	}
-	jsonMsgObj(c, I18nWeb(c, "pages.tunnels.toasts.import"), bridge, nil)
+	jsonMsgObj(c, I18nWeb(c, "pages.tunnels.toasts.imported"), bridge, nil)
 }
 
 func (a *TunnelController) setEnable(c *gin.Context) {
@@ -285,7 +285,7 @@ func (a *TunnelController) setEnable(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.update"), err)
 		return
 	}
-	jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.update"), a.tunnelService.SetEnable(id, body.Enable))
+	replyDone(c, "pages.tunnels.toasts.update", "pages.tunnels.toasts.updated", a.tunnelService.SetEnable(id, body.Enable))
 }
 
 func (a *TunnelController) del(c *gin.Context) {
@@ -295,10 +295,20 @@ func (a *TunnelController) del(c *gin.Context) {
 		return
 	}
 	if c.Query("here") == "true" {
-		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.del"), a.tunnelService.DeleteHere(id))
+		replyDone(c, "pages.tunnels.toasts.del", "pages.tunnels.toasts.deleted", a.tunnelService.DeleteHere(id))
 		return
 	}
-	jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.del"), a.tunnelService.Delete(id))
+	replyDone(c, "pages.tunnels.toasts.del", "pages.tunnels.toasts.deleted", a.tunnelService.Delete(id))
+}
+
+// replyDone answers an action with the failure key and its reason, or with the key that says it was done:
+// the panel toasts a success msg, and the action names ("Delete tunnel") read as requests there.
+func replyDone(c *gin.Context, failKey, doneKey string, err error) {
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, failKey), err)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, doneKey), nil)
 }
 
 func (a *TunnelController) status(c *gin.Context) {

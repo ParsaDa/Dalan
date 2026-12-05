@@ -18,6 +18,10 @@ func newTunnelEngine(t *testing.T) *gin.Engine {
 	t.Helper()
 	newHostTestDB(t)
 	engine := gin.New()
+	// Every key translates to itself, so a test sees which message a handler attached.
+	engine.Use(func(c *gin.Context) {
+		c.Set("I18n", func(_ locale.I18nType, key string, _ ...string) string { return key })
+	})
 	NewTunnelController(engine.Group("/panel/api/tunnels"))
 	return engine
 }
@@ -42,6 +46,9 @@ func TestTunnelRoutesCreateLinkImportToggleAndDelete(t *testing.T) {
 	})
 	if !added.Success {
 		t.Fatalf("add failed: %s", added.Msg)
+	}
+	if added.Msg != "pages.tunnels.toasts.created" {
+		t.Fatalf("add answered %q, want the created message: the panel toasts it, and \"Create tunnel\" read as a request", added.Msg)
 	}
 	var portal model.ServerTunnel
 	if err := json.Unmarshal(added.Obj, &portal); err != nil || portal.Id == 0 {
@@ -167,8 +174,8 @@ func TestPoolRoutesCreateListAndDeleteAPool(t *testing.T) {
 	created := doHostReq(t, engine, http.MethodPost, "/panel/api/tunnels/pools/add", map[string]any{
 		"name": "main", "members": []string{"b", "a"}, "routeInbounds": []string{"in-1"},
 	})
-	if !created.Success {
-		t.Fatalf("pools/add: %s", created.Msg)
+	if !created.Success || created.Msg != "pages.tunnels.toasts.poolCreated" {
+		t.Fatalf("pools/add: success=%v msg=%q, want the pool-created message", created.Success, created.Msg)
 	}
 	var made model.TunnelPool
 	if err := json.Unmarshal(created.Obj, &made); err != nil || made.Id == 0 || made.Active != "b" {
@@ -181,8 +188,8 @@ func TestPoolRoutesCreateListAndDeleteAPool(t *testing.T) {
 		t.Fatalf("pools/list = %s (%v), want the one pool", listed.Obj, err)
 	}
 
-	if deleted := doHostReq(t, engine, http.MethodPost, "/panel/api/tunnels/pools/del/"+strconv.Itoa(made.Id), nil); !deleted.Success {
-		t.Fatalf("pools/del: %s", deleted.Msg)
+	if deleted := doHostReq(t, engine, http.MethodPost, "/panel/api/tunnels/pools/del/"+strconv.Itoa(made.Id), nil); !deleted.Success || deleted.Msg != "pages.tunnels.toasts.poolDeleted" {
+		t.Fatalf("pools/del: success=%v msg=%q, want the pool-deleted message", deleted.Success, deleted.Msg)
 	}
 	listed = doHostReq(t, engine, http.MethodGet, "/panel/api/tunnels/pools/list", nil)
 	if strings.Contains(string(listed.Obj), "main") {
@@ -355,13 +362,7 @@ func TestInstallEngineRefusesALinkItCannotUse(t *testing.T) {
 }
 
 func TestEngineControlRouteRunsAnEngineActionAndRefusesWhatItCannotDo(t *testing.T) {
-	newHostTestDB(t)
-	engine := gin.New()
-	// Every key translates to itself, so a message the handler attaches is visible to the test.
-	engine.Use(func(c *gin.Context) {
-		c.Set("I18n", func(_ locale.I18nType, key string, _ ...string) string { return key })
-	})
-	NewTunnelController(engine.Group("/panel/api/tunnels"))
+	engine := newTunnelEngine(t)
 
 	for _, body := range []map[string]any{
 		{"engine": "backpack", "action": "restart"},
