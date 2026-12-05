@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +24,20 @@ import (
 func newDB(t *testing.T) {
 	t.Helper()
 	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	stubEngineInstall(t, nil)
+}
+
+// stubEngineInstall keeps Join off the network: it records which engine Join asked for and answers err.
+func stubEngineInstall(t *testing.T, err error) *[]string {
+	t.Helper()
+	asked := &[]string{}
+	old := ensureEngine
+	ensureEngine = func(_ context.Context, engine string) error {
+		*asked = append(*asked, engine)
+		return err
+	}
+	t.Cleanup(func() { ensureEngine = old })
+	return asked
 }
 
 func enrolmentSpec(name string, port int) Spec {
@@ -301,6 +316,26 @@ func TestJoiningAMainPanelStoresItsTunnelAndATokenThePanelHolds(t *testing.T) {
 	}
 	if _, ok := (&panel.ApiTokenService{}).MatchToken(told2.APIToken); !ok {
 		t.Fatalf("the second main panel's token does not work")
+	}
+}
+
+func TestJoiningWithoutTheTunnelEngineSaysSoInsteadOfReportingSuccess(t *testing.T) {
+	newDB(t)
+	asked := stubEngineInstall(t, errors.New("download https://github.com/x: status 404"))
+	link, told := fakeMainPanel(t, false)
+	err := (&Service{}).Join(context.Background(), link)
+	var missing *EngineMissingError
+	if !errors.As(err, &missing) || missing.Engine != model.TunnelEngineBackpack || !strings.Contains(err.Error(), "status 404") {
+		t.Fatalf("Join = %v, want an EngineMissingError for BackPack with the download's reason", err)
+	}
+	if want := []string{model.TunnelEngineBackpack}; !slices.Equal(*asked, want) {
+		t.Fatalf("Join asked to install %v, want %v", *asked, want)
+	}
+	if tunnelByName(t, "de1") == nil {
+		t.Fatal("the join itself was undone; the tunnel must stay so it starts once the engine is installed")
+	}
+	if _, ok := (&panel.ApiTokenService{}).MatchToken(told.APIToken); !ok {
+		t.Fatal("the main panel's token was revoked although the node joined it")
 	}
 }
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 
@@ -21,7 +22,12 @@ func joinMainPanel(args []string) {
 		os.Exit(1)
 	}
 	if err := (&enrolment.Service{}).Join(context.Background(), args[0]); err != nil {
-		fmt.Println("enrolment failed:", err)
+		var missing *enrolment.EngineMissingError
+		if errors.As(err, &missing) {
+			fmt.Println(err)
+		} else {
+			fmt.Println("enrolment failed:", err)
+		}
 		os.Exit(1)
 	}
 	fmt.Println("This server joined the main panel. It appears there once Xray has restarted here.")

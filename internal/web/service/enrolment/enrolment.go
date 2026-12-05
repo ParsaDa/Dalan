@@ -406,8 +406,9 @@ func (s *Service) Join(ctx context.Context, rawLink string) error {
 	grant, err := enrol.Redeem(ctx, client, link, enrol.NodeInfo{
 		Token: link.Token, Port: port, BasePath: basePath, Scheme: scheme, APIToken: token.Token,
 	})
+	var bridge *model.ServerTunnel
 	if err == nil && grant.DataTunnel != "" {
-		_, err = s.tunnels.Import(grant.DataTunnel, "")
+		bridge, err = s.tunnels.Import(grant.DataTunnel, "")
 	}
 	if err != nil {
 		if delErr := tokens.Delete(token.Id); delErr != nil {
@@ -415,7 +416,37 @@ func (s *Service) Join(ctx context.Context, rawLink string) error {
 		}
 		return err
 	}
-	return revokeOtherMainPanelTokens(tokens, token.Id)
+	if err := revokeOtherMainPanelTokens(tokens, token.Id); err != nil {
+		return err
+	}
+	if bridge != nil && bridge.Engine != "" {
+		if err := ensureEngine(ctx, bridge.Engine); err != nil {
+			return &EngineMissingError{Engine: bridge.Engine, Err: err}
+		}
+	}
+	return nil
+}
+
+// EngineMissingError is a join that succeeded although its tunnel cannot start: the engine is not on this
+// server and could not be installed. The tunnel stays and starts once the engine is in place.
+type EngineMissingError struct {
+	Engine string
+	Err    error
+}
+
+func (e *EngineMissingError) Error() string {
+	return fmt.Sprintf("this server joined the main panel, but its tunnel cannot start: the %s engine is not installed and could not be downloaded (%v); install it with x-ui install-engines or from the Tunnels page and the tunnel starts by itself", e.Engine, e.Err)
+}
+
+func (e *EngineMissingError) Unwrap() error { return e.Err }
+
+// ensureEngine installs the engine of the joined tunnel when it is missing; tests replace it.
+var ensureEngine = func(_ context.Context, engine string) error {
+	tunnels := service.TunnelService{}
+	if info, err := tunnels.EngineInfo(engine); err == nil && info.Installed {
+		return nil
+	}
+	return tunnels.InstallEngine(engine, service.EngineRoute{Via: service.RoutePanel})
 }
 
 // A node answers to one main panel: once a join succeeds, the tokens of earlier main panels stop working.
