@@ -419,7 +419,12 @@ func (a *TunnelController) controlEngine(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.controlEngine"), err)
 		return
 	}
-	jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.controlEngine"), a.tunnelService.ControlEngine(req.Engine, req.Action))
+	if err := a.tunnelService.ControlEngine(req.Engine, req.Action); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.controlEngine"), err)
+		return
+	}
+	// The key reads as a failure, and the panel toasts any msg; the page says what was done itself.
+	jsonMsg(c, "", nil)
 }
 
 // speedtestTunnelId reads the tunnel id of a speed-test route; 0 is this server's own test, not a tunnel.

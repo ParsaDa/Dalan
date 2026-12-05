@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/locale"
 	"net"
 	"net/http"
 	"strconv"
@@ -354,15 +355,25 @@ func TestInstallEngineRefusesALinkItCannotUse(t *testing.T) {
 }
 
 func TestEngineControlRouteRunsAnEngineActionAndRefusesWhatItCannotDo(t *testing.T) {
-	engine := newTunnelEngine(t)
+	newHostTestDB(t)
+	engine := gin.New()
+	// Every key translates to itself, so a message the handler attaches is visible to the test.
+	engine.Use(func(c *gin.Context) {
+		c.Set("I18n", func(_ locale.I18nType, key string, _ ...string) string { return key })
+	})
+	NewTunnelController(engine.Group("/panel/api/tunnels"))
 
 	for _, body := range []map[string]any{
 		{"engine": "backpack", "action": "restart"},
 		{"engine": "rakhsh", "action": "stop"},
 		{"engine": "ctunnel", "action": "start"},
 	} {
-		if done := doHostReq(t, engine, http.MethodPost, "/panel/api/tunnels/engine/control", body); !done.Success {
+		done := doHostReq(t, engine, http.MethodPost, "/panel/api/tunnels/engine/control", body)
+		if !done.Success {
 			t.Fatalf("control %v refused: %s", body, done.Msg)
+		}
+		if done.Msg != "" {
+			t.Fatalf("control %v succeeded with msg %q; the panel toasts any msg, so a success must carry none", body, done.Msg)
 		}
 	}
 	for _, body := range []map[string]any{
