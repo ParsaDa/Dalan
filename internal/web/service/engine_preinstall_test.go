@@ -12,16 +12,21 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/tor"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/engine"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/rakhsh"
 )
 
 // emptyEngineSlots points both external engines at binaries that are not installed yet.
 func emptyEngineSlots(t *testing.T) {
 	t.Helper()
-	oldBackpack, oldRakhsh := tunnelEngines, rakhshEngines
+	oldBackpack, oldRakhsh, oldCTunnel := tunnelEngines, rakhshEngines, forwarderEngines["ctunnel"]
 	tunnelEngines = backpack.NewSupervisor(filepath.Join(t.TempDir(), "backpack"), t.TempDir())
 	rakhshEngines = rakhsh.NewSupervisor(filepath.Join(t.TempDir(), "rakhsh"), t.TempDir())
-	t.Cleanup(func() { tunnelEngines, rakhshEngines = oldBackpack, oldRakhsh })
+	ctunnel, _ := forwarder.ByID("ctunnel")
+	forwarderEngines["ctunnel"] = ctunnel.NewSupervisor(filepath.Join(t.TempDir(), "ctunnel"), t.TempDir())
+	t.Cleanup(func() {
+		tunnelEngines, rakhshEngines, forwarderEngines["ctunnel"] = oldBackpack, oldRakhsh, oldCTunnel
+	})
 }
 
 func TestMissingEnginesAreInstalledAndOneFailureDoesNotStopTheRest(t *testing.T) {
@@ -36,7 +41,7 @@ func TestMissingEnginesAreInstalledAndOneFailureDoesNotStopTheRest(t *testing.T)
 	asked := map[string]int{}
 	src := func(_ context.Context, id, version, _ string) (engine.Release, error) {
 		asked[id]++
-		if id == "rakhsh" {
+		if id == "rakhsh" || id == "ctunnel" {
 			return engine.Release{}, errors.New("no route to the release server")
 		}
 		return rel, nil
@@ -45,9 +50,13 @@ func TestMissingEnginesAreInstalledAndOneFailureDoesNotStopTheRest(t *testing.T)
 		return tor.Fetch(ctx, server.Client(), server.URL, tor.PinnedVersion, runtime.GOARCH)
 	})
 
-	if len(got) != 3 || got[0].Label != "BackPack" || got[1].Label != "Rakhsh" || got[2].Label != "Tor" {
-		t.Fatalf("results = %+v, want BackPack, Rakhsh, Tor in that order", got)
+	if len(got) != 4 || got[0].Label != "BackPack" || got[1].Label != "Rakhsh" || got[2].Label != "C-Tunnel gaming" || got[3].Label != "Tor" {
+		t.Fatalf("results = %+v, want BackPack, Rakhsh, C-Tunnel gaming, Tor in that order: a fresh server needs every engine the dashboard controls", got)
 	}
+	if asked["ctunnel"] != 1 || got[2].Installed || got[2].Err == nil {
+		t.Fatalf("C-Tunnel = %+v after %d downloads, want it tried once and its reason kept", got[2], asked["ctunnel"])
+	}
+	got = append(got[:2], got[3])
 	if !got[0].Installed || got[0].Err != nil || got[0].Version != backpack.PinnedVersion {
 		t.Fatalf("BackPack = %+v, want installed at %s", got[0], backpack.PinnedVersion)
 	}
@@ -69,7 +78,7 @@ func TestMissingEnginesAreInstalledAndOneFailureDoesNotStopTheRest(t *testing.T)
 		t.Fatal("Tor was downloaded again although it is installed")
 		return engine.Release{}, nil
 	})
-	if asked["backpack"] != 0 || !again[0].Installed || again[0].Err != nil || !again[2].Installed {
+	if asked["backpack"] != 0 || !again[0].Installed || again[0].Err != nil || !again[3].Installed {
 		t.Fatalf("second run asked %v and returned %+v; installed engines must be left alone", asked, again)
 	}
 	if asked["rakhsh"] != 1 || again[1].Err == nil {

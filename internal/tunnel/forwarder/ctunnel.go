@@ -70,7 +70,8 @@ var ctunnelEngine = Engine{
 		"ctunnel-offline-arm64.zip": "5d3a1643c599599cb7ed6c455a63c5b84a3972e0ae72fd0537d2e2043d00bd7e",
 		"ctunnel-offline-armv7.zip": "fa191e8d79056416206f8efafa7cb5b7f65e0a253274fb848ccc8dab77669abe",
 	},
-	Preflight: func(transport string) error { return CTunnelProbe(transport) },
+	Preflight:    func(transport string) error { return CTunnelProbe(transport) },
+	Preinstalled: true,
 }
 
 // CTunnelProbe is replaced by tests; it asks this server whether it can run C-Tunnel.
