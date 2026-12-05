@@ -28,6 +28,7 @@ import { JoinMainPanelDialog } from './JoinMainPanel';
 import NodeFormModal from './NodeFormModal';
 import NodeHistoryPanel from './NodeHistoryPanel';
 import ReenrolNotices from './ReenrolNotices';
+import { engineLabel } from '@/pages/tunnels/forwardingEngines';
 
 function useNodeTraffic(): Map<number, number> {
   const q = useQuery({
@@ -270,7 +271,7 @@ export default function NodesPage() {
   const linkFor = (n: NodeRecord) => {
     const tu = tunnels.find((x) => x.nodeId === n.id);
     return tu
-      ? `${tu.engine === 'rakhsh' ? 'Rakhsh' : 'BackPack'} · ${t(tu.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse')}`
+      ? `${engineLabel(tu.engine)} · ${t(tu.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse')}`
       : undefined;
   };
   const runProbe = async (n: NodeRecord) => {

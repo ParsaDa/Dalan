@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { FlagDot, Pill, TileHead } from '@/components/dl/primitives';
+import { engineLabel } from '@/pages/tunnels/forwardingEngines';
 
 export interface MapInbound {
   id: number;
@@ -15,6 +16,7 @@ export interface MapTunnel {
   engine: string;
   mode: string;
   pingMs?: number;
+  nodeId?: number | null;
   nodeName: string;
   country?: string;
   nodeMs?: number;
@@ -26,6 +28,7 @@ interface RawInbound {
   protocol?: string;
   enable?: boolean;
   settings?: string;
+  clientStats?: { email?: string }[] | null;
 }
 
 function emailsOf(settings: string | undefined): string[] {
@@ -45,7 +48,15 @@ export function toMapInbounds(raw: readonly unknown[]): {
   const inbounds: MapInbound[] = [];
   for (const item of raw as RawInbound[]) {
     if (!item.enable || item.id === undefined) continue;
-    const emails = emailsOf(item.settings);
+    // Clients attached from the Clients page live in their own table and reach the list as clientStats.
+    const emails = [
+      ...new Set([
+        ...emailsOf(item.settings),
+        ...(Array.isArray(item.clientStats) ? item.clientStats : [])
+          .map((c) => c.email ?? '')
+          .filter(Boolean),
+      ]),
+    ];
     emails.forEach((email) => everyone.add(email));
     inbounds.push({
       id: item.id,
@@ -64,6 +75,7 @@ interface TunnelIn {
   mode: string;
   enable: boolean;
   nodeId?: number | null;
+  managePort?: number;
 }
 
 export function toMapTunnels(
@@ -73,15 +85,17 @@ export function toMapTunnels(
 ): MapTunnel[] {
   const rows: MapTunnel[] = [];
   tunnels.forEach((tunnel, i) => {
-    if (!tunnel.enable) return;
+    // A management tunnel carries the node's own panel, not users, so the map leaves it out.
+    if (!tunnel.enable || tunnel.managePort) return;
     const node = tunnel.nodeId ? nodes.find((n) => n.id === tunnel.nodeId) : undefined;
     const status = statuses[i];
     rows.push({
       id: tunnel.id,
       name: tunnel.name,
-      engine: tunnel.engine,
+      engine: engineLabel(tunnel.engine),
       mode: tunnel.mode === 'direct' ? 'direct' : 'reverse',
-      pingMs: status?.connected ? status.latencyMs : undefined,
+      pingMs: status?.connected && status.latencyMs > 0 ? status.latencyMs : undefined,
+      nodeId: tunnel.nodeId,
       nodeName: node?.name ?? tunnel.name,
       country: node?.country || undefined,
       nodeMs: node?.latencyMs,
@@ -101,24 +115,49 @@ function centres(count: number, height: number): number[] {
   return Array.from({ length: count }, (_, i) => first + i * STEP + ROW / 2);
 }
 
-function Links({ from, to, height }: { from: number[]; to: number[]; height: number }) {
+// Links joins every row on the left to every row on the right, or only the pairs given.
+function Links({
+  from,
+  to,
+  height,
+  pairs,
+}: {
+  from: number[];
+  to: number[];
+  height: number;
+  pairs?: [number, number][];
+}) {
+  const joined = pairs ?? from.flatMap((_, i) => to.map((__, j): [number, number] => [i, j]));
   return (
     <svg width={LINK_W} height={height} aria-hidden="true" style={{ flex: 'none' }}>
-      {from.flatMap((y1, i) =>
-        to.map((y2, j) => (
-          <path
-            key={`${i}-${j}`}
-            d={`M0 ${y1}C${LINK_W / 2} ${y1} ${LINK_W / 2} ${y2} ${LINK_W} ${y2}`}
-            fill="none"
-            stroke="var(--acc-line)"
-            strokeWidth="2"
-            strokeDasharray="4 5"
-            strokeLinecap="round"
-          />
-        )),
-      )}
+      {joined.map(([i, j]) => (
+        <path
+          key={`${i}-${j}`}
+          d={`M0 ${from[i]}C${LINK_W / 2} ${from[i]} ${LINK_W / 2} ${to[j]} ${LINK_W} ${to[j]}`}
+          fill="none"
+          stroke="var(--acc-line)"
+          strokeWidth="2"
+          strokeDasharray="4 5"
+          strokeLinecap="round"
+        />
+      ))}
     </svg>
   );
+}
+
+// nodesOf draws each node once: tunnels to the same node share its box, a tunnel with no node keeps its own.
+function nodesOf(tunnels: readonly MapTunnel[]) {
+  const nodes: { key: string; name: string; country?: string; ms?: number }[] = [];
+  const nodeOf = tunnels.map((tunnel) => {
+    const key = tunnel.nodeId ? `n${tunnel.nodeId}` : `t${tunnel.id}`;
+    let at = nodes.findIndex((n) => n.key === key);
+    if (at < 0) {
+      at = nodes.length;
+      nodes.push({ key, name: tunnel.nodeName, country: tunnel.country, ms: tunnel.nodeMs });
+    }
+    return at;
+  });
+  return { nodes, pairs: nodeOf.map((n, i): [number, number] => [i, n]) };
 }
 
 function Box({ children, map, edge }: { children: React.ReactNode; map?: string; edge?: boolean }) {
@@ -162,11 +201,13 @@ export function TrafficMap({
   inbounds,
   tunnels,
   thisServer,
+  thisCountry,
 }: {
   clients: number;
   inbounds: MapInbound[];
   tunnels: MapTunnel[];
   thisServer: string;
+  thisCountry?: string;
 }) {
   const { t } = useTranslation();
   const rows = Math.max(inbounds.length, tunnels.length, 1);
@@ -174,6 +215,8 @@ export function TrafficMap({
   const middle = [height / 2];
   const inboundY = centres(inbounds.length, height);
   const tunnelY = centres(tunnels.length, height);
+  const { nodes, pairs } = nodesOf(tunnels);
+  const nodeY = centres(nodes.length, height);
   const ms = (n: number | undefined) => (n === undefined ? '–' : t('dashboard.map.ms', { n }));
   return (
     <section className="tile s12" aria-label={t('tunnels.flowTitle')}>
@@ -222,7 +265,7 @@ export function TrafficMap({
           {inbounds.length === 0 && <Links from={middle} to={middle} height={height} />}
           <Column height={height}>
             <Box edge>
-              <FlagDot size={28} />
+              <FlagDot country={thisCountry || undefined} size={28} />
               <div>
                 <b>{thisServer}</b>
                 <div className="mut" style={{ fontSize: 12 }}>
@@ -248,13 +291,13 @@ export function TrafficMap({
                   </Box>
                 ))}
               </Column>
-              <Links from={tunnelY} to={tunnelY} height={height} />
+              <Links from={tunnelY} to={nodeY} pairs={pairs} height={height} />
               <Column height={height}>
-                {tunnels.map((tunnel) => (
-                  <Box key={tunnel.id} map="node">
-                    <FlagDot country={tunnel.country} size={28} />
-                    <b>{tunnel.nodeName}</b>
-                    <Pill tone="neutral">{ms(tunnel.nodeMs)}</Pill>
+                {nodes.map((node) => (
+                  <Box key={node.key} map="node">
+                    <FlagDot country={node.country} size={28} />
+                    <b>{node.name}</b>
+                    <Pill tone="neutral">{ms(node.ms)}</Pill>
                   </Box>
                 ))}
               </Column>

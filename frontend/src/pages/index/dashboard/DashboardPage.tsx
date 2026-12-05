@@ -48,6 +48,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { RestartModal, useXrayRestart } from './xrayRestartUi';
 import { useSparkHistory } from './useSparkHistory';
 import { useOverviewHistory } from '../useOverviewHistory';
+import { engineLabel } from '@/pages/tunnels/forwardingEngines';
 
 const days = (secs: number) => Math.max(0, Math.floor(secs / 86400));
 
@@ -148,6 +149,7 @@ function TunnelLine({
   const { setEnable } = useTunnelMutations();
   const [busy, setBusy] = useState(false);
   const probe = useTunnelStatus(tunnel.id, tunnel.enable);
+  const ping = probe.data?.connected && probe.data.latencyMs > 0 ? probe.data.latencyMs : 0;
   const row = tunnelRow(tunnel, nodes);
   const st: Status = !tunnel.enable
     ? 'off'
@@ -164,7 +166,7 @@ function TunnelLine({
   const detail = [
     t(row.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse'),
     row.layer3 ? t('dashboard.tunnels.layer3') : '',
-    probe.data?.connected ? t('shell.ms', { n: fmtInt(probe.data.latencyMs) }) : '',
+    ping ? t('shell.ms', { n: fmtInt(ping) }) : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -175,7 +177,7 @@ function TunnelLine({
       <div className="f1">
         <div style={{ fontWeight: 750 }}>{route}</div>
         <div className="mut" style={{ fontSize: 12 }}>
-          <Badge>{tunnel.engine === 'rakhsh' ? 'Rakhsh' : 'BackPack'}</Badge> {detail}
+          <Badge>{engineLabel(tunnel.engine)}</Badge> {detail}
         </div>
       </div>
       <Pill status={st}>{word}</Pill>
@@ -196,9 +198,11 @@ function TunnelLine({
   );
 }
 
-function TunnelsTile({ nodes }: { nodes: NodeRef[] }) {
+// Management tunnels carry a node's own panel, not users; the node card already shows whether they work.
+export function TunnelsTile({ nodes }: { nodes: NodeRef[] }) {
   const { t } = useTranslation();
-  const { tunnels, fetched: loaded } = useTunnelsQuery();
+  const { tunnels: all, fetched: loaded } = useTunnelsQuery();
+  const tunnels = all.filter((tu) => !tu.managePort);
   const on = tunnels.filter((x) => x.enable).length;
   return (
     <section className="tile edge s4" aria-label={t('dashboard.tunnels.title')}>
@@ -553,7 +557,7 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
               <dt>{t('dashboard.nodes.link')}</dt>
               <dd>
                 {link
-                  ? `${link.engine === 'rakhsh' ? 'Rakhsh' : 'BackPack'} · ${t(link.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse')}`
+                  ? `${engineLabel(link.engine)} · ${t(link.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse')}`
                   : t('dashboard.nodes.panelLink')}
               </dd>
               <dt>{t('dashboard.nodes.inbounds')}</dt>
