@@ -1017,6 +1017,7 @@ export const NodeSchema = z.object({
   country: z.string(),
   cpuPct: z.number(),
   createdAt: z.number().int(),
+  dalanVersion: z.string(),
   depletedCount: z.number().int(),
   disabledCount: z.number().int(),
   enable: z.boolean(),
@@ -1100,6 +1101,7 @@ export const NodeViewSchema = z.object({
   country: z.string(),
   cpuPct: z.number(),
   createdAt: z.number().int(),
+  dalanVersion: z.string(),
   depletedCount: z.number().int(),
   disabledCount: z.number().int(),
   enable: z.boolean(),
@@ -1202,6 +1204,7 @@ export type PortStatus = z.infer<typeof PortStatusSchema>;
 
 export const ProbeResultUISchema = z.object({
   cpuPct: z.number(),
+  dalanVersion: z.string(),
   error: z.string(),
   latencyMs: z.number().int(),
   memPct: z.number(),

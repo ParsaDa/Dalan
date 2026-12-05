@@ -109,6 +109,7 @@ type Status struct {
 		Running    bool `json:"running"`
 	} `json:"amneziawg"`
 	PanelVersion string    `json:"panelVersion"`
+	DalanVersion string    `json:"dalanVersion"`
 	PanelGuid    string    `json:"panelGuid"`
 	Uptime       uint64    `json:"uptime"`
 	Loads        []float64 `json:"loads"`
@@ -769,6 +770,7 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	status.AmneziaWG.Running = amneziawgnet.GetManager().HasRunning() || amneziawgkern.GetManager().HasRunning()
 
 	status.PanelVersion = config.GetPanelVersion()
+	status.DalanVersion = config.GetDalanDisplayVersion()
 	if guid, err := s.settingService.GetPanelGuid(); err == nil {
 		status.PanelGuid = guid
 	}

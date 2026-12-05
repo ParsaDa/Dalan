@@ -7,13 +7,13 @@ import type { NodeRecord } from '@/schemas/node';
 import { renderWithProviders } from './test-utils';
 
 const noop = () => {};
-function renderCard(node: NodeRecord, behind: NodeRecord[] = []) {
+function renderCard(node: NodeRecord, behind: NodeRecord[] = [], latest = '') {
   renderWithProviders(
     <NodeCard
       node={node}
       behind={behind}
       traffic={0}
-      latest=""
+      latest={latest}
       onOpen={noop}
       onEdit={noop}
       onProbe={noop}
@@ -35,6 +35,26 @@ const base = {
 };
 
 describe('node card', () => {
+  it('shows the Dalan version and offers no update to a node already on the latest release', () => {
+    renderCard(
+      NodeRecordSchema.parse({ ...base, panelVersion: '3.11.0', dalanVersion: '0.7.9' }),
+      [],
+      '0.7.9',
+    );
+    expect(screen.getByText('v0.7.9')).toBeTruthy();
+    expect(screen.queryByText('3.11.0')).toBeNull();
+    expect(screen.queryByText('Update available')).toBeNull();
+  });
+
+  it('offers an update to a node behind the latest Dalan release', () => {
+    renderCard(
+      NodeRecordSchema.parse({ ...base, panelVersion: '3.11.0', dalanVersion: '0.7.8' }),
+      [],
+      '0.7.9',
+    );
+    expect(screen.getByText('Update available')).toBeTruthy();
+  });
+
   it('does not present an unavailable CPU as a measured zero', () => {
     renderCard(NodeRecordSchema.parse({ ...base, unavailableMetrics: ['cpu', 'uptime'] }));
     expect(screen.queryByText('0%')).toBeNull();

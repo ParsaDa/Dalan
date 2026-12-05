@@ -38,6 +38,7 @@ type HeartbeatPatch struct {
 	LatencyMs          int
 	XrayVersion        string
 	PanelVersion       string
+	DalanVersion       string
 	Guid               string
 	CpuPct             float64
 	MemPct             float64
@@ -1027,6 +1028,7 @@ func (s *NodeService) UpdateHeartbeat(id int, p HeartbeatPatch) error {
 		"latency_ms":          p.LatencyMs,
 		"xray_version":        p.XrayVersion,
 		"panel_version":       p.PanelVersion,
+		"dalan_version":       p.DalanVersion,
 		"cpu_pct":             p.CpuPct,
 		"mem_pct":             p.MemPct,
 		"uptime_secs":         p.UptimeSecs,
@@ -1396,6 +1398,7 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 				ErrorMsg string `json:"errorMsg"`
 			} `json:"xray"`
 			PanelVersion string `json:"panelVersion"`
+			DalanVersion string `json:"dalanVersion"`
 			PanelGuid    string `json:"panelGuid"`
 			Uptime       uint64 `json:"uptime"`
 			NetIO        struct {
@@ -1428,6 +1431,7 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string)
 	patch.XrayState = o.Xray.State
 	patch.XrayError = o.Xray.ErrorMsg
 	patch.PanelVersion = o.PanelVersion
+	patch.DalanVersion = o.DalanVersion
 	if len(o.PanelGuid) > maxPanelGuidLen {
 		patch.LastError = fmt.Sprintf("remote panel reported a %d-byte panelGuid", len(o.PanelGuid))
 		return patch, errors.New(patch.LastError)
@@ -1444,6 +1448,7 @@ type ProbeResultUI struct {
 	LatencyMs          int      `json:"latencyMs" example:"42"`
 	XrayVersion        string   `json:"xrayVersion" example:"25.10.31"`
 	PanelVersion       string   `json:"panelVersion" example:"v3.x.x"`
+	DalanVersion       string   `json:"dalanVersion" example:"0.7.9"`
 	CpuPct             float64  `json:"cpuPct" example:"12.5"`
 	MemPct             float64  `json:"memPct" example:"45.2"`
 	UptimeSecs         uint64   `json:"uptimeSecs" example:"86400"`
@@ -1460,6 +1465,7 @@ func (p HeartbeatPatch) ToUI(ok bool) ProbeResultUI {
 		LatencyMs:          p.LatencyMs,
 		XrayVersion:        p.XrayVersion,
 		PanelVersion:       p.PanelVersion,
+		DalanVersion:       p.DalanVersion,
 		CpuPct:             p.CpuPct,
 		MemPct:             p.MemPct,
 		UptimeSecs:         p.UptimeSecs,

@@ -19,6 +19,7 @@ export const NodeRecordSchema = z
     memPct: z.number().optional(),
     xrayVersion: z.string().optional(),
     panelVersion: z.string().optional(),
+    dalanVersion: z.string().optional(),
     uptimeSecs: z.number().optional(),
     unavailableMetrics: z.array(z.string()).optional(),
     inboundCount: z.number().optional(),

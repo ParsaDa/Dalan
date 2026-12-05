@@ -4102,6 +4102,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "dalanVersion": {
+        "example": "0.7.9",
+        "type": "string"
+      },
       "depletedCount": {
         "example": 1,
         "type": "integer"
@@ -4267,6 +4271,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "country",
       "cpuPct",
       "createdAt",
+      "dalanVersion",
       "depletedCount",
       "disabledCount",
       "enable",
@@ -4503,6 +4508,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "dalanVersion": {
+        "example": "0.7.9",
+        "type": "string"
+      },
       "depletedCount": {
         "example": 1,
         "type": "integer"
@@ -4660,6 +4669,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "country",
       "cpuPct",
       "createdAt",
+      "dalanVersion",
       "depletedCount",
       "disabledCount",
       "enable",
@@ -4953,6 +4963,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 12.5,
         "type": "number"
       },
+      "dalanVersion": {
+        "example": "0.7.9",
+        "type": "string"
+      },
       "error": {
         "type": "string"
       },
@@ -4997,6 +5011,7 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "cpuPct",
+      "dalanVersion",
       "error",
       "latencyMs",
       "memPct",

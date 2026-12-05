@@ -565,7 +565,7 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
                 <bdi>{SizeFormatter.sizeFormat(traffic.get(node.id) ?? 0)}</bdi>
               </dd>
               <dt>{t('dashboard.nodes.version')}</dt>
-              <dd className="num">{node.panelVersion || '–'}</dd>
+              <dd className="num">{node.dalanVersion || '–'}</dd>
             </dl>
           </section>
           {behind.length > 0 && (

@@ -947,6 +947,7 @@ export interface Node {
   country: string;
   cpuPct: number;
   createdAt: number;
+  dalanVersion: string;
   depletedCount: number;
   disabledCount: number;
   enable: boolean;
@@ -1027,6 +1028,7 @@ export interface NodeView {
   country: string;
   cpuPct: number;
   createdAt: number;
+  dalanVersion: string;
   depletedCount: number;
   disabledCount: number;
   enable: boolean;
@@ -1122,6 +1124,7 @@ export interface PortStatus {
 
 export interface ProbeResultUI {
   cpuPct: number;
+  dalanVersion: string;
   error: string;
   latencyMs: number;
   memPct: number;

@@ -20,7 +20,7 @@ import { nodeStatus } from '@/components/dl/shell/useFrameStatus';
 import { fetchSlimInbounds } from '@/pages/inbounds/useInbounds';
 import { keys } from '@/api/queryKeys';
 import { countryName } from '@/pages/xray/outbounds/outbounds-tab-helpers';
-import { formatPanelVersion } from '@/lib/panel-version';
+import { formatPanelVersion, isPanelUpdateAvailable } from '@/lib/panel-version';
 import { HttpUtil, SizeFormatter } from '@/utils';
 import type { PanelUpdateInfo } from '../index/PanelUpdateModal';
 import { EnrolNodeDialog } from './EnrolNode';
@@ -98,10 +98,11 @@ export function NodeCard({
           : 'shell.status.paused',
   );
   const missing = new Set(node.unavailableMetrics ?? []);
+  // Only a node's Dalan version compares with the latest Dalan release; panelVersion is the 3x-ui base.
   const updatable =
     !!latest &&
     !!node.panelVersion &&
-    formatPanelVersion(node.panelVersion) !== formatPanelVersion(latest);
+    (!node.dalanVersion || isPanelUpdateAvailable(latest, node.dalanVersion));
   const sub = [
     node.country ? countryName(node.country, i18n.language) : '',
     offline
@@ -164,7 +165,7 @@ export function NodeCard({
           </dd>
           <dt>{t('dashboard.nodes.version')}</dt>
           <dd className="num">
-            {node.panelVersion ? formatPanelVersion(node.panelVersion) : '–'}
+            {node.dalanVersion ? formatPanelVersion(node.dalanVersion) : '–'}
             {updatable && (
               <>
                 {' '}

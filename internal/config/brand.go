@@ -20,3 +20,11 @@ var dalanVersion string
 func GetDalanVersion() string {
 	return strings.TrimSpace(dalanVersion)
 }
+
+// GetDalanDisplayVersion is the version operators see: Dalan's own, or "dev+<commit>" on a dev build.
+func GetDalanDisplayVersion() string {
+	if IsDevBuild() {
+		return GetPanelVersion()
+	}
+	return GetDalanVersion()
+}
