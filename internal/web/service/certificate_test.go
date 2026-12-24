@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"gorm.io/gorm"
+
 	"github.com/mhsanaei/3x-ui/v3/internal/certstore"
 	"github.com/mhsanaei/3x-ui/v3/internal/certstore/certtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -254,6 +256,37 @@ func TestFailedRenewalKeepsTheOldCertificateAndSaysWhy(t *testing.T) {
 	}
 	if after.NotAfter != before.NotAfter || after.CertFile != before.CertFile {
 		t.Fatalf("the working certificate changed: %+v", after)
+	}
+}
+
+// The page stops asking once nothing is being issued, so a request that ends while the list is read
+// must not come back as finished with the row as it was before.
+func TestListNeverShowsAFinishedRequestWithoutItsResult(t *testing.T) {
+	s, _ := initCertDB(t)
+	row := &model.Certificate{Name: "a.example.com", Source: model.CertSourceACME, Domains: []string{"a.example.com"}, Folder: "a"}
+	db := database.GetDB()
+	if err := db.Create(row).Error; err != nil {
+		t.Fatal(err)
+	}
+	issuing.Store(row.Id, true)
+	t.Cleanup(func() { issuing.Delete(row.Id) })
+	finish := func(tx *gorm.DB) {
+		if _, busy := issuing.Load(row.Id); !busy || tx.Statement.Table != "certificates" {
+			return
+		}
+		if err := db.Exec("UPDATE certificates SET last_error = 'refused' WHERE id = ?", row.Id).Error; err != nil {
+			t.Error(err)
+		}
+		issuing.Delete(row.Id)
+	}
+	if err := db.Callback().Query().After("gorm:query").Register("test:finish", finish); err != nil {
+		t.Fatal(err)
+	}
+	if got := certByID(t, s, row.Id); !got.Issuing && got.LastError == "" {
+		t.Fatalf("listed as finished without a result: %+v", got)
+	}
+	if got := certByID(t, s, row.Id); got.Issuing || got.LastError != "refused" {
+		t.Fatalf("the next list = %+v, want the result", got)
 	}
 }
 

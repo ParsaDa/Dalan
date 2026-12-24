@@ -92,6 +92,12 @@ func (s *CertificateService) get(id int) (*model.Certificate, error) {
 
 // List returns every stored certificate with the places that use it.
 func (s *CertificateService) List() ([]CertificateInfo, error) {
+	// Taken before the rows: a request that ends in between must not show an old row as final.
+	busy := map[int]bool{}
+	issuing.Range(func(id, _ any) bool {
+		busy[id.(int)] = true
+		return true
+	})
 	rows, err := s.all()
 	if err != nil {
 		return nil, err
@@ -103,12 +109,11 @@ func (s *CertificateService) List() ([]CertificateInfo, error) {
 		if err != nil {
 			return nil, err
 		}
-		_, busy := issuing.Load(c.Id)
 		certFile, keyFile := certificateFiles(c)
 		out = append(out, CertificateInfo{
 			Id: c.Id, Name: c.Name, Source: c.Source, Domains: c.Domains, Issuer: c.Issuer,
 			NotBefore: c.NotBefore, NotAfter: c.NotAfter, CertFile: certFile, KeyFile: keyFile,
-			Email: c.Email, Issuing: busy, LastError: c.LastError, UsedBy: uses,
+			Email: c.Email, Issuing: busy[c.Id], LastError: c.LastError, UsedBy: uses,
 		})
 	}
 	return out, nil
