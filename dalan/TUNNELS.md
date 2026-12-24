@@ -42,10 +42,10 @@ The Xray tunnel engine of earlier versions was removed in 0.6.0; see "Upgrading"
 
 ### A BackPack tunnel
 
-1. On both servers open **Tunnels**. If a notice says the BackPack engine is not installed, press **Install BackPack**. Dalan downloads the pinned BackPack release (2.0.0), checks it against the checksums published with it, and puts it in the panel's `bin` folder. A server that cannot reach GitHub needs the `backpack` binary copied into that folder by hand.
+1. On both servers open **Tunnels**. If a notice says the BackPack engine is not installed, press **Install BackPack**. Dalan downloads the pinned BackPack release (2.1.0), checks it against the checksums published with it, and puts it in the panel's `bin` folder. A server that cannot reach GitHub needs the `backpack` binary copied into that folder by hand.
 2. On the **exit** server, create the inbound users will use, for example VLESS on port 2096.
 3. On the **entry** server, **New tunnel**, choose **BackPack**:
-   - *Transport*: how the tunnel looks on the wire (`wssmux`, `tcpmux`, `quic`, `kcp`, ...).
+   - *Transport*: how the tunnel looks on the wire (`wssmux`, `tcpmux`, `quic`, `kcp`, ...). BackPack 2.1.0 adds `stealth`, the cover methods `sudoku`, `ledger`, `tide` and `chameleon`, and the HTTPS methods `vision`, `xhttp` and `native` (TCP only; the panel downloads and checks the helper programs they need). The form sorts the methods by what they are for and says what each one needs.
    - *Fallback transports*: tried in order when the main one is blocked.
    - *Inbounds*: the entry-server inbounds whose traffic leaves through the tunnel.
    - *Forwarded ports* (optional): `443=127.0.0.1:2096` opens 443 on the entry server and delivers it to port 2096 on the exit server as a raw pipe.
@@ -55,7 +55,7 @@ With *Inbounds*, users keep connecting to the entry server and their traffic exi
 
 With *Forwarded ports*, users connect to the entry server on port 443 and reach the inbound on the exit server; the traffic is not routed, so they get the entry server's address.
 
-Every enabled entry tunnel is listed read-only under **Xray → Outbounds** and can be chosen in **Routing** and **Balancers**.
+Every enabled entry tunnel is listed under **Outbounds** with its status, latency and speed test, and can be chosen in **Routing** and in a balancer.
 
 Dalan keeps one BackPack process per tunnel, restarts it if it exits, and stops it when the tunnel is disabled or deleted. A BackPack tunnel shows **Connected** on both servers, taken from what the engine itself reports; it has no latency figure.
 
@@ -63,32 +63,32 @@ Some BackPack transports need root or raw packets (`pck`, `xdi`) and do not work
 
 ### A Rakhsh tunnel
 
-1. On both servers open **Tunnels**. If a notice says the Rakhsh engine is not installed, press **Install Rakhsh** (the pinned release is `v0.1.0`, checked against the checksums published with it). A server that cannot reach GitHub can use **Download through node** or have the `rakhsh` binary copied into the panel's `bin` folder by hand.
+1. On both servers open **Tunnels**. If a notice says the Rakhsh engine is not installed, press **Install Rakhsh** (the pinned release is `v0.2.0`, checked against the checksums published with it). A server that cannot reach GitHub can use **Download through node** or have the `rakhsh` binary copied into the panel's `bin` folder by hand.
 2. On the **entry** server, **New tunnel**, choose **Rakhsh**, pick **Reverse** or **Direct**, a *carrier* and optional *forwarded ports*, then open **Advanced options**.
 3. Copy the setup link and import it on the exit server. The link carries the Noise keys and the tunnel secret, so treat it like a password and never post it anywhere.
 
 - *Carrier*: `tcp`, `tls`, `ws`, `wss`, `quic`, `quicv2`, `kcp` and the `shabdiz-udp`/`shabdiz-tcp` carriers work as normal sockets. `faketcp`, `icmp`, `spoof`, `l2tcp` and the other raw carriers forge or wrap packets: they need root on **both** servers, do not work in most containers, and need `peer_ip` (the panel makes the field required when you pick one): enter the address of the server that dials, that is the exit server in a reverse tunnel and the entry server in a direct one. The dialling end is given the listening server's address by itself, the exit end swaps `spoof_src_ip` and `spoof_peer_src`, and `bind` stays on the server where you set it.
 - *Forwarded ports*: `listen=target`, for example `443=127.0.0.1:2096`; add `/udp` after the target for UDP. A bare `443` is refused. Traffic of whole inbounds uses *Inbounds* instead, as with BackPack.
-- *Reverse* (default): the exit server dials the entry server. *Direct*: the entry server dials the exit server; set `l3_addr` to also get a routed layer-3 device (needs root). Only a reverse tunnel can be an Xray outbound.
+- *Reverse* (default): the exit server dials the entry server. *Direct*: the entry server dials the exit server; set `l3_addr` to also get a routed layer-3 device (needs root).
 - *Links*: each entry has its own carrier, address and, if wanted, settings only that link overrides (`sni`, `ws_path`, `edge_ip` and similar). Links are tried in the order given, so a blocked carrier can fall back to the next. `link_policy` chooses failover or spread.
 - *Advanced options*: every setting the panel can write, grouped as Rakhsh groups them (encryption and resume, tunnel, links, pacing, raw carriers, layer 3, limits). Settings that only make sense on the entry end (`limit_*`, `quota_*`) are hidden when you edit an exit end.
 
 A Rakhsh tunnel shows **Connected** with how many of its lanes are up (`3 of 4 lanes`) and the loss the engine measures, both read from the engine's own status socket. When no lane is up the **Down** tag shows the engine's reason on hover.
 
-What it does not do: Dalan does not switch carriers by measured packet loss (the engine's own link policy is all there is), the engine's router sections (`rules`, `fleet`, the OpenVPN helper) are not exposed, and Dalan has not yet run Rakhsh on real servers or across a filtered link. Its own tests ran a real pair on loopback over `tcp` and `wss` only.
+What it does not do: Dalan does not switch carriers by measured packet loss (the engine's own link policy is all there is), the engine's router sections (`rules`, `fleet`, the OpenVPN helper) are not exposed, and Dalan has not yet run Rakhsh on real servers or across a filtered link. Its own tests ran real pairs on one machine only.
 
 ### Reverse and direct
 
 Every tunnel is labelled **Reverse** or **Direct** in the Tunnels page and in the Outbounds table.
 
 - **Reverse** (the default): the exit server dials the entry server, so the entry server never needs to reach the exit server. It passes filtering that only blocks inbound connections, works with CDN transports (`ws`, `wss`) and carries Xray traffic.
-- **Direct** (BackPack layer 3, BackPack 2.0.0 and newer): the entry server dials the exit server and they exchange IP packets through an encrypted GRE link. It is for games and anything that needs the lowest ping, because the packets are not wrapped in a TCP stream. Choose **BackPack**, then **Direct**, then a *carrier* (`pck`, `sni` or `xdi`; BackPack 2 removed `udp` and `quic`, and Dalan moves a tunnel that used them to `pck` on both ends) and the ports to forward (`27015`, or `27015=10.10.7.2:27015`, with *Accept UDP* for UDP games). The panel picks a private `/30` in `10.10.0.0/16` for the link and shows nothing about it; the two ends get mirrored addresses.
+- **Direct** (BackPack layer 3): the entry server dials the exit server and they exchange IP packets through an encrypted GRE link. It is for games and anything that needs the lowest ping, because the packets are not wrapped in a TCP stream. Choose **BackPack**, then **Direct**, then a *carrier* (`pck`, `sni`, `xdi`, and from BackPack 2.1.0 `masque` and `awg`) and the ports to forward (`27015`, or `27015=10.10.7.2:27015`, with *Accept UDP* for UDP games). The panel picks a private `/30` in `10.10.0.0/16` for the link and shows nothing about it; the two ends get mirrored addresses.
 
-A direct tunnel needs root and `/dev/net/tun` on **both** servers, so it does not work in most containers. Its carriers are UDP, raw packets or QUIC, which a CDN does not pass: for a CDN use a reverse tunnel with `ws`/`wss`. A direct tunnel is **not** an Xray outbound (there is no loopback relay in it), so it is not offered in Routing; it carries only the forwarded ports. It shows **Connected** when its link interface (`dl<id>`) is up; the exit server must be reachable on the tunnel's port.
+A direct tunnel needs root and `/dev/net/tun` on **both** servers, so it does not work in most containers. Its carriers are UDP, raw packets or QUIC, which a CDN does not pass: for a CDN use a reverse tunnel with `ws`/`wss`. From 0.8.0 a direct tunnel is also an Xray outbound: the entry server dials the exit's address inside the link, and the exit opens a door there that leads to its loopback relay only. It shows **Connected** when its link interface (`dl<id>`) is up; the exit server must be reachable on the tunnel's port.
 
 ### Options
 
-**Advanced options** in the form lists every BackPack setting the panel can write, grouped as BackPack groups them: logging, limits, performance (`nodelay`, `keepalive_period`, ...), multiplexing, failover, CDN (`edge_ip` and friends, for `ws`/`wss` behind a CDN), and for direct tunnels the carrier and link-quality settings (`mtu`, `fec_data`, `fec_parity`, `bandwidth_mbps`, ...). A field left empty is not written, so the engine keeps its default. The setting travels in the setup link, and each end writes the ones that apply to its role. A few BackPack keys are not offered: the Naive and Xray helper sections, the monitor page and spoofed source addresses (`spoof` carrier).
+**Advanced options** in the form lists every BackPack setting the panel can write, grouped as BackPack groups them: logging, limits, performance (`nodelay`, `keepalive_period`, ...), multiplexing, failover, CDN (`edge_ip` and friends, for `ws`/`wss` behind a CDN), and for direct tunnels the carrier and link-quality settings (`mtu`, `fec_data`, `fec_parity`, `bandwidth_mbps`, ...). A field left empty is not written, so the engine keeps its default. The setting travels in the setup link, and each end writes the ones that apply to its role. A few BackPack keys are not offered: the monitor page and spoofed source addresses (`spoof` carrier).
 
 ### Editing
 
@@ -115,16 +115,16 @@ The **C-Tunnel** engine runs the official, unmodified release of [C-Tunnel](http
 
 Methods (every one works in reverse and direct mode):
 
-- **Port methods** (forwarded ports only): `tcp`, `tcpmux`, `pck`, `ws`, `wsmux`, `wss`, `wssmux`, `udp`, `udpmux` and `game-kcp`.
+- **Port methods**: `tcp`, `tcpmux`, `pck`, `ws`, `wsmux`, `wss`, `wssmux`, `udp`, `udpmux`, `quic-datagram` and `game-kcp`.
 - **Gaming and stealth over an interface**: `game-udp` (lowest delay), `game-fec`, `game-dup`, `game-dtls`, `wg-stealth`, `rudp-fec`, `faketcp`, `stealth-tcp` and `stealth-ws`.
 - **`icmp`** hides the traffic in ping packets and has no port.
 
-The methods that use a TUN interface take an address block from the relay port and an MTU of 1380.
+The methods that use a TUN interface take an address block from the relay port and an MTU of 1280 unless you choose another.
 
-Settings: **Public IPv4 address of the end that dials** (required on both ends), **Profile** (`eco`, `turbo` or `hyper`) and, for the `ws` family only, **Server name (SNI)**.
+Settings: **Public IPv4 address of the end that dials**, **Profile** (`eco`, `turbo` or `hyper`) and the settings the chosen method reads, such as the server name and edge address of the `ws` family, or congestion control and obfuscation of `quic-datagram`. The form shows only those.
 
 - The panel must run as **root** on Linux. Before a tunnel is made or its link imported, the panel checks root, the `ip` command and `/dev/net/tun` for the chosen method and refuses with that reason.
-- Open the ports of the method in the firewall of both servers. A C-Tunnel tunnel has no Xray relay, so **Speed test** and **use as outbound** do not apply to it. Its status is only whether its process is running.
+- Open the ports of the method in the firewall of both servers. From 0.8.0 a C-Tunnel tunnel is an Xray outbound like the others, with the speed test between the two servers. Both servers need Dalan 0.8.0; for a tunnel made with an older version, copy the setup link again and import it on the exit server. Its own status is only whether its process is running.
 - The methods that need only the kernel (`6to4`, `ipip`, `gre`, `vxlan`, `eoip`, `xgre` and similar) are not offered as C-Tunnel tunnels, because Dalan needs a long-running process to supervise; the **Kernel carriers** engine already covers GRE, IPIP and VXLAN. They are covered by the connection test below.
 
 ### Connection test
@@ -146,7 +146,7 @@ The speed test button (the lightning bolt) on an entry tunnel's row measures the
 
 How it works: every exit end of a tunnel answers speed tests on a loopback port of its own (the tunnel's relay port plus 1000, in 64400-65399). The entry end sends and receives bytes there through the relay, so the numbers are what the tunnel carries.
 
-- Only an enabled reverse entry tunnel (BackPack, Rakhsh or a kernel carrier) can be tested. An exit end, a direct tunnel (it has no relay) and a management tunnel are refused.
+- Only an enabled entry tunnel that is an Xray outbound can be tested. An exit end, a management tunnel and a Rakhsh `shabdiz` tunnel (one UDP port and nothing else) are refused.
 - The exit server must run a Dalan version that has this test (0.7.0 or newer). An older one is reported as not answering the speed test, and the message says whether nothing listens there or nothing replied. A tunnel that was just made is not ready on the exit end at once (the exit's Xray picks up the relay on its next restart pass, up to 30 seconds), so the test keeps trying for 45 seconds before it reports that.
 - One speed test runs at a time on a panel. Starting the same tunnel again joins the running test; starting another tunnel waits until it ends.
 - The **Run speed test** card on the Tunnels page (it was on the dashboard before 0.7.8) measures this server itself against speedtest.net and does not go through any tunnel.
@@ -205,15 +205,23 @@ In **Tunnels → New tunnel**, after choosing a node under **Create the other en
 
 ## Spare tunnels
 
-Tunnel pools were removed in 0.8.0. A balancer does the same job for any outbound: in **Routing → Balancers**, pick two or more `tunnel-<name>` outbounds and point a rule for your inbound at the balancer. If an older version had a pool, its inbounds now leave through the tunnel that was carrying them.
+Tunnel pools were removed in 0.8.0. A balancer does the same job for any outbound: in **Routing → Balancers**, pick two or more `tunnel-<name>` outbounds and the inbounds that should use them. If an older version had a pool, its inbounds now leave through the tunnel that was carrying them.
+
+## Reverse tunnels made with a config
+
+A reverse tunnel you build yourself from a VLESS config is found by its *reverse tag* and listed on the Tunnels page and in **Outbounds**, with a button that opens the config that owns it. The panel asks the running Xray whether the other server is connected. It is changed and deleted in that config, not here.
+
+## Certificates of a tunnel
+
+A method that presents a TLS certificate can use one from the **Certificates** page. The entry end reads it from this panel; when it is renewed the engine restarts with the new one. Choosing one also fills in the name the exit server checks. The certificate and its key are never put in the setup link and never sent to a node. Without one, the two ends use a private certificate derived from the tunnel's secret.
 
 ## Traffic per tunnel
 
-The **Traffic** column of an entry tunnel shows what has passed through it, up and down, since Xray last started. The panel switches Xray's outbound statistics on for the generated config by itself; nothing needs changing in the Xray settings. BackPack direct tunnels show nothing there; a BackPack reverse tunnel shows what its outbound carried.
+The **Traffic** column of an entry tunnel shows what has passed through it, up and down, since Xray last started. The panel switches Xray's outbound statistics on for the generated config by itself; nothing needs changing in the Xray settings. Raw forwarded ports are not counted; the column shows what the tunnel's outbound carried.
 
 ## Installing and updating the engines
 
-On the Tunnels page, **Install BackPack**, **Install Rakhsh** and each engine's **Update engine** fetch the newest release of that engine (**Install** the one this Dalan version pins: BackPack 2.0.0, Rakhsh 0.1.0). The page shows one bar per engine that a tunnel on it uses. The release is checked against the checksums published with it before it replaces the engine, and the engine it replaces is kept. After an update, tunnels that were connected must reconnect within about 75 seconds; if they do not, the earlier engine is put back and the update fails with that reason.
+On the Tunnels page, **Install BackPack**, **Install Rakhsh** and each engine's **Update engine** fetch the newest release of that engine (**Install** the one this Dalan version pins: BackPack 2.1.0, Rakhsh 0.2.0). The page shows one bar per engine that a tunnel on it uses. The release is checked against the checksums published with it before it replaces the engine, and the engine it replaces is kept. After an update, tunnels that were connected must reconnect within about 75 seconds; if they do not, the earlier engine is put back and the update fails with that reason.
 
 ## Starting and stopping an engine
 
@@ -244,8 +252,9 @@ Everything a BackPack or Rakhsh process prints goes to the panel log as `BackPac
 
 - Loss-aware switching between carriers or tunnels (planned for a later version).
 - Rakhsh's router sections.
-- A direct tunnel as an Xray outbound, and a direct tunnel through a CDN (neither is possible with a layer-3 link).
-- BackPack's `spoof` carrier and its Naive and Xray helper sections.
+- A direct tunnel through a CDN (not possible with a layer-3 link).
+- BackPack's `spoof` carrier.
+- C-Tunnel's failover over several addresses, its MikroTik kernel methods and its built-in proxy.
 - One shared port for the management tunnels of all nodes.
 
 ## Upgrading from a version with Xray tunnels
@@ -263,3 +272,7 @@ Version 0.7.7 adds the C-Tunnel engine and the connection test. Nothing is remov
 ## Upgrading to 0.7.8
 
 Version 0.7.8 changes where things are: the Speed test card is on the Tunnels page, **Install another engine** is gone, **How traffic flows** became the traffic map on the dashboard, and the engine controls are in **System tools**. Nothing is removed from tunnels and no existing tunnel changes.
+
+## Upgrading to 0.8.0
+
+Update **both** servers. Version 0.8.0 removes tunnel pools and the dashboard's traffic map, and moves balancers from the Xray settings to **Routing**. Existing tunnels keep working. To use a C-Tunnel or direct tunnel that an older version made as an outbound, copy its setup link again on the entry server and import it on the exit server.

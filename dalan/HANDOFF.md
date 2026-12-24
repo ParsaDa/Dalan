@@ -30,6 +30,15 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 
 ## State of the repository
 
+**0.8.0** (3x-ui 3.13.0) is the newest version; its list is in `dalan/RELEASE_NOTES_0.8.0.md`. What a maintainer needs beyond that:
+
+- Certificates: `internal/certstore/` (check, store, serve, ACME over port 80), `internal/web/service/certificate.go`, page `frontend/src/pages/certificates/`. The database holds the PEM, `<db folder>/certs/` the files. **Owner's rule: a certificate or private key never goes to a node**; `refuseStoredCertificate` enforces it.
+- Tunnel pools and the dashboard's traffic map are gone. A balancer over `tunnel-<name>` outbounds replaces a pool.
+- C-Tunnel and direct tunnels have a relay now (`internal/tunnel/carrier/doors.go`), so every entry tunnel but Rakhsh `shabdiz` is an Xray outbound.
+- Not verified: a certificate from the real Let's Encrypt (tested against a local ACME server), and the new engine methods across a real filtered link.
+
+The rest of this section describes older versions.
+
 `main` is at Dalan **0.5.2** (PR #17 merged); branch `fix/dalan-0.5.3` carries **0.5.3**. `v0.3.1` has working binaries but its Docker image never built (the Dockerfile compiled `main.go` alone and missed `enrol_cmd.go`); `v0.3.2` fixes that. Releases so far: `v0.1.0`, `v0.2.0`, plus the rolling `dev-latest` pre-release built on every push to `main`.
 
 | PR | What |

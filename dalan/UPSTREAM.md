@@ -43,7 +43,11 @@ Dalan features live in new files and packages, so a conflict means upstream chan
 | `Dockerfile`, `DockerEntrypoint.sh` | copy and source `DockerPrepare.sh` (platform `PORT`, `DALAN_*` variables); `main.go` also starts the front door (`internal/frontdoor`) |
 | `.github/workflows/ci.yml` | shellcheck list includes `DockerPrepare.sh` and `deploy/test/container-prepare.sh` |
 | `internal/web/web.go` | starts BackPack and Rakhsh tunnels after Xray in `startTask`, stops them before Xray in the stop path |
-| `internal/database/db.go`, `migrate_data.go` | `ServerTunnel` and `NodeEnrolment` in the model lists |
+| `internal/database/db.go`, `migrate_data.go` | `ServerTunnel`, `NodeEnrolment` and `Certificate` in the model lists |
+| `update.sh` | copies the database aside before the old version is removed (`_backup_database`), added by `scripts/dalan/rebrand.sh` from `scripts/dalan/backup-database.sh` |
+| `internal/web/web.go`, `internal/sub/sub.go` | HTTPS uses `certstore.ServerConfig`, which picks a stored certificate by domain and reloads renewed files |
+| `internal/web/middleware/domainValidator.go`, `entity/entity.go` | the panel and subscription domain accept a comma-separated list |
+| `frontend/src/pages/inbounds/form/security/tls.tsx`, `protocols/tuic.tsx`, `pages/settings/GeneralTab.tsx`, `SubscriptionGeneralTab.tsx` | a stored-certificate list above the certificate paths; never for an inbound of a node |
 | `tools/openapigen/main.go` | `ServerTunnel`, `NodeEnrolment` and the `enrolment` package in `StructAllow` |
 | `frontend/src/routes/panelRoutes.tsx`, `CommandPalette.tsx` | Tunnels route and its palette keywords |
 | `frontend/src/pages/nodes/NodeList.tsx` | `<EnrolNode />` button in the toolbar |
