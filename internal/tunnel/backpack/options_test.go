@@ -21,11 +21,11 @@ func TestEachEndWritesOnlyTheOptionsOfItsRole(t *testing.T) {
 		"log_level": "debug", "bandwidth_mbps": float64(50), "edge_ip": "198.51.100.7",
 		"health_failover": true, "fallback_addrs": []any{"198.51.100.8:443"},
 	}
-	portal, err := RenderConfig(reverseEnd(model.TunnelRolePortal, options))
+	portal, err := RenderConfig(reverseEnd(model.TunnelRolePortal, options), "")
 	if err != nil {
 		t.Fatalf("portal: %v", err)
 	}
-	bridge, err := RenderConfig(reverseEnd(model.TunnelRoleBridge, options))
+	bridge, err := RenderConfig(reverseEnd(model.TunnelRoleBridge, options), "")
 	if err != nil {
 		t.Fatalf("bridge: %v", err)
 	}
@@ -62,7 +62,7 @@ func TestRenderConfigRefusesAnOptionThatWouldBreakTheFileOrTheTunnel(t *testing.
 	}
 	for name, options := range cases {
 		t.Run(name, func(t *testing.T) {
-			if _, err := RenderConfig(reverseEnd(model.TunnelRoleBridge, options)); err == nil {
+			if _, err := RenderConfig(reverseEnd(model.TunnelRoleBridge, options), ""); err == nil {
 				t.Fatalf("RenderConfig accepted %v", options)
 			}
 		})
@@ -82,7 +82,7 @@ func directEnd(role string, options map[string]any) model.ServerTunnel {
 }
 
 func TestADirectPortalDialsTheExitAndForwardsItsPorts(t *testing.T) {
-	got, err := RenderConfig(directEnd(model.TunnelRolePortal, map[string]any{"fec_data": float64(10), "fec_parity": float64(2)}))
+	got, err := RenderConfig(directEnd(model.TunnelRolePortal, map[string]any{"fec_data": float64(10), "fec_parity": float64(2)}), "")
 	if err != nil {
 		t.Fatalf("RenderConfig: %v", err)
 	}
@@ -108,7 +108,7 @@ func TestADirectBridgeListensAndTakesTheOtherAddress(t *testing.T) {
 	bridge := directEnd(model.TunnelRoleBridge, nil)
 	bridge.ForwardPorts, bridge.AcceptUDP = nil, false
 	bridge.Options["local_ip"], bridge.Options["peer_ip"] = "10.10.7.2/30", "10.10.7.1"
-	got, err := RenderConfig(bridge)
+	got, err := RenderConfig(bridge, "")
 	if err != nil {
 		t.Fatalf("RenderConfig: %v", err)
 	}
@@ -131,7 +131,7 @@ func TestADirectTunnelNeedsACarrierAndTunnelAddresses(t *testing.T) {
 		t.Run(missing, func(t *testing.T) {
 			end := directEnd(model.TunnelRolePortal, nil)
 			delete(end.Options, missing)
-			if _, err := RenderConfig(end); err == nil {
+			if _, err := RenderConfig(end, ""); err == nil {
 				t.Fatalf("RenderConfig accepted a direct tunnel without %s", missing)
 			}
 		})
@@ -139,7 +139,7 @@ func TestADirectTunnelNeedsACarrierAndTunnelAddresses(t *testing.T) {
 }
 
 func TestAReverseOnlyOptionIsRefusedOnADirectTunnel(t *testing.T) {
-	if _, err := RenderConfig(directEnd(model.TunnelRolePortal, map[string]any{"edge_ip": "198.51.100.7"})); err == nil {
+	if _, err := RenderConfig(directEnd(model.TunnelRolePortal, map[string]any{"edge_ip": "198.51.100.7"}), ""); err == nil {
 		t.Fatal("RenderConfig accepted a reverse-tunnel option on a direct tunnel")
 	}
 }

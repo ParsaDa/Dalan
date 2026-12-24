@@ -5,8 +5,10 @@ import {
   DesktopOutlined,
   DashboardOutlined,
   SafetyOutlined,
+  TeamOutlined,
 } from '@ant-design/icons';
 import type { AllSetting } from '@/models/setting';
+import { ClientTrafficRule } from './ClientTrafficRule';
 import { NotificationLayout } from './NotificationLayout';
 import { NotificationGroup } from './NotificationGroup';
 import type { NotificationGroupConfig } from './types';
@@ -34,9 +36,22 @@ const GROUPS: NotificationGroupConfig[] = [
     ],
   },
   {
+    icon: <TeamOutlined aria-hidden />,
+    title: 'eventGroupClient',
+    events: [
+      {
+        key: 'client.traffic.high',
+        label: 'eventClientTrafficHigh',
+        settingKey: '',
+        rule: (props) => <ClientTrafficRule {...props} />,
+      },
+    ],
+  },
+  {
     icon: <DashboardOutlined aria-hidden />,
     title: 'eventGroupSystem',
     events: [
+      { key: 'cert.expiring', label: 'eventCertExpiring', settingKey: '' },
       {
         key: 'cpu.high',
         label: 'eventCPUHigh',

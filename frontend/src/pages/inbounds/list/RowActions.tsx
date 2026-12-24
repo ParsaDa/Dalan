@@ -21,12 +21,14 @@ export function buildRowActionsMenu({
   t,
   isMobile,
   hasClients,
+  canMove,
 }: {
   record: DBInboundRecord;
   subEnable: boolean;
   t: (k: string) => string;
   isMobile?: boolean;
   hasClients?: boolean;
+  canMove?: boolean;
 }): MenuProps['items'] {
   const items: MenuProps['items'] = [];
   if (isMobile) {
@@ -67,6 +69,13 @@ export function buildRowActionsMenu({
     icon: <BlockOutlined aria-hidden />,
     label: t('pages.inbounds.clone'),
   });
+  if (canMove) {
+    items.push({
+      key: 'move',
+      icon: <RetweetOutlined aria-hidden />,
+      label: t('pages.inbounds.move.title'),
+    });
+  }
   if (isInboundMultiUser(record)) {
     items.push({
       key: 'attachExisting',

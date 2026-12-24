@@ -47,13 +47,18 @@ const NODES: NavItem = {
 const XRAY: NavItem = { path: '/xray', icon: 'xray', labelKey: 'menu.xray' };
 const LOGS: NavItem = { path: '/logs', icon: 'logs', labelKey: 'menu.logs' };
 const HEALTH: NavItem = { path: '/health', icon: 'shield', labelKey: 'menu.health' };
+const CERTIFICATES: NavItem = {
+  path: '/certificates',
+  icon: 'lock',
+  labelKey: 'menu.certificates',
+};
 const SETTINGS: NavItem = { path: '/settings', icon: 'settings', labelKey: 'menu.settings' };
 
 export const ADVANCED_NAV: NavGroup[] = [
   { titleKey: 'shell.nav.overview', items: [DASHBOARD, ACTIVITY] },
   { titleKey: 'shell.nav.usersAccess', items: [INBOUNDS, CLIENTS, GROUPS, HOSTS] },
   { titleKey: 'shell.nav.network', items: [TUNNELS, OUTBOUNDS, ROUTING, NODES] },
-  { titleKey: 'shell.nav.system', items: [HEALTH, XRAY, LOGS, SETTINGS] },
+  { titleKey: 'shell.nav.system', items: [HEALTH, CERTIFICATES, XRAY, LOGS, SETTINGS] },
 ];
 
 // Simple mode: plain names, raw Xray options hidden; everything stays reachable from search.

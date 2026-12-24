@@ -53,6 +53,11 @@ type ForwardingSetting struct {
 	Label   string   `json:"label" example:"Profile"`
 	Choices []string `json:"choices" example:"[\"balanced\",\"ultraspeed\",\"gaming\"]"`
 	Default string   `json:"default" example:"balanced"`
+	// LabelFa is Label in Persian. Methods are the transports that read the setting; empty means all of them.
+	LabelFa string   `json:"labelFa" example:"پروفایل"`
+	Methods []string `json:"methods" example:"[\"wss\",\"wssmux\"]"`
+	// Optional marks an address that may stay empty.
+	Optional bool `json:"optional" example:"false"`
 	// Kind is "ip" for an IPv4 address, "text" for free text; empty means a choice among Choices.
 	Kind string `json:"kind,omitempty" example:"ip"`
 }
@@ -76,8 +81,11 @@ type Engine struct {
 	Pins map[string]string
 	// Self marks an engine that is the panel's own binary run with a subcommand: nothing to download.
 	Self bool
-	// Relayless marks an engine that carries forwarded ports only, with no Xray relay behind them.
-	Relayless bool
+	// Files are what the engine reads besides Render's file, by the suffix they get after the tunnel's name.
+	Files func(p Plan) (map[string]string, error)
+	// Relay says where the entry dials the Xray relay and which address beside loopback the exit has to answer
+	// it at; nil means loopback at both ends.
+	Relay func(t model.ServerTunnel) (dial, door string)
 	// Companions are the other files of the release, by the name they get beside the engine; they are placed
 	// and rolled back with it, and the engine's Asset says which archive member each one is.
 	Companions []string
@@ -86,7 +94,7 @@ type Engine struct {
 	Before, After func(binary, name string) []string
 	Env           func(dir string) []string
 	// Preflight says whether this server can run the engine with a transport; nil means it always can.
-	Preflight func(transport string) error
+	Preflight func(transport string, options map[string]any) error
 	// Preinstalled engines are put in place by the install script, like BackPack and Rakhsh.
 	Preinstalled bool
 }
@@ -116,6 +124,15 @@ func Dials(t model.ServerTunnel) bool {
 func RelayForward(port int) Forward {
 	endpoint := "127.0.0.1:" + strconv.Itoa(port)
 	return Forward{Listen: endpoint, Target: endpoint}
+}
+
+// RelayEndpoints says where the entry end dials the Xray relay of t, and which address beside loopback the
+// exit end has to answer it at ("" when the engine delivers to loopback by itself).
+func RelayEndpoints(t model.ServerTunnel) (dial, door string) {
+	if e, ok := ByID(t.Engine); ok && e.Relay != nil {
+		return e.Relay(t)
+	}
+	return "127.0.0.1:" + strconv.Itoa(t.RelayPort), ""
 }
 
 // PlanFor reads one end of a tunnel into the plan an engine renders; dir is the engine's state directory.
@@ -178,6 +195,23 @@ func (e Engine) checkOptions(options map[string]any) error {
 	return nil
 }
 
+// CheckMethods refuses a setting the chosen transport does not read. Tunnels that are already stored are not
+// held to it: the engine leaves such a setting out.
+func CheckMethods(t model.ServerTunnel) error {
+	e, _ := ByID(t.Engine)
+	for _, o := range e.Options {
+		v, _ := t.Options[o.Key].(string)
+		if v != "" && v != o.Default && !o.appliesTo(t.Transport) {
+			return fmt.Errorf("the %s setting applies to %s only", o.Key, strings.Join(o.Methods, ", "))
+		}
+	}
+	return nil
+}
+
+func (o ForwardingSetting) appliesTo(transport string) bool {
+	return len(o.Methods) == 0 || slices.Contains(o.Methods, transport)
+}
+
 func forwardsOf(t model.ServerTunnel) ([]Forward, error) {
 	var out []Forward
 	if t.RelayPort > 0 {
@@ -222,11 +256,9 @@ func endpoint(s, defaultHost string) (string, bool) {
 
 // ForwardingEngine is an engine as the panel's forms and API list it.
 type ForwardingEngine struct {
-	ID     string `json:"id" example:"carrier"`
-	Label  string `json:"label" example:"Kernel carriers"`
-	Pinned string `json:"pinned" example:"built in"`
-	// Relayless engines carry forwarded ports only, so a form offers no inbounds to route through them.
-	Relayless  bool                  `json:"relayless" example:"false"`
+	ID         string                `json:"id" example:"carrier"`
+	Label      string                `json:"label" example:"Kernel carriers"`
+	Pinned     string                `json:"pinned" example:"built in"`
 	Transports []ForwardingTransport `json:"transports"`
 	Options    []ForwardingSetting   `json:"options"`
 }
@@ -235,9 +267,13 @@ type ForwardingEngine struct {
 func Catalog() []ForwardingEngine {
 	out := make([]ForwardingEngine, 0, len(registry))
 	for _, e := range registry {
+		options := append([]ForwardingSetting{}, e.Options...)
+		for i := range options {
+			options[i].Methods = append([]string{}, options[i].Methods...) // [] in JSON, never null
+		}
 		out = append(out, ForwardingEngine{
-			ID: e.ID, Label: e.Label, Pinned: e.Pinned, Relayless: e.Relayless,
-			Transports: slices.Clone(e.Transports), Options: append([]ForwardingSetting{}, e.Options...),
+			ID: e.ID, Label: e.Label, Pinned: e.Pinned,
+			Transports: slices.Clone(e.Transports), Options: options,
 		})
 	}
 	return out

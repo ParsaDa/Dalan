@@ -9,7 +9,7 @@ FRONTEND = frontend
 
 .PHONY: help
 help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
 
 # go:embed of internal/web/dist needs the dir to exist even when the
@@ -61,16 +61,23 @@ race: dist-stub ## Go tests with the race detector (needs a C compiler)
 .PHONY: node-e2e
 # Two real panel processes (master + node); test-go only runs nodee2e as a skip.
 NODE_E2E_BIN = $(CURDIR)/.cache/node-e2e/x-ui$(shell go env GOEXE)
-NODE_E2E_XRAY = $(CURDIR)/.cache/node-e2e/xray$(shell go env GOEXE)
 NODE_E2E_BACKPACK = $(CURDIR)/.cache/node-e2e/backpack$(shell go env GOEXE)
 NODE_E2E_BACKPACK_SRC = $(CURDIR)/.cache/node-e2e/backpack-src
-BACKPACK_REF ?= v1.9.0
+BACKPACK_REF ?= v2.1.0
 node-e2e: dist-stub ## Master+node sync end to end with two real panel processes
 	go build -o $(NODE_E2E_BIN) .
-	go build -o $(NODE_E2E_XRAY) github.com/xtls/xray-core/main
+	go build -o $(XRAY_E2E_BIN) github.com/xtls/xray-core/main
 	rm -rf $(NODE_E2E_BACKPACK_SRC) && git clone -q --depth 1 --branch $(BACKPACK_REF) https://github.com/AminMGMT/BackPack $(NODE_E2E_BACKPACK_SRC)
 	cd $(NODE_E2E_BACKPACK_SRC) && CGO_ENABLED=0 go build -o $(NODE_E2E_BACKPACK) .
-	XUI_NODE_E2E_BINARY=$(NODE_E2E_BIN) XUI_NODE_E2E_XRAY=$(NODE_E2E_XRAY) XUI_NODE_E2E_BACKPACK=$(NODE_E2E_BACKPACK) go test -count=1 -timeout 20m -v ./internal/nodee2e/
+	XUI_NODE_E2E_BINARY=$(NODE_E2E_BIN) XUI_NODE_E2E_XRAY_BINARY=$(XRAY_E2E_BIN) XUI_NODE_E2E_BACKPACK=$(NODE_E2E_BACKPACK) go test -count=1 -timeout 20m -v ./internal/nodee2e/
+
+.PHONY: xray-e2e
+# The core pinned in go.mod as a real child process; test-go only runs these as skips.
+XRAY_E2E_BIN = $(CURDIR)/.cache/xray-e2e/xray$(shell go env GOEXE)
+XRAY_E2E_PKGS = $(shell grep -rl --include='*_test.go' 'Getenv("XRAY_E2E_BINARY")' internal | xargs -n1 dirname | sort -u | sed 's|^|./|')
+xray-e2e: dist-stub ## Real-core tests against the xray-core pinned in go.mod
+	go build -o $(XRAY_E2E_BIN) github.com/xtls/xray-core/main
+	XRAY_E2E_BINARY=$(XRAY_E2E_BIN) go test -count=1 -timeout 20m -v $(XRAY_E2E_PKGS)
 
 .PHONY: test-fe
 test-fe: ## Frontend tests (vitest)

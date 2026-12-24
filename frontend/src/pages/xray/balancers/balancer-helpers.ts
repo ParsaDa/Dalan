@@ -1,5 +1,6 @@
 import type { XraySettingsValue } from '@/hooks/useXraySetting';
-import type { BalancerObject } from '@/schemas/routing';
+import type { BalancerObject, RuleObject } from '@/schemas/routing';
+import { isBalancerLoopbackTag } from './balancer-loopback';
 
 export const DEFAULT_OBSERVATORY = Object.freeze({
   subjectSelector: [] as string[],
@@ -82,4 +83,34 @@ export function syncObservatories(t: XraySettingsValue) {
       delete t.observatory;
     }
   }
+}
+
+// The rule the balancer form owns: whole inbounds sent to the balancer, with no other condition on it.
+function ownsRule(rule: RuleObject, balancerTag: string): boolean {
+  const known = ['type', 'inboundTag', 'balancerTag'];
+  return (
+    rule.balancerTag === balancerTag &&
+    (rule.inboundTag?.length ?? 0) > 0 &&
+    !rule.inboundTag?.some(isBalancerLoopbackTag) &&
+    Object.keys(rule).every((key) => known.includes(key))
+  );
+}
+
+export function inboundsOfBalancer(t: XraySettingsValue | null, balancerTag: string): string[] {
+  const rules = (t?.routing?.rules ?? []) as RuleObject[];
+  return rules.find((rule) => ownsRule(rule, balancerTag))?.inboundTag ?? [];
+}
+
+// setBalancerInbounds sends the inbounds through the balancer with a rule after the existing ones, so the
+// rules that block or send something directly still come first.
+export function setBalancerInbounds(t: XraySettingsValue, balancerTag: string, inbounds: string[]) {
+  if (!t.routing) t.routing = { rules: [], balancers: [] };
+  const rules = (t.routing.rules ??= []) as RuleObject[];
+  const at = rules.findIndex((rule) => ownsRule(rule, balancerTag));
+  if (inbounds.length === 0) {
+    if (at >= 0) rules.splice(at, 1);
+    return;
+  }
+  if (at >= 0) rules[at].inboundTag = inbounds;
+  else rules.push({ type: 'field', inboundTag: inbounds, balancerTag });
 }

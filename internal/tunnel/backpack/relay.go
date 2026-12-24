@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"net"
 	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/net/proxy"
@@ -39,6 +40,21 @@ func ThroughputPort(relayPort int) int { return relayPort + 1000 }
 // RelayForward is the forwarded-port entry that exposes the relay on loopback at both ends.
 func RelayForward(port int) string { return fmt.Sprintf("127.0.0.1:%d=127.0.0.1:%d", port, port) }
 
+// RelayEndpoints says where the entry end dials the relay, and which address beside loopback the exit end has to
+// answer it at. A direct tunnel has an interface that reaches the exit, except pck, which delivers to loopback.
+func RelayEndpoints(t model.ServerTunnel) (dial, door string) {
+	if t.Mode != model.TunnelModeDirect || methodOf(t) == "pck" {
+		return loopback(t.RelayPort), ""
+	}
+	key := "peer_ip"
+	if t.Role == model.TunnelRoleBridge {
+		key = "local_ip"
+	}
+	exit, _, _ := strings.Cut(textOption(t, key, ""), "/")
+	addr := net.JoinHostPort(exit, strconv.Itoa(t.RelayPort))
+	return addr, addr
+}
+
 // RelayCredentials are the SOCKS account of the relay; both ends derive them from the tunnel token.
 func RelayCredentials(t model.ServerTunnel) (user, pass string) {
 	mac := hmac.New(sha256.New, []byte(t.UUID))
@@ -46,10 +62,10 @@ func RelayCredentials(t model.ServerTunnel) (user, pass string) {
 	return "dalan", hex.EncodeToString(mac.Sum(nil))[:32]
 }
 
-// RelayDial opens connections from this end of an entry tunnel, so they leave at the exit server.
-func RelayDial(t model.ServerTunnel) func(ctx context.Context, network, addr string) (net.Conn, error) {
+// RelayDial opens connections through the relay an entry tunnel reaches at relay, so they leave at the exit server.
+func RelayDial(t model.ServerTunnel, relay string) func(ctx context.Context, network, addr string) (net.Conn, error) {
 	user, pass := RelayCredentials(t)
-	dialer, err := proxy.SOCKS5("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(t.RelayPort)),
+	dialer, err := proxy.SOCKS5("tcp", relay,
 		&proxy.Auth{User: user, Password: pass}, &net.Dialer{Timeout: 5 * time.Second})
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if err != nil {

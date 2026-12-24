@@ -11,9 +11,11 @@ _openapi:
     - depth: 2
       title: 'Open alerts, the most serious first: node.offline and xray.down, then
         node.load, cpu.high and memory.high (85% opens, below 80% resolves),
-        then clients.expiring (value = clients expiring within 7 days). An alert
-        disappears from this list once its condition clears.'
-      url: '#open-alerts-the-most-serious-first-nodeoffline-and-xraydown-then-nodeload-cpuhigh-and-memoryhigh-85-opens-below-80-resolves-then-clientsexpiring-value--clients-expiring-within-7-days-an-alert-disappears-from-this-list-once-its-condition-clears'
+        then cert.expiring (subject = certificate name, value = whole days left,
+        negative once expired), then clients.expiring (value = clients expiring
+        within 7 days). An alert disappears from this list once its condition
+        clears.'
+      url: '#open-alerts-the-most-serious-first-nodeoffline-and-xraydown-then-nodeload-cpuhigh-and-memoryhigh-85-opens-below-80-resolves-then-certexpiring-subject--certificate-name-value--whole-days-left-negative-once-expired-then-clientsexpiring-value--clients-expiring-within-7-days-an-alert-disappears-from-this-list-once-its-condition-clears'
     - depth: 2
       title: 'The activity log, newest first: every successful change made through the
         panel or the API, sign-ins, and system events such as a node going
@@ -28,9 +30,11 @@ _openapi:
     headings:
       - content: 'Open alerts, the most serious first: node.offline and xray.down, then
           node.load, cpu.high and memory.high (85% opens, below 80% resolves),
-          then clients.expiring (value = clients expiring within 7 days). An
-          alert disappears from this list once its condition clears.'
-        id: open-alerts-the-most-serious-first-nodeoffline-and-xraydown-then-nodeload-cpuhigh-and-memoryhigh-85-opens-below-80-resolves-then-clientsexpiring-value--clients-expiring-within-7-days-an-alert-disappears-from-this-list-once-its-condition-clears
+          then cert.expiring (subject = certificate name, value = whole days
+          left, negative once expired), then clients.expiring (value = clients
+          expiring within 7 days). An alert disappears from this list once its
+          condition clears.'
+        id: open-alerts-the-most-serious-first-nodeoffline-and-xraydown-then-nodeload-cpuhigh-and-memoryhigh-85-opens-below-80-resolves-then-certexpiring-subject--certificate-name-value--whole-days-left-negative-once-expired-then-clientsexpiring-value--clients-expiring-within-7-days-an-alert-disappears-from-this-list-once-its-condition-clears
       - content: 'The activity log, newest first: every successful change made through
           the panel or the API, sign-ins, and system events such as a node going
           offline. Entries older than 90 days are pruned.'

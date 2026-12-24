@@ -60,6 +60,14 @@ add_engines_on_install() {
     perl -0pi -e 's#^([ \t]*)(if \[\[ -n "\$\{XUI_ENROL:-\}" \]\]; then)#$1echo -e "\$\{green\}Installing tunnel engines...\$\{plain\}"\n$1"\$\{xui_folder\}/x-ui" install-engines || true\n\n$1$2#m' "$1"
 }
 
+add_backup_on_update() {
+    # A new version may migrate the database one way, so the update keeps a copy of it once the panel has stopped.
+    [[ "$(basename "$1")" == "update.sh" ]] || return 0
+    grep -qF -- '_backup_database' "$1" && return 0
+    SNIPPET="$(sed 1d "$(dirname "${BASH_SOURCE[0]}")/backup-database.sh")" perl -0pi -e \
+        's#^(update_x-ui\(\) \{)#$ENV{SNIPPET}\n\n$1#m; s#^([ \t]*)(echo -e "\$\{green\}Removing old x-ui version)#$1_backup_database\n$1$2#m' "$1"
+}
+
 drop_upstream_docker_hub() {
     # Upstream also publishes to its author's Docker Hub account; Dalan images go to GHCR only.
     perl -0pi -e 's/^[ \t]*hsanaeii\/3x-ui[ \t]*\n//mg; s/^([ \t]*)- name: Login to Docker Hub\n(?:\1[ \t]+.*\n)*\n?//mg' "$1"
@@ -73,6 +81,7 @@ while IFS= read -r file; do
             add_enrol_command "${file}"
             add_enrol_on_install "${file}"
             add_engines_on_install "${file}"
+            add_backup_on_update "${file}"
             ;;
         *.yml) drop_upstream_docker_hub "${file}" ;;
     esac

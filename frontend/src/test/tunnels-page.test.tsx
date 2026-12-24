@@ -55,6 +55,7 @@ const optionCatalog = [
 ];
 let listed: Record<string, unknown>[];
 let engineInstalled: boolean;
+let configReverse: Record<string, unknown>[];
 const bridge = { ...portal, id: 2, name: 'ir1', role: 'bridge', routeInbounds: null };
 let statusOfPortal: Record<string, unknown>;
 
@@ -71,6 +72,7 @@ beforeEach(() => {
   localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [portal, bridge];
   engineInstalled = true;
+  configReverse = [];
   statusOfPortal = {
     connected: true,
     latencyMs: 182,
@@ -94,6 +96,11 @@ beforeEach(() => {
         exitLoc: '',
         error: '',
       });
+    if (url === '/panel/api/inbounds/options')
+      return new Msg(true, '', [
+        { id: 1, tag: 'in-9443', remark: '', protocol: 'vless', port: 9443 },
+      ]);
+    if (url === '/panel/api/tunnels/reverse') return new Msg(true, '', configReverse);
     if (url === '/panel/api/tunnels/options') return new Msg(true, '', optionCatalog);
     if (url === '/panel/api/tunnels/link/1') return new Msg(true, '', 'dalan://tunnel/abc');
     if (url === '/panel/api/tunnels/status/1') return new Msg(true, '', statusOfPortal);
@@ -592,7 +599,7 @@ test('tests which ports the chosen node can reach and fills in the one that is c
 });
 
 test('shows how much has passed through an entry tunnel', async () => {
-  listed = [{ ...portal, up: 1536, down: 5 * 1024 * 1024 }, bridge];
+  listed = [{ ...portal, relayPort: 63500, up: 1536, down: 5 * 1024 * 1024 }, bridge];
   openTunnels();
 
   expect(await screen.findByText('↑ 1.50 KB · ↓ 5.00 MB')).toBeTruthy();
@@ -618,15 +625,15 @@ test('says on every tunnel whether it is reverse or direct', async () => {
   expect(screen.getByText('Direct')).toBeTruthy();
 });
 
-test('shows no Xray traffic for a direct tunnel, which is not an Xray outbound', async () => {
-  listed = [{ ...directPortal, up: 2048, down: 4096 }];
+test('shows no Xray traffic for an entry without a relay, which is not an Xray outbound', async () => {
+  listed = [{ ...directPortal, relayPort: 0, up: 2048, down: 4096 }];
   openTunnels();
 
   await screen.findByText('gm1');
   expect(screen.queryByText(/↑/)).toBeNull();
 });
 
-test('creates a direct tunnel with a carrier, no transport and no routed inbounds', async () => {
+test('creates a direct tunnel with the chosen carrier and the inbounds routed through it', async () => {
   openTunnels();
   await screen.findByText('de1');
 
@@ -635,14 +642,15 @@ test('creates a direct tunnel with a carrier, no transport and no routed inbound
   fireEvent.change(screen.getByLabelText('Address'), { target: { value: '198.51.100.7' } });
   fireEvent.click(screen.getByRole('radio', { name: 'BackPack' }));
   fireEvent.click(await screen.findByRole('radio', { name: 'Direct' }));
-  await waitFor(() => expect(screen.queryByLabelText('Transport')).toBeNull());
-  expect(screen.queryByLabelText('Route inbounds')).toBeNull();
 
   const ports = await screen.findByLabelText('Forwarded ports');
   fireEvent.change(ports, { target: { value: '27015' } });
   fireEvent.keyDown(ports, { key: 'Enter', keyCode: 13 });
-  fireEvent.mouseDown(await screen.findByLabelText('carrier'));
+  await waitFor(() => expect(screen.queryByLabelText('Fallback transports')).toBeNull());
+  fireEvent.mouseDown(screen.getByLabelText('Transport'));
   fireEvent.click((await screen.findAllByText('pck')).at(-1) as HTMLElement);
+  fireEvent.mouseDown(screen.getByLabelText('Inbounds that leave through this tunnel'));
+  fireEvent.click(await screen.findByText('in-9443'));
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
 
   await waitFor(() =>
@@ -657,7 +665,7 @@ test('creates a direct tunnel with a carrier, no transport and no routed inbound
         fallbackTransports: [],
         forwardPorts: ['27015'],
         acceptUdp: false,
-        routeInbounds: [],
+        routeInbounds: ['in-9443'],
         mode: 'direct',
         options: { carrier: 'pck' },
       },
@@ -675,7 +683,7 @@ test('refuses to create a direct tunnel before a carrier is chosen', async () =>
   fireEvent.change(screen.getByLabelText('Address'), { target: { value: '198.51.100.7' } });
   fireEvent.click(screen.getByRole('radio', { name: 'BackPack' }));
   fireEvent.click(await screen.findByRole('radio', { name: 'Direct' }));
-  await screen.findByLabelText('carrier');
+  await waitFor(() => expect(screen.queryByLabelText('Fallback transports')).toBeNull());
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
 
   expect(await screen.findByText('This setting is required.')).toBeTruthy();
@@ -846,4 +854,39 @@ test('the cards view puts each node’s tunnels on one card with how many of the
   fireEvent.click(screen.getByRole('button', { name: 'Table' }));
   expect(await screen.findByRole('table')).toBeTruthy();
   expect(localStorage.getItem('dalan.tunnelsView')).toBe('table');
+});
+
+test('shows the reverse tunnels made with configs, with a way to the config and no way to change them', async () => {
+  const shared = { enable: true, inboundId: 0, inboundRemark: '', nodeId: 0, up: 0, down: 0 };
+  configReverse = [
+    {
+      ...shared,
+      tag: 'rev-ir',
+      role: 'portal',
+      state: 'waiting',
+      inboundTag: 'in-443',
+      clientEmail: 'ir',
+      outboundTag: '',
+      address: '',
+    },
+    {
+      ...shared,
+      tag: 'back-de',
+      role: 'bridge',
+      state: 'unknown',
+      inboundTag: '',
+      clientEmail: '',
+      outboundTag: 'to-de',
+      address: '192.0.2.2:443',
+    },
+  ];
+  openTunnels();
+
+  expect(await screen.findByText('rev-ir')).toBeTruthy();
+  expect(screen.getByText('Waiting for the other server')).toBeTruthy();
+  expect(screen.getByText('to-de · 192.0.2.2:443')).toBeTruthy();
+  const link = (tag: string) =>
+    screen.getByRole('link', { name: `Open the config of ${tag}` }).getAttribute('href');
+  expect([link('rev-ir'), link('back-de')]).toEqual(['/clients?search=ir', '/outbound']);
+  expect(screen.queryByRole('button', { name: 'Edit rev-ir' })).toBeNull();
 });

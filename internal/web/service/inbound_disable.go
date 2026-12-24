@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"strconv"
 	"time"
@@ -79,32 +80,39 @@ const depletedClientsCond = `((total > 0 AND up + down >= total)
 			AND g.up + g.down >= client_traffics.total
 	)))`
 
-// depletedClientsCondLocal is depletedClientsCond without the cross-panel
-// client_global_traffics check. The EXISTS branch is a correlated subquery that
-// turns every traffic poll into a full client_traffics scan; on a panel no
-// master pushes to (the common case) client_global_traffics is empty, so the
-// branch can never match and is pure CPU cost (#5392). Placeholders: now.
+// depletedClientsScanCond is depletedClientsCond for the scan of every enabled client:
+// one set of over-quota ids, not a lookup per row; masters are never summed (#7008).
+const depletedClientsScanCond = `((total > 0 AND up + down >= total)
+	OR (expiry_time > 0 AND expiry_time <= ?)
+	OR id IN (
+		SELECT c.id FROM client_traffics c
+		JOIN client_global_traffics g ON g.email = c.email
+		WHERE c.total > 0 AND g.updated_at >= ? AND g.up + g.down >= c.total
+	))`
+
+// depletedClientsCondLocal drops the client_global_traffics check, which cannot match
+// on a panel no master pushes to (the common case, #5392). Placeholders: now.
 const depletedClientsCondLocal = `((total > 0 AND up + down >= total)
 	OR (expiry_time > 0 AND expiry_time <= ?))`
 
 // depletedCond includes cross-panel quota usage only while a master's row is fresh.
-// Without fresh global rows, the local-only predicate avoids a correlated EXISTS scan.
+// Without fresh global rows, the local-only predicate skips global lookups.
 func depletedCond(tx *gorm.DB) (string, []any) {
+	return depletedCondWithGlobal(tx, depletedClientsCond)
+}
+
+func depletedCondWithGlobal(tx *gorm.DB, globalCond string) (string, []any) {
 	now := tx.NowFunc()
 	freshSince := globalTrafficFreshSince(now)
-	var probe int64
-	err := tx.Model(&model.ClientGlobalTraffic{}).
-		Where("updated_at >= ?", freshSince).
-		Limit(1).Count(&probe).Error
-	if err == nil && probe > 0 {
-		return depletedClientsCond, []any{now.UnixMilli(), freshSince}
+	if hasFreshGlobalTraffic(tx, freshSince) {
+		return globalCond, []any{now.UnixMilli(), freshSince}
 	}
 	return depletedClientsCondLocal, []any{now.UnixMilli()}
 }
 
-func (s *InboundService) disableInvalidClients(tx *gorm.DB, mutationBatch *trafficMutationBatch) (bool, int64, []int, error) {
+func (s *InboundService) disableInvalidClients(tx *gorm.DB, mutationBatch *trafficMutationBatch) (bool, int64, map[int][]string, error) {
 	now := time.Now().UnixMilli()
-	cond, condArgs := depletedCond(tx)
+	cond, condArgs := depletedCondWithGlobal(tx, depletedClientsScanCond)
 
 	var depletedRows []xray.ClientTraffic
 	err := tx.Model(xray.ClientTraffic{}).
@@ -125,59 +133,9 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB, mutationBatch *traff
 		depletedEmails = append(depletedEmails, depletedRows[i].Email)
 	}
 
-	type target struct {
-		InboundID int  `gorm:"column:inbound_id"`
-		NodeID    *int `gorm:"column:node_id"`
-		Tag       string
-		Email     string
-	}
-	var targets []target
-	// Chunked like every other statement here: a node alone can report more depleted
-	// clients than SQLite binds variables, which would stop the whole tick.
-	for _, batch := range chunkStrings(depletedEmails, sqlInChunk) {
-		var found []target
-		err = tx.Raw(`
-			SELECT inbounds.id AS inbound_id, inbounds.node_id AS node_id,
-			       inbounds.tag AS tag, clients.email AS email
-			FROM clients
-			JOIN client_inbounds ON client_inbounds.client_id = clients.id
-			JOIN inbounds        ON inbounds.id = client_inbounds.inbound_id
-			WHERE clients.email IN ?
-		`, batch).Scan(&found).Error
-		if err != nil {
-			return false, 0, nil, err
-		}
-		targets = append(targets, found...)
-	}
-
-	byInbound := make(map[int][]target)
-	for _, t := range targets {
-		byInbound[t.InboundID] = append(byInbound[t.InboundID], t)
-	}
-
-	disabledNodeIDs := make(map[int]struct{})
-	for inboundID, group := range byInbound {
-		emails := make(map[string]struct{}, len(group))
-		for _, t := range group {
-			emails[t.Email] = struct{}{}
-		}
-		oldInbound, inbound, mErr := s.markClientsDisabledInSettings(tx, inboundID, emails)
-		if mErr != nil {
-			return false, 0, nil, mErr
-		}
-		if inbound.NodeID != nil {
-			mutationBatch.remotePlans = append(mutationBatch.remotePlans, trafficInboundUpdatePlan{
-				oldInbound: *oldInbound, newInbound: *inbound,
-			})
-			mutationBatch.addNode(*inbound.NodeID)
-			disabledNodeIDs[*inbound.NodeID] = struct{}{}
-			continue
-		}
-		for email := range emails {
-			mutationBatch.localPlans = append(mutationBatch.localPlans, trafficLocalApplyPlan{
-				action: trafficRemoveUser, inbound: *inbound, email: email,
-			})
-		}
+	nodeEmails, err := s.switchOffOnInbounds(tx, depletedEmails, mutationBatch)
+	if err != nil {
+		return false, 0, nil, err
 	}
 	// Flip the rows already collected above by primary key instead of
 	// re-evaluating the depleted predicate, which was a second full scan of
@@ -197,21 +155,100 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB, mutationBatch *traff
 		}
 		count += result.RowsAffected
 	}
+	if err := switchOffClientRecords(tx, depletedEmails, now); err != nil {
+		return false, count, nil, err
+	}
+	return false, count, nodeEmails, nil
+}
 
-	for _, batch := range chunkStrings(depletedEmails, sqlInChunk) {
+func switchOffClientRecords(tx *gorm.DB, emails []string, now int64) error {
+	for _, batch := range chunkStrings(emails, sqlInChunk) {
 		if err := tx.Model(&model.ClientRecord{}).
 			Where("email IN ?", batch).
 			Updates(map[string]any{"enable": false, "updated_at": now}).Error; err != nil {
-			return false, count, nil, err
+			return err
+		}
+	}
+	return nil
+}
+
+// switchOffOnInbounds disables cut-off clients in every inbound they are attached to and plans the same
+// for the local core and the nodes. It returns, per node, the clients whose live sessions remain.
+func (s *InboundService) switchOffOnInbounds(tx *gorm.DB, emails []string, mutationBatch *trafficMutationBatch) (map[int][]string, error) {
+	type target struct {
+		InboundID int  `gorm:"column:inbound_id"`
+		NodeID    *int `gorm:"column:node_id"`
+		Tag       string
+		Email     string
+	}
+	var targets []target
+	// Chunked like every other statement here: a node alone can report more depleted
+	// clients than SQLite binds variables, which would stop the whole tick.
+	for _, batch := range chunkStrings(emails, sqlInChunk) {
+		var found []target
+		err := tx.Raw(`
+			SELECT inbounds.id AS inbound_id, inbounds.node_id AS node_id,
+			       inbounds.tag AS tag, clients.email AS email
+			FROM clients
+			JOIN client_inbounds ON client_inbounds.client_id = clients.id
+			JOIN inbounds        ON inbounds.id = client_inbounds.inbound_id
+			WHERE clients.email IN ?
+		`, batch).Scan(&found).Error
+		if err != nil {
+			return nil, err
+		}
+		targets = append(targets, found...)
+	}
+
+	byInbound := make(map[int][]target)
+	for _, t := range targets {
+		byInbound[t.InboundID] = append(byInbound[t.InboundID], t)
+	}
+
+	disabledNodeEmails := make(map[int]map[string]struct{})
+	for inboundID, group := range byInbound {
+		emails := make(map[string]struct{}, len(group))
+		for _, t := range group {
+			emails[t.Email] = struct{}{}
+		}
+		oldInbound, inbound, mErr := s.markClientsDisabledInSettings(tx, inboundID, emails)
+		if mErr != nil {
+			return nil, mErr
+		}
+		if inbound.NodeID != nil {
+			mutationBatch.remotePlans = append(mutationBatch.remotePlans, trafficInboundUpdatePlan{
+				oldInbound: *oldInbound, newInbound: *inbound,
+			})
+			mutationBatch.addNode(*inbound.NodeID)
+			if removalLeavesXraySessions(oldInbound) {
+				set := disabledNodeEmails[*inbound.NodeID]
+				if set == nil {
+					set = make(map[string]struct{}, len(emails))
+					disabledNodeEmails[*inbound.NodeID] = set
+				}
+				for email := range emails {
+					set[email] = struct{}{}
+				}
+			}
+			continue
+		}
+		for email := range emails {
+			mutationBatch.localPlans = append(mutationBatch.localPlans, trafficLocalApplyPlan{
+				action: trafficRemoveUser, inbound: *inbound, email: email,
+			})
 		}
 	}
 
-	nodeIDs := make([]int, 0, len(disabledNodeIDs))
-	for nodeID := range disabledNodeIDs {
-		nodeIDs = append(nodeIDs, nodeID)
+	nodeEmails := make(map[int][]string, len(disabledNodeEmails))
+	for nodeID, set := range disabledNodeEmails {
+		list := make([]string, 0, len(set))
+		for email := range set {
+			list = append(list, email)
+		}
+		slices.Sort(list)
+		nodeEmails[nodeID] = list
 	}
-
-	return false, count, nodeIDs, nil
+	return nodeEmails, nil
 }
 
 // markClientsDisabledInSettings flips client.enable=false in the inbound's
@@ -279,7 +316,8 @@ func (s *InboundService) markClientsDisabledInSettings(tx *gorm.DB, inboundID in
 // markClientsDisabledInSettings: flip one email's stored entry back on.
 func (s *InboundService) markClientEnabledInSettings(tx *gorm.DB, inboundID int, email string) error {
 	var ib model.Inbound
-	if err := tx.Model(&model.Inbound{}).Where("id = ?", inboundID).First(&ib).Error; err != nil {
+	if err := tx.Model(&model.Inbound{}).Select("settings").Where("id = ?", inboundID).
+		First(&ib).Error; err != nil {
 		return err
 	}
 	settings := map[string]any{}
@@ -355,6 +393,36 @@ func (s *InboundService) DepletedClientEmails(emails []string) (map[string]struc
 	return depleted, nil
 }
 
+// overlayNodeUsage raises rows, in place, to what one node hosting the client counted. That node cuts the
+// client off on it, while a master that adopted the node undercounts it (#4917).
+func overlayNodeUsage(tx *gorm.DB, rows []xray.ClientTraffic) error {
+	within := make(map[string]*xray.ClientTraffic, len(rows))
+	for i := range rows {
+		if r := &rows[i]; r.Total > 0 && r.Up+r.Down < r.Total {
+			within[r.Email] = r
+		}
+	}
+	for _, batch := range chunkStrings(slices.Sorted(maps.Keys(within)), sqlInChunk) {
+		var used []model.NodeClientTraffic
+		if err := tx.Table("clients").Select("used.email, used.up, used.down").
+			Joins("JOIN client_inbounds ON client_inbounds.client_id = clients.id").
+			Joins("JOIN inbounds ON inbounds.id = client_inbounds.inbound_id").
+			Joins("JOIN node_client_traffics used ON used.node_id = inbounds.node_id AND used.email = clients.email").
+			Where("clients.email IN ?", batch).
+			// Until a node applies a reset, its counters are those of the time before it.
+			Where("NOT EXISTS (SELECT 1 FROM node_pending_resets owed WHERE owed.node_id = used.node_id AND owed.email = used.email)").
+			Scan(&used).Error; err != nil {
+			return err
+		}
+		for _, u := range used {
+			if r := within[u.Email]; u.Up+u.Down > r.Up+r.Down {
+				r.Up, r.Down = u.Up, u.Down
+			}
+		}
+	}
+	return nil
+}
+
 // lifecycleDisabledEmails picks, out of switched-off stats rows, the ones that
 // disableInvalidClients cleared; an operator's disable clears the flag as well.
 func lifecycleDisabledEmails(tx *gorm.DB, rows []xray.ClientTraffic) (map[string]struct{}, error) {
@@ -366,9 +434,12 @@ func lifecycleDisabledEmails(tx *gorm.DB, rows []xray.ClientTraffic) (map[string
 	if err != nil {
 		return nil, err
 	}
-	// Cross-panel usage depletes too (depletedClientsCond); the overlay raises
+	// Cross-panel usage depletes too (depletedClientsCond); the overlays raise
 	// the counters in place, so callers hand it copies.
 	overlayGlobalTrafficValues(tx, rows)
+	if err := overlayNodeUsage(tx, rows); err != nil {
+		return nil, err
+	}
 	disabled := make(map[string]struct{}, len(rows))
 	for i := range rows {
 		r := &rows[i]

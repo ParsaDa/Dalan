@@ -2,6 +2,8 @@ import { fmtInt } from '../numbers';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { endPanelSession } from '@/api/inboundInvalidation';
+import { confirmLeavingPage } from '@/hooks/useUnsavedChangesGuard';
 import { useTheme } from '@/hooks/useTheme';
 import { HttpUtil } from '@/utils';
 import { commandPaletteStore } from '@/components/command-palette/useCommandPalette';
@@ -32,6 +34,7 @@ export default function Header() {
   }, [menu]);
 
   const logout = async () => {
+    endPanelSession();
     await HttpUtil.post('/logout');
     window.location.href = window.X_UI_BASE_PATH || '/';
   };
@@ -127,7 +130,7 @@ export default function Header() {
               <div className="mut" style={{ padding: '6px 10px', fontSize: 12.5, fontWeight: 650 }}>
                 {user}
               </div>
-              <button type="button" className="nav" onClick={logout}>
+              <button type="button" className="nav" onClick={() => confirmLeavingPage(logout)}>
                 <Icon name="power" />
                 <span>{t('logout')}</span>
               </button>

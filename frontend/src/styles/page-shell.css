@@ -43,16 +43,24 @@
 .xray-page .content-area,
 .settings-page .content-area,
 .nodes-page .content-area,
-.groups-page .content-area {
+.groups-page .content-area,
+.hosts-page .content-area {
   padding: 24px;
 }
 
 @media (max-width: 768px) {
+  /* Leave top clearance for the fixed mobile .drawer-handle (top: 12px, height: 40px). */
   .clients-page .content-area,
   .inbounds-page .content-area,
   .nodes-page .content-area,
-  .groups-page .content-area {
-    padding: 8px;
+  .groups-page .content-area,
+  .hosts-page .content-area {
+    padding: 60px 8px 8px;
+  }
+
+  .xray-page .content-area,
+  .settings-page .content-area {
+    padding: 60px 12px 12px;
   }
 }
 
@@ -100,11 +108,12 @@ body.dark .ant-dropdown-menu-item-divider {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  row-gap: 8px;
 }
 
 .settings-page .header-actions,
 .xray-page .header-actions {
-  padding: 4px;
+  padding: 4px 0;
 }
 
 .settings-page .header-info,
@@ -113,39 +122,28 @@ body.dark .ant-dropdown-menu-item-divider {
   justify-content: flex-end;
 }
 
-.icons-only .ant-tabs-nav {
-  margin-bottom: 8px;
-}
-
-.icons-only .ant-tabs-nav-wrap {
+/* Mobile strips of icon tabs (catTabLabel) share the full width evenly. */
+.ant-tabs-nav-list:has(.cat-tab-icon) {
   width: 100%;
 }
 
-.icons-only .ant-tabs-nav-list {
-  display: flex;
-  width: 100%;
-}
-
-.icons-only .ant-tabs-tab {
+.ant-tabs-nav-list > .ant-tabs-tab:has(.cat-tab-icon) {
   flex: 1 1 0;
   justify-content: center;
   margin: 0;
-  padding: 10px 0;
+  padding-inline: 0;
 }
 
-.icons-only .ant-tabs-tab .anticon {
+.cat-tab-icon > .anticon.anticon {
   margin: 0;
   font-size: 18px;
-}
-
-.icons-only .ant-tabs-nav-operations {
-  display: none;
 }
 
 .clients-page .summary-card,
 .inbounds-page .summary-card,
 .nodes-page .summary-card,
-.groups-page .summary-card {
+.groups-page .summary-card,
+.hosts-page .summary-card {
   padding: 16px;
 }
 

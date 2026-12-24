@@ -19,6 +19,8 @@ import {
   usagePercent,
   type AppPlatform,
 } from './subPageModel';
+import { parseLinkParts } from '@/lib/xray/link-label';
+import { sanitizeSupportUrl } from './supportUrl';
 
 const subData = window.__SUB_PAGE_DATA__ || {};
 
@@ -26,12 +28,17 @@ const sId = subData.sId || '';
 const subUrl = subData.subUrl || '';
 const subJsonUrl = subData.subJsonUrl || '';
 const subClashUrl = subData.subClashUrl || '';
+const subFormat = subData.subFormat || 'raw';
 const subTitle = subData.subTitle || '';
-const subSupportUrl = subData.subSupportUrl || '';
+const subSupportUrl = sanitizeSupportUrl(subData.subSupportUrl || '');
 const updateHours = Number(subData.subUpdates || 0);
 const announce = subData.announce || '';
 const links: string[] = Array.isArray(subData.links) ? subData.links : [];
 const linkEmails: string[] = Array.isArray(subData.emails) ? subData.emails : [];
+const linkRemarks: string[] = Array.isArray(subData.linkRemarks) ? subData.linkRemarks : [];
+// The QR carries the format of the address this page was opened on.
+const qrUrl =
+  (subFormat === 'json' ? subJsonUrl : subFormat === 'clash' ? subClashUrl : '') || subUrl;
 const totalByte = Number(subData.totalByte || 0);
 const usedByte =
   Number(subData.usedByte || 0) ||
@@ -244,7 +251,7 @@ export default function SubPage() {
           )}
           {showQr && subUrl && (
             <div className="qrbox" style={{ display: 'grid', placeItems: 'center' }}>
-              <QRCode value={subUrl} size={220} bordered={false} color="#000" bgColor="#fff" />
+              <QRCode value={qrUrl} size={220} bordered={false} color="#000" bgColor="#fff" />
             </div>
           )}
         </div>
@@ -338,7 +345,7 @@ export default function SubPage() {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {decodeURIComponent(link.split('#')[1] || '') || link.split('://')[0]}
+                      {parseLinkParts(link)?.remark || linkRemarks[i] || link.split('://')[0]}
                     </span>
                     <IconBtn
                       small

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"net"
 	"strconv"
 	"strings"
 	"testing"
@@ -222,7 +223,7 @@ func TestADirectTunnelForANodeDialsTheNodesAddressAndTheNodeListens(t *testing.T
 	}
 }
 
-func TestADirectTunnelsEntryEndReportsTheLinkInterfaceNotAConnectedPeer(t *testing.T) {
+func TestADirectTunnelsEntryEndIsUpWhenItsInterfaceIsAndTheExitAnswers(t *testing.T) {
 	svc := newTunnelDB(t)
 	fakeBackpack(t)
 	portal, err := svc.CreatePortal(directNodeSpecWithAddress(), nil)
@@ -233,6 +234,20 @@ func TestADirectTunnelsEntryEndReportsTheLinkInterfaceNotAConnectedPeer(t *testi
 	t.Cleanup(func() { directInterfaceUp = previous })
 
 	directInterfaceUp = func(name string) bool { return name == "dl"+strconv.Itoa(portal.Id) }
+	if status, err := svc.Status(portal.Id); err != nil || status.Connected || !strings.Contains(status.Error, "exit server does not answer") {
+		t.Fatalf("Status with a silent exit = %+v, %v; want not connected", status, err)
+	}
+	relay, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(portal.RelayPort))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer relay.Close()
+	go func() {
+		if c, err := relay.Accept(); err == nil {
+			_, _ = c.Write([]byte{5, 2})
+			c.Close()
+		}
+	}()
 	status, err := svc.Status(portal.Id)
 	if err != nil || !status.Connected || status.ExitIP != "203.0.113.20" {
 		t.Fatalf("Status with the interface up = %+v, %v; want connected with the exit address", status, err)
@@ -241,6 +256,43 @@ func TestADirectTunnelsEntryEndReportsTheLinkInterfaceNotAConnectedPeer(t *testi
 	status, err = svc.Status(portal.Id)
 	if err != nil || status.Connected || !strings.Contains(status.Error, "dl"+strconv.Itoa(portal.Id)) {
 		t.Fatalf("Status with the interface missing = %+v, %v; want not connected, naming the interface", status, err)
+	}
+}
+
+func TestTheLinkOfAnOlderDirectTunnelGivesItTheRelayItNeedsToBeAnOutbound(t *testing.T) {
+	svc := newTunnelDB(t)
+	fakeBackpack(t)
+	portal, err := svc.CreatePortal(directNodeSpecWithAddress(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := database.GetDB().Model(portal).Update("relay_port", 0).Error; err != nil {
+		t.Fatal(err)
+	}
+	link, err := svc.SetupLink(portal.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bridge, err := tunnel.ParseSetupLink(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, err := svc.get(portal.Id)
+	if err != nil || stored.RelayPort == 0 || bridge.RelayPort != stored.RelayPort {
+		t.Fatalf("relay port stored %d, in the link %d, %v; want the same one on both", stored.RelayPort, bridge.RelayPort, err)
+	}
+}
+
+func TestAMasqueTunnelTakesItsPortOnTheEntryServer(t *testing.T) {
+	svc := newTunnelDB(t)
+	fakeBackpack(t)
+	if err := database.GetDB().Create(&model.Inbound{Tag: "in-9000", Port: 9000, Protocol: "vless", Enable: true}).Error; err != nil {
+		t.Fatal(err)
+	}
+	spec := directNodeSpecWithAddress()
+	spec.Options["carrier"] = "masque"
+	if _, err := svc.CreatePortal(spec, nil); err == nil || !strings.Contains(err.Error(), "port 9000 is already used") {
+		t.Fatalf("CreatePortal = %v, want the inbound's port refused: MASQUE listens on the entry", err)
 	}
 }
 

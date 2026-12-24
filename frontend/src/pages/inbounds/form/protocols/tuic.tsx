@@ -17,6 +17,7 @@ import {
 import { CloudDownloadOutlined, SyncOutlined } from '@ant-design/icons';
 import { useFormContext, useWatch } from 'react-hook-form';
 
+import CertificatePicker from '@/components/cert/CertificatePicker';
 import { selectTagRender } from '@/components/form';
 import { FormField } from '@/components/form/rhf';
 import { HttpUtil } from '@/utils';
@@ -150,6 +151,19 @@ export default function TuicFields() {
   return (
     <>
       {messageContextHolder}
+      {typeof nodeId !== 'number' && (
+        <Form.Item htmlFor={`${uid}-stored`} label={t('certificates.stored')}>
+          <CertificatePicker
+            id={`${uid}-stored`}
+            value={certificate}
+            domain={sni}
+            onPick={(cert) => {
+              setValue('settings.server.certificate', cert?.certFile ?? '');
+              setValue('settings.server.private_key', cert?.keyFile ?? '');
+            }}
+          />
+        </Form.Item>
+      )}
       <Form.Item htmlFor={`${uid}-certificate`} label={t('pages.inbounds.publicKey')}>
         <AutoComplete
           id={`${uid}-certificate`}

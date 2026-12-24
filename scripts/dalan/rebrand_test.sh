@@ -33,6 +33,12 @@ cat >> "${root}/install.sh" <<'TREE'
 
     echo -e "${green}x-ui ${tag_version}${plain} installation finished, it is running now..."
 TREE
+cat > "${root}/update.sh" <<'TREE'
+update_x-ui() {
+        pkill mtg
+        echo -e "${green}Removing old x-ui version...${plain}"
+}
+TREE
 cat >> "${root}/x-ui.sh" <<'TREE'
         "restart-xray")
             check_install 0 && restart_xray 0
@@ -81,6 +87,11 @@ has "${root}/install.sh" '"${xui_folder}/x-ui" install-engines || true'
 [[ "$(grep -nF -- 'install-engines' "${root}/install.sh" | cut -d: -f1)" -lt "$(grep -nF -- 'XUI_ENROL:-' "${root}/install.sh" | cut -d: -f1)" ]] \
     || fail "the engines are not installed before the node joins its main panel"
 lacks "${root}/a.sh" 'install-engines'
+bash -n "${root}/update.sh" || fail "the update script does not parse with the backup step in it"
+[[ "$(grep -nxF -- '        _backup_database' "${root}/update.sh" | cut -d: -f1)" -lt "$(grep -nF -- 'Removing old x-ui version' "${root}/update.sh" | cut -d: -f1)" ]] \
+    || fail "the database is not backed up before the old version is removed"
+has "${root}/update.sh" '_backup_database() {'
+lacks "${root}/a.sh" '_backup_database'
 has "${root}/a.sh" "echo https://raw.githubusercontent.com/ParsaDa/dalan/main/install.sh"
 has "${root}/.github/workflows/r.yml" "images: ghcr.io/parsada/dalan"
 has "${root}/.github/workflows/r.yml" "-X github.com/mhsanaei/3x-ui/v3/internal/config.buildCommit=abc"

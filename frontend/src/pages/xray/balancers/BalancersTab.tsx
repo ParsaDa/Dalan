@@ -26,7 +26,7 @@ import type { ColumnsType } from 'antd/es/table';
 
 import BalancerFormModal from './BalancerFormModal';
 import type { BalancerFormValue } from './BalancerFormModal';
-import { syncObservatories } from './balancer-helpers';
+import { inboundsOfBalancer, setBalancerInbounds, syncObservatories } from './balancer-helpers';
 import {
   isBalancerLoopbackTag,
   loopbackTagFor,
@@ -60,6 +60,7 @@ interface BalancerLiveStatus {
 interface BalancersTabProps {
   templateSettings: XraySettingsValue | null;
   setTemplateSettings: SetTemplate;
+  inboundTags: string[];
   clientReverseTags: string[];
   subscriptionOutboundTags?: string[];
   isMobile: boolean;
@@ -87,6 +88,7 @@ const STRATEGY_LABELS: Record<string, string> = {
 export default function BalancersTab({
   templateSettings,
   setTemplateSettings,
+  inboundTags,
   clientReverseTags,
   subscriptionOutboundTags,
   isMobile,
@@ -215,6 +217,7 @@ export default function BalancersTab({
     const resolved: BalancerFormValue = {
       ...row,
       fallbackTag: resolveLoopbackFallback(templateSettings!, row.fallbackTag),
+      inboundTags: inboundsOfBalancer(templateSettings, row.tag),
     };
     setEditingBalancer(resolved);
     setEditingIndex(idx);
@@ -274,6 +277,7 @@ export default function BalancersTab({
           ensureBalancerLoopback(tt, form.fallbackTag);
         }
       }
+      setBalancerInbounds(tt, wire.tag, form.inboundTags ?? []);
       syncObservatories(tt);
     });
     setModalOpen(false);
@@ -547,6 +551,7 @@ export default function BalancersTab({
         open={modalOpen}
         balancer={editingBalancer}
         outboundTags={outboundTags}
+        inboundTags={inboundTags}
         balancerTags={balancerTags}
         balancers={balancerObjects}
         templateSettings={templateSettings}

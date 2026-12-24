@@ -13,7 +13,7 @@ func TestRenderConfigWritesTheListeningEndForAPortal(t *testing.T) {
 		Address: "203.0.113.10", Port: 8443, UUID: "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10",
 		Transport: "wssmux", FallbackTransports: []string{"quic", "tcpmux"},
 		ForwardPorts: []string{"443=127.0.0.1:2096", "8080"}, AcceptUDP: true,
-	})
+	}, "")
 	if err != nil {
 		t.Fatalf("RenderConfig: %v", err)
 	}
@@ -34,7 +34,7 @@ func TestRenderConfigWritesTheDialingEndForABridge(t *testing.T) {
 	got, err := RenderConfig(model.ServerTunnel{
 		Name: "de1", Role: model.TunnelRoleBridge, Engine: model.TunnelEngineBackpack,
 		Address: "203.0.113.10", Port: 8443, UUID: "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10", Transport: "tcp",
-	})
+	}, "")
 	if err != nil {
 		t.Fatalf("RenderConfig: %v", err)
 	}
@@ -53,7 +53,7 @@ func TestRenderConfigBracketsIPv6AndRefusesWhatWouldBreakTheFile(t *testing.T) {
 		Name: "v6", Role: model.TunnelRoleBridge, Engine: model.TunnelEngineBackpack,
 		Address: "2001:db8::1", Port: 8443, UUID: "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10", Transport: "tcp",
 	}
-	got, err := RenderConfig(base)
+	got, err := RenderConfig(base, "")
 	if err != nil || !strings.Contains(got, `remote_addr = "[2001:db8::1]:8443"`) {
 		t.Fatalf("IPv6 config = %q, %v; want a bracketed remote_addr", got, err)
 	}
@@ -75,7 +75,7 @@ func TestRenderConfigBracketsIPv6AndRefusesWhatWouldBreakTheFile(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			tun := base
 			c.mutate(&tun)
-			if _, err := RenderConfig(tun); err == nil || !strings.Contains(err.Error(), c.wantErr) {
+			if _, err := RenderConfig(tun, ""); err == nil || !strings.Contains(err.Error(), c.wantErr) {
 				t.Fatalf("RenderConfig error = %v, want one mentioning %q", err, c.wantErr)
 			}
 		})
@@ -114,7 +114,7 @@ func TestRenderConfigOpensTheRelayPortOnLoopbackOnlyAndNeedsNoOtherPort(t *testi
 		Address: "203.0.113.10", Port: 8443, UUID: "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10",
 		Transport: "tcpmux", RelayPort: 63500,
 	}
-	got, err := RenderConfig(portal)
+	got, err := RenderConfig(portal, "")
 	if err != nil {
 		t.Fatalf("RenderConfig with a relay and no forwarded port: %v", err)
 	}
@@ -123,13 +123,13 @@ func TestRenderConfigOpensTheRelayPortOnLoopbackOnlyAndNeedsNoOtherPort(t *testi
 	}
 
 	portal.ForwardPorts = []string{"443=127.0.0.1:2096"}
-	got, _ = RenderConfig(portal)
+	got, _ = RenderConfig(portal, "")
 	if !strings.Contains(got, `ports = ["443=127.0.0.1:2096", "127.0.0.1:63500=127.0.0.1:63500"]`) {
 		t.Fatalf("config =\n%s\nwant the operator's ports first and the relay last", got)
 	}
 
 	portal.Role = model.TunnelRoleBridge
-	got, _ = RenderConfig(portal)
+	got, _ = RenderConfig(portal, "")
 	if strings.Contains(got, "63500") {
 		t.Fatalf("bridge config mentions the relay port; only the entry end forwards it:\n%s", got)
 	}

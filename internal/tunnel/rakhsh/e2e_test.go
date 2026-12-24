@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -61,9 +62,24 @@ func e2ePair(t *testing.T, mode, transport string, forward string, port int) (po
 func TestARealEngineAcceptsTheConfigsThePanelRenders(t *testing.T) {
 	binary := e2eBinary(t)
 	for _, mode := range []string{model.TunnelModeReverse, model.TunnelModeDirect} {
-		portal, bridge := e2ePair(t, mode, "tcp", "9001=127.0.0.1:9002", 7000)
-		for _, end := range []model.ServerTunnel{portal, bridge} {
-			t.Run(mode+"/"+end.Role, func(t *testing.T) {
+		var ends []model.ServerTunnel
+		for _, carrier := range Carriers {
+			portal, bridge := e2ePair(t, mode, carrier, "9001=127.0.0.1:9002", 7000)
+			if slices.Contains(RawCarriers, carrier) {
+				portal.Options["peer_ip"], bridge.Options["peer_ip"] = "192.0.2.2", "192.0.2.1"
+			}
+			if carrier == "shabdiz-gre6" {
+				portal.Options["peer_ip"], bridge.Options["peer_ip"] = "2001:db8::2", "2001:db8::1"
+				portal.Address, bridge.Address = "2001:db8::1", "2001:db8::1"
+			}
+			if IsDatagram(carrier) {
+				portal.ForwardPorts = []string{"9001=127.0.0.1:9002/udp"}
+				bridge.ForwardPorts = portal.ForwardPorts
+			}
+			ends = append(ends, portal, bridge)
+		}
+		for _, end := range ends {
+			t.Run(mode+"/"+end.Transport+"/"+end.Role, func(t *testing.T) {
 				dir := t.TempDir()
 				text, err := RenderConfig(end, ControlSocket(dir, end.Name))
 				if err != nil {

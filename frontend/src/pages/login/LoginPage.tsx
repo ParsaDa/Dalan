@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { HttpUtil, LanguageManager } from '@/utils';
 import { rhfZodValidate } from '@/components/form/rhf';
 import { setMessageInstance } from '@/utils/messageBus';
-import { pauseAnimationsUntilLeave, useTheme } from '@/hooks/useTheme';
+import { pauseAnimationsUntilLeave, themeModeKey, useTheme } from '@/hooks/useTheme';
 import Icon from '@/components/dl/Icon';
 import Mark from '@/components/dl/Mark';
 import { DropChip } from '@/components/dl/DropChip';
@@ -15,11 +15,9 @@ import { LoginFormSchema, TwoFactorCodeSchema, type LoginFormValues } from '@/sc
 
 type LoginForm = LoginFormValues;
 
-const basePath = window.X_UI_BASE_PATH || '';
-
 export default function LoginPage() {
   const { t } = useTranslation();
-  const { isDark, isUltra, toggleTheme, toggleUltra } = useTheme();
+  const { mode, isDark, isUltra, cycleTheme: advanceTheme } = useTheme();
   const [messageApi, messageContextHolder] = message.useMessage();
 
   useEffect(() => {
@@ -48,7 +46,8 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const msg = await HttpUtil.post('/login', values);
-      if (msg.success) window.location.href = basePath + 'panel/';
+      // The URL is still the page the user asked for; the bare base path redirects to the panel.
+      if (msg.success) window.location.reload();
     } finally {
       setSubmitting(false);
     }
@@ -61,17 +60,10 @@ export default function LoginPage() {
 
   const cycleTheme = useCallback(() => {
     pauseAnimationsUntilLeave('login-theme-cycle');
-    if (!isDark) {
-      toggleTheme();
-      if (isUltra) toggleUltra();
-    } else if (!isUltra) {
-      toggleUltra();
-    } else {
-      toggleUltra();
-      toggleTheme();
-    }
-  }, [isDark, isUltra, toggleTheme, toggleUltra]);
+    advanceTheme();
+  }, [advanceTheme]);
 
+  const themeLabel = `${t('menu.theme')}: ${t(themeModeKey(mode, isUltra))}`;
   const [showPassword, setShowPassword] = useState(false);
   const { register, handleSubmit, formState } = useForm<LoginForm>({
     defaultValues: { username: '', password: '', twoFactorCode: '' },
@@ -233,8 +225,8 @@ export default function LoginPage() {
               type="button"
               id="login-theme-cycle"
               className="ib sm"
-              aria-label={t('menu.theme')}
-              title={t('menu.theme')}
+              aria-label={themeLabel}
+              title={themeLabel}
               onClick={cycleTheme}
             >
               <Icon name={isDark ? 'moon' : 'sun'} />

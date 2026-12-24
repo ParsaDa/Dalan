@@ -35,14 +35,14 @@ var Carriers = []string{
 	"tcp", "tls", "ws", "wss", "quic", "quicv2", "kcp",
 	"faketcp", "icmp", "spoof", "l2tcp",
 	"shabdiz-gre", "shabdiz-gre6", "shabdiz-esp", "shabdiz-ipip", "shabdiz-6to4", "shabdiz-etherip",
-	"shabdiz-l2tp", "shabdiz-mpls", "shabdiz-l2", "shabdiz-udp", "shabdiz-tcp",
+	"shabdiz-l2tp", "shabdiz-mpls", "shabdiz-l2", "shabdiz-braid", "shabdiz-udp", "shabdiz-tcp",
 }
 
 // RawCarriers forge or craft their own packets, so they need root and the peer's address on both ends.
 var RawCarriers = []string{
 	"faketcp", "icmp", "spoof", "l2tcp",
 	"shabdiz-gre", "shabdiz-gre6", "shabdiz-esp", "shabdiz-ipip", "shabdiz-6to4", "shabdiz-etherip",
-	"shabdiz-l2tp", "shabdiz-mpls", "shabdiz-l2",
+	"shabdiz-l2tp", "shabdiz-mpls", "shabdiz-l2", "shabdiz-braid",
 }
 
 var (
@@ -70,6 +70,9 @@ type Option struct {
 	Max     int64    `json:"max" example:"64"`
 	HintEn  string   `json:"hintEn" example:"Dial this CDN edge address while presenting the tunnel's hostname."`
 	HintFa  string   `json:"hintFa" example:"اتصال مستقیم به این آدرس لبهٔ CDN."`
+
+	// Methods are the carriers that read the setting; empty means all of them.
+	Methods []string `json:"methods" example:"[\"faketcp\",\"rawudp\"]"`
 
 	pattern *regexp.Regexp `json:"-"`
 }
@@ -195,6 +198,9 @@ var Catalog = []Option{
 	intOption("tls_frag", "carrier", 1, 2048,
 		"Split the first 2048 bytes of the TLS handshake into pieces of this many bytes so the server name does not arrive in one segment.",
 		"۲۰۴۸ بایت اول دست\u200cدهی TLS را به قطعه\u200cهای این اندازه می\u200cشکند تا نام سرور در یک بسته نرسد."),
+	boolOption("tls_split", "carrier",
+		"Cut the TLS handshake once in the middle of the server name, so the name arrives split across two segments. Works together with tls_frag. Dialling side only.",
+		"دست\u200cدهی TLS را درست وسط نام سرور می\u200cبُرد تا نام در دو بسته برسد. همراه tls_frag هم کار می\u200cکند. فقط سمت اتصال\u200cدهنده می\u200cخواند."),
 	textOption("edge_ip", "carrier", hostPortPattern,
 		"Connect to this address, such as a CDN edge in front of the exit, while still presenting sni. Dialling side only.",
 		"به این آدرس، مثلاً یک لبهٔ CDN جلوی سرور خروجی، وصل شو ولی sni را نشان بده. فقط سمت اتصال\u200cدهنده."),

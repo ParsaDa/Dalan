@@ -1,7 +1,9 @@
-import { createContext, useContext } from 'react';
+import { createContext, Fragment, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Collapse, Form, Input, InputNumber, Select, Space, Tag, Typography } from 'antd';
 
+import CertificatePicker from '@/components/cert/CertificatePicker';
+import { coversDomain } from '@/components/cert/certificates';
 import { selectTagRender } from '@/components/form/SelectTag';
 import type { TunnelOption, TunnelOptionValues } from '@/api/queries/useTunnels';
 import TunnelLinksField, { type LinkEntry } from './TunnelLinksField';
@@ -19,6 +21,34 @@ export function cleanOptions(values: TunnelOptionValues | undefined): TunnelOpti
         return !(Array.isArray(v) && v.length === 0);
       })
       .map(([key, v]) => [key, key === 'links' ? cleanLinks(v) : v]),
+  );
+}
+
+// The settings that the chosen method reads in this mode; the others would be refused or ignored.
+export function optionsOfMethod(
+  options: TunnelOption[],
+  mode: 'reverse' | 'direct',
+  method: string | undefined,
+): TunnelOption[] {
+  return options.filter(
+    (o) =>
+      (o.mode === 'both' || o.mode === mode) &&
+      (!o.methods?.length || method === undefined || o.methods.includes(method)),
+  );
+}
+
+// submittedOptions drops the empty fields and what was typed for a method that is no longer chosen. A stored
+// key that the catalog does not know stays.
+export function submittedOptions(
+  values: TunnelOptionValues | undefined,
+  options: TunnelOption[],
+  mode: 'reverse' | 'direct',
+  method: string | undefined,
+): TunnelOptionValues {
+  const known = new Set(options.map((o) => o.key));
+  const read = new Set(optionsOfMethod(options, mode, method).map((o) => o.key));
+  return Object.fromEntries(
+    Object.entries(cleanOptions(values)).filter(([key]) => !known.has(key) || read.has(key)),
   );
 }
 
@@ -47,6 +77,47 @@ function LinksControl(control: ControlProps<LinkEntry[]>) {
         <OptionControl option={option} id={id} value={value as never} onChange={onChange} />
       )}
     />
+  );
+}
+
+// The exit end checks the certificate against tls_name, so a domain it covers is filled in with it.
+function StoredCertificateControl(control: ControlProps<number>) {
+  const form = Form.useFormInstance();
+  return (
+    <CertificatePicker
+      id={control.id}
+      by="id"
+      value={control.value}
+      onPick={(cert) => {
+        control.onChange?.(cert?.id as number);
+        const name = ['options', 'tls_name'];
+        if (cert && !coversDomain(cert, form.getFieldValue(name) ?? ''))
+          form.setFieldValue(
+            name,
+            cert.domains.find((d) => !d.startsWith('*.')),
+          );
+      }}
+    />
+  );
+}
+
+// Fills in both paths of a stored certificate for an engine that reads files.
+function CertificateFilesPicker() {
+  const { t } = useTranslation();
+  const form = Form.useFormInstance();
+  const certPath = Form.useWatch(['options', 'cert_path'], form);
+  const domain = Form.useWatch(['options', 'sni'], form);
+  return (
+    <Form.Item label={t('certificates.stored')}>
+      <CertificatePicker
+        value={certPath}
+        domain={domain}
+        onPick={(cert) => {
+          form.setFieldValue(['options', 'cert_path'], cert?.certFile);
+          form.setFieldValue(['options', 'key_path'], cert?.keyFile);
+        }}
+      />
+    </Form.Item>
   );
 }
 
@@ -89,6 +160,8 @@ export function OptionControl({
           options={(option.choices ?? []).map((value) => ({ value, label: value }))}
         />
       );
+    case 'certificate':
+      return <StoredCertificateControl {...(control as ControlProps<number>)} />;
     case 'links':
       return (
         <LinksControl
@@ -157,6 +230,8 @@ export function TunnelOptionField({
 interface Props {
   options: TunnelOption[];
   mode: 'reverse' | 'direct';
+  // The chosen transport or carrier; settings it does not read are left out.
+  method?: string;
   // Keys the form handles itself (the carrier) or the panel fills in (the link addresses).
   skip?: string[];
   // Keys shown up front and required, because the chosen carrier cannot work without them.
@@ -167,25 +242,38 @@ interface Props {
   forRole?: 'portal' | 'bridge';
 }
 
+const LISTENER_FILES = new Set([
+  'cert_path',
+  'key_path',
+  'acme_domain',
+  'acme_email',
+  'acme_dir',
+  'acme_port',
+  'acme_staging',
+]);
+
 // Every setting of the engine for the mode, grouped as the engine's catalog groups them.
 export default function TunnelOptionFields({
   options,
   mode,
+  method,
   skip = [],
   pinned = [],
   pinnedFilledByPanel,
   forRole,
 }: Props) {
   const { t } = useTranslation();
+  // Only the listening end uses a certificate, and only this server's own are offered.
+  const listensHere = (mode === 'reverse') === (forRole !== 'bridge');
   const groups = new Map<string, TunnelOption[]>();
-  for (const option of options) {
-    const otherMode = option.mode !== 'both' && option.mode !== mode;
+  const readable = optionsOfMethod(options, mode, method);
+  for (const option of readable) {
     const otherRole = forRole !== undefined && option.role !== 'both' && option.role !== forRole;
-    if (otherMode || otherRole || skip.includes(option.key) || pinned.includes(option.key))
-      continue;
+    if (forRole === 'bridge' && !listensHere && LISTENER_FILES.has(option.key)) continue;
+    if (otherRole || skip.includes(option.key) || pinned.includes(option.key)) continue;
     groups.set(option.group, [...(groups.get(option.group) ?? []), option]);
   }
-  const pinnedOptions = options.filter((option) => pinned.includes(option.key));
+  const pinnedOptions = readable.filter((option) => pinned.includes(option.key));
   if (groups.size === 0 && pinnedOptions.length === 0) return null;
   return (
     <CatalogContext.Provider value={options}>
@@ -213,7 +301,10 @@ export default function TunnelOptionFields({
                     label: t(`pages.tunnels.optionGroups.${group}`),
                     forceRender: true,
                     children: items.map((option) => (
-                      <TunnelOptionField key={option.key} option={option} />
+                      <Fragment key={option.key}>
+                        {option.key === 'cert_path' && listensHere && <CertificateFilesPicker />}
+                        <TunnelOptionField option={option} />
+                      </Fragment>
                     )),
                   }))}
                 />

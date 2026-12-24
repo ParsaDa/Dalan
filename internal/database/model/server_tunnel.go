@@ -13,7 +13,7 @@ const (
 	TunnelModeDirect  = "direct"
 )
 
-// ExternalEngine reports whether an engine runs as its own process and reaches Xray through a loopback relay.
+// ExternalEngine reports whether an engine can carry one loopback port to another, which a management tunnel needs.
 func ExternalEngine(engine string) bool {
 	switch engine {
 	case TunnelEngineBackpack, TunnelEngineRakhsh, TunnelEngineCarrier:
@@ -40,7 +40,7 @@ type ServerTunnel struct {
 	// ForwardPorts (portal) are ports opened on this server and carried to the other end, like "443=127.0.0.1:2096".
 	ForwardPorts []string `json:"forwardPorts" gorm:"serializer:json;column:forward_ports"`
 	AcceptUDP    bool     `json:"acceptUdp" gorm:"column:accept_udp"`
-	// RelayPort is the loopback port both ends of a BackPack tunnel use to carry Xray traffic; zero means none.
+	// RelayPort is the loopback port both ends of a tunnel use to carry Xray traffic; zero means none.
 	RelayPort int `json:"relayPort" gorm:"column:relay_port;default:0" example:"63500"`
 
 	// Mode is "reverse" (the exit server dials the entry server) or "direct" (the entry server dials the

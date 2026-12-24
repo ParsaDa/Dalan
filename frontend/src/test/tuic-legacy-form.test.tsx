@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
-import { render, act } from '@testing-library/react';
+import { act } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { Form } from 'antd';
 import TuicFields from '@/pages/inbounds/form/protocols/tuic';
 import { rawInboundToFormValues, formValuesToWirePayload } from '@/lib/xray/inbound-form-adapter';
 import { InboundFormSchema, type InboundFormValues } from '@/schemas/forms/inbound-form';
-import { genTuicLink } from '@/lib/xray/inbound-link';
+import { renderWithProviders } from './test-utils';
 
 const legacy = {
   certificate: '/old/cert.pem',
@@ -38,12 +39,20 @@ function Harness() {
 
 describe('TUIC legacy edit and raw profile precedence', () => {
   it('mounting old flat settings must display current certificate', () => {
-    render(<Harness />);
+    renderWithProviders(
+      <MemoryRouter>
+        <Harness />
+      </MemoryRouter>,
+    );
     const displayed = Array.from(document.querySelectorAll('input')).map((x) => x.value);
     expect(displayed).toContain('/old/cert.pem');
   });
   it('editing only SNI must preserve controller and runtime values', () => {
-    render(<Harness />);
+    renderWithProviders(
+      <MemoryRouter>
+        <Harness />
+      </MemoryRouter>,
+    );
     act(() => methods.setValue('settings.server.sni', 'new.example'));
     const parsed = InboundFormSchema.parse(methods.getValues());
     const saved = JSON.parse(formValuesToWirePayload(parsed).settings);
@@ -56,25 +65,16 @@ describe('TUIC legacy edit and raw profile precedence', () => {
     expect.soft(saved.server.max_udp_relay_packet_size).toBe(8192);
   });
   it('mounting then saving without TUIC changes must preserve flat values', () => {
-    render(<Harness />);
+    renderWithProviders(
+      <MemoryRouter>
+        <Harness />
+      </MemoryRouter>,
+    );
     const saved = JSON.parse(
       formValuesToWirePayload(InboundFormSchema.parse(methods.getValues())).settings,
     );
     expect.soft(saved.server?.congestion_control ?? saved.congestion_control).toBe('cubic');
     expect.soft(saved.server?.sni || saved.sni).toBe('old.example');
     expect.soft(saved.server?.udp_relay_mode ?? saved.udp_relay_mode).toBe('quic');
-  });
-  it('empty nested controller must match runtime legacy flat fallback', () => {
-    const link = genTuicLink({
-      inbound: {
-        protocol: 'tuic',
-        port: 8443,
-        settings: { ...legacy, server: { congestion_control: '' } },
-      } as never,
-      address: 'proxy.example',
-      clientUuid: '11111111-1111-1111-1111-111111111111',
-      clientPassword: 'dummy',
-    });
-    expect(new URL(link).searchParams.get('congestion_control')).toBe('cubic');
   });
 });

@@ -23,7 +23,6 @@ func TestMigratingRemovesTunnelsOfEnginesThatNoLongerExistAndKeepsBackPackRakhsh
 		"INSERT INTO server_tunnels (id, name, engine, parent_id) VALUES (2, 'rk1', 'rakhsh', 0)",
 		"INSERT INTO server_tunnels (id, name, engine, parent_id) VALUES (3, 'node-gone', 'gost', 0)",
 		"INSERT INTO server_tunnels (id, name, engine, parent_id) VALUES (4, 'dalan-bench-1', 'backpack', 0)",
-		`INSERT INTO tunnel_pools (id, name, members, route_inbounds, active) VALUES (1, 'main', '["bp1","kz1","rk1"]', '[]', 'kz1')`,
 		"INSERT INTO node_enrolments (id, name, expires_at, used_at, tunnel_id, node_id, data_tunnel_id) VALUES (1, 'gone-node', 0, 5, 3, 7, 3)",
 		"INSERT INTO node_enrolments (id, name, expires_at, used_at, tunnel_id, node_id, data_tunnel_id) VALUES (2, 'kept-node', 0, 5, 1, 8, 1)",
 	}
@@ -52,13 +51,6 @@ func TestMigratingRemovesTunnelsOfEnginesThatNoLongerExistAndKeepsBackPackRakhsh
 	}
 	if want := []string{"bp1", "rk1", "dalan-bench-1", "carrier-t"}; !reflect.DeepEqual(names, want) {
 		t.Fatalf("surviving tunnels = %v, want %v", names, want)
-	}
-	var pool model.TunnelPool
-	if err := GetDB().First(&pool).Error; err != nil {
-		t.Fatal(err)
-	}
-	if want := []string{"bp1", "rk1"}; !reflect.DeepEqual(pool.Members, want) || pool.Active != "" {
-		t.Fatalf("pool = members %v active %q, want members %v and no active member", pool.Members, pool.Active, want)
 	}
 	var enrolments []model.NodeEnrolment
 	if err := GetDB().Order("id").Find(&enrolments).Error; err != nil {

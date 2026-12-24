@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 
-import { useNodesQuery } from '@/api/queries/useNodesQuery';
+import { useNodeOverviewQuery } from '@/api/queries/useNodesQuery';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
 import { useNodeMutations } from '@/api/queries/useNodeMutations';
 import { useTunnelsQuery } from '@/api/queries/useTunnels';
@@ -26,7 +26,11 @@ import type { PanelUpdateInfo } from '../index/PanelUpdateModal';
 import { EnrolNodeDialog } from './EnrolNode';
 import { JoinMainPanelDialog } from './JoinMainPanel';
 import NodeFormModal from './NodeFormModal';
-import NodeHistoryPanel from './NodeHistoryPanel';
+import NodeHistoryModal from './NodeHistoryModal';
+import NodeNetworkSpeed from './NodeNetworkSpeed';
+import NodeSummary from './NodeSummary';
+import SharedRoutingModal from './SharedRoutingModal';
+import { routingRefusalText } from './sharedRouting';
 import ReenrolNotices from './ReenrolNotices';
 import { engineLabel } from '@/pages/tunnels/forwardingEngines';
 
@@ -71,6 +75,9 @@ interface CardProps {
   onProbe: () => void;
   onUpdate: () => void;
   onHistory: () => void;
+  onRestart: (target: 'xray' | 'panel') => void;
+  restarting: boolean;
+  receivedAt?: number;
   onToggle: () => void;
   onDelete: () => void;
 }
@@ -86,6 +93,9 @@ export function NodeCard({
   onProbe,
   onUpdate,
   onHistory,
+  onRestart,
+  restarting,
+  receivedAt,
   onToggle,
   onDelete,
 }: CardProps) {
@@ -160,6 +170,15 @@ export function NodeCard({
             <span className="f1">{node.xrayError}</span>
           </div>
         )}
+        {node.routingError && (
+          <div
+            className="row"
+            style={{ gap: 8, color: 'var(--bad-t)', fontSize: 12.5, fontWeight: 650 }}
+          >
+            <Icon name="routing" size={16} />
+            <span className="f1">{routingRefusalText(node.routingError, t)}</span>
+          </div>
+        )}
         <dl className="kv">
           <dt>{t('dashboard.nodes.link')}</dt>
           <dd>{link ?? t('dashboard.nodes.panelLink')}</dd>
@@ -168,6 +187,10 @@ export function NodeCard({
           <dt>{t('dashboard.nodes.traffic')}</dt>
           <dd className="num">
             <bdi>{SizeFormatter.sizeFormat(traffic)}</bdi>
+          </dd>
+          <dt>{t('pages.nodes.networkSpeed')}</dt>
+          <dd>
+            <NodeNetworkSpeed node={node} receivedAt={receivedAt} />
           </dd>
           <dt>{t('dashboard.nodes.version')}</dt>
           <dd className="num">
@@ -213,6 +236,13 @@ export function NodeCard({
                 disabled: !(node.enable && node.status === 'online'),
                 onSelect: onUpdate,
               },
+              ...(['xray', 'panel'] as const).map((target) => ({
+                key: `restart-${target}`,
+                icon: 'refresh' as const,
+                label: t(`pages.nodes.${target === 'xray' ? 'restartXray' : 'restartPanel'}`),
+                disabled: restarting || node.enable === false,
+                onSelect: () => onRestart(target),
+              })),
               { key: 'history', icon: 'sparkline', label: t('nodes.history'), onSelect: onHistory },
               {
                 key: 'toggle',
@@ -240,7 +270,8 @@ export default function NodesPage() {
   const toast = useToast();
   const navigate = useNavigate();
   const { select } = useActiveNode();
-  const { nodes, fetched, fetchError, refetch } = useNodesQuery();
+  const { nodes, fleet, nodesUpdatedAt, fetched, fetchError, refreshError, refetch } =
+    useNodeOverviewQuery();
   const {
     create,
     update,
@@ -251,6 +282,7 @@ export default function NodesPage() {
     fetchInbounds,
     probe,
     updatePanels,
+    restart,
   } = useNodeMutations();
   const { tunnels } = useTunnelsQuery();
   const traffic = useNodeTraffic();
@@ -270,6 +302,12 @@ export default function NodesPage() {
   const [deleting, setDeleting] = useState<NodeRecord | null>(null);
   const [updating, setUpdating] = useState<number[] | null>(null);
   const [dev, setDev] = useState(false);
+  const [routing, setRouting] = useState(false);
+  const [restartFor, setRestartFor] = useState<{
+    node: NodeRecord;
+    target: 'xray' | 'panel';
+  } | null>(null);
+  const [restartingIds, setRestartingIds] = useState<ReadonlySet<number>>(new Set());
   const direct = nodes.filter((n) => !n.transitive);
   const eligible = direct.filter((n) => n.enable && n.status === 'online').map((n) => n.id);
 
@@ -304,6 +342,24 @@ export default function NodesPage() {
         'warn',
       );
   };
+  const runRestart = async () => {
+    if (!restartFor) return;
+    const { node, target } = restartFor;
+    setRestartFor(null);
+    setRestartingIds((ids) => new Set(ids).add(node.id));
+    try {
+      const msg = await restart(node.id, target);
+      if (msg?.success)
+        toast(
+          t(`pages.nodes.toasts.${target === 'xray' ? 'xrayRestarted' : 'panelRestartAccepted'}`),
+        );
+      else toast(msg?.msg || t('somethingWentWrong'), 'bad');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : t('somethingWentWrong'), 'bad');
+    } finally {
+      setRestartingIds((ids) => new Set([...ids].filter((id) => id !== node.id)));
+    }
+  };
   const copyCa = async () => {
     const msg = await HttpUtil.post<{ caCert: string }>('/panel/api/nodes/mtls/ca');
     if (msg?.success && msg.obj?.caCert) {
@@ -332,6 +388,11 @@ export default function NodesPage() {
           <Btn icon="link" onClick={() => setJoin(true)}>
             {t('pages.enrolments.joinTitle')}
           </Btn>
+          {direct.length > 0 && (
+            <Btn icon="routing" onClick={() => setRouting(true)}>
+              {t('pages.nodes.routing.title')}
+            </Btn>
+          )}
           <Btn icon="lock" onClick={() => setMtls(true)}>
             {t('pages.nodes.mtls.title')}
           </Btn>
@@ -351,6 +412,15 @@ export default function NodesPage() {
         </div>
       </div>
       <ReenrolNotices nodes={nodes} />
+      {refreshError && (
+        <div className="tile edge st-warn row" role="alert" style={{ padding: '10px 14px' }}>
+          <Icon name="alert" size={16} />
+          <span className="f1">{refreshError}</span>
+        </div>
+      )}
+      {direct.length > 1 && (
+        <NodeSummary nodes={nodes} fleet={fleet} nodesUpdatedAt={nodesUpdatedAt} />
+      )}
       {!fetched ? (
         <div className="grid">
           {[0, 1, 2].map((i) => (
@@ -400,6 +470,9 @@ export default function NodesPage() {
                 setUpdating([n.id]);
               }}
               onHistory={() => setHistory(n)}
+              onRestart={(target) => setRestartFor({ node: n, target })}
+              restarting={restartingIds.has(n.id)}
+              receivedAt={nodesUpdatedAt}
               onToggle={() => setEnable(n.id, n.enable === false)}
               onDelete={() => setDeleting(n)}
             />
@@ -525,26 +598,31 @@ export default function NodesPage() {
         </div>
       </Modal>
 
+      {history && <NodeHistoryModal node={history} onClose={() => setHistory(null)} />}
+      {routing && <SharedRoutingModal nodes={nodes} onClose={() => setRouting(false)} />}
+
       <Modal
-        open={history !== null}
-        onClose={() => setHistory(null)}
-        label={t('nodes.history')}
-        width={760}
+        open={restartFor !== null}
+        onClose={() => setRestartFor(null)}
+        label={t('pages.nodes.restartConfirmTitle', { name: restartFor?.node.name ?? '' })}
+        width={460}
       >
-        <div className="row sp">
-          <h2 className="h2">
-            {t('nodes.history')} · {history?.name}
-          </h2>
-          <button
-            type="button"
-            className="ib sm"
-            aria-label={t('close')}
-            onClick={() => setHistory(null)}
-          >
-            <Icon name="x" />
-          </button>
+        <h2 className="h3">
+          {t('pages.nodes.restartConfirmTitle', { name: restartFor?.node.name ?? '' })}
+        </h2>
+        <p className="mut" style={{ margin: 0 }}>
+          {t(
+            `pages.nodes.${restartFor?.target === 'panel' ? 'restartPanelContent' : 'restartXrayContent'}`,
+          )}
+        </p>
+        <div className="mfoot">
+          <Btn kind="ghost" onClick={() => setRestartFor(null)}>
+            {t('cancel')}
+          </Btn>
+          <Btn kind="dng" icon="power" onClick={runRestart}>
+            {t(`pages.nodes.${restartFor?.target === 'panel' ? 'restartPanel' : 'restartXray'}`)}
+          </Btn>
         </div>
-        {history && <NodeHistoryPanel node={{ id: history.id }} />}
       </Modal>
 
       <Modal

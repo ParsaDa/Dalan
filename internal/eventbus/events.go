@@ -23,6 +23,12 @@ const (
 
 	// Security
 	EventLoginAttempt EventType = "login.attempt"
+
+	// Client usage
+	EventClientTrafficHigh EventType = "client.traffic.high"
+
+	// Certificates
+	EventCertExpiring EventType = "cert.expiring"
 )
 
 // Event is the unit of information flowing through the bus.
@@ -62,4 +68,27 @@ type LoginEventData struct {
 type SystemMetricData struct {
 	Percent   float64 // current usage percentage
 	Threshold int     // configured threshold
+}
+
+// CertificateData describes a stored certificate close to its end.
+type CertificateData struct {
+	Name     string
+	Domains  []string
+	DaysLeft int    // negative once it has expired
+	Error    string // why the last renewal failed, if it did
+}
+
+// ClientTrafficData lists the clients one check found over the traffic limit,
+// heaviest first; More counts those left off the list.
+type ClientTrafficData struct {
+	Clients []ClientTrafficUsage
+	More    int
+	LimitMB int
+	Minutes int
+}
+
+// ClientTrafficUsage is the traffic one client used inside the window.
+type ClientTrafficUsage struct {
+	Email string
+	Bytes int64
 }

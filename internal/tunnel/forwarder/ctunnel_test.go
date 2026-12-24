@@ -99,7 +99,7 @@ func TestCTunnelRefusesWhatItCannotCarry(t *testing.T) {
 		mutate func(*model.ServerTunnel)
 		want   string
 	}{
-		{"no dialer address", func(t *model.ServerTunnel) { t.Options = nil }, "public IP address of the end that dials"},
+		{"direct over UDP with no dialer address", func(t *model.ServerTunnel) { t.Mode, t.Options = model.TunnelModeDirect, nil }, "public IP address of the end that dials"},
 		{"name too long for the interface", func(t *model.ServerTunnel) { t.Name = "elevenchars" }, "1-10 characters"},
 		{"name with a capital", func(t *model.ServerTunnel) { t.Name = "Ir1" }, "1-10 characters"},
 		{"forward listening on loopback only", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"127.0.0.1:2053=2053"} }, "every address"},
@@ -107,7 +107,10 @@ func TestCTunnelRefusesWhatItCannotCarry(t *testing.T) {
 		{"forward of the tunnel's own port", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"24001=24001"} }, "the tunnel's own port"},
 		{"the same port forwarded twice", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"443=443", "443=8443"} }, "forwarded twice"},
 		{"secret that is not 64 hex digits", func(t *model.ServerTunnel) { t.EngineSecret = "s3cret" }, "64 hex"},
-		{"a tunnel with a relay", func(t *model.ServerTunnel) { t.RelayPort = 63500 }, "carries no Xray relay"},
+		{"encryption settings without encryption", func(t *model.ServerTunnel) { t.Transport, t.Options["encryptPadding"] = "tcp", "64" }, "needs encrypt"},
+		{"adaptive correction without the interface", func(t *model.ServerTunnel) {
+			t.Transport, t.Options["fec"], t.Options["interface"] = "game-fec", "adaptive", "off"
+		}, "needs the tunnel's interface"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -130,7 +133,7 @@ func TestCTunnelOffersEveryCurrentMethodOfItsEngineInBothDirections(t *testing.T
 		}
 	}
 	want := "game-udp game-fec game-dup game-dtls game-kcp wg-stealth rudp-fec faketcp icmp stealth-tcp stealth-ws " +
-		"tcp tcpmux pck ws wsmux wss wssmux udp udpmux"
+		"tcp tcpmux pck ws wsmux wss wssmux quic-datagram udp udpmux"
 	if got := strings.Join(ids, " "); got != want {
 		t.Fatalf("transports = %q\nwant        %q", got, want)
 	}
@@ -184,7 +187,7 @@ func TestCTunnelCommandsRunTheKernelHelperBesideTheEngine(t *testing.T) {
 	if got := strings.Join(sup.After("ir1"), " "); got != "/opt/x-ui/bin/ctunnel-kernel.sh down ir1" {
 		t.Errorf("after = %q", got)
 	}
-	if got := strings.Join(sup.Args("/etc/x-ui/tunnels/ir1.env"), " "); got != "-config /etc/x-ui/tunnels/ir1.env" {
+	if got := strings.Join(sup.Args("/etc/x-ui/tunnels/ir1.env"), " "); got != "-config /etc/x-ui/tunnels/ir1.d/engine.env" {
 		t.Errorf("args = %q", got)
 	}
 	if !slicesContain(sup.Env, "CT_DIR=/etc/x-ui") {
@@ -203,7 +206,7 @@ func slicesContain(list []string, want string) bool {
 
 func TestCTunnelAssetNamesTheOfflineBundleOfEachProcessor(t *testing.T) {
 	for arch, want := range map[string]string{"amd64": "amd64", "arm64": "arm64", "arm": "armv7"} {
-		a, err := ctunnelAsset("v2.1.1", arch)
+		a, err := ctunnelAsset("v2.2.0", arch)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -218,7 +221,7 @@ func TestCTunnelAssetNamesTheOfflineBundleOfEachProcessor(t *testing.T) {
 			t.Errorf("%s: the pinned release has no checksum for %s", arch, a.Name)
 		}
 	}
-	if _, err := ctunnelAsset("v2.1.1", "386"); err == nil {
+	if _, err := ctunnelAsset("v2.2.0", "386"); err == nil {
 		t.Fatal("a processor C-Tunnel publishes no build for was accepted")
 	}
 	if !slices.Equal(ctunnelEngine.Companions, []string{ctunnelKernel, ctunnelCLI}) {
@@ -333,23 +336,13 @@ func TestCTunnelPreflightNamesWhatThisServerLacks(t *testing.T) {
 		{"a port method still needs root", 1000, has("bash"), false, "tcpmux", "as root"},
 	}
 	for _, c := range cases {
-		err := ctunnelPreflight(c.transport, c.euid, c.have, c.tun)
+		err := ctunnelPreflight(ctunnelPortsOnly(c.transport, nil), c.euid, c.have, c.tun)
 		switch {
 		case c.want == "" && err != nil:
 			t.Errorf("%s: %v", c.name, err)
 		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
 			t.Errorf("%s: err = %v, want one naming %q", c.name, err, c.want)
 		}
-	}
-}
-
-func TestCatalogTellsTheFormsWhichEnginesHaveNoRelay(t *testing.T) {
-	got := map[string]bool{}
-	for _, e := range Catalog() {
-		got[e.ID] = e.Relayless
-	}
-	if got[model.TunnelEngineCTunnel] != true || got[model.TunnelEngineCarrier] != false {
-		t.Fatalf("relayless by engine = %v, want ctunnel true and carrier false", got)
 	}
 }
 
@@ -382,8 +375,8 @@ func TestCTunnelSniReachesTheWebSocketMethodsAndNoOthers(t *testing.T) {
 			t.Errorf("%s with no name: SNI = %q, err = %v, want none", transport, got["SNI"], err)
 		}
 	}
-	if _, err := render("tcp", "cdn.example.com"); err == nil || !strings.Contains(err.Error(), "ws, wsmux, wss and wssmux") {
-		t.Errorf("a name on tcp: err = %v, want one naming the WebSocket methods", err)
+	if got, err := render("tcp", "cdn.example.com"); err != nil || got["SNI"] != "" {
+		t.Errorf("a stored name on tcp: SNI = %q, err = %v, want it left out", got["SNI"], err)
 	}
 	for _, bad := range []string{"bad host", "-x.com", "a..b", "x.com/path", strings.Repeat("a", 254)} {
 		if _, err := render("wss", bad); err == nil || !strings.Contains(err.Error(), "host name") {

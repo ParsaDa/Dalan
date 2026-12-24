@@ -8,7 +8,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
 
-func TestMigratingRemovesXrayTunnelsRidersAndPoolMembersAndFlagsTheirNodes(t *testing.T) {
+func TestMigratingRemovesXrayTunnelsAndRidersAndFlagsTheirNodes(t *testing.T) {
 	dbDir := t.TempDir()
 	dbPath := filepath.Join(dbDir, "x-ui.db")
 	t.Setenv("XUI_DB_FOLDER", dbDir)
@@ -25,7 +25,6 @@ func TestMigratingRemovesXrayTunnelsRidersAndPoolMembersAndFlagsTheirNodes(t *te
 		"INSERT INTO server_tunnels (id, name, engine, parent_id) VALUES (4, 'bp1', 'backpack', 0)",
 		"INSERT INTO server_tunnels (id, name, engine, parent_id) VALUES (5, 'node-bp1', 'backpack', 4)",
 		"INSERT INTO server_tunnels (id, name, engine, parent_id) VALUES (6, 'rk1', 'rakhsh', 0)",
-		`INSERT INTO tunnel_pools (id, name, members, route_inbounds, active) VALUES (1, 'main', '["old-portal","bp1","rk1"]', '[]', 'old-portal')`,
 		"INSERT INTO node_enrolments (id, name, expires_at, used_at, tunnel_id, node_id, data_tunnel_id) VALUES (1, 'old-node', 0, 5, 2, 7, 1)",
 		"INSERT INTO node_enrolments (id, name, expires_at, used_at, tunnel_id, node_id, data_tunnel_id) VALUES (2, 'new-node', 0, 5, 5, 8, 4)",
 		"INSERT INTO node_enrolments (id, name, expires_at, used_at, tunnel_id, node_id, data_tunnel_id) VALUES (3, 'unused-old', 0, 0, 2, 0, 0)",
@@ -38,15 +37,12 @@ func TestMigratingRemovesXrayTunnelsRidersAndPoolMembersAndFlagsTheirNodes(t *te
 		t.Fatal(err)
 	}
 
-	snapshot := func() (names []string, pool model.TunnelPool, flagged map[string]bool) {
+	snapshot := func() (names []string, flagged map[string]bool) {
 		if err := InitDB(dbPath); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = CloseDB() })
 		if err := GetDB().Model(&model.ServerTunnel{}).Order("id").Pluck("name", &names).Error; err != nil {
-			t.Fatal(err)
-		}
-		if err := GetDB().First(&pool).Error; err != nil {
 			t.Fatal(err)
 		}
 		var enrolments []model.NodeEnrolment
@@ -57,15 +53,12 @@ func TestMigratingRemovesXrayTunnelsRidersAndPoolMembersAndFlagsTheirNodes(t *te
 		for _, e := range enrolments {
 			flagged[e.Name] = e.NeedsReenrol
 		}
-		return names, pool, flagged
+		return names, flagged
 	}
 
-	names, pool, flagged := snapshot()
+	names, flagged := snapshot()
 	if want := []string{"bp1", "node-bp1", "rk1"}; !reflect.DeepEqual(names, want) {
 		t.Fatalf("surviving tunnels = %v, want %v", names, want)
-	}
-	if want := []string{"bp1", "rk1"}; !reflect.DeepEqual(pool.Members, want) || pool.Active != "" {
-		t.Fatalf("pool = members %v active %q, want members %v and no active member", pool.Members, pool.Active, want)
 	}
 	if want := map[string]bool{"old-node": true, "new-node": false, "unused-old": false}; !reflect.DeepEqual(flagged, want) {
 		t.Fatalf("needs re-enrol = %v, want %v", flagged, want)
@@ -74,8 +67,8 @@ func TestMigratingRemovesXrayTunnelsRidersAndPoolMembersAndFlagsTheirNodes(t *te
 	if err := CloseDB(); err != nil {
 		t.Fatal(err)
 	}
-	againNames, againPool, againFlagged := snapshot()
-	if !reflect.DeepEqual(againNames, names) || !reflect.DeepEqual(againPool, pool) || !reflect.DeepEqual(againFlagged, flagged) {
-		t.Fatalf("a second start changed things: %v %+v %v", againNames, againPool, againFlagged)
+	againNames, againFlagged := snapshot()
+	if !reflect.DeepEqual(againNames, names) || !reflect.DeepEqual(againFlagged, flagged) {
+		t.Fatalf("a second start changed things: %v %v", againNames, againFlagged)
 	}
 }

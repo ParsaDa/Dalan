@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/speedtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/carrier"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/engine"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/rakhsh"
@@ -46,8 +48,8 @@ const engineInstallTimeout = 5 * time.Minute
 type EngineInfo struct {
 	Engine    string `json:"engine" example:"backpack"`
 	Installed bool   `json:"installed" example:"true"`
-	Version   string `json:"version" example:"v2.0.0"`
-	Pinned    string `json:"pinned" example:"v2.0.0"`
+	Version   string `json:"version" example:"v2.1.0"`
+	Pinned    string `json:"pinned" example:"v2.1.0"`
 	// Tunnels counts the enabled tunnels this engine runs and Running how many of their processes are up.
 	Tunnels int `json:"tunnels" example:"2"`
 	Running int `json:"running" example:"2"`
@@ -60,9 +62,11 @@ type TunnelService struct {
 
 // TunnelOutbound is an entry tunnel as Xray routing sees it: an outbound that rules and balancers can target.
 type TunnelOutbound struct {
+	Id     int    `json:"id" example:"1"`
 	Tag    string `json:"tag" example:"tunnel-de1"`
 	Name   string `json:"name" example:"de1"`
 	Engine string `json:"engine" example:"backpack"`
+	Mode   string `json:"mode" example:"reverse"`
 }
 
 // RoutableOutbounds lists the enabled entry tunnels that exist as outbounds in the generated Xray config.
@@ -76,7 +80,7 @@ func (s *TunnelService) RoutableOutbounds() ([]TunnelOutbound, error) {
 		if !tunnelroute.Routable(t) {
 			continue
 		}
-		out = append(out, TunnelOutbound{Tag: tunnelroute.PortalOutboundTag(t.Name), Name: t.Name, Engine: t.Engine})
+		out = append(out, TunnelOutbound{Id: t.Id, Mode: t.Mode, Tag: tunnelroute.PortalOutboundTag(t.Name), Name: t.Name, Engine: t.Engine})
 	}
 	return out, nil
 }
@@ -105,8 +109,12 @@ func (s *TunnelService) ListWithTraffic() ([]model.ServerTunnel, error) {
 }
 
 func (s *TunnelService) GetAll() ([]model.ServerTunnel, error) {
+	return listTunnels(database.GetDB())
+}
+
+func listTunnels(db *gorm.DB) ([]model.ServerTunnel, error) {
 	var tunnels []model.ServerTunnel
-	err := database.GetDB().Order("id asc").Find(&tunnels).Error
+	err := db.Order("id asc").Find(&tunnels).Error
 	return tunnels, err
 }
 
@@ -140,6 +148,9 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 			return err
 		}
 	}
+	if err := s.checkHelperPortFree(*t); err != nil {
+		return err
+	}
 	if err := s.checkLinkAddressesFree(t, 0); err != nil {
 		return err
 	}
@@ -153,6 +164,9 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 // listensOnPort tells whether this end opens its port here: a reverse portal does, and so does the exit end of
 // a direct tunnel. A management rider shares its parent's port and opens none.
 func listensOnPort(t model.ServerTunnel) bool {
+	if t.Engine == model.TunnelEngineBackpack && t.Mode == model.TunnelModeDirect {
+		return backpack.EntryListens(t) == (t.Role == model.TunnelRolePortal)
+	}
 	if t.Mode == model.TunnelModeDirect {
 		return t.Role == model.TunnelRoleBridge
 	}
@@ -162,18 +176,15 @@ func listensOnPort(t model.ServerTunnel) bool {
 // A listening end cannot share its port with an inbound or another listening end on this panel; except is
 // the tunnel being edited, which may keep its own port.
 func (s *TunnelService) checkPortFree(port, except int) error {
-	db := database.GetDB()
-	var count int64
-	if err := db.Model(&model.ServerTunnel{}).
-		Where("id <> ? AND port = ? AND parent_id = 0 AND ((role = ? AND COALESCE(mode, '') <> ?) OR (role = ? AND mode = ?))",
-			except, port, model.TunnelRolePortal, model.TunnelModeDirect, model.TunnelRoleBridge, model.TunnelModeDirect).
-		Count(&count).Error; err != nil {
+	var tunnels []model.ServerTunnel
+	if err := database.GetDB().Where("id <> ? AND port = ? AND parent_id = 0", except, port).Find(&tunnels).Error; err != nil {
 		return err
 	}
-	if count == 0 {
-		if err := db.Model(&model.Inbound{}).Where("node_id IS NULL AND port = ?", port).Count(&count).Error; err != nil {
-			return err
-		}
+	var count int64
+	if slices.ContainsFunc(tunnels, listensOnPort) {
+		count = 1
+	} else if err := database.GetDB().Model(&model.Inbound{}).Where("node_id IS NULL AND port = ?", port).Count(&count).Error; err != nil {
+		return err
 	}
 	if count > 0 {
 		return fmt.Errorf("port %d is already used on this server", port)
@@ -197,6 +208,32 @@ func (s *TunnelService) checkRelayPortFree(port int) error {
 	}
 	if count > 0 {
 		return fmt.Errorf("relay port %d: %w", port, errRelayPortTaken)
+	}
+	return nil
+}
+
+func helperPort(t model.ServerTunnel) int {
+	if t.Engine != model.TunnelEngineBackpack {
+		return 0
+	}
+	carrier, _ := t.Options["carrier"].(string)
+	return backpack.HelperPort(t.Transport, carrier, t.UUID)
+}
+
+// The loopback port behind an HTTPS or MASQUE tunnel comes from its token; a clash is solved by a new token.
+func (s *TunnelService) checkHelperPortFree(t model.ServerTunnel) error {
+	port := helperPort(t)
+	if port == 0 {
+		return nil
+	}
+	others, err := s.GetAll()
+	if err != nil {
+		return err
+	}
+	for _, o := range others {
+		if o.Id != t.Id && helperPort(o) == port {
+			return fmt.Errorf("local port %d: %w", port, errRelayPortTaken)
+		}
 	}
 	return nil
 }
@@ -299,7 +336,37 @@ func (s *TunnelService) SetupLink(id int) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if err := s.addMissingRelay(t); err != nil {
+		return "", err
+	}
 	return tunnel.SetupLink(*t)
+}
+
+// addMissingRelay gives a tunnel made before 0.8.0 the relay its engine could not have then, so that importing
+// the link again makes it an outbound.
+func (s *TunnelService) addMissingRelay(t *model.ServerTunnel) error {
+	direct := t.Engine == model.TunnelEngineBackpack && t.Mode == model.TunnelModeDirect
+	if t.Role != model.TunnelRolePortal || t.RelayPort > 0 || t.ParentId > 0 || t.ManagePort > 0 ||
+		(t.Engine != model.TunnelEngineCTunnel && !direct) {
+		return nil
+	}
+	for range 5 {
+		port, err := backpack.NewRelayPort()
+		if err != nil {
+			return err
+		}
+		if err := s.checkRelayPortFree(port); errors.Is(err, errRelayPortTaken) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		if err := database.GetDB().Model(t).Update("relay_port", port).Error; err != nil {
+			return err
+		}
+		s.applyChange()
+		return nil
+	}
+	return errRelayPortTaken
 }
 
 func (s *TunnelService) SetEnable(id int, enable bool) error {
@@ -339,19 +406,8 @@ func (s *TunnelService) DeleteHere(id int) error {
 	return s.deleteLocal(t)
 }
 
-// refuseWhileInUse keeps a tunnel that a pool or a node's management still uses, before any end is touched.
+// refuseWhileInUse keeps a tunnel that a node's management still uses, before any end is touched.
 func (s *TunnelService) refuseWhileInUse(t *model.ServerTunnel) error {
-	var pools []model.TunnelPool
-	if err := database.GetDB().Find(&pools).Error; err != nil {
-		return err
-	}
-	for _, p := range pools {
-		for _, m := range p.Members {
-			if m == t.Name {
-				return fmt.Errorf("this tunnel is part of pool %s; delete the pool first", p.Name)
-			}
-		}
-	}
 	if t.ManagePort > 0 && t.Role == model.TunnelRolePortal {
 		return errManagementTunnel
 	}
@@ -426,10 +482,10 @@ func (s *TunnelService) SpeedtestDial(id int) (func(ctx context.Context, network
 		return nil, errors.New("this is the exit end of a tunnel; run the speed test on the entry end")
 	case !t.Enable:
 		return nil, errors.New("the tunnel is disabled")
-	case !model.ExternalEngine(t.Engine) || t.RelayPort == 0:
-		return nil, errors.New("this tunnel has no relay to test through: it carries forwarded ports only (C-Tunnel, shabdiz and direct tunnels do)")
+	case t.RelayPort == 0:
+		return nil, errors.New("this tunnel has no relay to test through: it carries forwarded ports only. A tunnel made before Dalan 0.8.0 gets one when its setup link is imported again on the other server")
 	}
-	return backpack.RelayDial(*t), nil
+	return tunnelroute.RelayDial(*t), nil
 }
 
 // SpeedtestLink returns the dialer of an entry tunnel and the address its exit end answers a speed test at,
@@ -450,7 +506,7 @@ func (s *TunnelService) SpeedtestLink(id int) (func(ctx context.Context, network
 func exitSpeedtestAddrs(tunnels []model.ServerTunnel) []string {
 	var addrs []string
 	for _, t := range tunnels {
-		if t.Role == model.TunnelRoleBridge && t.Enable && t.ParentId == 0 && model.ExternalEngine(t.Engine) && t.RelayPort > 0 {
+		if t.Role == model.TunnelRoleBridge && t.Enable && t.ParentId == 0 && t.RelayPort > 0 {
 			addrs = append(addrs, net.JoinHostPort("127.0.0.1", strconv.Itoa(backpack.ThroughputPort(t.RelayPort))))
 		}
 	}
@@ -459,6 +515,9 @@ func exitSpeedtestAddrs(tunnels []model.ServerTunnel) []string {
 
 // speedtestResponders answers the speed tests that entry ends run through this server's exit tunnels.
 var speedtestResponders speedtest.Responders
+
+// relayDoors answer the relay on the tunnel interfaces of this server's exit tunnels.
+var relayDoors carrier.Doors
 
 // applyChange lets every engine pick up a stored change; a missing engine binary is reported by Status.
 func (s *TunnelService) applyChange() {
@@ -482,6 +541,9 @@ func (s *TunnelService) ReconcileEngines() error {
 			firstErr = err
 		}
 	}
+	if err := relayDoors.Sync(tunnelroute.Doors(tunnels)); err != nil {
+		logger.Warning("tunnels:", err)
+	}
 	if err := speedtestResponders.Sync(exitSpeedtestAddrs(tunnels)); err != nil {
 		logger.Warning("tunnel speed test:", err)
 	}
@@ -494,6 +556,7 @@ func (s *TunnelService) StopEngines() {
 		kind.supervisor().StopAll()
 	}
 	_ = speedtestResponders.Sync(nil)
+	_ = relayDoors.Sync(nil)
 }
 
 // EngineInfo reports on one engine; an empty id means BackPack.
@@ -559,13 +622,25 @@ func (s *TunnelService) directStatus(t *model.ServerTunnel) tunnel.Status {
 	if info, _ := s.EngineInfo(model.TunnelEngineBackpack); !info.Installed {
 		return tunnel.Status{Error: backpack.ErrNotInstalled.Error()}
 	}
-	name := backpack.DirectInterface(t.Id)
+	name := backpack.DirectInterface(*t)
 	if !directInterfaceUp(name) {
 		return tunnel.Status{Error: fmt.Sprintf("the link interface %s is not up", name)}
 	}
 	status := tunnel.Status{Connected: true}
-	if t.Role == model.TunnelRolePortal {
-		status.ExitIP = t.Address
+	if t.Role != model.TunnelRolePortal {
+		return status
+	}
+	status.ExitIP = t.Address
+	if backpack.EntryListens(*t) {
+		status.ExitIP = ""
+	}
+	if t.RelayPort > 0 {
+		dial, _ := tunnelroute.RelayEndpoints(*t)
+		rtt, ok := forwarder.RelayRTT(dial, forwarderStatusTimeout)
+		if !ok {
+			return tunnel.Status{Error: forwarder.AnswerHint}
+		}
+		status.LatencyMs = max(rtt.Milliseconds(), 1)
 	}
 	return status
 }
@@ -573,6 +648,11 @@ func (s *TunnelService) directStatus(t *model.ServerTunnel) tunnel.Status {
 func (s *TunnelService) backpackStatus(t *model.ServerTunnel) tunnel.Status {
 	if info, _ := s.EngineInfo(model.TunnelEngineBackpack); !info.Installed {
 		return tunnel.Status{Error: backpack.ErrNotInstalled.Error()}
+	}
+	if !tunnelEngines.Running(t.Name) {
+		if err := backpack.HelperInstaller.Ensure(*t); err != nil {
+			return tunnel.Status{Error: err.Error()}
+		}
 	}
 	snap, err := backpack.ReadSnapshot(tunnelEngines.Dir, t.Name)
 	if err != nil {
@@ -604,7 +684,7 @@ func (s *TunnelService) forwarderStatus(t *model.ServerTunnel) tunnel.Status {
 	}
 	rtt, ok := forwarder.Check(*t, sup.Running, forwarderStatusTimeout)
 	if !ok {
-		return tunnel.Status{Error: "the exit server does not answer through the tunnel"}
+		return tunnel.Status{Error: forwarder.AnswerHint}
 	}
 	status := tunnel.Status{Connected: true}
 	if rtt > 0 {

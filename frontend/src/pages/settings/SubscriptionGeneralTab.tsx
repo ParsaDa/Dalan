@@ -13,6 +13,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import type { AllSetting } from '@/models/setting';
 import type { SubProfileMode, SubHostSortMode } from '@/schemas/setting';
 import { onNumber } from '@/utils/onNumber';
+import CertificatePicker from '@/components/cert/CertificatePicker';
 import { DefaultSettingTag, SettingListItem } from '@/components/ui';
 import { RemarkTemplateField } from '@/components/form';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -95,6 +96,28 @@ export default function SubscriptionGeneralTab({
                   }
                 />
               )}
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.subHwidRejectWithConfig')}
+                description={t('pages.settings.subHwidRejectWithConfigDesc')}
+              >
+                <Switch
+                  aria-label={t('pages.settings.subHwidRejectWithConfig')}
+                  checked={allSetting.subHwidRejectWithConfig}
+                  onChange={(v) => updateSetting({ subHwidRejectWithConfig: v })}
+                />
+              </SettingListItem>
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.subHwidManualImportOnPage')}
+                description={t('pages.settings.subHwidManualImportOnPageDesc')}
+              >
+                <Switch
+                  aria-label={t('pages.settings.subHwidManualImportOnPage')}
+                  checked={allSetting.subHwidManualImportOnPage}
+                  onChange={(v) => updateSetting({ subHwidManualImportOnPage: v })}
+                />
+              </SettingListItem>
               <SettingListItem
                 paddings="small"
                 title={t('pages.settings.subHostSortMode')}
@@ -275,6 +298,34 @@ export default function SubscriptionGeneralTab({
 
               <SettingListItem
                 paddings="small"
+                title={t('pages.settings.subRateLimitEnable')}
+                description={t('pages.settings.subRateLimitEnableDesc')}
+              >
+                <Switch
+                  checked={allSetting.subRateLimitEnable}
+                  onChange={(v) => updateSetting({ subRateLimitEnable: v })}
+                />
+              </SettingListItem>
+
+              <SettingListItem
+                paddings="small"
+                title={t('pages.settings.subRateLimit')}
+                badge={
+                  <DefaultSettingTag settingKey="subRateLimit" value={allSetting.subRateLimit} />
+                }
+                description={t('pages.settings.subRateLimitDesc')}
+              >
+                <InputNumber
+                  value={allSetting.subRateLimit}
+                  min={1}
+                  max={1000}
+                  style={{ width: '100%' }}
+                  onChange={onNumber((v) => updateSetting({ subRateLimit: v }))}
+                />
+              </SettingListItem>
+
+              <SettingListItem
+                paddings="small"
                 title={t('pages.settings.externalSubUserAgent')}
                 badge={
                   <DefaultSettingTag
@@ -410,6 +461,22 @@ export default function SubscriptionGeneralTab({
           ),
           children: (
             <>
+              <SettingListItem
+                paddings="small"
+                title={t('certificates.stored')}
+                description={t('certificates.subHint')}
+              >
+                <CertificatePicker
+                  value={allSetting.subCertFile}
+                  domain={allSetting.subDomain.split(',')[0]}
+                  onPick={(cert) =>
+                    updateSetting({
+                      subCertFile: cert?.certFile ?? '',
+                      subKeyFile: cert?.keyFile ?? '',
+                    })
+                  }
+                />
+              </SettingListItem>
               <SettingListItem
                 paddings="small"
                 title={t('pages.settings.subCertPath')}

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Shell from '@/components/dl/shell/Shell';
 import { HttpUtil, Msg } from '@/utils';
+import { withMatches } from './match-media';
 import { renderWithProviders } from './test-utils';
 
 function openOnPhone(path: string) {
@@ -19,10 +20,9 @@ function openOnPhone(path: string) {
 describe('phone top bar', () => {
   beforeEach(() => {
     const native = window.matchMedia;
-    vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({
-      ...native(q),
-      matches: q === '(max-width: 700px)',
-    }));
+    vi.spyOn(window, 'matchMedia').mockImplementation((q) =>
+      withMatches(native(q), q === '(max-width: 700px)'),
+    );
     vi.spyOn(HttpUtil, 'get').mockResolvedValue(new Msg(true, '', []));
     vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', {}));
   });

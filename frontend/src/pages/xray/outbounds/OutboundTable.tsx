@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -6,9 +6,14 @@ import Icon from '@/components/dl/Icon';
 import { MoreMenu } from '@/components/dl/MoreMenu';
 import { Badge, FlagDot, IconBtn, Pill } from '@/components/dl/primitives';
 import type { OutboundTestState, OutboundTrafficRow } from '@/hooks/useXraySetting';
+import { useTunnelStatus } from '@/api/queries/useTunnels';
+import { ReverseConfigLink, ReverseStatePill } from '@/pages/tunnels/ConfigReverse';
+import { engineLabel } from '@/pages/tunnels/forwardingEngines';
+import { TunnelSpeedtest } from '@/pages/tunnels/TunnelSpeedtest';
 import { SizeFormatter } from '@/utils';
 import type { OutboundRow } from './outbounds-tab-types';
 import TestResultPopover from './TestResultPopover';
+import OpenVPNStatusTag from './OpenVPNStatusTag';
 import type { TorStatusInfo } from './TorStatusChip';
 import {
   countryName,
@@ -24,7 +29,7 @@ export interface OutboundTableProps {
   storedCount: number;
   narrow: boolean;
   outboundsTraffic: OutboundTrafficRow[];
-  outboundTestStates: Record<number, OutboundTestState>;
+  outboundTestStates: Record<string, OutboundTestState>;
   torStatus?: Record<string, TorStatusInfo>;
   openEdit: (idx: number) => void;
   setFirst: (idx: number) => void;
@@ -34,6 +39,10 @@ export interface OutboundTableProps {
   onResetTraffic: (tag: string) => void;
   onTest: (index: number) => void;
   onShowTor: () => void;
+  reconnectOpenVPN: (tag: string) => void;
+  isSelectable: (row: OutboundRow) => boolean;
+  selectedTags: ReadonlySet<string>;
+  onSelect: (tags: string[], on: boolean) => void;
 }
 
 interface Cells {
@@ -49,22 +58,28 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
   const { t, i18n } = useTranslation();
   const tr = trafficFor(p.outboundsTraffic, row);
   const result =
-    row.torCountry || row.tunnelEngine ? null : testResult(p.outboundTestStates, row.key);
-  const testing = isTesting(p.outboundTestStates, row.key);
+    row.torCountry || row.tunnel || row.reverse
+      ? null
+      : testResult(p.outboundTestStates, row.testKey);
+  const probe = useTunnelStatus(row.tunnel?.id ?? 0, row.tunnel !== undefined);
+  const [speedtest, setSpeedtest] = useState(false);
+  const testing = isTesting(p.outboundTestStates, row.testKey);
   const tor = row.torCountry ? p.torStatus?.[row.tag || ''] : undefined;
   const egress = result?.egress;
   const country = row.torCountry || egress?.country;
-  const sub = row.tunnelEngine
-    ? `${row.tunnelEngine === 'rakhsh' ? t('pages.tunnels.engineRakhsh') : row.tunnelEngine === 'backpack' ? t('pages.tunnels.engineBackpack') : row.tunnelEngine} · ${t('pages.tunnels.modeReverse')}`
-    : row.torCountry
-      ? `${t('outbounds.torExit')} · ${countryName(row.torCountry, i18n.language)}`
-      : [row.protocol, outboundAddresses(row)[0]].filter(Boolean).join(' · ');
+  const sub = row.tunnel
+    ? `${engineLabel(row.tunnel.engine)} · ${t(row.tunnel.mode === 'direct' ? 'pages.tunnels.modeDirect' : 'pages.tunnels.modeReverse')}`
+    : row.reverse
+      ? `${t('pages.tunnels.configReverse.short')} · ${row.reverse.clientEmail}`
+      : row.torCountry
+        ? `${t('outbounds.torExit')} · ${countryName(row.torCountry, i18n.language)}`
+        : [row.protocol, outboundAddresses(row)[0]].filter(Boolean).join(' · ');
   const security = row.streamSettings?.security;
   const network = row.streamSettings?.network;
 
   const name = (
     <div className="row" style={{ gap: 8 }}>
-      {row.tunnelEngine ? (
+      {row.tunnel || row.reverse ? (
         <span className="ico acc" style={{ width: 22, height: 22, borderRadius: '50%' }}>
           <Icon name="tunnel" size={14} />
         </span>
@@ -89,7 +104,9 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
   );
 
   const type = (
-    <Badge acc={Boolean(row.tunnelEngine)}>{row.tunnelEngine ? 'tunnel' : row.protocol}</Badge>
+    <Badge acc={Boolean(row.tunnel || row.reverse)}>
+      {row.tunnel || row.reverse ? 'tunnel' : row.protocol}
+    </Badge>
   );
 
   let state: ReactNode;
@@ -111,6 +128,8 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
           </div>
         </>
       );
+  } else if (row.openvpnStatus && !testing && !result) {
+    state = <OpenVPNStatusTag status={row.openvpnStatus} />;
   } else if (testing) {
     state = <Pill tone="neutral">{t('outbounds.testing')}</Pill>;
   } else if (result) {
@@ -121,7 +140,19 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
         <Pill status="bad">{t('outbounds.failed')}</Pill>
       </span>
     );
-  } else if (row.tunnelEngine || row.torCountry) {
+  } else if (row.tunnel) {
+    state = probe.data ? (
+      <span title={probe.data.error}>
+        <Pill status={probe.data.connected ? 'ok' : 'bad'}>
+          {t(probe.data.connected ? 'pages.tunnels.statusConnected' : 'pages.tunnels.statusDown')}
+        </Pill>
+      </span>
+    ) : (
+      <span className="mut">–</span>
+    );
+  } else if (row.reverse) {
+    state = <ReverseStatePill tunnel={row.reverse} />;
+  } else if (row.torCountry) {
     state = <span className="mut">–</span>;
   } else if (isUntestable(row)) {
     state = <Pill status="ok">{t('outbounds.ready')}</Pill>;
@@ -129,8 +160,13 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
     state = <Pill tone="neutral">{t('outbounds.notTested')}</Pill>;
   }
 
-  const latencyValue =
-    tor?.state === 'connected' ? tor.latencyMs : result?.success ? result.delay : 0;
+  const latencyValue = row.tunnel
+    ? probe.data?.connected && probe.data.latencyMs
+    : tor?.state === 'connected'
+      ? tor.latencyMs
+      : result?.success
+        ? result.delay
+        : 0;
   const latency = (
     <>
       {latencyValue ? (
@@ -174,20 +210,34 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
         small
         icon="refresh"
         label={t('check')}
-        disabled={isUntestable(row) || testing}
-        onClick={() => p.onTest(row.key)}
+        disabled={row.tunnel ? probe.isFetching : isUntestable(row) || testing}
+        onClick={() => (row.tunnel ? probe.refetch() : p.onTest(row.key))}
       />
       {row.torCountry ? (
         <IconBtn small icon="tor" label={t('pages.tor.manage')} onClick={p.onShowTor} />
-      ) : row.tunnelEngine ? (
-        <Link
-          to="/tunnels"
-          className="ib sm"
-          aria-label={t('pages.xray.outbound.manageTunnel')}
-          title={t('pages.xray.outbound.manageTunnel')}
-        >
-          <Icon name="tunnel" />
-        </Link>
+      ) : row.tunnel ? (
+        <>
+          <IconBtn
+            small
+            icon="activity"
+            label={`${t('tunnels.speedtest.open')} ${row.tunnel.name}`}
+            onClick={() => setSpeedtest(true)}
+          />
+          <Link
+            to="/tunnels"
+            className="ib sm"
+            aria-label={t('pages.xray.outbound.manageTunnel')}
+            title={t('pages.xray.outbound.manageTunnel')}
+          >
+            <Icon name="tunnel" />
+          </Link>
+          <TunnelSpeedtest
+            tunnel={speedtest ? row.tunnel : null}
+            onClose={() => setSpeedtest(false)}
+          />
+        </>
+      ) : row.reverse ? (
+        <ReverseConfigLink tunnel={row.reverse} />
       ) : (
         <IconBtn small icon="edit" label={t('edit')} onClick={() => p.openEdit(index)} />
       )}
@@ -195,6 +245,16 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
         <MoreMenu
           label={`${t('pages.nodes.actions')} ${row.tag}`}
           actions={[
+            ...(row.openvpnStatus && row.tag
+              ? [
+                  {
+                    key: 'openvpn-reconnect',
+                    label: t('pages.xray.openvpnReconnect'),
+                    disabled: ['disabled', 'notApplied'].includes(row.openvpnStatus.state),
+                    onSelect: () => p.reconnectOpenVPN(row.tag ?? ''),
+                  },
+                ]
+              : []),
             ...(index > 0
               ? [
                   {
@@ -238,9 +298,22 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
 }
 
 function Row(props: OutboundTableProps & { row: OutboundRow; index: number }) {
+  const { t } = useTranslation();
   const c = useCells(props, props.row, props.index);
+  const tag = props.row.tag ?? '';
+  const selectable = props.isSelectable(props.row);
   return (
-    <tr className="ob-row">
+    <tr className="ob-row" data-row-key={props.row.key}>
+      <td>
+        <input
+          type="checkbox"
+          aria-label={t('inbounds.select', { name: tag })}
+          disabled={!selectable}
+          checked={selectable && props.selectedTags.has(tag)}
+          onChange={(e) => props.onSelect([tag], e.target.checked)}
+          style={{ width: 18, height: 18, accentColor: 'var(--acc)' }}
+        />
+      </td>
       <td>{c.name}</td>
       <td>{c.type}</td>
       <td>{c.state}</td>
@@ -282,11 +355,24 @@ export default function OutboundTable(props: OutboundTableProps) {
       </div>
     );
   }
+  const selectableTags = props.rows.filter(props.isSelectable).map((row) => row.tag ?? '');
   return (
     <div className="tblbox">
       <table className="tbl" style={{ minWidth: 560 }}>
         <thead>
           <tr>
+            <th>
+              <input
+                type="checkbox"
+                aria-label={t('pages.inbounds.selectAll')}
+                checked={
+                  selectableTags.length > 0 &&
+                  selectableTags.every((tag) => props.selectedTags.has(tag))
+                }
+                onChange={(e) => props.onSelect(selectableTags, e.target.checked)}
+                style={{ width: 18, height: 18, accentColor: 'var(--acc)' }}
+              />
+            </th>
             <th>{t('outbounds.colName')}</th>
             <th>{t('outbounds.colType')}</th>
             <th>{t('tunnels.colState')}</th>

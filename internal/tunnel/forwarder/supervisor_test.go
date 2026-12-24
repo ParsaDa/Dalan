@@ -129,13 +129,13 @@ func TestRelayRTTNeedsASocksServerBehindThePort(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			rtt, got := RelayRTT(listenSocks(t, c.reply), 500*time.Millisecond)
+			rtt, got := RelayRTT(fmt.Sprintf("127.0.0.1:%d", listenSocks(t, c.reply)), 500*time.Millisecond)
 			if got != c.want || (got && rtt <= 0) || (!got && rtt != 0) {
 				t.Fatalf("RelayRTT = %v, %v; want ok=%v and a delay only when ok", rtt, got, c.want)
 			}
 		})
 	}
-	if _, ok := RelayRTT(1, 200*time.Millisecond); ok {
+	if _, ok := RelayRTT("127.0.0.1:1", 200*time.Millisecond); ok {
 		t.Fatal("nothing listens on port 1")
 	}
 }

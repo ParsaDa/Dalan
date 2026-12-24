@@ -42,6 +42,6 @@ func Apply(cfg *xray.Config, exits []model.TorExit) error {
 func exitOutbound(exit model.TorExit) map[string]any {
 	return map[string]any{
 		"tag": OutboundTag(exit.Country), "protocol": "socks",
-		"settings": map[string]any{"servers": []any{map[string]any{"address": "127.0.0.1", "port": exit.Port}}},
+		"settings": map[string]any{"address": "127.0.0.1", "port": exit.Port},
 	}
 }

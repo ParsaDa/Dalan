@@ -34,6 +34,7 @@ function renderList(rows: DBInboundRecord[], onPortCheck = vi.fn()) {
       <InboundList
         dbInbounds={rows}
         clientCount={{}}
+        clientCountsPending={false}
         onlineClients={[]}
         lastOnlineMap={{}}
         inboundSpeed={{}}

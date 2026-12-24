@@ -6,6 +6,7 @@ import PromptModal from '@/components/feedback/PromptModal';
 import TextModal from '@/components/feedback/TextModal';
 import { isBalancerLoopbackTag } from '../balancers/balancer-loopback';
 import RoutingBasic from './RoutingBasic';
+import MasterRoutingNotice from './MasterRoutingNotice';
 import RouteTester from './RouteTester';
 import RuleFormModal from './RuleFormModal';
 import type { RoutingRule } from './RuleFormModal';
@@ -13,7 +14,7 @@ import RuleList from './RuleList';
 import Icon from '@/components/dl/Icon';
 import { MoreMenu } from '@/components/dl/MoreMenu';
 import { Btn, TileHead } from '@/components/dl/primitives';
-import { arrJoin, originalRuleIndex } from './helpers';
+import { originalRuleIndex, toRuleRow } from './helpers';
 import type { RuleRow } from './types';
 import type { XraySettingsValue, SetTemplate } from '@/hooks/useXraySetting';
 import type { RuleObject } from '@/schemas/routing';
@@ -55,32 +56,10 @@ export default function RoutingTab({
 
   const rows: RuleRow[] = useMemo(
     () =>
-      rules
-        .map((rule, idx) => {
-          const r: RuleRow = { key: idx };
-          r.enabled = rule.enabled !== false;
-          r.domain = arrJoin(rule.domain);
-          r.ip = arrJoin(rule.ip);
-          r.port = rule.port;
-          r.sourcePort = rule.sourcePort;
-          r.vlessRoute = rule.vlessRoute;
-          r.network = rule.network;
-          r.sourceIP = arrJoin(rule.sourceIP);
-          r.user = arrJoin(rule.user);
-          r.inboundTag = arrJoin(rule.inboundTag);
-          r.protocol = arrJoin(rule.protocol);
-          if (rule.attrs && typeof rule.attrs === 'object' && !Array.isArray(rule.attrs)) {
-            r.attrs = JSON.stringify(rule.attrs, null, 2);
-          }
-          r.comment = rule.comment || undefined;
-          r.outboundTag = rule.outboundTag;
-          r.balancerTag = rule.balancerTag;
-          return r;
-        })
-        .filter((r) => {
-          const inboundTags = (rules[r.key]?.inboundTag || []) as string[];
-          return !inboundTags.some(isBalancerLoopbackTag);
-        }),
+      rules.map(toRuleRow).filter((r) => {
+        const inboundTags = (rules[r.key]?.inboundTag || []) as string[];
+        return !inboundTags.some(isBalancerLoopbackTag);
+      }),
     [rules],
   );
 
@@ -312,6 +291,7 @@ export default function RoutingTab({
           <p className="mut" style={{ margin: '-6px 0 8px', fontSize: 12.5 }}>
             {t('routing.hint')}
           </p>
+          <MasterRoutingNotice />
           {routingScript.trim() !== '' && (
             <div
               className="tile edge st-warn row"

@@ -153,11 +153,6 @@ func NewPortal(spec PortalSpec) (model.ServerTunnel, error) {
 				return model.ServerTunnel{}, err
 			}
 			portal.Transport, portal.FallbackTransports = spec.Transport, spec.FallbackTransports
-			relay, err := backpack.NewRelayPort()
-			if err != nil {
-				return model.ServerTunnel{}, err
-			}
-			portal.RelayPort = relay
 		case model.TunnelModeDirect:
 			portal.Mode = model.TunnelModeDirect
 			if portal.Options == nil {
@@ -169,8 +164,13 @@ func NewPortal(spec PortalSpec) (model.ServerTunnel, error) {
 		default:
 			return model.ServerTunnel{}, fmt.Errorf("tunnel mode %q is not supported", spec.Mode)
 		}
+		relay, err := backpack.NewRelayPort()
+		if err != nil {
+			return model.ServerTunnel{}, err
+		}
+		portal.RelayPort = relay
 		// Rendering is the engine's own validation of the forwarded ports.
-		if _, err := backpack.RenderConfig(portal); err != nil {
+		if _, err := backpack.RenderConfig(portal, ""); err != nil {
 			return model.ServerTunnel{}, err
 		}
 		return portal, nil
@@ -196,18 +196,19 @@ func newForwarderPortal(portal model.ServerTunnel, spec PortalSpec) (model.Serve
 	default:
 		return model.ServerTunnel{}, fmt.Errorf("tunnel mode %q is not supported", spec.Mode)
 	}
-	if e, _ := forwarder.ByID(spec.Engine); !e.Relayless {
-		relay, err := backpack.NewRelayPort()
-		if err != nil {
-			return model.ServerTunnel{}, err
-		}
-		portal.RelayPort = relay
+	relay, err := backpack.NewRelayPort()
+	if err != nil {
+		return model.ServerTunnel{}, err
 	}
+	portal.RelayPort = relay
 	secret := make([]byte, 32)
 	if _, err := rand.Read(secret); err != nil {
 		return model.ServerTunnel{}, err
 	}
 	portal.EngineSecret = hex.EncodeToString(secret)
+	if err := forwarder.CheckMethods(portal); err != nil {
+		return model.ServerTunnel{}, err
+	}
 	if err := forwarder.Validate(portal); err != nil {
 		return model.ServerTunnel{}, err
 	}
@@ -276,7 +277,7 @@ func SetupLink(portal model.ServerTunnel) (string, error) {
 		payload.RelayPort = portal.RelayPort
 		if portal.Mode == model.TunnelModeDirect || len(portal.Options) > 0 {
 			payload.Version = setupLinkBackpackOptions
-			payload.Mode, payload.Options = portal.Mode, portal.Options
+			payload.Mode, payload.Options = portal.Mode, backpack.SharedOptions(portal.Options)
 		}
 	}
 	if _, ok := forwarder.ByID(portal.Engine); ok {
@@ -364,11 +365,12 @@ func ParseSetupLink(link string) (model.ServerTunnel, error) {
 				return model.ServerTunnel{}, err
 			}
 			bridge.Mode, bridge.Options = model.TunnelModeDirect, mirrored
+			bridge.RelayPort = p.RelayPort
 		default:
 			return model.ServerTunnel{}, fmt.Errorf("tunnel link has the unknown mode %q", p.Mode)
 		}
 		// Rendering is the engine's own validation of the options.
-		if _, err := backpack.RenderConfig(bridge); err != nil {
+		if _, err := backpack.RenderConfig(bridge, ""); err != nil {
 			return model.ServerTunnel{}, err
 		}
 	case setupLinkRakhsh:
@@ -406,11 +408,8 @@ func parseRakhshLink(bridge model.ServerTunnel, p setupPayload) (model.ServerTun
 }
 
 func parseForwarderLink(bridge model.ServerTunnel, p setupPayload) (model.ServerTunnel, error) {
-	if e, ok := forwarder.ByID(p.Engine); ok && e.Relayless {
-		if p.RelayPort != 0 {
-			return model.ServerTunnel{}, fmt.Errorf("tunnel link has a relay port, but %s carries no Xray relay", e.Label)
-		}
-	} else if p.RelayPort < backpack.RelayPortMin || p.RelayPort > backpack.RelayPortMax {
+	// A C-Tunnel link made before 0.8.0 has no relay; its tunnel still carries the forwarded ports.
+	if old := p.Engine == model.TunnelEngineCTunnel && p.RelayPort == 0; !old && (p.RelayPort < backpack.RelayPortMin || p.RelayPort > backpack.RelayPortMax) {
 		return model.ServerTunnel{}, fmt.Errorf("tunnel link has a relay port outside %d-%d", backpack.RelayPortMin, backpack.RelayPortMax)
 	}
 	if p.Mode != model.TunnelModeReverse && p.Mode != model.TunnelModeDirect {

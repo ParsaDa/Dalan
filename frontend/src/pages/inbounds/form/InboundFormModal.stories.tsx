@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within, waitFor } from 'storybook/test';
+import { MemoryRouter } from 'react-router';
 import { Button } from 'antd';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -34,6 +35,14 @@ const meta = {
       },
     },
   },
+  // The stored-certificate field links to the Certificates page when there is none.
+  decorators: [
+    (Story) => (
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
+    ),
+  ],
 } satisfies Meta<typeof InboundFormModal>;
 
 export default meta;

@@ -3,6 +3,7 @@ package tunnelroute
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/carrier"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
@@ -126,10 +128,9 @@ func TestABackpackEntryEndBecomesATunnelOutboundThroughItsLoopbackRelay(t *testi
 	if found == nil || found["protocol"] != "socks" {
 		t.Fatalf("outbounds = %v, want a socks outbound tagged %q", parsedOutbounds(t, cfg), PortalOutboundTag("bp-de1"))
 	}
-	server := found["settings"].(map[string]any)["servers"].([]any)[0].(map[string]any)
-	user := server["users"].([]any)[0].(map[string]any)
+	server := found["settings"].(map[string]any)
 	wantUser, wantPass := backpack.RelayCredentials(end)
-	if server["address"] != "127.0.0.1" || server["port"] != float64(63500) || user["user"] != wantUser || user["pass"] != wantPass {
+	if server["address"] != "127.0.0.1" || server["port"] != float64(63500) || server["user"] != wantUser || server["pass"] != wantPass {
 		t.Fatalf("relay server = %v, want 127.0.0.1:63500 with the tunnel's credentials", server)
 	}
 	if rules := parsedRules(t, cfg); len(rules) == 0 || rules[0]["outboundTag"] != PortalOutboundTag("bp-de1") {
@@ -215,7 +216,7 @@ func TestABackpackTunnelWithoutARelayPortAndADisabledOneChangeNothing(t *testing
 	}
 }
 
-func poolTunnel(t *testing.T, name string, port int) model.ServerTunnel {
+func entryTunnel(t *testing.T, name string, port int) model.ServerTunnel {
 	t.Helper()
 	portal, err := tunnel.NewPortal(tunnel.PortalSpec{
 		Name: name, Address: "203.0.113.10", Port: port, Engine: model.TunnelEngineBackpack, Transport: "tcpmux",
@@ -226,83 +227,10 @@ func poolTunnel(t *testing.T, name string, port int) model.ServerTunnel {
 	return portal
 }
 
-func routingOf(t *testing.T, cfg *xray.Config) (rules, balancers []map[string]any) {
-	t.Helper()
-	var routing struct {
-		Rules     []map[string]any `json:"rules"`
-		Balancers []map[string]any `json:"balancers"`
-	}
-	if err := json.Unmarshal(cfg.RouterConfig, &routing); err != nil {
-		t.Fatalf("routing: %v", err)
-	}
-	return routing.Rules, routing.Balancers
-}
-
-func TestAPoolBecomesABalancerOnItsActiveTunnelAndRoutesItsInbounds(t *testing.T) {
-	a, b := poolTunnel(t, "a", 8443), poolTunnel(t, "b", 8444)
-	tunnels := []model.ServerTunnel{a, b}
-	pool := model.TunnelPool{
-		Name: "main", Members: []string{"a", "b"}, RouteInbounds: []string{"in-1"}, Active: "b",
-	}
-	cfg := &xray.Config{OutboundConfigs: []byte(`[{"tag":"direct","protocol":"freedom"}]`)}
-	if err := Apply(cfg, tunnels); err != nil {
-		t.Fatal(err)
-	}
-	if err := ApplyPools(cfg, tunnels, []model.TunnelPool{pool}); err != nil {
-		t.Fatalf("ApplyPools: %v", err)
-	}
-	buildWithXray(t, cfg)
-
-	rules, balancers := routingOf(t, cfg)
-	if len(balancers) != 1 || balancers[0]["tag"] != "pool-main" {
-		t.Fatalf("balancers = %v, want one named pool-main", balancers)
-	}
-	selector, _ := balancers[0]["selector"].([]any)
-	if len(selector) != 1 || selector[0] != "tunnel-b" {
-		t.Fatalf("selector = %v, want only the active tunnel-b", selector)
-	}
-	var routed bool
-	for _, r := range rules {
-		if r["balancerTag"] == "pool-main" {
-			routed = true
-		}
-	}
-	if !routed {
-		t.Fatalf("no rule sends in-1 to the pool: %v", rules)
-	}
-}
-
-func TestAPoolFallsBackToTheFirstWorkingMemberAndIgnoresTunnelsItCannotUse(t *testing.T) {
-	a, b := poolTunnel(t, "a", 8443), poolTunnel(t, "b", 8444)
-	a.Enable = false
-	tunnels := []model.ServerTunnel{a, b}
-	cfg := &xray.Config{OutboundConfigs: []byte(`[{"tag":"direct","protocol":"freedom"}]`)}
-	if err := Apply(cfg, tunnels); err != nil {
-		t.Fatal(err)
-	}
-	pool := model.TunnelPool{Name: "main", Members: []string{"a", "gone", "b"}, Active: "a", RouteInbounds: []string{"in-1"}}
-	if err := ApplyPools(cfg, tunnels, []model.TunnelPool{pool}); err != nil {
-		t.Fatalf("ApplyPools: %v", err)
-	}
-	buildWithXray(t, cfg)
-	_, balancers := routingOf(t, cfg)
-	if selector, _ := balancers[0]["selector"].([]any); len(selector) != 1 || selector[0] != "tunnel-b" {
-		t.Fatalf("selector = %v, want tunnel-b: a is disabled and gone does not exist", selector)
-	}
-
-	empty := &xray.Config{OutboundConfigs: []byte(`[{"tag":"direct","protocol":"freedom"}]`)}
-	if err := ApplyPools(empty, nil, []model.TunnelPool{pool}); err != nil {
-		t.Fatalf("ApplyPools without tunnels: %v", err)
-	}
-	if string(empty.RouterConfig) != "" {
-		t.Fatalf("a pool with no usable member changed the routing: %s", empty.RouterConfig)
-	}
-}
-
 func TestAnEntryTunnelSwitchesOutboundStatsOnSoItsTrafficCanBeCounted(t *testing.T) {
 	policy := `{"levels":{"0":{"statsUserUplink":true}},"system":{"statsInboundUplink":true,"statsOutboundUplink":false,"statsOutboundDownlink":false}}`
 	cfg := &xray.Config{OutboundConfigs: []byte(`[{"tag":"direct","protocol":"freedom"}]`), Policy: []byte(policy)}
-	if err := Apply(cfg, []model.ServerTunnel{poolTunnel(t, "a", 8443)}); err != nil {
+	if err := Apply(cfg, []model.ServerTunnel{entryTunnel(t, "a", 8443)}); err != nil {
 		t.Fatal(err)
 	}
 	var got struct {
@@ -319,7 +247,7 @@ func TestAnEntryTunnelSwitchesOutboundStatsOnSoItsTrafficCanBeCounted(t *testing
 		t.Fatalf("levels = %v, want the operator's level policy kept", got.Levels)
 	}
 
-	exit := poolTunnel(t, "b", 8444)
+	exit := entryTunnel(t, "b", 8444)
 	exit.Role = model.TunnelRoleBridge
 	untouched := &xray.Config{OutboundConfigs: []byte(`[{"tag":"direct","protocol":"freedom"}]`), Policy: []byte(policy)}
 	if err := Apply(untouched, []model.ServerTunnel{exit}); err != nil {
@@ -341,10 +269,82 @@ func TestRakhshRelayMakesAnEntryTunnelRoutable(t *testing.T) {
 	}
 }
 
-func TestACTunnelEntryIsNoOutboundBecauseItHasNoRelay(t *testing.T) {
-	entry := model.ServerTunnel{Name: "ct1", Role: model.TunnelRolePortal, Engine: model.TunnelEngineCTunnel, Enable: true}
-	if Routable(entry) {
-		t.Fatal("a C-Tunnel entry tunnel is listed as an Xray outbound, but it carries forwarded ports only")
+func TestTheOutboundOfATunnelDialsTheRelayWhereItsEngineReachesTheExit(t *testing.T) {
+	ctunnel := func(transport string, options map[string]any) model.ServerTunnel {
+		return model.ServerTunnel{
+			Name: "t1", Engine: model.TunnelEngineCTunnel, Transport: transport, Enable: true,
+			Port: 24001, RelayPort: 63500, UUID: "token", Options: options,
+		}
+	}
+	direct := func(carrier, local, peer string) model.ServerTunnel {
+		return model.ServerTunnel{
+			Name: "t1", Engine: model.TunnelEngineBackpack, Mode: model.TunnelModeDirect, Enable: true,
+			Port: 24001, RelayPort: 63500, UUID: "token",
+			Options: map[string]any{"carrier": carrier, "local_ip": local, "peer_ip": peer},
+		}
+	}
+	for _, tc := range []struct {
+		name            string
+		entry, exit     model.ServerTunnel
+		address         string
+		exitAnswersThat bool
+	}{
+		{"C-Tunnel with an interface", ctunnel("game-udp", nil), ctunnel("game-udp", nil), "10.222.119.6", true},
+		{"C-Tunnel port method", ctunnel("wss", nil), ctunnel("wss", nil), "127.0.0.1", false},
+		{
+			"C-Tunnel without its interface", ctunnel("game-udp", map[string]any{"interface": "off"}),
+			ctunnel("game-udp", map[string]any{"interface": "off"}), "127.0.0.1", false,
+		},
+		{
+			"BackPack direct", direct("masque", "10.10.5.1/30", "10.10.5.2"),
+			direct("masque", "10.10.5.2/30", "10.10.5.1"), "10.10.5.2", true,
+		},
+		{
+			"BackPack direct over pck", direct("pck", "10.10.5.1/30", "10.10.5.2"),
+			direct("pck", "10.10.5.2/30", "10.10.5.1"), "127.0.0.1", false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.entry.Role, tc.exit.Role = model.TunnelRolePortal, model.TunnelRoleBridge
+			cfg := &xray.Config{}
+			if err := Apply(cfg, []model.ServerTunnel{tc.entry}); err != nil {
+				t.Fatal(err)
+			}
+			var outbounds []struct {
+				Tag      string
+				Settings struct {
+					Address string
+					Port    int
+				}
+			}
+			if err := json.Unmarshal(cfg.OutboundConfigs, &outbounds); err != nil || len(outbounds) != 1 {
+				t.Fatalf("outbounds = %s, %v", cfg.OutboundConfigs, err)
+			}
+			if o := outbounds[0]; o.Tag != "tunnel-t1" || o.Settings.Address != tc.address || o.Settings.Port != 63500 {
+				t.Fatalf("outbound = %+v, want tunnel-t1 to %s:63500", o, tc.address)
+			}
+			var want []carrier.Relay
+			if tc.exitAnswersThat {
+				want = []carrier.Relay{{Listen: tc.address + ":63500", Dial: "127.0.0.1:63500"}}
+			}
+			if got := Doors([]model.ServerTunnel{tc.exit}); !slices.Equal(got, want) {
+				t.Fatalf("exit answers at %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestTheRelayOfATunnelThatSendsRealAddressesReadsTheProxyHeader(t *testing.T) {
+	exit := model.ServerTunnel{
+		Name: "t1", Role: model.TunnelRoleBridge, Engine: model.TunnelEngineCTunnel, Transport: "tcp", Enable: true,
+		Port: 24001, RelayPort: 63500, UUID: "token", Options: map[string]any{"realClientIp": "on"},
+	}
+	cfg := &xray.Config{}
+	if err := Apply(cfg, []model.ServerTunnel{exit}); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(cfg.InboundConfigs[0].StreamSettings); !strings.Contains(got, `"acceptProxyProtocol":true`) {
+		t.Fatalf("relay inbound stream = %s: it would read the engine's PROXY header as SOCKS", got)
 	}
 }
 

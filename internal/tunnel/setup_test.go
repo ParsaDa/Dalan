@@ -195,9 +195,9 @@ func TestADirectPortalGetsAnAddressPairAndItsBridgeGetsTheMirror(t *testing.T) {
 	}
 	local, _ := portal.Options["local_ip"].(string)
 	peer, _ := portal.Options["peer_ip"].(string)
-	if portal.Mode != model.TunnelModeDirect || portal.RelayPort != 0 || portal.Transport != "" ||
+	if portal.Mode != model.TunnelModeDirect || portal.RelayPort < backpack.RelayPortMin || portal.Transport != "" ||
 		!strings.HasPrefix(local, "10.10.") || !strings.HasSuffix(local, ".1/30") || !strings.HasSuffix(peer, ".2") {
-		t.Fatalf("portal = %+v, want a direct tunnel with a /30 pair, no relay port and no transport", portal)
+		t.Fatalf("portal = %+v, want a direct tunnel with a /30 pair, a relay port and no transport", portal)
 	}
 	link, err := SetupLink(portal)
 	if err != nil {
@@ -208,7 +208,7 @@ func TestADirectPortalGetsAnAddressPairAndItsBridgeGetsTheMirror(t *testing.T) {
 		t.Fatalf("ParseSetupLink: %v", err)
 	}
 	prefix := strings.TrimSuffix(local, ".1/30")
-	if bridge.Mode != model.TunnelModeDirect || bridge.Role != model.TunnelRoleBridge ||
+	if bridge.Mode != model.TunnelModeDirect || bridge.RelayPort != portal.RelayPort || bridge.Role != model.TunnelRoleBridge ||
 		bridge.Options["local_ip"] != prefix+".2/30" || bridge.Options["peer_ip"] != prefix+".1" ||
 		bridge.Options["carrier"] != "pck" || bridge.Options["fec_data"] != float64(10) || len(bridge.ForwardPorts) != 0 {
 		t.Fatalf("bridge = %+v, want the mirrored addresses and the shared carrier and error correction", bridge)

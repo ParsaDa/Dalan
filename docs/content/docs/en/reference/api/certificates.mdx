@@ -1,0 +1,90 @@
+---
+title: Certificates
+description: TLS certificates stored on this panel server. The panel and the
+  subscription server pick a stored certificate by the domain a visitor asks
+  for; inbounds and tunnels on this server use one by its file paths or id.
+  Private keys are never returned and never sent to a node. All endpoints under
+  /panel/api/certificates.
+full: true
+_openapi:
+  preload:
+    - ./public/openapi.json
+  toc:
+    - depth: 2
+      title: Every stored certificate with its domains, expiry (unix seconds, 0 while
+        nothing was issued yet), file paths and the places that use it. source
+        is acme (issued and renewed by this panel), upload or file (files that
+        another program on the server renews). issuing is true while a request
+        runs; lastError then says why the last one failed.
+      url: '#every-stored-certificate-with-its-domains-expiry-unix-seconds-0-while-nothing-was-issued-yet-file-paths-and-the-places-that-use-it-source-is-acme-issued-and-renewed-by-this-panel-upload-or-file-files-that-another-program-on-the-server-renews-issuing-is-true-while-a-request-runs-lasterror-then-says-why-the-last-one-failed'
+    - depth: 2
+      title: Store a PEM certificate chain and its private key. Refused when they do
+        not belong together or the certificate has expired. With id, replaces
+        that uploaded certificate and keeps its paths, so everything that uses
+        it moves to the new pair. Returns the id.
+      url: '#store-a-pem-certificate-chain-and-its-private-key-refused-when-they-do-not-belong-together-or-the-certificate-has-expired-with-id-replaces-that-uploaded-certificate-and-keeps-its-paths-so-everything-that-uses-it-moves-to-the-new-pair-returns-the-id'
+    - depth: 2
+      title: Add a certificate by the paths of its files on this server, for one that
+        acme.sh or certbot keeps renewed. The files are read again on their own
+        and are never changed. Returns the id.
+      url: '#add-a-certificate-by-the-paths-of-its-files-on-this-server-for-one-that-acmesh-or-certbot-keeps-renewed-the-files-are-read-again-on-their-own-and-are-never-changed-returns-the-id'
+    - depth: 2
+      title: Request a certificate from Let's Encrypt for one or more domains (no
+        wildcards). Each domain must point to this server, and port 80 must be
+        free and reachable during the check. Returns the id at once; read the
+        result from the list. The certificate is renewed in the last third of
+        its life.
+      url: '#request-a-certificate-from-lets-encrypt-for-one-or-more-domains-no-wildcards-each-domain-must-point-to-this-server-and-port-80-must-be-free-and-reachable-during-the-check-returns-the-id-at-once-read-the-result-from-the-list-the-certificate-is-renewed-in-the-last-third-of-its-life'
+    - depth: 2
+      title: Request an issued certificate again, also after a failed attempt. The
+        current one stays in use until the new one arrives.
+      url: '#request-an-issued-certificate-again-also-after-a-failed-attempt-the-current-one-stays-in-use-until-the-new-one-arrives'
+    - depth: 2
+      title: Delete a certificate and the files the panel wrote for it. Refused while
+        the panel, the subscription server, an inbound or a tunnel uses it;
+        linked files are left alone.
+      url: '#delete-a-certificate-and-the-files-the-panel-wrote-for-it-refused-while-the-panel-the-subscription-server-an-inbound-or-a-tunnel-uses-it-linked-files-are-left-alone'
+  structuredData:
+    headings:
+      - content: Every stored certificate with its domains, expiry (unix seconds, 0
+          while nothing was issued yet), file paths and the places that use it.
+          source is acme (issued and renewed by this panel), upload or file
+          (files that another program on the server renews). issuing is true
+          while a request runs; lastError then says why the last one failed.
+        id: every-stored-certificate-with-its-domains-expiry-unix-seconds-0-while-nothing-was-issued-yet-file-paths-and-the-places-that-use-it-source-is-acme-issued-and-renewed-by-this-panel-upload-or-file-files-that-another-program-on-the-server-renews-issuing-is-true-while-a-request-runs-lasterror-then-says-why-the-last-one-failed
+      - content: Store a PEM certificate chain and its private key. Refused when they do
+          not belong together or the certificate has expired. With id, replaces
+          that uploaded certificate and keeps its paths, so everything that uses
+          it moves to the new pair. Returns the id.
+        id: store-a-pem-certificate-chain-and-its-private-key-refused-when-they-do-not-belong-together-or-the-certificate-has-expired-with-id-replaces-that-uploaded-certificate-and-keeps-its-paths-so-everything-that-uses-it-moves-to-the-new-pair-returns-the-id
+      - content: Add a certificate by the paths of its files on this server, for one
+          that acme.sh or certbot keeps renewed. The files are read again on
+          their own and are never changed. Returns the id.
+        id: add-a-certificate-by-the-paths-of-its-files-on-this-server-for-one-that-acmesh-or-certbot-keeps-renewed-the-files-are-read-again-on-their-own-and-are-never-changed-returns-the-id
+      - content: Request a certificate from Let's Encrypt for one or more domains (no
+          wildcards). Each domain must point to this server, and port 80 must be
+          free and reachable during the check. Returns the id at once; read the
+          result from the list. The certificate is renewed in the last third of
+          its life.
+        id: request-a-certificate-from-lets-encrypt-for-one-or-more-domains-no-wildcards-each-domain-must-point-to-this-server-and-port-80-must-be-free-and-reachable-during-the-check-returns-the-id-at-once-read-the-result-from-the-list-the-certificate-is-renewed-in-the-last-third-of-its-life
+      - content: Request an issued certificate again, also after a failed attempt. The
+          current one stays in use until the new one arrives.
+        id: request-an-issued-certificate-again-also-after-a-failed-attempt-the-current-one-stays-in-use-until-the-new-one-arrives
+      - content: Delete a certificate and the files the panel wrote for it. Refused
+          while the panel, the subscription server, an inbound or a tunnel uses
+          it; linked files are left alone.
+        id: delete-a-certificate-and-the-files-the-panel-wrote-for-it-refused-while-the-panel-the-subscription-server-an-inbound-or-a-tunnel-uses-it-linked-files-are-left-alone
+    contents: []
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { OpenAPIPage } = props.components ?? {};
+  return (
+    <>
+      {props.children}
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/certificates/list","method":"get"},{"path":"/panel/api/certificates/upload","method":"post"},{"path":"/panel/api/certificates/link","method":"post"},{"path":"/panel/api/certificates/issue","method":"post"},{"path":"/panel/api/certificates/renew/{id}","method":"post"},{"path":"/panel/api/certificates/del/{id}","method":"post"}]} showTitle />
+    </>
+  );
+}

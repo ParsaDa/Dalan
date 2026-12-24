@@ -1,5 +1,11 @@
 import { ObjectUtil } from '@/utils';
-import type { SubProfileMode, SubHostSortMode } from '@/schemas/setting';
+import type {
+  SubProfileMode,
+  SubHostSortMode,
+  InboundListOrder,
+  NetworkTrafficMode,
+  WechatMode,
+} from '@/schemas/setting';
 
 export class AllSetting {
   webListen = '';
@@ -9,18 +15,27 @@ export class AllSetting {
   webKeyFile = '';
   webBasePath = '/';
   sessionMaxAge = 360;
+  publicIpRefreshMinutes = 5;
+  publicIpv6Detect = true;
+  publicIpv4Override = '';
+  publicIpv6Override = '';
   trustedProxyCIDRs = '127.0.0.1/32,::1/128';
   realityScanCandidates =
     'www.cloudflare.com:443,www.microsoft.com:443,www.amazon.com:443,aws.amazon.com:443,www.samsung.com:443,www.nvidia.com:443,www.amd.com:443,www.intel.com:443,www.sony.com:443,dl.google.com:443';
   ipLimitAllowlist = '';
   panelOutbound = '';
+  networkTrafficMode: NetworkTrafficMode = 'legacy';
+  networkTrafficInterface = '';
   pageSize = 25;
   expireDiff = 0;
   trafficDiff = 0;
   remarkTemplate = '{{INBOUND}}-{{EMAIL}}|📊{{TRAFFIC_LEFT}}|⏳{{DAYS_LEFT}}D';
   subShowIdentityOnAllLinks = false;
   subInfoNodeEnable = false;
+  subHwidRejectWithConfig = false;
+  subHwidManualImportOnPage = false;
   subHostSortMode: SubHostSortMode = 'inbound-first';
+  inboundListOrder: InboundListOrder = 'id';
   subCalendarExpireInclusive = false;
   subExpiredTemplate = '⛔ {{EMAIL}} | Expired: {{EXPIRE_DATE}}';
   subTrafficDepletedTemplate =
@@ -71,12 +86,18 @@ export class AllSetting {
   subClashPath = '/clash/';
   subDomain = '';
   externalTrafficInformEnable = false;
+  externalTrafficInformInterval = 5;
   externalTrafficInformURI = '';
   restartXrayOnClientDisable = true;
+  restartXrayOnClientDepleted = true;
+  nodeTrafficFetchTimeout = 4;
+  mcpEnable = false;
   subCertFile = '';
   subKeyFile = '';
   externalSubUserAgent = 'v2rayNG/1.8.5';
   subUpdates = 12;
+  subRateLimitEnable = false;
+  subRateLimit = 60;
   subEncrypt = true;
   subURI = '';
   subJsonURI = '';
@@ -169,7 +190,7 @@ export class AllSetting {
   ldapDefaultTotalGB = 0;
   ldapDefaultExpiryDays = 0;
   ldapDefaultLimitIP = 0;
-  tgEnabledEvents = 'login.attempt,cpu.high';
+  tgEnabledEvents = 'login.attempt,cpu.high,cert.expiring';
   smtpEnable = false;
   smtpHost = '';
   smtpPort = 587;
@@ -179,12 +200,14 @@ export class AllSetting {
   smtpFromName = '';
   smtpTo = '';
   smtpEncryptionType = 'starttls';
-  smtpEnabledEvents = 'login.attempt,cpu.high';
+  smtpEnabledEvents = 'login.attempt,cpu.high,cert.expiring';
   smtpCpu = 80;
   smtpMemory = 80;
   warpUpdateInterval = 0;
   outboundDownThreshold = 3;
   nodeDownThreshold = 1;
+  clientTrafficAlertMB = 5000;
+  clientTrafficAlertMinutes = 30;
   hasTgBotToken = false;
   hasTwoFactorToken = false;
   hasLdapPassword = false;
@@ -204,9 +227,23 @@ export class AllSetting {
   discordCpu = 80;
   discordMemory = 80;
   discordLang = 'en-US';
-  discordEnabledEvents = 'login.attempt,cpu.high';
+  discordEnabledEvents = 'login.attempt,cpu.high,cert.expiring';
   hasDiscordBotToken = false;
   clearDiscordBotToken = false;
+  wechatEnable = false;
+  wechatMode: WechatMode = 'wecom';
+  wechatWebhookURL = '';
+  hasWechatWebhookURL = false;
+  clearWechatWebhookURL = false;
+  wechatToken = '';
+  hasWechatToken = false;
+  clearWechatToken = false;
+  wechatLang = 'en-US';
+  wechatReportEnable = false;
+  wechatRunTime = '@daily';
+  wechatEnabledEvents = 'login.attempt,cpu.high,cert.expiring';
+  wechatCpu = 80;
+  wechatMemory = 80;
 
   constructor(data?: unknown) {
     if (data != null) {

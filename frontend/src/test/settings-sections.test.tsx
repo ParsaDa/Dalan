@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import SettingsPage from '@/pages/settings/SettingsPage';
@@ -13,9 +13,11 @@ describe('settings sections', () => {
     vi.spyOn(HttpUtil, 'get').mockResolvedValue(new Msg(true, '', []));
     vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', { webPort: 2053 }));
     renderWithProviders(
-      <MemoryRouter initialEntries={['/settings']}>
-        <SettingsPage />
-      </MemoryRouter>,
+      <RouterProvider
+        router={createMemoryRouter([{ path: '/settings', element: <SettingsPage /> }], {
+          initialEntries: ['/settings'],
+        })}
+      />,
     );
 
     expect(await screen.findByRole('link', { name: /Appearance/ })).toBeTruthy();

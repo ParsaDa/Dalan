@@ -255,6 +255,9 @@ func forwardsOf(t model.ServerTunnel) ([]forward, error) {
 	return out, nil
 }
 
+// listenerFiles name the certificate of the end that listens; its paths and domain mean nothing on the other server.
+var listenerFiles = []string{"cert_path", "key_path", "acme_domain", "acme_email", "acme_dir", "acme_port", "acme_staging"}
+
 // writeOptions writes the catalog's single-value options this end applies, in catalog order.
 // mirroredPair is stored as the entry end sees it; the exit end reads each of the two as the other.
 var mirroredPair = map[string]string{"spoof_src_ip": "spoof_peer_src", "spoof_peer_src": "spoof_src_ip"}
@@ -271,6 +274,9 @@ func writeOptions(b *strings.Builder, t model.ServerTunnel) error {
 		}
 		// The stored peer_ip is the dialling end's address, which only the listening end needs.
 		if dials(t) && o.Key == "spoof_peer_ip" {
+			continue
+		}
+		if dials(t) && slices.Contains(listenerFiles, o.Key) {
 			continue
 		}
 		if dials(t) && o.Key == "peer_ip" {
@@ -307,7 +313,7 @@ func writeLinks(b *strings.Builder, t model.ServerTunnel, dialling bool) error {
 		fmt.Fprintf(b, "\n[[link]]\ncarrier = %s\naddr = %s\n", strconv.Quote(entry["carrier"].(string)), strconv.Quote(addr))
 		for _, o := range Catalog {
 			value, ok := entry[o.Key]
-			if !ok || !slices.Contains(linkOverrides, o.Key) {
+			if !ok || !slices.Contains(linkOverrides, o.Key) || (dialling && slices.Contains(listenerFiles, o.Key)) {
 				continue
 			}
 			text, err := renderValue(o, value)

@@ -24,6 +24,7 @@ interface BalancerFormModalProps {
   open: boolean;
   balancer: BalancerFormValue | null;
   outboundTags: string[];
+  inboundTags: string[];
   balancerTags: string[];
   balancers: BalancerObject[];
   templateSettings: XraySettingsValue | null;
@@ -46,7 +47,7 @@ const STRATEGIES = BalancerStrategyTypeSchema.options.map((value) => ({
 
 function initialState(balancer: BalancerFormValue | null): BalancerFormValues {
   if (!balancer) {
-    return { tag: '', strategy: 'random', selector: [], fallbackTag: '' };
+    return { tag: '', strategy: 'random', selector: [], fallbackTag: '', inboundTags: [] };
   }
   return {
     tag: balancer.tag ?? '',
@@ -54,6 +55,7 @@ function initialState(balancer: BalancerFormValue | null): BalancerFormValues {
     selector: [...(balancer.selector ?? [])],
     fallbackTag: balancer.fallbackTag ?? '',
     settings: balancer.settings,
+    inboundTags: [...(balancer.inboundTags ?? [])],
   };
 }
 
@@ -61,6 +63,7 @@ export default function BalancerFormModal({
   open,
   balancer,
   outboundTags,
+  inboundTags,
   balancerTags,
   balancers,
   templateSettings,
@@ -251,12 +254,29 @@ export default function BalancerFormModal({
           <FormField name="strategy" label={t('pages.xray.balancer.balancerStrategy')}>
             <Select options={STRATEGIES} />
           </FormField>
-          <FormField name="selector" label={t('pages.xray.balancer.selector')} required>
+          <FormField
+            name="selector"
+            label={t('pages.xray.balancer.selector')}
+            extra={t('pages.xray.balancer.selectorHint')}
+            required
+          >
             <Select
               mode="tags"
               tagRender={selectTagRender}
               tokenSeparators={[',']}
               options={outboundTags.map((tg) => ({ value: tg, label: tg }))}
+            />
+          </FormField>
+          <FormField
+            name="inboundTags"
+            label={t('pages.xray.balancer.inbounds')}
+            extra={t('pages.xray.balancer.inboundsHint')}
+          >
+            <Select
+              mode="multiple"
+              allowClear
+              tagRender={selectTagRender}
+              options={inboundTags.map((tg) => ({ value: tg, label: tg }))}
             />
           </FormField>
           <FormField

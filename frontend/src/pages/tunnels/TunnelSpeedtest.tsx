@@ -4,9 +4,10 @@ import { useSpeedtest } from '@/api/queries/useSpeedtest';
 import { Btn } from '@/components/dl/primitives';
 import { Modal } from '@/components/dl/overlays';
 import { SpeedtestPanel, SpeedtestRunButton } from '@/pages/index/dashboard/SpeedtestPanel';
-import type { ServerTunnel } from '@/api/queries/useTunnels';
 
-function Body({ tunnel, onClose }: { tunnel: ServerTunnel; onClose: () => void }) {
+type Tested = { id: number; name: string };
+
+function Body({ tunnel, onClose }: { tunnel: Tested; onClose: () => void }) {
   const { t } = useTranslation();
   const run = useSpeedtest(tunnel.id);
   return (
@@ -30,7 +31,7 @@ export function TunnelSpeedtest({
   tunnel,
   onClose,
 }: {
-  tunnel: ServerTunnel | null;
+  tunnel: Tested | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();

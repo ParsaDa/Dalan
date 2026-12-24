@@ -17,14 +17,16 @@ func TestATunnelMadeForANodeFillsInTheDiallingServersAddress(t *testing.T) {
 		{"Rakhsh raw direct: this server dials", model.TunnelEngineRakhsh, "faketcp", model.TunnelModeDirect, "peer_ip", "203.0.113.10"},
 		{"C-Tunnel reverse: the node dials", "ctunnel", "tcpmux", model.TunnelModeReverse, "dialerIp", "198.51.100.7"},
 		{"C-Tunnel direct: this server dials", "ctunnel", "tcpmux", model.TunnelModeDirect, "dialerIp", "203.0.113.10"},
+		{"kernel carrier reverse: the node dials", model.TunnelEngineCarrier, "gre", model.TunnelModeReverse, "dialerIp", "198.51.100.7"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := newTunnelDB(t)
 			fakeRakhsh(t)
 			fakeForwarder(t, "ctunnel", true)
-			probe := forwarder.CTunnelProbe
-			forwarder.CTunnelProbe = func(string) error { return nil }
-			t.Cleanup(func() { forwarder.CTunnelProbe = probe })
+			ctunnel, kernel := forwarder.CTunnelProbe, forwarder.CarrierProbe
+			forwarder.CTunnelProbe = func(bool) error { return nil }
+			forwarder.CarrierProbe = func() error { return nil }
+			t.Cleanup(func() { forwarder.CTunnelProbe, forwarder.CarrierProbe = ctunnel, kernel })
 			_, node := newFakeTunnelNode(t)
 			if err := database.GetDB().Model(node).Update("public_address", "198.51.100.7").Error; err != nil {
 				t.Fatal(err)

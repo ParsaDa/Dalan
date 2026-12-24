@@ -47,9 +47,11 @@ export const XraySettingsValueSchema = z
   .loose();
 
 export const TunnelOutboundSchema = z.object({
+  id: z.number(),
   tag: z.string(),
   name: z.string(),
   engine: z.string(),
+  mode: z.string(),
 });
 
 export type TunnelOutbound = z.infer<typeof TunnelOutboundSchema>;
@@ -61,6 +63,12 @@ export const TorOutboundSchema = z.object({
 });
 
 export type TorOutbound = z.infer<typeof TorOutboundSchema>;
+const OpenVPNStatusSchema = z.object({
+  state: z.enum(['connecting', 'connected', 'reconnecting', 'error']),
+  error: z.string().optional(),
+});
+export type OpenVPNStatus = z.infer<typeof OpenVPNStatusSchema>;
+export const OpenVPNStatusMapSchema = z.record(z.string(), OpenVPNStatusSchema);
 
 export const XrayConfigPayloadSchema = z
   .object({
@@ -68,6 +76,8 @@ export const XrayConfigPayloadSchema = z
     inboundTags: z.array(z.string()).optional(),
     clientReverseTags: z.array(z.string()).optional(),
     outboundTestUrl: z.string().optional(),
+    openvpnEnabled: z.boolean().optional(),
+    openvpnStatuses: OpenVPNStatusMapSchema.optional(),
     // Subscription outbounds are injected at runtime (not persisted in xraySetting).
     // They are provided here so the UI can display them and use their tags in
     // balancers / routing rules.
@@ -156,6 +166,8 @@ export const BalancerFormSchema = z.object({
   selector: z.array(z.string()).min(1, 'pages.xray.balancerSelectorRequired'),
   fallbackTag: z.string().default(''),
   settings: BalancerStrategySettingsSchema.optional(),
+  // Not part of the balancer itself: the inbounds a routing rule sends to it.
+  inboundTags: z.array(z.string()).optional(),
 });
 
 export const OutboundTagSchema = z
