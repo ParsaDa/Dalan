@@ -1,12 +1,14 @@
 package service
 
 import (
+	"context"
 	"net"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/op/go-logging"
 
@@ -33,6 +35,17 @@ func setupConflictDB(t *testing.T) {
 	restoreSessionDrop := snapshotSessionDropState(t)
 	t.Cleanup(restoreSessionDrop)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Cleanup(func() { joinDepletionDelivery(t) })
+}
+
+// joinDepletionDelivery keeps a background delivery from outliving the test whose database and timeouts it uses.
+func joinDepletionDelivery(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if err := WaitRemoteDepletionDispatch(ctx); err != nil {
+		t.Errorf("the node depletion delivery is still running: %v", err)
+	}
 }
 
 // snapshotSessionDropState keeps a test's cutoff requests inside that test.

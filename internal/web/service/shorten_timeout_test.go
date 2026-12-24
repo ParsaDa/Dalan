@@ -11,5 +11,8 @@ func shortenTimeout(t *testing.T, timeout *time.Duration, d time.Duration) {
 	t.Helper()
 	previous := *timeout
 	*timeout = d
-	t.Cleanup(func() { *timeout = previous })
+	t.Cleanup(func() {
+		joinDepletionDelivery(t)
+		*timeout = previous
+	})
 }
