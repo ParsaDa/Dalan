@@ -6,6 +6,7 @@ import HostsPage from '@/pages/hosts/HostsPage';
 import { HttpUtil, Msg } from '@/utils';
 import { renderWithProviders } from './test-utils';
 import { installPointerEvents, pointAt } from './pointer-events';
+import { withMatches } from './match-media';
 
 vi.mock('@/pages/hosts/HostFormModal', () => ({ default: () => null }));
 
@@ -48,7 +49,10 @@ function drag(from: string, to: string, after = false, cancel = false) {
 }
 
 describe('Hosts page reordering', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
   beforeEach(() => {
     installPointerEvents();
     let stored = initial.map((h) => ({ ...h }));
@@ -108,10 +112,9 @@ describe('Hosts page reordering', () => {
 
   it('persists a touch drag in the mobile RTL list', async () => {
     const nativeMatchMedia = window.matchMedia;
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-      ...nativeMatchMedia(query),
-      matches: query === '(max-width: 768px)',
-    }));
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      withMatches(nativeMatchMedia(query), query === '(max-width: 768px)'),
+    );
     const { container } = await openHosts();
     container.dir = 'rtl';
     pointAt(document.querySelector('[data-row-key="a"]'));

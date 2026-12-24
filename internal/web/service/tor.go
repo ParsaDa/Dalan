@@ -19,6 +19,8 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/tor"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/engine"
+
+	"gorm.io/gorm"
 )
 
 // torLayout, torExits and torProgress are this panel's Tor state; tests point them at a temporary folder.
@@ -74,8 +76,12 @@ type TorService struct {
 
 // List returns every exit, oldest first.
 func (s *TorService) List() ([]model.TorExit, error) {
+	return listTorExits(database.GetDB())
+}
+
+func listTorExits(db *gorm.DB) ([]model.TorExit, error) {
 	var exits []model.TorExit
-	if err := database.GetDB().Order("id asc").Find(&exits).Error; err != nil {
+	if err := db.Order("id asc").Find(&exits).Error; err != nil {
 		return nil, err
 	}
 	return exits, nil
@@ -349,13 +355,13 @@ func (s *TorService) Outbounds() ([]TorOutbound, error) {
 }
 
 // StatusAll judges every exit by country. Probes run side by side and are reused for torProbeKeep.
-func (s *TorService) StatusAll() (map[string]tor.Status, error) {
+func (s *TorService) StatusAll() (map[string]tor.ExitStatus, error) {
 	exits, err := s.List()
 	if err != nil {
 		return nil, err
 	}
 	_, statErr := os.Stat(torLayout.Binary())
-	statuses := make(map[string]tor.Status, len(exits))
+	statuses := make(map[string]tor.ExitStatus, len(exits))
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	for _, exit := range exits {
@@ -423,7 +429,7 @@ func (s *TorService) Test(ctx context.Context, country string) (tor.TrialResult,
 	return tor.Trial(ctx, cc, storedBridgeLines(), torLayout, torProbe)
 }
 
-func trialOf(status tor.Status) tor.TrialResult {
+func trialOf(status tor.ExitStatus) tor.TrialResult {
 	switch status.State {
 	case tor.StateConnected:
 		return tor.TrialResult{OK: true, LatencyMs: status.LatencyMs, ExitIP: status.ExitIP, ExitLoc: status.ExitLoc}
@@ -436,12 +442,12 @@ func trialOf(status tor.Status) tor.TrialResult {
 
 // TorExitView is one exit as the panel lists it: its row, its Xray tag and what it is doing now.
 type TorExitView struct {
-	Id      int        `json:"id" example:"1"`
-	Country string     `json:"country" example:"de"`
-	Port    int        `json:"port" example:"62700"`
-	Enable  bool       `json:"enable" example:"true"`
-	Tag     string     `json:"tag" example:"tor-de"`
-	Live    tor.Status `json:"status"`
+	Id      int            `json:"id" example:"1"`
+	Country string         `json:"country" example:"de"`
+	Port    int            `json:"port" example:"62700"`
+	Enable  bool           `json:"enable" example:"true"`
+	Tag     string         `json:"tag" example:"tor-de"`
+	Live    tor.ExitStatus `json:"status"`
 }
 
 // ListWithStatus lists every exit with its live status.

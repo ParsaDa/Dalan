@@ -5,13 +5,16 @@ import { message } from 'antd';
 
 import { HttpUtil, PromiseUtil } from '@/utils';
 import { setMessageInstance } from '@/utils/messageBus';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useAllSettings } from '@/api/queries/useAllSettings';
+import { PanelRestartSchema } from '@/generated/zod';
 import { AllSettingSchema } from '@/schemas/setting';
 import GeneralTab from './GeneralTab';
 import SecurityTab from './SecurityTab';
 import TelegramTab from './TelegramTab';
 import EmailTab from './EmailTab';
 import DiscordTab from './DiscordTab';
+import WechatTab from './WechatTab';
 import SubscriptionGeneralTab from './SubscriptionGeneralTab';
 import SubscriptionFormatsTab from './SubscriptionFormatsTab';
 import SubscriptionBalancersTab from './SubscriptionBalancersTab';
@@ -21,10 +24,12 @@ import UpdatesSection from './maintenance/UpdatesSection';
 import Icon from '@/components/dl/Icon';
 import { Modal as DlModal } from '@/components/dl/overlays';
 import { Btn, IconBtn, Seg, Sk, TileHead } from '@/components/dl/primitives';
+import { panelUrlAfterRestart } from './restart-url';
 import './SettingsPage.css';
 
 interface ApiMsg {
   success?: boolean;
+  obj?: unknown;
 }
 
 const SECTIONS = [
@@ -41,25 +46,10 @@ const OLD_SLUGS: Record<string, string> = {
   telegram: 'notifications',
   email: 'notifications',
   discord: 'notifications',
+  wechat: 'notifications',
   'subscription-formats': 'subscription',
   'subscription-balancers': 'subscription',
 };
-
-function isIp(h: string): boolean {
-  if (typeof h !== 'string') return false;
-  const v4 = h.split('.');
-  if (v4.length === 4 && v4.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255)) return true;
-  if (!h.includes(':') || h.includes(':::')) return false;
-  const parts = h.split('::');
-  if (parts.length > 2) return false;
-  const split = (s: string) => (s ? s.split(':').filter(Boolean) : []);
-  const head = split(parts[0]);
-  const tail = split(parts[1]);
-  const valid = (seg: string) => /^[0-9a-fA-F]{1,4}$/.test(seg);
-  if (![...head, ...tail].every(valid)) return false;
-  const groups = head.length + tail.length;
-  return parts.length === 2 ? groups < 8 : groups === 8;
-}
 
 export default function SettingsPage() {
   const { t } = useTranslation();
@@ -79,10 +69,9 @@ export default function SettingsPage() {
     saveAll,
     savePayload,
   } = useAllSettings();
-
-  const [entryHost] = useState(() => window.location.hostname);
-  const [entryPort] = useState(() => window.location.port);
-  const [entryIsIP] = useState(() => isIp(window.location.hostname));
+  const { modalHolder: unsavedModalHolder, confirmLeave } = useUnsavedChangesGuard({
+    dirty: !saveDisabled,
+  });
 
   const [alertVisible, setAlertVisible] = useState(true);
   const location = useLocation();
@@ -97,34 +86,9 @@ export default function SettingsPage() {
         ? 'balancers'
         : 'general',
   );
-  const [notifyTab, setNotifyTab] = useState<'telegram' | 'email' | 'discord'>(
-    hash === 'email' || hash === 'discord' ? hash : 'telegram',
+  const [notifyTab, setNotifyTab] = useState<'telegram' | 'email' | 'discord' | 'wechat'>(
+    hash === 'email' || hash === 'discord' || hash === 'wechat' ? hash : 'telegram',
   );
-
-  function rebuildUrlAfterRestart(): string {
-    const { webDomain, webPort, webBasePath, webCertFile, webKeyFile } = allSetting;
-    const newProtocol = webCertFile || webKeyFile ? 'https:' : 'http:';
-
-    let base = webBasePath ? webBasePath.replace(/^\//, '') : '';
-    if (base && !base.endsWith('/')) base += '/';
-
-    if (!entryIsIP) {
-      const url = new URL(window.location.href);
-      url.pathname = `/${base}panel/settings`;
-      url.protocol = newProtocol;
-      return url.toString();
-    }
-
-    let finalHost = entryHost;
-    let finalPort = entryPort || '';
-    if (webDomain && isIp(webDomain)) finalHost = webDomain;
-    if (webPort && Number(webPort) !== Number(entryPort)) finalPort = String(webPort);
-
-    const url = new URL(`${newProtocol}//${finalHost}`);
-    if (finalPort) url.port = finalPort;
-    url.pathname = `/${base}panel/settings`;
-    return url.toString();
-  }
 
   async function onSave() {
     const result = AllSettingSchema.safeParse(allSetting);
@@ -145,8 +109,10 @@ export default function SettingsPage() {
     try {
       const msg = (await HttpUtil.post('/panel/api/setting/restartPanel')) as ApiMsg;
       if (!msg?.success) return;
-      await PromiseUtil.sleep(5000);
-      window.location.replace(rebuildUrlAfterRestart());
+      const restart = PanelRestartSchema.safeParse(msg.obj);
+      const target = panelUrlAfterRestart(window.location.href, restart.data, allSetting);
+      await PromiseUtil.waitForPanel(target);
+      window.location.replace(target);
     } finally {
       setSpinning(false);
     }
@@ -204,6 +170,7 @@ export default function SettingsPage() {
             allSetting={allSetting}
             updateSetting={updateSetting}
             saveSetting={savePayload}
+            confirmLeave={confirmLeave}
           />,
         );
       case 'notifications':
@@ -217,6 +184,7 @@ export default function SettingsPage() {
                 { value: 'telegram', label: 'Telegram' },
                 { value: 'email', label: t('settingsPage.email') },
                 { value: 'discord', label: 'Discord' },
+                { value: 'wechat', label: t('pages.settings.wechatSettings') },
               ]}
             />
             <div style={{ marginTop: 14 }}>
@@ -224,8 +192,14 @@ export default function SettingsPage() {
                 <TelegramTab allSetting={allSetting} updateSetting={updateSetting} />
               ) : notifyTab === 'email' ? (
                 <EmailTab allSetting={allSetting} updateSetting={updateSetting} />
-              ) : (
+              ) : notifyTab === 'discord' ? (
                 <DiscordTab allSetting={allSetting} updateSetting={updateSetting} />
+              ) : (
+                <WechatTab
+                  allSetting={allSetting}
+                  updateSetting={updateSetting}
+                  hasPendingChanges={!saveDisabled}
+                />
               )}
             </div>
           </>,
@@ -283,6 +257,7 @@ export default function SettingsPage() {
   return (
     <div className="col stag" style={{ gap: 18 }}>
       {messageContextHolder}
+      {unsavedModalHolder}
       <div className="pagehead">
         <div>
           <h2 className="h2" style={{ fontSize: 28 }}>

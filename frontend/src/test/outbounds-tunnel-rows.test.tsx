@@ -20,13 +20,11 @@ function renderTab(isMobile: boolean) {
           tunnelOutbounds={[{ tag: 'tunnel-de1', name: 'de1', engine: 'xray' }]}
           outboundsTraffic={[{ tag: 'tunnel-de1', up: 2048, down: 4096 }]}
           outboundTestStates={{}}
-          subscriptionTestStates={{}}
           testingAll={false}
           inboundTags={[]}
           isMobile={isMobile}
           onResetTraffic={vi.fn()}
           onTest={vi.fn()}
-          onTestSubscription={vi.fn()}
           onTestAll={vi.fn()}
           onShowWarp={vi.fn()}
           onShowNord={vi.fn()}

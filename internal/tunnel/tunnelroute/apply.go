@@ -106,10 +106,9 @@ func relayOutbound(t model.ServerTunnel) map[string]any {
 	user, pass := backpack.RelayCredentials(t)
 	return map[string]any{
 		"tag": PortalOutboundTag(t.Name), "protocol": "socks",
-		"settings": map[string]any{"servers": []any{map[string]any{
-			"address": "127.0.0.1", "port": t.RelayPort,
-			"users": []any{map[string]any{"user": user, "pass": pass}},
-		}}},
+		"settings": map[string]any{
+			"address": "127.0.0.1", "port": t.RelayPort, "user": user, "pass": pass,
+		},
 	}
 }
 

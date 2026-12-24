@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import Icon from '@/components/dl/Icon';
+import { useSpeedFormatter } from '@/hooks/useSpeedUnit';
 import { DropChip } from '@/components/dl/DropChip';
 import { IlloEmpty } from '@/components/dl/Illustrations';
 import { MoreMenu, type MenuAction } from '@/components/dl/MoreMenu';
@@ -107,6 +108,7 @@ interface RowProps {
 }
 
 function useCells(p: RowProps) {
+  const formatSpeed = useSpeedFormatter();
   const { t } = useTranslation();
   const num = useNum();
   const r = p.record;
@@ -187,7 +189,7 @@ function useCells(p: RowProps) {
       <div className="mut num" style={{ fontSize: 12 }}>
         <bdi>
           {p.speed && (p.speed.up > 0 || p.speed.down > 0)
-            ? `↑ ${SizeFormatter.speedFormat(p.speed.up)} · ↓ ${SizeFormatter.speedFormat(p.speed.down)}`
+            ? `↑ ${formatSpeed(p.speed.up)} · ↓ ${formatSpeed(p.speed.down)}`
             : `↑ ${SizeFormatter.sizeFormat(r.up)} · ↓ ${SizeFormatter.sizeFormat(r.down)}`}
         </bdi>
       </div>
@@ -383,6 +385,7 @@ export default function InboundList({
         record: r,
         subEnable,
         t,
+        canMove: nodesById.size > 0,
         hasClients: ((clientCount[r.id] || fallbackClientCount(r))?.clients || 0) > 0,
       }) ?? []
     )

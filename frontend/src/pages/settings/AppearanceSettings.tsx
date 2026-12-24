@@ -6,6 +6,7 @@ import { keys } from '@/api/queryKeys';
 import AccentSwatches from '@/components/ui/AccentSwatches';
 import { Seg, TileHead, Toggle } from '@/components/dl/primitives';
 import { shellPrefs, useShellPrefs } from '@/components/dl/shell/shellPrefs';
+import { setSpeedUnit, useSpeedUnit, type SpeedUnit } from '@/hooks/useSpeedUnit';
 import { useTheme } from '@/hooks/useTheme';
 import type { EffectsPref } from '@/lib/theme/effects';
 import { HttpUtil } from '@/utils';
@@ -17,6 +18,7 @@ export default function AppearanceSettings() {
   const { t } = useTranslation();
   const { effectsPref, setEffectsPref, accent, setAccent, isDark, toggleTheme } = useTheme();
   const { simple } = useShellPrefs();
+  const speedUnit = useSpeedUnit();
   const queryClient = useQueryClient();
 
   // Kept on this device at once, then saved so every browser of this panel shows the same colour.
@@ -88,6 +90,18 @@ export default function AppearanceSettings() {
           options={[
             { value: 'dark', label: t('settingsPage.dark') },
             { value: 'light', label: t('settingsPage.light') },
+          ]}
+        />
+      </section>
+      <section className="tile">
+        <TileHead icon="activity" title={t('pages.index.speedUnit')} />
+        <Seg
+          label={t('pages.index.speedUnit')}
+          value={speedUnit}
+          onChange={(v) => setSpeedUnit(v as SpeedUnit)}
+          options={[
+            { value: 'bytes', label: 'B/s' },
+            { value: 'bits', label: 'bit/s' },
           ]}
         />
       </section>

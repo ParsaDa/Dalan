@@ -12,6 +12,8 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/pool"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/tunnelroute"
+
+	"gorm.io/gorm"
 )
 
 var poolNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,25}$`)
@@ -23,11 +25,15 @@ type TunnelPoolService struct {
 
 // List returns the pools with Active set to the member that carries traffic now.
 func (s *TunnelPoolService) List() ([]model.TunnelPool, error) {
+	return listTunnelPools(database.GetDB())
+}
+
+func listTunnelPools(db *gorm.DB) ([]model.TunnelPool, error) {
 	var pools []model.TunnelPool
-	if err := database.GetDB().Order("id asc").Find(&pools).Error; err != nil {
+	if err := db.Order("id asc").Find(&pools).Error; err != nil {
 		return nil, err
 	}
-	tunnels, err := s.tunnels.GetAll()
+	tunnels, err := listTunnels(db)
 	if err != nil {
 		return nil, err
 	}

@@ -27,13 +27,11 @@ function renderOutbounds(onResetTraffic = vi.fn(), onTestAll = vi.fn()) {
       setTemplateSettings={vi.fn()}
       outboundsTraffic={[]}
       outboundTestStates={{}}
-      subscriptionTestStates={{}}
       testingAll={false}
       inboundTags={[]}
       isMobile={false}
       onResetTraffic={onResetTraffic}
       onTest={vi.fn()}
-      onTestSubscription={vi.fn()}
       onTestAll={onTestAll}
       onShowWarp={vi.fn()}
       onShowNord={vi.fn()}

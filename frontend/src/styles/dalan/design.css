@@ -705,14 +705,14 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: 2px;
-  background: linear-gradient(calc(90deg*var(--dir)), var(--acc-line), transparent 72%);
+  background: linear-gradient(calc(90deg * var(--dir)), var(--acc-line), transparent 72%);
   pointer-events: none;
 }
 .dl .edge.st-warn::after {
-  background: linear-gradient(calc(90deg*var(--dir)), var(--warn), transparent 72%);
+  background: linear-gradient(calc(90deg * var(--dir)), var(--warn), transparent 72%);
 }
 .dl .edge.st-bad::after {
-  background: linear-gradient(calc(90deg*var(--dir)), var(--bad), transparent 72%);
+  background: linear-gradient(calc(90deg * var(--dir)), var(--bad), transparent 72%);
 }
 .dl .th {
   display: flex;
@@ -789,7 +789,7 @@
   inset: 0;
   border-radius: inherit;
   background: linear-gradient(
-    calc(90deg*var(--dir)),
+    calc(90deg * var(--dir)),
     color-mix(in srgb, var(--acc-line) 70%, var(--acc)),
     var(--acc-line)
   );
@@ -908,7 +908,7 @@
 }
 .dl .tg[aria-checked='true']::after {
   background: var(--on-acc);
-  transform: translateX(calc(18px*var(--dir)));
+  transform: translateX(calc(18px * var(--dir)));
 }
 .dl .tg.busy::after {
   animation: dl-tgbusy 900ms var(--e-io) infinite alternate;
@@ -1241,7 +1241,7 @@
 @keyframes dl-swA {
   from {
     opacity: 0;
-    transform: translateX(calc(18px*var(--dir)));
+    transform: translateX(calc(18px * var(--dir)));
   }
   to {
     opacity: 1;
@@ -1251,7 +1251,7 @@
 @keyframes dl-swB {
   from {
     opacity: 0;
-    transform: translateX(calc(18px*var(--dir)));
+    transform: translateX(calc(18px * var(--dir)));
   }
   to {
     opacity: 1;
@@ -1811,72 +1811,72 @@
 .dl .stag > :nth-child(1),
 .dl .sw-a > :nth-child(1),
 .dl .sw-b > :nth-child(1) {
-  animation-delay: calc(var(--stagger)*0);
+  animation-delay: calc(var(--stagger) * 0);
 }
 .dl .stag > :nth-child(2),
 .dl .sw-a > :nth-child(2),
 .dl .sw-b > :nth-child(2) {
-  animation-delay: calc(var(--stagger)*1);
+  animation-delay: calc(var(--stagger) * 1);
 }
 .dl .stag > :nth-child(3),
 .dl .sw-a > :nth-child(3),
 .dl .sw-b > :nth-child(3) {
-  animation-delay: calc(var(--stagger)*2);
+  animation-delay: calc(var(--stagger) * 2);
 }
 .dl .stag > :nth-child(4),
 .dl .sw-a > :nth-child(4),
 .dl .sw-b > :nth-child(4) {
-  animation-delay: calc(var(--stagger)*3);
+  animation-delay: calc(var(--stagger) * 3);
 }
 .dl .stag > :nth-child(5),
 .dl .sw-a > :nth-child(5),
 .dl .sw-b > :nth-child(5) {
-  animation-delay: calc(var(--stagger)*4);
+  animation-delay: calc(var(--stagger) * 4);
 }
 .dl .stag > :nth-child(6),
 .dl .sw-a > :nth-child(6),
 .dl .sw-b > :nth-child(6) {
-  animation-delay: calc(var(--stagger)*5);
+  animation-delay: calc(var(--stagger) * 5);
 }
 .dl .stag > :nth-child(7),
 .dl .sw-a > :nth-child(7),
 .dl .sw-b > :nth-child(7) {
-  animation-delay: calc(var(--stagger)*6);
+  animation-delay: calc(var(--stagger) * 6);
 }
 .dl .stag > :nth-child(8),
 .dl .sw-a > :nth-child(8),
 .dl .sw-b > :nth-child(8) {
-  animation-delay: calc(var(--stagger)*7);
+  animation-delay: calc(var(--stagger) * 7);
 }
 .dl .stag > :nth-child(9),
 .dl .sw-a > :nth-child(9),
 .dl .sw-b > :nth-child(9) {
-  animation-delay: calc(var(--stagger)*8);
+  animation-delay: calc(var(--stagger) * 8);
 }
 .dl .stag > :nth-child(10),
 .dl .sw-a > :nth-child(10),
 .dl .sw-b > :nth-child(10) {
-  animation-delay: calc(var(--stagger)*9);
+  animation-delay: calc(var(--stagger) * 9);
 }
 .dl .stag > :nth-child(11),
 .dl .sw-a > :nth-child(11),
 .dl .sw-b > :nth-child(11) {
-  animation-delay: calc(var(--stagger)*10);
+  animation-delay: calc(var(--stagger) * 10);
 }
 .dl .stag > :nth-child(12),
 .dl .sw-a > :nth-child(12),
 .dl .sw-b > :nth-child(12) {
-  animation-delay: calc(var(--stagger)*11);
+  animation-delay: calc(var(--stagger) * 11);
 }
 .dl .stag > :nth-child(13),
 .dl .sw-a > :nth-child(13),
 .dl .sw-b > :nth-child(13) {
-  animation-delay: calc(var(--stagger)*12);
+  animation-delay: calc(var(--stagger) * 12);
 }
 .dl .stag > :nth-child(14),
 .dl .sw-a > :nth-child(14),
 .dl .sw-b > :nth-child(14) {
-  animation-delay: calc(var(--stagger)*13);
+  animation-delay: calc(var(--stagger) * 13);
 }
 .dl.t-dark.ac-saffron,
 .dl .t-dark.ac-saffron {
@@ -2260,7 +2260,7 @@
 @keyframes dl-wzA {
   from {
     opacity: 0;
-    transform: translateX(calc(24px*var(--dir)));
+    transform: translateX(calc(24px * var(--dir)));
   }
   to {
     opacity: 1;
@@ -2270,7 +2270,7 @@
 @keyframes dl-wzB {
   from {
     opacity: 0;
-    transform: translateX(calc(24px*var(--dir)));
+    transform: translateX(calc(24px * var(--dir)));
   }
   to {
     opacity: 1;

@@ -126,10 +126,9 @@ func TestABackpackEntryEndBecomesATunnelOutboundThroughItsLoopbackRelay(t *testi
 	if found == nil || found["protocol"] != "socks" {
 		t.Fatalf("outbounds = %v, want a socks outbound tagged %q", parsedOutbounds(t, cfg), PortalOutboundTag("bp-de1"))
 	}
-	server := found["settings"].(map[string]any)["servers"].([]any)[0].(map[string]any)
-	user := server["users"].([]any)[0].(map[string]any)
+	server := found["settings"].(map[string]any)
 	wantUser, wantPass := backpack.RelayCredentials(end)
-	if server["address"] != "127.0.0.1" || server["port"] != float64(63500) || user["user"] != wantUser || user["pass"] != wantPass {
+	if server["address"] != "127.0.0.1" || server["port"] != float64(63500) || server["user"] != wantUser || server["pass"] != wantPass {
 		t.Fatalf("relay server = %v, want 127.0.0.1:63500 with the tunnel's credentials", server)
 	}
 	if rules := parsedRules(t, cfg); len(rules) == 0 || rules[0]["outboundTag"] != PortalOutboundTag("bp-de1") {

@@ -7,13 +7,16 @@ describe('readyI18n page language', () => {
     document.cookie = 'lang=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
     document.cookie = 'subLang=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
     document.documentElement.lang = 'en';
-    document.documentElement.dir = '';
+    document.documentElement.removeAttribute('dir');
   });
 
   it.each([
+    ['panel', 'lang', 'en-US'],
     ['panel', 'lang', 'fa-IR'],
+    ['panel', 'lang', 'ar-EG'],
+    ['subscription', 'subLang', 'fa-IR'],
     ['subscription', 'subLang', 'zh-TW'],
-  ] as const)('sets <html lang> to the active %s locale', async (scope, cookie, locale) => {
+  ] as const)('sets the %s document language for %s=%s', async (scope, cookie, locale) => {
     vi.resetModules();
     document.cookie = `${cookie}=${locale}; path=/`;
     const { readyI18n } = await import('@/i18n/react');

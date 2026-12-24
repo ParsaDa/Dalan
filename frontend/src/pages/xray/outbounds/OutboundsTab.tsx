@@ -1,6 +1,7 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   Button,
   Form,
   Input,
@@ -27,16 +28,25 @@ import {
 } from '@ant-design/icons';
 
 import { isOutboundProtocol } from '@/schemas/primitives';
-import { HttpUtil } from '@/utils';
+import { useDatepicker } from '@/hooks/useDatepicker';
+import { HttpUtil, IntlUtil } from '@/utils';
 import { onNumber } from '@/utils/onNumber';
 import PromptModal from '@/components/feedback/PromptModal';
 import TextModal from '@/components/feedback/TextModal';
 
 import OutboundFormModal from './OutboundFormModal';
+import type { OpenVPNStatus } from '@/schemas/xray';
 import { propagateOutboundTagRename } from '../basics/helpers';
-import { planOutboundDeletion, applyOutboundDeletion } from '../reference-cleanup';
+import {
+  planOutboundDeletion,
+  applyOutboundDeletion,
+  planOutboundsDeletion,
+  applyOutboundsDeletion,
+} from '../reference-cleanup';
+import type { DeletionImpact } from '../reference-cleanup';
 import DeletionImpactList from '../DeletionImpactList';
 import { isBalancerLoopbackTag } from '../balancers/balancer-loopback';
+import { outboundTestKey } from '@/hooks/useXraySetting';
 import type {
   XraySettingsValue,
   SetTemplate,
@@ -60,6 +70,67 @@ import TorPiaTiles from './TorPiaTiles';
 
 const defaultOutboundSubscriptionUserAgent = '3x-ui-outbound-sub/1.0';
 
+const EMPTY_TAGS: ReadonlySet<string> = new Set();
+
+function outboundTagValue(outbound: unknown): string | null {
+  if (!outbound || typeof outbound !== 'object') return null;
+  const tag = (outbound as { tag?: unknown }).tag;
+  return typeof tag === 'string' && tag.trim() !== '' ? tag : null;
+}
+
+function outboundTagCounts(outbounds: unknown): Map<string, number> {
+  const counts = new Map<string, number>();
+  if (!Array.isArray(outbounds)) return counts;
+  for (const outbound of outbounds) {
+    const tag = outboundTagValue(outbound);
+    if (tag !== null) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function isEligibleTag(tag: unknown, counts: ReadonlyMap<string, number>): boolean {
+  return (
+    typeof tag === 'string' &&
+    tag.trim() !== '' &&
+    !isBalancerLoopbackTag(tag) &&
+    counts.get(tag) === 1
+  );
+}
+
+function resolveTagTargets(settings: XraySettingsValue, tags: readonly string[]): number[] | null {
+  const outbounds = settings.outbounds;
+  if (!Array.isArray(outbounds)) return null;
+  const counts = new Map<string, number>();
+  const firstIndex = new Map<string, number>();
+  outbounds.forEach((outbound, index) => {
+    const tag = outboundTagValue(outbound);
+    if (tag === null) return;
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    if (!firstIndex.has(tag)) firstIndex.set(tag, index);
+  });
+  const seen = new Set<string>();
+  const targets: number[] = [];
+  for (const tag of tags) {
+    if (seen.has(tag) || !isEligibleTag(tag, counts)) return null;
+    seen.add(tag);
+    const index = firstIndex.get(tag);
+    if (index === undefined) return null;
+    targets.push(index);
+  }
+  return targets;
+}
+
+interface BulkConfirmation {
+  snapshot: XraySettingsValue;
+  tags: string[];
+  impact: DeletionImpact;
+}
+
+interface TagSelection {
+  template: XraySettingsValue;
+  tags: ReadonlySet<string>;
+}
+
 interface OutboundSub {
   id: number;
   remark?: string;
@@ -81,8 +152,7 @@ interface OutboundsTabProps {
   templateSettings: XraySettingsValue | null;
   setTemplateSettings: SetTemplate;
   outboundsTraffic: OutboundTrafficRow[];
-  outboundTestStates: Record<number, OutboundTestState>;
-  subscriptionTestStates: Record<string, OutboundTestState>;
+  outboundTestStates: Record<string, OutboundTestState>;
   testingAll: boolean;
   inboundTags: string[];
   subscriptionOutbounds?: unknown[];
@@ -90,10 +160,11 @@ interface OutboundsTabProps {
   tunnelOutbounds?: TunnelOutbound[];
   torOutbounds?: TorOutbound[];
   torStatus?: Record<string, TorStatusInfo>;
+  openvpnEnabled?: boolean;
+  openvpnStatuses?: Record<string, OpenVPNStatus>;
   isMobile: boolean;
   onResetTraffic: (tag: string) => void;
-  onTest: (index: number, mode: string) => void;
-  onTestSubscription: (outbound: Record<string, unknown>, mode: string) => void;
+  onTest: (outbound: unknown, mode: string) => void;
   onTestAll: (mode: string) => void;
   onShowWarp: () => void;
   onShowNord: () => void;
@@ -108,7 +179,6 @@ export default function OutboundsTab({
   setTemplateSettings,
   outboundsTraffic,
   outboundTestStates,
-  subscriptionTestStates,
   testingAll,
   inboundTags: _inboundTags,
   subscriptionOutbounds,
@@ -116,10 +186,11 @@ export default function OutboundsTab({
   tunnelOutbounds,
   torOutbounds,
   torStatus,
+  openvpnEnabled,
+  openvpnStatuses,
   isMobile,
   onResetTraffic,
   onTest,
-  onTestSubscription,
   onTestAll,
   onShowWarp,
   onShowNord,
@@ -131,11 +202,13 @@ export default function OutboundsTab({
   const [resetAllOpen, setResetAllOpen] = useState(false);
   const { t } = useTranslation();
   const uid = useId();
+  const { datepicker } = useDatepicker();
   const [modal, modalContextHolder] = Modal.useModal();
   const [messageApi, messageContextHolder] = message.useMessage();
   const [testMode, setTestMode] = useState<OutboundTestMode>('tcp');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingOutbound, setEditingOutbound] = useState<Record<string, unknown> | null>(null);
+  const [initialProtocol, setInitialProtocol] = useState<'openvpn'>();
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [existingTags, setExistingTags] = useState<string[]>([]);
 
@@ -173,16 +246,31 @@ export default function OutboundsTab({
   }
 
   const outbounds = useMemo(
-    () => (templateSettings?.outbounds || []) as unknown as OutboundRow[],
+    () =>
+      (Array.isArray(templateSettings?.outbounds)
+        ? templateSettings.outbounds
+        : []) as unknown as OutboundRow[],
     [templateSettings?.outbounds],
   );
 
   const rows = useMemo(
     () =>
       outbounds
-        .map((o, i) => ({ ...o, key: i }))
-        .filter((o) => !isBalancerLoopbackTag(o.tag || '')),
-    [outbounds],
+        .map((outbound, key) => {
+          const row = { ...outbound, key, testKey: outboundTestKey(outbound) };
+          if (row.protocol?.toLowerCase() === 'openvpn') {
+            row.openvpnStatus =
+              !openvpnEnabled || row.settings?.disabled === true
+                ? { state: 'disabled' }
+                : ((row.tag ? openvpnStatuses?.[row.tag] : undefined) ?? { state: 'notApplied' });
+          }
+          return row;
+        })
+        .filter((row) => {
+          const tag = outboundTagValue(row);
+          return tag === null || !isBalancerLoopbackTag(tag);
+        }),
+    [outbounds, openvpnEnabled, openvpnStatuses],
   );
   // Tunnel and Tor rows follow the stored outbounds, so a stored outbound's row index is still its array index.
   const displayRows = useMemo<OutboundRow[]>(
@@ -190,12 +278,14 @@ export default function OutboundsTab({
       ...rows,
       ...(tunnelOutbounds || []).map((o, i) => ({
         key: -(i + 1),
+        testKey: `tunnel:${o.tag}`,
         tag: o.tag,
         protocol: 'tunnel',
         tunnelEngine: o.engine,
       })),
       ...(torOutbounds || []).map((o, i) => ({
         key: -((tunnelOutbounds?.length ?? 0) + i + 1),
+        testKey: `tor:${o.tag}`,
         tag: o.tag,
         protocol: 'tor',
         torCountry: o.country,
@@ -206,18 +296,52 @@ export default function OutboundsTab({
   const rowsRef = useRef<OutboundRow[]>([]);
   rowsRef.current = rows;
 
+  const tagCounts = useMemo(
+    () => outboundTagCounts(templateSettings?.outbounds),
+    [templateSettings?.outbounds],
+  );
+  const isSelectable = useCallback(
+    (row: OutboundRow) => isEligibleTag(row.tag, tagCounts),
+    [tagCounts],
+  );
+
+  // Selection is bound to the template object it was made on, so a replaced
+  // draft cannot inherit checkboxes for rows that merely reuse a tag.
+  const [selection, setSelection] = useState<TagSelection | null>(null);
+  const selectedTags = selection?.template === templateSettings ? selection.tags : EMPTY_TAGS;
+  const selectedRows = useMemo(
+    () => rows.filter((row) => isSelectable(row) && selectedTags.has(row.tag ?? '')),
+    [isSelectable, rows, selectedTags],
+  );
+  const selectTags = (tags: string[], on: boolean) => {
+    if (!templateSettings) return;
+    const next = new Set(selectedTags);
+    for (const tag of tags) {
+      if (on) next.add(tag);
+      else next.delete(tag);
+    }
+    setSelection(next.size === 0 ? null : { template: templateSettings, tags: next });
+  };
+  const [bulkConfirmation, setBulkConfirmation] = useState<BulkConfirmation | null>(null);
+
+  // A confirmation belongs to the desktop layout that opened it.
+  if (isMobile && bulkConfirmation) setBulkConfirmation(null);
+
+  const bulkStale = bulkConfirmation !== null && templateSettings !== bulkConfirmation.snapshot;
+
   const dialerProxyTags = useMemo(() => {
     const tags = new Set<string>();
-    (templateSettings?.outbounds || []).forEach((o, i) => {
+    outbounds.forEach((o, i) => {
       if (i === editingIndex) return;
       if (isOutboundProtocol(o, 'blackhole')) return;
-      if (o?.tag) tags.add(o.tag);
+      const tag = outboundTagValue(o);
+      if (tag !== null) tags.add(tag);
     });
     for (const tag of subscriptionOutboundTags || []) {
       if (tag) tags.add(tag);
     }
     return [...tags];
-  }, [templateSettings?.outbounds, editingIndex, subscriptionOutboundTags]);
+  }, [outbounds, editingIndex, subscriptionOutboundTags]);
 
   const mutate = useCallback(
     (mutator: (next: XraySettingsValue) => void) => {
@@ -231,11 +355,27 @@ export default function OutboundsTab({
     [setTemplateSettings],
   );
 
-  function openAdd() {
+  const mutateKeepingSelection = useCallback(
+    (mutator: (next: XraySettingsValue) => void) => {
+      if (!templateSettings) return;
+      const clone = JSON.parse(JSON.stringify(templateSettings)) as XraySettingsValue;
+      mutator(clone);
+      setTemplateSettings((prev) => (prev === templateSettings ? clone : prev));
+      setSelection((prev) =>
+        prev && prev.template === templateSettings ? { template: clone, tags: prev.tags } : prev,
+      );
+    },
+    [setTemplateSettings, templateSettings],
+  );
+
+  function openAdd(protocol?: 'openvpn') {
+    setInitialProtocol(protocol);
     setEditingOutbound(null);
     setEditingIndex(null);
     setExistingTags(
-      (templateSettings?.outbounds || []).map((o) => o?.tag).filter((tg): tg is string => !!tg),
+      outbounds
+        .map((outbound) => outboundTagValue(outbound))
+        .filter((tag): tag is string => tag !== null),
     );
     setModalOpen(true);
   }
@@ -246,20 +386,20 @@ export default function OutboundsTab({
   }
   function openEdit(idx: number) {
     const target = originalOutboundIndex(rowsRef.current, idx);
-    setEditingOutbound((templateSettings?.outbounds || [])[target] as Record<string, unknown>);
+    setEditingOutbound(outbounds[target] as unknown as Record<string, unknown>);
     setEditingIndex(target);
     setExistingTags(
-      (templateSettings?.outbounds || [])
+      outbounds
         .filter((_, i) => i !== target)
-        .map((o) => o?.tag)
-        .filter((tg): tg is string => !!tg),
+        .map((outbound) => outboundTagValue(outbound))
+        .filter((tag): tag is string => tag !== null),
     );
     setModalOpen(true);
   }
   function onConfirm(outbound: Record<string, unknown>) {
+    const newTag = typeof outbound.tag === 'string' ? outbound.tag : '';
     mutate((tt) => {
       if (!Array.isArray(tt.outbounds)) tt.outbounds = [];
-      const newTag = typeof outbound.tag === 'string' ? outbound.tag : '';
       if (editingIndex == null) {
         if (!newTag) return;
         tt.outbounds.push(outbound as never);
@@ -285,12 +425,53 @@ export default function OutboundsTab({
       okText: t('delete'),
       okType: 'danger',
       cancelText: t('cancel'),
-      onOk: () => mutate((tt) => applyOutboundDeletion(tt, target)),
+      onOk: () => {
+        mutate((tt) => applyOutboundDeletion(tt, target));
+      },
     });
+  }
+  function confirmBulkDelete() {
+    if (!templateSettings) return;
+    const tags = selectedRows.map((row) => row.tag as string);
+    if (tags.length === 0) return;
+    const targets = resolveTagTargets(templateSettings, tags);
+    if (!targets) {
+      setSelection(null);
+      return;
+    }
+    setBulkConfirmation({
+      snapshot: templateSettings,
+      tags,
+      impact: planOutboundsDeletion(templateSettings, targets),
+    });
+  }
+  function applyBulkDelete() {
+    const confirmation = bulkConfirmation;
+    if (!confirmation) return;
+    if (templateSettings !== confirmation.snapshot) {
+      messageApi.warning(t('pages.xray.outbound.bulkDeleteStale'));
+      setBulkConfirmation(null);
+      return;
+    }
+    const targets = resolveTagTargets(confirmation.snapshot, confirmation.tags);
+    if (!targets || targets.length === 0) {
+      messageApi.warning(t('pages.xray.outbound.bulkDeleteStale'));
+      setBulkConfirmation(null);
+      setSelection(null);
+      return;
+    }
+    setTemplateSettings((prev) => {
+      if (prev !== confirmation.snapshot) return prev;
+      const clone = JSON.parse(JSON.stringify(prev)) as XraySettingsValue;
+      applyOutboundsDeletion(clone, targets);
+      return clone;
+    });
+    setBulkConfirmation(null);
+    setSelection(null);
   }
   function setFirst(idx: number) {
     const target = originalOutboundIndex(rowsRef.current, idx);
-    mutate((tt) => {
+    mutateKeepingSelection((tt) => {
       if (!tt.outbounds) return;
       const [moved] = tt.outbounds.splice(target, 1);
       tt.outbounds.unshift(moved);
@@ -300,7 +481,7 @@ export default function OutboundsTab({
     if (idx <= 0) return;
     const target = originalOutboundIndex(rowsRef.current, idx);
     const prev = originalOutboundIndex(rowsRef.current, idx - 1);
-    mutate((tt) => {
+    mutateKeepingSelection((tt) => {
       if (!tt.outbounds) return;
       [tt.outbounds[prev], tt.outbounds[target]] = [tt.outbounds[target], tt.outbounds[prev]];
     });
@@ -309,7 +490,7 @@ export default function OutboundsTab({
     if (idx >= rowsRef.current.length - 1) return;
     const target = originalOutboundIndex(rowsRef.current, idx);
     const next = originalOutboundIndex(rowsRef.current, idx + 1);
-    mutate((tt) => {
+    mutateKeepingSelection((tt) => {
       if (!tt.outbounds) return;
       [tt.outbounds[next], tt.outbounds[target]] = [tt.outbounds[target], tt.outbounds[next]];
     });
@@ -558,6 +739,20 @@ export default function OutboundsTab({
     }
   }
 
+  const reconnectOpenVPN = useCallback(
+    (tag: string) => {
+      modal.confirm({
+        title: t('pages.xray.openvpnReconnect'),
+        content: tag,
+        onOk: async () => {
+          const result = await HttpUtil.post('/panel/api/xray/reconnectOpenVPN', { tag });
+          if (result?.success) onRefreshXrayData?.();
+        },
+      });
+    },
+    [modal, onRefreshXrayData, t],
+  );
+
   return (
     <>
       {modalContextHolder}
@@ -582,6 +777,12 @@ export default function OutboundsTab({
               { key: 'warp', label: 'WARP', onSelect: onShowWarp },
               { key: 'nord', label: 'NordVPN', onSelect: onShowNord },
               { key: 'pia', label: t('pages.xray.pia.menu'), onSelect: onShowPia },
+              {
+                key: 'openvpn',
+                label: t('pages.xray.openvpnImport.menu'),
+                disabled: !openvpnEnabled,
+                onSelect: () => openAdd('openvpn'),
+              },
               { key: 'tor', label: t('pages.tor.menu'), icon: 'tor', onSelect: onShowTor },
               {
                 key: 'import',
@@ -601,7 +802,7 @@ export default function OutboundsTab({
               {t('outbounds.editJson')}
             </Btn>
           )}
-          <Btn kind="pri" icon="plus" onClick={openAdd}>
+          <Btn kind="pri" icon="plus" onClick={() => openAdd()}>
             {t('outbounds.add')}
           </Btn>
         </div>
@@ -650,7 +851,7 @@ export default function OutboundsTab({
                 art={<IlloEmpty size={120} />}
                 title={t('noData')}
                 actions={
-                  <Btn kind="pri" icon="plus" onClick={openAdd}>
+                  <Btn kind="pri" icon="plus" onClick={() => openAdd()}>
                     {t('outbounds.add')}
                   </Btn>
                 }
@@ -658,6 +859,17 @@ export default function OutboundsTab({
             </section>
           ) : (
             <section className="tile dense" style={{ padding: 14 }}>
+              {!isMobile && selectedRows.length > 0 && (
+                <div className="row wrap" style={{ gap: 12, marginBottom: 10 }}>
+                  <span className="badge acc">
+                    {t('pages.clients.selectedCount', { count: selectedRows.length })}
+                  </span>
+                  <Btn size="sm" kind="dng" icon="trash" onClick={confirmBulkDelete}>
+                    {t('pages.xray.outbound.bulkDelete')}
+                  </Btn>
+                  <IconBtn small icon="x" label={t('cancel')} onClick={() => setSelection(null)} />
+                </div>
+              )}
               <OutboundTable
                 rows={displayRows}
                 storedCount={rows.length}
@@ -671,10 +883,43 @@ export default function OutboundsTab({
                 moveDown={moveDown}
                 confirmDelete={confirmDelete}
                 onResetTraffic={onResetTraffic}
-                onTest={(key) => onTest(key, testMode)}
+                onTest={(key) => onTest(outbounds[key], testMode)}
                 onShowTor={onShowTor}
+                reconnectOpenVPN={reconnectOpenVPN}
+                isSelectable={(row) => row.key >= 0 && isSelectable(row)}
+                selectedTags={selectedTags}
+                onSelect={selectTags}
               />
             </section>
+          )}
+          {!isMobile && (
+            <Modal
+              open={bulkConfirmation !== null}
+              title={
+                bulkConfirmation
+                  ? t('pages.xray.outbound.bulkDeleteTitle', {
+                      count: bulkConfirmation.tags.length,
+                    })
+                  : ''
+              }
+              okText={t('delete')}
+              okType="danger"
+              cancelText={t('cancel')}
+              okButtonProps={{ disabled: bulkStale }}
+              onOk={applyBulkDelete}
+              onCancel={() => setBulkConfirmation(null)}
+              destroyOnHidden
+            >
+              {bulkStale && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  title={t('pages.xray.outbound.bulkDeleteStale')}
+                  style={{ marginBottom: 12 }}
+                />
+              )}
+              {bulkConfirmation && <DeletionImpactList impact={bulkConfirmation.impact} />}
+            </Modal>
           )}
           <OutboundFormModal
             open={modalOpen}
@@ -683,6 +928,8 @@ export default function OutboundsTab({
             dialerProxyTags={dialerProxyTags}
             onClose={() => setModalOpen(false)}
             onConfirm={onConfirm}
+            initialProtocol={initialProtocol}
+            openvpnEnabled={openvpnEnabled}
           />
           <PromptModal
             open={importOpen}
@@ -707,10 +954,10 @@ export default function OutboundsTab({
             <SubscriptionOutbounds
               subscriptionOutbounds={subscriptionOutbounds}
               outboundsTraffic={outboundsTraffic}
-              subscriptionTestStates={subscriptionTestStates}
+              outboundTestStates={outboundTestStates}
               testMode={testMode}
               isMobile={isMobile}
-              onTestSubscription={onTestSubscription}
+              onTest={onTest}
             />
           )}
         </div>
@@ -1013,7 +1260,9 @@ export default function OutboundsTab({
                     dataIndex: 'lastUpdated',
                     key: 'lastUpdated',
                     render: (v: number) =>
-                      v ? new Date(v * 1000).toLocaleString() : t('pages.xray.outboundSub.never'),
+                      v
+                        ? IntlUtil.formatDate(v * 1000, datepicker)
+                        : t('pages.xray.outboundSub.never'),
                   },
                   {
                     title: t('pages.xray.outboundSub.colEnabled'),

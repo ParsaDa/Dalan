@@ -47,7 +47,7 @@ func (j *AlertsJob) Run() {
 	if vm, err := mem.VirtualMemory(); err == nil && vm != nil {
 		snap.MemPercent, snap.HaveMem = vm.UsedPercent, true
 	}
-	if nodes, err := j.nodes.GetAll(); err == nil {
+	if nodes, err := j.nodes.ListOperational(); err == nil {
 		snap.Nodes = append([]*model.Node{}, nodes...)
 	}
 	if n, err := j.alerts.CountExpiringClients(now); err == nil {

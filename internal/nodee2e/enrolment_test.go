@@ -17,7 +17,6 @@ import (
 	"github.com/xtls/xray-core/common/geodata"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
@@ -67,18 +66,11 @@ func (p *panel) moveXrayOffSharedPorts() {
 	if moved == string(template) {
 		p.t.Fatal("the Xray template no longer carries ports 62789 and 11111; update this helper")
 	}
-	sharedDBMu.Lock()
-	defer sharedDBMu.Unlock()
-	if err := database.InitDB(filepath.Join(p.dir, "db", "x-ui.db")); err != nil {
-		p.t.Fatalf("%s: open db: %v", p.name, err)
-	}
-	db := database.GetDB()
+	db, closeDB := p.openDB(false)
+	defer closeDB()
 	db.Exec("DELETE FROM settings WHERE key = ?", "xrayTemplateConfig")
 	if err := db.Exec("INSERT INTO settings(key, value) VALUES (?, ?)", "xrayTemplateConfig", moved).Error; err != nil {
 		p.t.Fatalf("%s: set xray template: %v", p.name, err)
-	}
-	if err := database.CloseDB(); err != nil {
-		p.t.Fatalf("%s: close db: %v", p.name, err)
 	}
 }
 

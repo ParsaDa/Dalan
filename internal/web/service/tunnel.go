@@ -105,8 +105,12 @@ func (s *TunnelService) ListWithTraffic() ([]model.ServerTunnel, error) {
 }
 
 func (s *TunnelService) GetAll() ([]model.ServerTunnel, error) {
+	return listTunnels(database.GetDB())
+}
+
+func listTunnels(db *gorm.DB) ([]model.ServerTunnel, error) {
 	var tunnels []model.ServerTunnel
-	err := database.GetDB().Order("id asc").Find(&tunnels).Error
+	err := db.Order("id asc").Find(&tunnels).Error
 	return tunnels, err
 }
 

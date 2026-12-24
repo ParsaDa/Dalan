@@ -47,7 +47,7 @@ export default function GroupCard({
           <IconBtn
             small
             icon="edit"
-            label={`${t('pages.groups.rename')} ${g.name}`}
+            label={`${t('pages.groups.editGroup')} ${g.name}`}
             onClick={onRename}
           />
           <MoreMenu label={`${t('pages.clients.actions')} ${g.name}`} actions={actions} />

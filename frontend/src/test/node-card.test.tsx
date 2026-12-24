@@ -19,6 +19,9 @@ function renderCard(node: NodeRecord, behind: NodeRecord[] = [], latest = '') {
       onProbe={noop}
       onUpdate={noop}
       onHistory={noop}
+      onRestart={noop}
+      restarting={false}
+      receivedAt={Date.now()}
       onToggle={noop}
       onDelete={noop}
     />,
@@ -71,6 +74,15 @@ describe('node card', () => {
       NodeRecordSchema.parse({ ...base, xrayState: 'error', xrayError: 'config: bad port' }),
     );
     expect(screen.getByText('config: bad port')).toBeTruthy();
+  });
+
+  it('says why the node refused the shared routing rules', () => {
+    renderCard(NodeRecordSchema.parse({ ...base, routingError: 'forbidden' }));
+    expect(
+      screen.getByText(
+        "The node's API token may not manage routing. Use an Administrator or Node administrator token.",
+      ),
+    ).toBeTruthy();
   });
 
   it('names the chained node, not the parent it is reached through', () => {

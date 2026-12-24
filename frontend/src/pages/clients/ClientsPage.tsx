@@ -32,6 +32,7 @@ const BulkDetachInboundsModal = lazy(() => import('./BulkDetachInboundsModal'));
 const TextModal = lazy(() => import('@/components/feedback/TextModal'));
 const PromptModal = lazy(() => import('@/components/feedback/PromptModal'));
 import { emptyFilters, activeFilterCount } from './filters';
+import { useClientSelection } from './useClientSelection';
 import type { ClientFilters } from './filters';
 import Icon from '@/components/dl/Icon';
 import { ConfirmDelete } from '@/components/dl/overlays';
@@ -236,13 +237,16 @@ export default function ClientsPage() {
 
   const [togglingEmail, setTogglingEmail] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [formMode, setFormMode] = useState<'add' | 'edit'>('add');
-  const [editingClient, setEditingClient] = useState<ClientRecord | null>(null);
-  const [editingAttachedIds, setEditingAttachedIds] = useState<number[]>([]);
-  const [editingExternalLinks, setEditingExternalLinks] = useState<ExternalLink[]>([]);
-  const [editingTunnelAllowedIPs, setEditingTunnelAllowedIPs] = useState<Record<number, string>>(
-    {},
-  );
+  const formIntent = useRef({ latest: 0, active: 0 });
+  const [formSession, setFormSession] = useState<{
+    id: number;
+    mode: 'add' | 'edit';
+    client: ClientRecord | null;
+    cloneOf?: ClientRecord;
+    attachedIds?: number[];
+    externalLinks?: ExternalLink[];
+    tunnelAllowedIPs?: Record<number, string>;
+  }>({ id: 0, mode: 'add', client: null });
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoClient, setInfoClient] = useState<ClientRecord | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
@@ -256,7 +260,6 @@ export default function ClientsPage() {
   const [bulkGroupOpen, setBulkGroupOpen] = useState(false);
   const [bulkAttachOpen, setBulkAttachOpen] = useState(false);
   const [bulkDetachOpen, setBulkDetachOpen] = useState(false);
-  const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
 
   const [textOpen, setTextOpen] = useState(false);
   const [textTitle, setTextTitle] = useState('');
@@ -390,15 +393,17 @@ export default function ClientsPage() {
   // traffic push replaces the row object of every client whose counters moved,
   // so the memo would miss on exactly the rows that are busy. Reading through
   // the ref also means a modal opened mid-poll shows current usage.
-  const rowsByEmail = useRef(new Map<string, ClientRecord>());
-  const rowMap = useMemo(() => {
+  const clientsByEmail = useMemo(() => {
     const map = new Map<string, ClientRecord>();
     for (const c of clients) map.set(c.email, c);
     return map;
   }, [clients]);
+  const rowsByEmail = useRef(clientsByEmail);
   useEffect(() => {
-    rowsByEmail.current = rowMap;
-  }, [rowMap]);
+    rowsByEmail.current = clientsByEmail;
+  }, [clientsByEmail]);
+  const { selectedRowKeys, setSelectedRowKeys, selectedClients, selectPage, pageAllSelected } =
+    useClientSelection(clientsByEmail);
 
   const onlineSet = useMemo(() => new Set(onlines || []), [onlines]);
   const inboundsById = useMemo(() => {
@@ -457,50 +462,114 @@ export default function ClientsPage() {
   // order, so we just hand it through.
   const sortedClients = filteredClients;
 
-  async function onToggleEnable(row: ClientRecord, next: boolean) {
-    setTogglingEmail(row.email);
-    try {
-      const msg = await setEnable(row, next);
-      if (!msg?.success) {
-        messageApi.error(msg?.msg || t('somethingWentWrong'));
+  // Info then QR on one client share the read in flight; a dialog other than Info or QR, a
+  // change to that client or an explicit Refresh ends the sharing so a later click reads afresh.
+  const pendingDetailReads = useRef(new Map<string, ReturnType<typeof hydrate>>());
+
+  const onToggleEnable = useCallback(
+    async (row: ClientRecord, next: boolean) => {
+      pendingDetailReads.current.delete(row.email);
+      setTogglingEmail(row.email);
+      try {
+        const msg = await setEnable(row, next);
+        if (!msg?.success) {
+          messageApi.error(msg?.msg || t('somethingWentWrong'));
+        }
+      } finally {
+        pendingDetailReads.current.delete(row.email);
+        setTogglingEmail(null);
       }
-    } finally {
-      setTogglingEmail(null);
-    }
-  }
+    },
+    [setEnable, messageApi, t],
+  );
 
-  function onAdd() {
-    setFormMode('add');
-    setEditingClient(null);
-    setEditingAttachedIds([]);
-    setEditingExternalLinks([]);
-    setEditingTunnelAllowedIPs({});
-    setFormOpen(true);
-  }
+  // Info, QR, Edit and Clone open only after a read; every dialog entry point claims
+  // a new turn, so a slower earlier read never opens over or after a newer dialog.
+  const dialogTurn = useRef(0);
+  const claimDialogTurn = useCallback((reusePendingDetails = false) => {
+    if (!reusePendingDetails) pendingDetailReads.current.clear();
+    return ++dialogTurn.current;
+  }, []);
 
-  const onEdit = useCallback(
-    async (email: string) => {
-      const row = rowsByEmail.current.get(email);
-      if (!row) return;
-      setFormMode('edit');
-      // Paged list omits per-client secrets to keep the row payload tiny;
-      // edit needs them, so fetch the full record first.
-      const full = await hydrate(row.email);
-      const merged: ClientRecord = full ? { ...row, ...full.client } : { ...row };
-      setEditingClient(merged);
-      const ids = full?.inboundIds ?? (Array.isArray(row.inboundIds) ? row.inboundIds : []);
-      setEditingAttachedIds([...ids]);
-      setEditingExternalLinks(Array.isArray(full?.externalLinks) ? [...full.externalLinks] : []);
-      setEditingTunnelAllowedIPs(full?.tunnelAllowedIPs ?? {});
-      setFormOpen(true);
+  // Edit, Clone and the enable switch keep their own reads, so a strict form read never
+  // takes a display result; a settled read only removes its own entry.
+  const readClientDetail = useCallback(
+    (email: string) => {
+      const pending = pendingDetailReads.current.get(email);
+      if (pending) return pending;
+      const read = hydrate(email).finally(() => {
+        if (pendingDetailReads.current.get(email) === read) {
+          pendingDetailReads.current.delete(email);
+        }
+      });
+      pendingDetailReads.current.set(email, read);
+      return read;
     },
     [hydrate],
+  );
+
+  const onAdd = useCallback(() => {
+    claimDialogTurn();
+    const intent = formIntent.current;
+    const id = ++intent.latest;
+    intent.active = id;
+    setFormSession({ id, mode: 'add', client: null });
+    setFormOpen(true);
+  }, [claimDialogTurn]);
+
+  const hydrateForm = useCallback(
+    async (email: string, mode: 'edit' | 'clone') => {
+      const row = rowsByEmail.current.get(email);
+      if (!row) return;
+      const intent = formIntent.current;
+      const id = ++intent.latest;
+      const turn = claimDialogTurn();
+      const full = await hydrate(email, true).catch(() => null);
+      if (id !== intent.latest || turn !== dialogTurn.current) return;
+      if (!full) {
+        messageApi.error(t('somethingWentWrong'));
+        return;
+      }
+
+      const attachedIds = [...full.inboundIds];
+      const nextSession: typeof formSession =
+        mode === 'edit'
+          ? {
+              id,
+              mode: 'edit',
+              client: { ...row, ...full.client },
+              attachedIds,
+              externalLinks: full.externalLinks,
+              tunnelAllowedIPs: full.tunnelAllowedIPs,
+            }
+          : { id, mode: 'add', client: null, cloneOf: full.client, attachedIds };
+
+      intent.active = id;
+      setFormSession(nextSession);
+      setFormOpen(true);
+    },
+    [hydrate, claimDialogTurn, messageApi, t],
+  );
+
+  const onEdit = useCallback((email: string) => hydrateForm(email, 'edit'), [hydrateForm]);
+  const onClone = useCallback((email: string) => hydrateForm(email, 'clone'), [hydrateForm]);
+
+  const onFormOpenChange = useCallback(
+    (open: boolean) => {
+      const intent = formIntent.current;
+      if (open || intent.active !== formSession.id) return;
+      intent.latest++;
+      intent.active = 0;
+      setFormOpen(false);
+    },
+    [formSession.id],
   );
 
   const onDelete = useCallback(
     (email: string) => {
       const row = rowsByEmail.current.get(email);
       if (!row) return;
+      claimDialogTurn();
       modal.confirm({
         title: t('pages.clients.deleteConfirmTitle', { email: row.email }),
         content: t('pages.clients.deleteConfirmContent'),
@@ -509,11 +578,13 @@ export default function ClientsPage() {
         cancelText: t('cancel'),
         onOk: async () => {
           const msg = await remove(row.email);
-          if (msg?.success) messageApi.success(t('pages.clients.toasts.deleted'));
+          if (!msg?.success) return;
+          setSelectedRowKeys((prev) => prev.filter((email) => email !== row.email));
+          messageApi.success(t('pages.clients.toasts.deleted'));
         },
       });
     },
-    [modal, t, remove, messageApi],
+    [modal, t, remove, messageApi, setSelectedRowKeys, claimDialogTurn],
   );
 
   const onResetTraffic = useCallback(
@@ -523,6 +594,7 @@ export default function ClientsPage() {
         messageApi.warning(t('pages.clients.resetNotPossible'));
         return;
       }
+      claimDialogTurn();
       modal.confirm({
         title: `${t('pages.inbounds.resetTraffic')} — ${row.email}`,
         content: t('pages.inbounds.resetTrafficContent'),
@@ -534,39 +606,45 @@ export default function ClientsPage() {
         },
       });
     },
-    [modal, t, resetTraffic, messageApi],
+    [modal, t, resetTraffic, messageApi, claimDialogTurn],
   );
 
   const onShowInfo = useCallback(
     async (email: string) => {
       const row = rowsByEmail.current.get(email);
       if (!row) return;
-      const full = await hydrate(row.email);
+      const turn = claimDialogTurn(true);
+      const full = await readClientDetail(row.email);
+      if (turn !== dialogTurn.current) return;
       setInfoClient(full ? { ...row, ...full.client, inboundIds: full.inboundIds } : row);
       setViewingTunnelAllowedIPs(full?.tunnelAllowedIPs ?? {});
       setInfoOpen(true);
     },
-    [hydrate],
+    [readClientDetail, claimDialogTurn],
   );
 
   const onShowQr = useCallback(
     async (email: string) => {
       const row = rowsByEmail.current.get(email);
       if (!row) return;
-      const full = await hydrate(row.email);
+      const turn = claimDialogTurn(true);
+      const full = await readClientDetail(row.email);
+      if (turn !== dialogTurn.current) return;
       setQrClient(full ? { ...row, ...full.client, inboundIds: full.inboundIds } : row);
       setViewingTunnelAllowedIPs(full?.tunnelAllowedIPs ?? {});
       setQrOpen(true);
     },
-    [hydrate],
+    [readClientDetail, claimDialogTurn],
   );
 
   const [refreshing, setRefreshing] = useState(false);
   const onRefreshClick = useCallback(async () => {
+    pendingDetailReads.current.clear();
     setRefreshing(true);
     try {
       await Promise.all([refresh(), refetchHosts()]);
     } finally {
+      pendingDetailReads.current.clear();
       setRefreshing(false);
     }
   }, [refresh, refetchHosts]);
@@ -611,7 +689,13 @@ export default function ClientsPage() {
     [promptHandler],
   );
 
+  function openToolbarDialog(setOpen: (open: boolean) => void) {
+    claimDialogTurn();
+    setOpen(true);
+  }
+
   function onResetAllTraffics() {
+    claimDialogTurn();
     modal.confirm({
       title: t('pages.clients.resetAllTrafficsTitle'),
       content: t('pages.clients.resetAllTrafficsContent'),
@@ -626,6 +710,7 @@ export default function ClientsPage() {
   }
 
   function onDelDepleted() {
+    claimDialogTurn();
     modal.confirm({
       title: t('pages.clients.delDepletedConfirmTitle'),
       content: t('pages.clients.delDepletedConfirmContent'),
@@ -643,6 +728,7 @@ export default function ClientsPage() {
   }
 
   function onDeleteOrphans() {
+    claimDialogTurn();
     modal.confirm({
       title: t('pages.clients.delOrphansConfirmTitle'),
       content: t('pages.clients.delOrphansConfirmContent'),
@@ -660,8 +746,9 @@ export default function ClientsPage() {
   }
 
   async function onExportClients() {
+    const turn = claimDialogTurn();
     const items = await exportClients();
-    if (!items) return;
+    if (!items || turn !== dialogTurn.current) return;
     openText({
       title: t('pages.clients.exportClients'),
       content: JSON.stringify(items, null, 2),
@@ -670,6 +757,7 @@ export default function ClientsPage() {
   }
 
   function onImportClients() {
+    claimDialogTurn();
     openPrompt({
       title: t('pages.clients.importClients'),
       okText: t('pages.clients.import'),
@@ -697,6 +785,7 @@ export default function ClientsPage() {
   function onBulkUngroup() {
     const emails = [...selectedRowKeys];
     if (emails.length === 0) return;
+    claimDialogTurn();
     modal.confirm({
       title: t('pages.clients.ungroupConfirmTitle', { count: emails.length }),
       content: t('pages.clients.ungroupConfirmContent'),
@@ -718,6 +807,7 @@ export default function ClientsPage() {
   function onBulkSetEnable(enable: boolean) {
     const emails = [...selectedRowKeys];
     if (emails.length === 0) return;
+    claimDialogTurn();
     modal.confirm({
       title: t(
         enable ? 'pages.clients.bulkEnableConfirmTitle' : 'pages.clients.bulkDisableConfirmTitle',
@@ -758,7 +848,10 @@ export default function ClientsPage() {
   }
 
   function onBulkDelete() {
-    if (selectedRowKeys.length > 0) setBulkDel([...selectedRowKeys]);
+    if (selectedRowKeys.length > 0) {
+      claimDialogTurn();
+      setBulkDel([...selectedRowKeys]);
+    }
   }
 
   async function runBulkDelete(emails: string[]) {
@@ -830,10 +923,6 @@ export default function ClientsPage() {
       else next.delete(email);
       return Array.from(next);
     });
-  }
-
-  function selectAll(checked: boolean) {
-    setSelectedRowKeys(checked ? filteredClients.map((c) => c.email) : []);
   }
 
   const isOnlyBucket = (bucket: string) =>
@@ -997,7 +1086,7 @@ export default function ClientsPage() {
                 key: 'bulk',
                 label: t('pages.clients.bulk'),
                 icon: 'plus',
-                onSelect: () => setBulkAddOpen(true),
+                onSelect: () => openToolbarDialog(setBulkAddOpen),
               },
               { key: 'import', label: t('pages.clients.importClients'), onSelect: onImportClients },
               {
@@ -1129,7 +1218,7 @@ export default function ClientsPage() {
               <button
                 type="button"
                 className={`chip${activeCount > 0 ? ' on' : ''}`}
-                onClick={() => setFilterDrawerOpen(true)}
+                onClick={() => openToolbarDialog(setFilterDrawerOpen)}
               >
                 <Icon name="filter" />
                 {t('filter')}
@@ -1200,10 +1289,10 @@ export default function ClientsPage() {
                 {selectedRowKeys.slice(0, 4).join(', ')}
                 {selectedRowKeys.length > 4 ? '…' : ''}
               </span>
-              <Btn size="sm" icon="refresh" onClick={() => setBulkAdjustOpen(true)}>
+              <Btn size="sm" icon="refresh" onClick={() => openToolbarDialog(setBulkAdjustOpen)}>
                 {t('pages.clients.adjust')}
               </Btn>
-              <Btn size="sm" icon="groups" onClick={() => setBulkGroupOpen(true)}>
+              <Btn size="sm" icon="groups" onClick={() => openToolbarDialog(setBulkGroupOpen)}>
                 {t('pages.clients.addToGroup')}
               </Btn>
               <Btn size="sm" icon="power" onClick={() => onBulkSetEnable(false)}>
@@ -1221,18 +1310,18 @@ export default function ClientsPage() {
                     key: 'subLinks',
                     label: t('pages.clients.subLinks'),
                     icon: 'link',
-                    onSelect: () => setSubLinksOpen(true),
+                    onSelect: () => openToolbarDialog(setSubLinksOpen),
                   },
                   {
                     key: 'attach',
                     label: t('pages.clients.attach'),
-                    onSelect: () => setBulkAttachOpen(true),
+                    onSelect: () => openToolbarDialog(setBulkAttachOpen),
                   },
                   {
                     key: 'detach',
                     label: t('pages.clients.detach'),
                     danger: true,
-                    onSelect: () => setBulkDetachOpen(true),
+                    onSelect: () => openToolbarDialog(setBulkDetachOpen),
                   },
                   {
                     key: 'ungroup',
@@ -1278,8 +1367,10 @@ export default function ClientsPage() {
                 bucketOf={clientBucket}
                 isOnline={isOnline}
                 onSelect={toggleSelect}
-                onSelectAll={selectAll}
+                pageSelected={pageAllSelected}
+                onSelectAll={selectPage}
                 onEdit={onEdit}
+                onClone={onClone}
                 onShowQr={onShowQr}
                 onShowInfo={onShowInfo}
                 onResetTraffic={onResetTraffic}
@@ -1338,18 +1429,20 @@ export default function ClientsPage() {
 
       <LazyMount when={formOpen}>
         <ClientFormModal
+          key={formSession.id}
           open={formOpen}
-          mode={formMode}
-          client={editingClient}
-          attachedIds={editingAttachedIds}
-          attachedExternalLinks={editingExternalLinks}
-          tunnelAllowedIPs={editingTunnelAllowedIPs}
+          mode={formSession.mode}
+          cloneOf={formSession.cloneOf}
+          client={formSession.client}
+          attachedIds={formSession.attachedIds}
+          attachedExternalLinks={formSession.externalLinks}
+          tunnelAllowedIPs={formSession.tunnelAllowedIPs}
           inbounds={inbounds}
           tgBotEnable={tgBotEnable}
           groups={allGroups}
           save={onSave}
           resetTraffic={resetTraffic}
-          onOpenChange={setFormOpen}
+          onOpenChange={onFormOpenChange}
         />
       </LazyMount>
       <LazyMount when={infoOpen}>
@@ -1389,7 +1482,7 @@ export default function ClientsPage() {
           open={bulkAdjustOpen}
           count={selectedRowKeys.length}
           onOpenChange={setBulkAdjustOpen}
-          onSubmit={async (addDays, addBytes, flow, limitHwid, adTag) => {
+          onSubmit={async (addDays, addBytes, flow, limitHwid, adTag, externalLinks) => {
             const msg = await bulkAdjust(
               [...selectedRowKeys],
               addDays,
@@ -1397,6 +1490,7 @@ export default function ClientsPage() {
               flow,
               limitHwid,
               adTag,
+              externalLinks,
             );
             if (msg?.success) {
               setSelectedRowKeys([]);
@@ -1410,7 +1504,7 @@ export default function ClientsPage() {
         <SubLinksModal
           open={subLinksOpen}
           emails={selectedRowKeys}
-          clients={clients}
+          clients={selectedClients}
           subSettings={subSettings}
           onOpenChange={setSubLinksOpen}
         />

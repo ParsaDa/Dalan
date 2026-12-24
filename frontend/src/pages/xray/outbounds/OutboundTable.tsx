@@ -9,6 +9,7 @@ import type { OutboundTestState, OutboundTrafficRow } from '@/hooks/useXraySetti
 import { SizeFormatter } from '@/utils';
 import type { OutboundRow } from './outbounds-tab-types';
 import TestResultPopover from './TestResultPopover';
+import OpenVPNStatusTag from './OpenVPNStatusTag';
 import type { TorStatusInfo } from './TorStatusChip';
 import {
   countryName,
@@ -24,7 +25,7 @@ export interface OutboundTableProps {
   storedCount: number;
   narrow: boolean;
   outboundsTraffic: OutboundTrafficRow[];
-  outboundTestStates: Record<number, OutboundTestState>;
+  outboundTestStates: Record<string, OutboundTestState>;
   torStatus?: Record<string, TorStatusInfo>;
   openEdit: (idx: number) => void;
   setFirst: (idx: number) => void;
@@ -34,6 +35,10 @@ export interface OutboundTableProps {
   onResetTraffic: (tag: string) => void;
   onTest: (index: number) => void;
   onShowTor: () => void;
+  reconnectOpenVPN: (tag: string) => void;
+  isSelectable: (row: OutboundRow) => boolean;
+  selectedTags: ReadonlySet<string>;
+  onSelect: (tags: string[], on: boolean) => void;
 }
 
 interface Cells {
@@ -49,8 +54,8 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
   const { t, i18n } = useTranslation();
   const tr = trafficFor(p.outboundsTraffic, row);
   const result =
-    row.torCountry || row.tunnelEngine ? null : testResult(p.outboundTestStates, row.key);
-  const testing = isTesting(p.outboundTestStates, row.key);
+    row.torCountry || row.tunnelEngine ? null : testResult(p.outboundTestStates, row.testKey);
+  const testing = isTesting(p.outboundTestStates, row.testKey);
   const tor = row.torCountry ? p.torStatus?.[row.tag || ''] : undefined;
   const egress = result?.egress;
   const country = row.torCountry || egress?.country;
@@ -111,6 +116,8 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
           </div>
         </>
       );
+  } else if (row.openvpnStatus && !testing && !result) {
+    state = <OpenVPNStatusTag status={row.openvpnStatus} />;
   } else if (testing) {
     state = <Pill tone="neutral">{t('outbounds.testing')}</Pill>;
   } else if (result) {
@@ -195,6 +202,16 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
         <MoreMenu
           label={`${t('pages.nodes.actions')} ${row.tag}`}
           actions={[
+            ...(row.openvpnStatus && row.tag
+              ? [
+                  {
+                    key: 'openvpn-reconnect',
+                    label: t('pages.xray.openvpnReconnect'),
+                    disabled: ['disabled', 'notApplied'].includes(row.openvpnStatus.state),
+                    onSelect: () => p.reconnectOpenVPN(row.tag ?? ''),
+                  },
+                ]
+              : []),
             ...(index > 0
               ? [
                   {
@@ -238,9 +255,22 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
 }
 
 function Row(props: OutboundTableProps & { row: OutboundRow; index: number }) {
+  const { t } = useTranslation();
   const c = useCells(props, props.row, props.index);
+  const tag = props.row.tag ?? '';
+  const selectable = props.isSelectable(props.row);
   return (
-    <tr className="ob-row">
+    <tr className="ob-row" data-row-key={props.row.key}>
+      <td>
+        <input
+          type="checkbox"
+          aria-label={t('inbounds.select', { name: tag })}
+          disabled={!selectable}
+          checked={selectable && props.selectedTags.has(tag)}
+          onChange={(e) => props.onSelect([tag], e.target.checked)}
+          style={{ width: 18, height: 18, accentColor: 'var(--acc)' }}
+        />
+      </td>
       <td>{c.name}</td>
       <td>{c.type}</td>
       <td>{c.state}</td>
@@ -282,11 +312,24 @@ export default function OutboundTable(props: OutboundTableProps) {
       </div>
     );
   }
+  const selectableTags = props.rows.filter(props.isSelectable).map((row) => row.tag ?? '');
   return (
     <div className="tblbox">
       <table className="tbl" style={{ minWidth: 560 }}>
         <thead>
           <tr>
+            <th>
+              <input
+                type="checkbox"
+                aria-label={t('pages.inbounds.selectAll')}
+                checked={
+                  selectableTags.length > 0 &&
+                  selectableTags.every((tag) => props.selectedTags.has(tag))
+                }
+                onChange={(e) => props.onSelect(selectableTags, e.target.checked)}
+                style={{ width: 18, height: 18, accentColor: 'var(--acc)' }}
+              />
+            </th>
             <th>{t('outbounds.colName')}</th>
             <th>{t('outbounds.colType')}</th>
             <th>{t('tunnels.colState')}</th>

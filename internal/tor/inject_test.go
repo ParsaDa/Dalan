@@ -33,7 +33,7 @@ func TestApplyAddsEnabledExitsAsLoopbackSocksOutbounds(t *testing.T) {
 		t.Fatalf("outbounds = %v, want direct, tor-de, tor-se", out)
 	}
 	got, _ := json.Marshal(out[1])
-	want := `{"protocol":"socks","settings":{"servers":[{"address":"127.0.0.1","port":62700}]},"tag":"tor-de"}`
+	want := `{"protocol":"socks","settings":{"address":"127.0.0.1","port":62700},"tag":"tor-de"}`
 	if string(got) != want {
 		t.Fatalf("tor-de = %s, want %s", got, want)
 	}

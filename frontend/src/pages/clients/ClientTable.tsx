@@ -1,11 +1,13 @@
 import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useSpeedFormatter } from '@/hooks/useSpeedUnit';
 import { MoreMenu } from '@/components/dl/MoreMenu';
 import { Badge, Bar, HIGH_USAGE, IconBtn, Pill } from '@/components/dl/primitives';
 import type { InboundOption } from '@/hooks/useClients';
 import type { ClientRecord } from '@/schemas/client';
 import { IntlUtil, SizeFormatter } from '@/utils';
+import { isRowInfoClick } from './rowClick';
 
 export type Bucket = 'active' | 'deactive' | 'depleted' | 'expiring';
 
@@ -19,8 +21,10 @@ export interface ClientTableProps {
   bucketOf: (row: ClientRecord) => Bucket | null;
   isOnline: (email: string) => boolean;
   onSelect: (email: string, on: boolean) => void;
+  pageSelected: boolean;
   onSelectAll: (on: boolean) => void;
   onEdit: (email: string) => void;
+  onClone: (email: string) => void;
   onShowQr: (email: string) => void;
   onShowInfo: (email: string) => void;
   onResetTraffic: (email: string) => void;
@@ -55,6 +59,7 @@ export function clientProtocols(
 }
 
 function useCells(p: ClientTableProps, row: ClientRecord) {
+  const formatSpeed = useSpeedFormatter();
   const { t } = useTranslation();
   const bucket = p.bucketOf(row);
   const used = (row.traffic?.up || 0) + (row.traffic?.down || 0);
@@ -152,7 +157,7 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
       </span>
       {moving && (
         <div className="mut num" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>
-          <bdi>{`↑ ${SizeFormatter.speedFormat(speed.up)} · ↓ ${SizeFormatter.speedFormat(speed.down)}`}</bdi>
+          <bdi>{`↑ ${formatSpeed(speed.up)} · ↓ ${formatSpeed(speed.down)}`}</bdi>
         </div>
       )}
     </div>
@@ -175,6 +180,12 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
         label={`${t('pages.clients.actions')} ${row.email}`}
         actions={[
           { key: 'edit', label: t('edit'), icon: 'edit', onSelect: () => p.onEdit(row.email) },
+          {
+            key: 'clone',
+            label: t('pages.inbounds.clone'),
+            icon: 'copy',
+            onSelect: () => p.onClone(row.email),
+          },
           {
             key: 'toggle',
             label: row.enable ? t('clientsPage.pause') : t('clientsPage.resume'),
@@ -205,7 +216,14 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
 function Row(p: ClientTableProps & { row: ClientRecord }) {
   const c = useCells(p, p.row);
   return (
-    <tr data-row-key={p.row.email}>
+    // Mouse shortcut only: the row's info button stays the keyboard path.
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
+    <tr
+      data-row-key={p.row.email}
+      onClick={(e) => {
+        if (isRowInfoClick(e)) p.onShowInfo(p.row.email);
+      }}
+    >
       <td>{c.select}</td>
       <td>{c.name}</td>
       <td>{c.status}</td>
@@ -264,7 +282,7 @@ function ClientTable(p: ClientTableProps): ReactNode {
               <input
                 type="checkbox"
                 aria-label={t('pages.clients.selectAll')}
-                checked={p.rows.length > 0 && p.selected.length === p.rows.length}
+                checked={p.pageSelected}
                 onChange={(e) => p.onSelectAll(e.target.checked)}
                 style={{ width: 18, height: 18, accentColor: 'var(--acc)' }}
               />
