@@ -62,7 +62,6 @@ func migrationModels() []any {
 		&model.NodePendingReset{},
 		&model.ServerTunnel{},
 		&model.NodeEnrolment{},
-		&model.TunnelPool{},
 		&model.TorExit{},
 		&model.NodePendingClientDelete{},
 		&model.NodeClientReplica{},

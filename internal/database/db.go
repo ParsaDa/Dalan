@@ -94,7 +94,6 @@ func allModels() []any {
 		&model.NodePendingReset{},
 		&model.ServerTunnel{},
 		&model.NodeEnrolment{},
-		&model.TunnelPool{},
 		&model.TorExit{},
 		&model.NodePendingClientDelete{},
 		&model.NodeClientReplica{},
@@ -317,6 +316,9 @@ func initModels() error {
 	if err := migrateRemoveForwardingEngines(); err != nil {
 		return err
 	}
+	if err := migrateRemoveTunnelPools(); err != nil {
+		return err
+	}
 	if err := migrateBackPackDirectCarriers(); err != nil {
 		return err
 	}
@@ -535,7 +537,7 @@ func migrateSyncOrphanColumns() error {
 	return db.Exec("CREATE INDEX IF NOT EXISTS idx_clients_sync_orphan_marked ON clients (id) WHERE sync_orphaned_at > 0").Error
 }
 
-// The Xray tunnel engine is gone: its tunnels, their riders and pool slots are removed, and nodes
+// The Xray tunnel engine is gone: its tunnels and their riders are removed, and nodes
 // enrolled through them are flagged to enrol again. Safe to run on every start.
 func migrateRemoveXrayTunnels() error {
 	return removeTunnels("engine = ? OR engine = ? OR engine IS NULL", "xray", "")
@@ -574,6 +576,44 @@ func migrateBackPackDirectCarriers() error {
 	return nil
 }
 
+// Tunnel pools are gone: the inbounds a pool carried move to the tunnel that was carrying them.
+func migrateRemoveTunnelPools() error {
+	if !db.Migrator().HasTable("tunnel_pools") {
+		return nil
+	}
+	return db.Transaction(func(tx *gorm.DB) error {
+		var pools []struct {
+			Members       []string `gorm:"serializer:json"`
+			RouteInbounds []string `gorm:"serializer:json"`
+			Active        string
+		}
+		if err := tx.Table("tunnel_pools").Order("id").Find(&pools).Error; err != nil {
+			return err
+		}
+		for _, p := range pools {
+			for _, name := range append([]string{p.Active}, p.Members...) {
+				var t model.ServerTunnel
+				if err := tx.Where("name = ?", name).Limit(1).Find(&t).Error; err != nil {
+					return err
+				}
+				if t.Id == 0 {
+					continue
+				}
+				for _, tag := range p.RouteInbounds {
+					if !slices.Contains(t.RouteInbounds, tag) {
+						t.RouteInbounds = append(t.RouteInbounds, tag)
+					}
+				}
+				if err := tx.Model(&t).Select("route_inbounds").Updates(&t).Error; err != nil {
+					return err
+				}
+				break
+			}
+		}
+		return tx.Migrator().DropTable("tunnel_pools")
+	})
+}
+
 func removeTunnels(where string, args ...any) error {
 	return db.Transaction(func(tx *gorm.DB) error {
 		var doomed []model.ServerTunnel
@@ -604,29 +644,6 @@ func removeTunnels(where string, args ...any) error {
 		}
 		if err := tx.Where("id IN ?", ids).Delete(&model.ServerTunnel{}).Error; err != nil {
 			return err
-		}
-		var pools []model.TunnelPool
-		if err := tx.Find(&pools).Error; err != nil {
-			return err
-		}
-		for _, p := range pools {
-			kept := make([]string, 0, len(p.Members))
-			for _, m := range p.Members {
-				if !gone[m] {
-					kept = append(kept, m)
-				}
-			}
-			active := p.Active
-			if gone[active] {
-				active = ""
-			}
-			if len(kept) == len(p.Members) && active == p.Active {
-				continue
-			}
-			p.Members, p.Active = kept, active
-			if err := tx.Save(&p).Error; err != nil {
-				return err
-			}
 		}
 		return nil
 	})

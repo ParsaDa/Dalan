@@ -2922,23 +2922,12 @@
         "created": "Tunnel created",
         "updated": "Tunnel saved",
         "imported": "Tunnel imported",
-        "deleted": "Tunnel deleted",
-        "poolCreated": "Pool created",
-        "poolDeleted": "Pool deleted"
+        "deleted": "Tunnel deleted"
       },
       "nodeEnd": "Create the other end on a node",
       "nodeEndHint": "This panel also sets up the exit end on the chosen node, so nothing needs to be copied or pasted. Deleting the tunnel removes both ends.",
       "removeHere": "Remove this end only",
       "removeHereHint": "The node holding the other end did not answer. Remove only this end now? The node keeps its end until it is deleted there.",
-      "pools": "Tunnel pools",
-      "newPool": "New pool",
-      "poolsHint": "Tunnels in a pool stand in for each other. Traffic leaves through the one in use and moves to a spare only after the spare has been clearly better several checks in a row. The balancer is also available to routing rules as pool-<name>.",
-      "poolsEmpty": "No pools yet",
-      "poolInUse": "in use",
-      "poolDeleteConfirm": "Delete this pool? Its tunnels stay.",
-      "poolTunnels": "Tunnels",
-      "poolTunnelsHint": "Entry tunnels in order of preference; the first one carries the traffic to begin with.",
-      "poolNeedsTwo": "Pick at least two tunnels.",
       "testPorts": "Test ports",
       "traffic": "Traffic",
       "engineVersion": "{engine} engine {version}",
@@ -3792,13 +3781,6 @@
       "liveSpeed": "Live speed",
       "serverLabel": "Server",
       "stages": "Test stages"
-    },
-    "map": {
-      "ms": "{n} ms",
-      "clientsN": "{n} clients",
-      "traffic": "Traffic",
-      "ping": "Ping",
-      "openTunnels": "Open Tunnels"
     }
   },
   "activity": {
@@ -3877,9 +3859,6 @@
     "options": "Options",
     "engineOptions": "{engine} options",
     "downloadOn": "Download on",
-    "flowTitle": "How traffic flows",
-    "flowHint": "Users always enter in Iran. Reverse tunnels are opened from outside, so they survive cuts.",
-    "flowEntry": "entry and subscriptions",
     "filters": "Filter tunnels",
     "filter": {
       "all": "All",

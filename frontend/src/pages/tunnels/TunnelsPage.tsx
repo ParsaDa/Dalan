@@ -18,7 +18,6 @@ import PortTest from './PortTest';
 import { TunnelSpeedtest } from './TunnelSpeedtest';
 import TunnelEditModal from './TunnelEditModal';
 import TunnelOptionFields, { TunnelOptionField, cleanOptions } from './TunnelOptionFields';
-import TunnelPools from './TunnelPools';
 import { BACKPACK_TRANSPORTS } from './backpackTransports';
 import {
   FORWARDER_ENGINES,
@@ -528,7 +527,6 @@ export default function TunnelsPage() {
               )}
             </section>
           )}
-          <TunnelPools tunnels={tunnels} />
         </>
       )}
 

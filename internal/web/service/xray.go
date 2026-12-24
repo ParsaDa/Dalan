@@ -1077,13 +1077,6 @@ func injectTunnels(db *gorm.DB, cfg *xray.Config) error {
 	if err := tunnelroute.Apply(cfg, tunnels); err != nil {
 		return err
 	}
-	pools, err := listTunnelPools(db)
-	if err != nil {
-		return err
-	}
-	if err := tunnelroute.ApplyPools(cfg, tunnels, pools); err != nil {
-		return err
-	}
 	exits, err := listTorExits(db)
 	if err != nil {
 		return err

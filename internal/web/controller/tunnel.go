@@ -19,7 +19,6 @@ import (
 
 type TunnelController struct {
 	tunnelService service.TunnelService
-	poolService   service.TunnelPoolService
 	speedtest     speedtestRunner
 	linkTest      linkTester
 }
@@ -47,7 +46,6 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.GET("/engine/routes", a.engineRoutes)
 	g.GET("/options", a.options)
 	g.GET("/engines", a.engines)
-	g.GET("/pools/list", a.poolList)
 	g.GET("/speedtest/status/:id", a.speedtestStatus)
 	g.GET("/speedtest/history/:id", a.speedtestHistory)
 	g.GET("/linktest", a.linkTestState)
@@ -69,8 +67,6 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.POST("/linktest/responder/stop", a.linkTestResponderStop)
 	g.POST("/linktest/run", a.linkTestRun)
 	g.POST("/linktest/stop", a.linkTestStop)
-	g.POST("/pools/add", a.poolAdd)
-	g.POST("/pools/del/:id", a.poolDel)
 }
 
 const (
@@ -114,42 +110,6 @@ func (a *TunnelController) routeTest(c *gin.Context) {
 		return
 	}
 	jsonObj(c, results, nil)
-}
-
-func (a *TunnelController) poolList(c *gin.Context) {
-	pools, err := a.poolService.List()
-	if err != nil {
-		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.list"), err)
-		return
-	}
-	jsonObj(c, pools, nil)
-}
-
-func (a *TunnelController) poolAdd(c *gin.Context) {
-	var req struct {
-		Name          string   `json:"name"`
-		Members       []string `json:"members"`
-		RouteInbounds []string `json:"routeInbounds"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.add"), err)
-		return
-	}
-	pool, err := a.poolService.Create(req.Name, req.Members, req.RouteInbounds)
-	if err != nil {
-		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.add"), err)
-		return
-	}
-	jsonMsgObj(c, I18nWeb(c, "pages.tunnels.toasts.poolCreated"), pool, nil)
-}
-
-func (a *TunnelController) poolDel(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.del"), err)
-		return
-	}
-	replyDone(c, "pages.tunnels.toasts.del", "pages.tunnels.toasts.poolDeleted", a.poolService.Delete(id))
 }
 
 func (a *TunnelController) list(c *gin.Context) {

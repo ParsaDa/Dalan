@@ -203,11 +203,9 @@ In **Tunnels → New tunnel**, **Create the other end on a node** picks one of t
 
 In **Tunnels → New tunnel**, after choosing a node under **Create the other end on a node** and typing this server's address, **Test ports** tries 443, 8443, 2053, 2083, 2087, 2096, 8080 and 80. This server listens on each port, the node dials it from abroad, and a port counts as open only when the connection really arrived here. Click an open port to use it. A port this server already uses is reported as such. The node needs this Dalan version; the test checks TCP only, not whether a disguise survives deep inspection.
 
-## Pools of spare tunnels
+## Spare tunnels
 
-**Tunnels → Tunnel pools → New pool** groups two or more entry tunnels (different ports, transports or even engines) that stand in for each other, in order of preference. Pick the inbounds whose traffic should leave through the pool; the panel adds a balancer `pool-<name>` that points at the tunnel in use, so the same tag can also be chosen in a routing rule.
-
-Every 15 seconds the panel measures each member (a real request through an Xray tunnel, the engine's own connected state for BackPack). Traffic moves to another member only when that member has been the better choice three checks in a row: the tunnel in use is down, or a measured tunnel is at least 50 ms and 30% faster. One bad check changes nothing. The move needs no Xray restart, and the choice is remembered across restarts. A BackPack member reports no latency, so it takes over only from a tunnel that is down. A tunnel that belongs to a pool cannot be deleted before the pool.
+Tunnel pools were removed in 0.8.0. A balancer does the same job for any outbound: in **Routing → Balancers**, pick two or more `tunnel-<name>` outbounds and point a rule for your inbound at the balancer. If an older version had a pool, its inbounds now leave through the tunnel that was carrying them.
 
 ## Traffic per tunnel
 

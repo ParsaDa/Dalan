@@ -124,6 +124,15 @@ func relayInbound(t model.ServerTunnel) xray.InboundConfig {
 	}
 }
 
+// Routable reports whether an entry tunnel exists as an outbound in the generated config: every engine
+// reaches Xray through its relay port, so a tunnel without one is none.
+func Routable(t model.ServerTunnel) bool {
+	if !t.Enable || t.Role != model.TunnelRolePortal || t.ManagePort > 0 {
+		return false
+	}
+	return t.RelayPort > 0
+}
+
 func hasEntry(tunnels []model.ServerTunnel) bool {
 	for _, t := range tunnels {
 		if Routable(t) {

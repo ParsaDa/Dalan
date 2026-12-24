@@ -343,19 +343,8 @@ func (s *TunnelService) DeleteHere(id int) error {
 	return s.deleteLocal(t)
 }
 
-// refuseWhileInUse keeps a tunnel that a pool or a node's management still uses, before any end is touched.
+// refuseWhileInUse keeps a tunnel that a node's management still uses, before any end is touched.
 func (s *TunnelService) refuseWhileInUse(t *model.ServerTunnel) error {
-	var pools []model.TunnelPool
-	if err := database.GetDB().Find(&pools).Error; err != nil {
-		return err
-	}
-	for _, p := range pools {
-		for _, m := range p.Members {
-			if m == t.Name {
-				return fmt.Errorf("this tunnel is part of pool %s; delete the pool first", p.Name)
-			}
-		}
-	}
 	if t.ManagePort > 0 && t.Role == model.TunnelRolePortal {
 		return errManagementTunnel
 	}

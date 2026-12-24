@@ -3317,14 +3317,6 @@ export const sections: readonly Section[] = [
         body: '{\n  "enable": false\n}',
       },
       {
-        method: 'GET',
-        path: '/panel/api/tunnels/pools/list',
-        summary:
-          'List tunnel pools. active is the member that carries the traffic now; the panel moves it to a spare after the spare has been clearly better for several checks in a row.',
-        responseSchema: 'TunnelPool',
-        responseSchemaArray: true,
-      },
-      {
         method: 'POST',
         path: '/panel/api/tunnels/routetest',
         summary:
@@ -3341,20 +3333,6 @@ export const sections: readonly Section[] = [
         body: '{\n  "host": "203.0.113.10",\n  "ports": [443, 8443]\n}',
         response:
           '{\n  "success": true,\n  "obj": [\n    {\n      "port": 8443,\n      "reachable": true,\n      "latencyMs": 96,\n      "error": ""\n    }\n  ]\n}',
-      },
-      {
-        method: 'POST',
-        path: '/panel/api/tunnels/pools/add',
-        summary:
-          'Create a pool of two or more entry tunnels, in order of preference. routeInbounds lists the local inbound tags whose traffic leaves through the pool; the balancer is also available to routing rules as pool-<name>.',
-        body: '{\n  "name": "main",\n  "members": ["de1", "nl1"],\n  "routeInbounds": ["inbound-443"]\n}',
-        responseSchema: 'TunnelPool',
-      },
-      {
-        method: 'POST',
-        path: '/panel/api/tunnels/pools/del/:id',
-        summary: 'Delete a pool. Its tunnels stay.',
-        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Pool ID.' }],
       },
       {
         method: 'POST',
