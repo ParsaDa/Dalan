@@ -181,6 +181,17 @@ func (s *Subscriber) formatMessage(e eventbus.Event) (subject, body string) {
 			body = wrap(title, content)
 		}
 
+	case eventbus.EventCertExpiring:
+		if data, ok := e.Data.(*eventbus.CertificateData); ok {
+			title := i18n("tgbot.messages.certExpiring", "Name=="+data.Name, "Days=="+strconv.Itoa(max(data.DaysLeft, 0)))
+			subject = host + " " + title
+			content := kv(i18n("certificates.domains"), html.EscapeString(strings.Join(data.Domains, ", ")))
+			if data.Error != "" {
+				content += kv(i18n("email.labelError"), html.EscapeString(data.Error))
+			}
+			body = wrap(html.EscapeString(title), content)
+		}
+
 	case eventbus.EventLoginAttempt:
 		if data, ok := e.Data.(*eventbus.LoginEventData); ok {
 			if data.Status == "success" {

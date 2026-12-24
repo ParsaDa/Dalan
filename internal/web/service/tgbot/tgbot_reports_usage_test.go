@@ -416,6 +416,22 @@ func TestClientTrafficAlertListsEachClientAsPlainText(t *testing.T) {
 	}
 }
 
+// The certificate's name is typed by the operator and the error comes from the CA: neither may open a tag.
+func TestCertificateAlertNamesItsDomainsAndTheFailure(t *testing.T) {
+	shippedBotLocalizer(t)
+	host := cachedHostname
+	cachedHostname = "panel"
+	t.Cleanup(func() { cachedHostname = host })
+	got := (&Tgbot{}).formatEventMessage(eventbus.Event{Type: eventbus.EventCertExpiring, Data: &eventbus.CertificateData{
+		Name: "shop <1>", Domains: []string{"a.example.com", "b.example.com"}, DaysLeft: -2, Error: "port <80> is taken",
+	}})
+	for _, want := range []string{"Certificate shop &lt;1&gt; expires in 0 days\na.example.com, b.example.com\n", "port &lt;80&gt; is taken"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("message = %q, want it to contain %q", got, want)
+		}
+	}
+}
+
 // The notifiers exempt login events from their cooldown, so failed logins are throttled where
 // they are published, or an unauthenticated flood crowds every other alert out of the queues.
 func TestLoginFailAlertGate(t *testing.T) {

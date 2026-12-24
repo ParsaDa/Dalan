@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/mail"
 	"net/netip"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -328,9 +329,23 @@ func checkIPOrCIDRList(list, message string) error {
 	return nil
 }
 
-// normalizeDomain stores the domain in the form the Host header is compared in;
+// normalizeDomain takes one domain or a comma-separated list, and stores each in the form the Host header is compared in;
 // a scheme, port, path or inner space could never match, so it is refused.
 func normalizeDomain(name, value string) (string, error) {
+	var out []string
+	for part := range strings.SplitSeq(value, ",") {
+		domain, err := normalizeOneDomain(name, part)
+		if err != nil {
+			return "", err
+		}
+		if domain != "" && !slices.Contains(out, domain) {
+			out = append(out, domain)
+		}
+	}
+	return strings.Join(out, ","), nil
+}
+
+func normalizeOneDomain(name, value string) (string, error) {
 	domain := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(value)), ".")
 	if domain == "" || net.ParseIP(domain) != nil {
 		return domain, nil

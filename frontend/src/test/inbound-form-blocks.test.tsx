@@ -155,6 +155,7 @@ describe('inbound security forms', () => {
   it('TlsForm field structure is stable', () => {
     renderInForm(
       <TlsForm
+        onThisServer
         saving={false}
         setCertFromPanel={noop}
         clearCertFiles={noop}
@@ -165,6 +166,27 @@ describe('inbound security forms', () => {
       />,
     );
     expect(fieldLabels()).toMatchSnapshot();
+  });
+
+  // Private keys stay on this server, so an inbound of a node gets no stored certificate to pick.
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('TlsForm on this server: %s offers %i stored certificate list', (onThisServer, lists) => {
+    renderInForm(
+      <TlsForm
+        onThisServer={onThisServer}
+        saving={false}
+        setCertFromPanel={noop}
+        clearCertFiles={noop}
+        pinFromCert={noop}
+        pinFromRemote={noop}
+        getNewEchCert={noop}
+        clearEchCert={noop}
+      />,
+      { streamSettings: { tlsSettings: { certificates: [{ useFile: true }] } } },
+    );
+    expect(fieldLabels().filter((label) => label === 'Stored certificate')).toHaveLength(lists);
   });
 
   it('RealityForm field structure is stable', () => {

@@ -113,6 +113,8 @@ func TestCheckValidNormalizesPanelAndSubDomains(t *testing.T) {
 		{"empty", "", "", ""},
 		{"capitals, spaces and root dot", " Panel.Example.COM. ", "panel.example.com", ""},
 		{"IPv6 address", "2001:DB8::1", "2001:db8::1", ""},
+		{"several domains", "Panel.Example.com., cdn.example.net,", "panel.example.com,cdn.example.net", ""},
+		{"bad one of several", "panel.example.com,https://cdn.example.net", "", "must be a bare host name without scheme, port or path: https://cdn.example.net"},
 		{"scheme", "https://panel.example.com", "", "must be a bare host name without scheme, port or path: https://panel.example.com"},
 		{"port", "panel.example.com:8443", "", "must be a bare host name without scheme, port or path: panel.example.com:8443"},
 		{"path", "panel.example.com/x", "", "must be a bare host name without scheme, port or path: panel.example.com/x"},

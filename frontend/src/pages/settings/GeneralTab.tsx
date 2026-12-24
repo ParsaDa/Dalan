@@ -9,6 +9,7 @@ import {
   SafetyCertificateOutlined,
   SettingOutlined,
 } from '@ant-design/icons';
+import CertificatePicker from '@/components/cert/CertificatePicker';
 import { selectTagRender } from '@/components/form';
 import type { AllSetting } from '@/models/setting';
 import { isOutboundProtocol } from '@/schemas/primitives';
@@ -515,6 +516,22 @@ export default function GeneralTab({ allSetting, updateSetting }: GeneralTabProp
           ),
           children: (
             <>
+              <SettingListItem
+                paddings="small"
+                title={t('certificates.stored')}
+                description={t('certificates.panelHint')}
+              >
+                <CertificatePicker
+                  value={allSetting.webCertFile}
+                  domain={allSetting.webDomain.split(',')[0]}
+                  onPick={(cert) =>
+                    updateSetting({
+                      webCertFile: cert?.certFile ?? '',
+                      webKeyFile: cert?.keyFile ?? '',
+                    })
+                  }
+                />
+              </SettingListItem>
               <SettingListItem
                 paddings="small"
                 title={t('pages.settings.publicKeyPath')}

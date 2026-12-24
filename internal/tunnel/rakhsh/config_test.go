@@ -341,3 +341,29 @@ func TestRenderConfigSwapsALoneForgedAddressToo(t *testing.T) {
 		t.Fatalf("the entry's lone spoof_src_ip must become the exit's spoof_peer_src:\n%s", got)
 	}
 }
+
+// The certificate belongs to the listening server: its paths would name missing files on the other one.
+func TestRenderConfigWritesTheCertificateOnTheListeningEndOnly(t *testing.T) {
+	for _, mode := range []string{model.TunnelModeReverse, model.TunnelModeDirect} {
+		for _, role := range []string{model.TunnelRolePortal, model.TunnelRoleBridge} {
+			tun := portalTunnel()
+			tun.Mode, tun.Role, tun.Address = mode, role, "203.0.113.10"
+			tun.Options = map[string]any{
+				"cert_path": "/c.pem", "key_path": "/k.pem", "sni": "a.example.com",
+				"links": []any{map[string]any{"carrier": "wss", "addr": "0.0.0.0:8443", "cert_path": "/l.pem", "key_path": "/lk.pem"}},
+			}
+			out, err := RenderConfig(tun, socketPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			listens := (mode == model.TunnelModeReverse) == (role == model.TunnelRolePortal)
+			want := 0
+			if listens {
+				want = 4
+			}
+			if got := strings.Count(out, ".pem"); got != want || !strings.Contains(out, "a.example.com") {
+				t.Errorf("%s %s: %d certificate paths, want %d:\n%s", mode, role, got, want, out)
+			}
+		}
+	}
+}

@@ -95,6 +95,7 @@ func allModels() []any {
 		&model.ServerTunnel{},
 		&model.NodeEnrolment{},
 		&model.TorExit{},
+		&model.Certificate{},
 		&model.NodePendingClientDelete{},
 		&model.NodeClientReplica{},
 		&model.NodePendingReplicaRetirement{},
@@ -1840,7 +1841,7 @@ func runSeeders(isUsersEmpty bool) error {
 	}
 
 	if empty && isUsersEmpty {
-		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "ClientGroupNameTrim", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill", "OutboundFlatServerFix", "OutboundMultiplexFix", "RefusedStreamValuesFix"}
+		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "ClientGroupNameTrim", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill", "OutboundFlatServerFix", "OutboundMultiplexFix", "RefusedStreamValuesFix", "CertExpiringNotice"}
 		for _, name := range seeders {
 			if err := db.Create(&model.HistoryOfSeeders{SeederName: name}).Error; err != nil {
 				return err
@@ -2047,6 +2048,12 @@ func runSeeders(isUsersEmpty bool) error {
 		}
 	}
 
+	if !slices.Contains(seedersHistory, "CertExpiringNotice") {
+		if err := seedCertExpiringNotice(); err != nil {
+			return err
+		}
+	}
+
 	if !slices.Contains(seedersHistory, "ClientGroupNameTrim") {
 		if err := trimClientGroupNames(); err != nil {
 			return err
@@ -2119,6 +2126,24 @@ func seedNodeInboundsAdopted() error {
 		return err
 	}
 	return db.Create(&model.HistoryOfSeeders{SeederName: "NodeInboundsAdopted"}).Error
+}
+
+// seedCertExpiringNotice turns the new certificate notice on where the admin already saved a choice
+// of events; a channel with every event switched off stays silent.
+func seedCertExpiringNotice() error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		keys := []string{"tgEnabledEvents", "smtpEnabledEvents", "discordEnabledEvents", "wechatEnabledEvents"}
+		var rows []model.Setting
+		if err := tx.Where("key IN ? AND value <> ''", keys).Find(&rows).Error; err != nil {
+			return err
+		}
+		for _, row := range rows {
+			if err := tx.Model(&row).Update("value", row.Value+",cert.expiring").Error; err != nil {
+				return err
+			}
+		}
+		return tx.Create(&model.HistoryOfSeeders{SeederName: "CertExpiringNotice"}).Error
+	})
 }
 
 // seedNodeDownNotified treats nodes already offline at upgrade as announced,

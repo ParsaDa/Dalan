@@ -692,6 +692,33 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ]
   },
+  "CertificateInfo": {
+    "certFile": "/etc/x-ui/certs/example.com-k3x9/fullchain.pem",
+    "domains": [
+      "example.com",
+      "cdn.example.com"
+    ],
+    "email": "",
+    "id": 1,
+    "issuer": "Let's Encrypt",
+    "issuing": false,
+    "keyFile": "/etc/x-ui/certs/example.com-k3x9/privkey.pem",
+    "lastError": "",
+    "name": "example.com",
+    "notAfter": 1774310400,
+    "notBefore": 1766534400,
+    "source": "acme",
+    "usedBy": [
+      {
+        "kind": "inbound",
+        "name": "Germany"
+      }
+    ]
+  },
+  "CertificateUse": {
+    "kind": "inbound",
+    "name": "Germany"
+  },
   "Client": {
     "adTag": "0123456789abcdef0123456789abcdef",
     "allowedIPs": [

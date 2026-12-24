@@ -15,6 +15,11 @@ import (
 )
 
 func validateEnabledInboundTLS(inbound *model.Inbound) error {
+	if inbound.NodeID != nil {
+		if err := refuseStoredCertificate(inbound); err != nil {
+			return err
+		}
+	}
 	if !inbound.Enable {
 		return nil
 	}

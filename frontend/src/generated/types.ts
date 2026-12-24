@@ -629,6 +629,27 @@ export interface BulkSetEnableResult {
   skipped?: BulkSetEnableReport[];
 }
 
+export interface CertificateInfo {
+  certFile: string;
+  domains: string[];
+  email: string;
+  id: number;
+  issuer: string;
+  issuing: boolean;
+  keyFile: string;
+  lastError: string;
+  name: string;
+  notAfter: number;
+  notBefore: number;
+  source: string;
+  usedBy: CertificateUse[];
+}
+
+export interface CertificateUse {
+  kind: string;
+  name: string;
+}
+
 export interface Client {
   adTag?: string;
   allowedIPs?: string[];

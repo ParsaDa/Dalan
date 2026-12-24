@@ -40,6 +40,9 @@ func TestDomainValidatorComparesHostNamesCaseInsensitively(t *testing.T) {
 		{"other host", "panel.example.com", "evil.example.com", http.StatusForbidden},
 		{"domain as a prefix", "panel.example.com", "panel.example.com.evil.net", http.StatusForbidden},
 		{"empty host", "panel.example.com", "", http.StatusForbidden},
+		{"second of several domains", "panel.example.com, cdn.example.net", "cdn.example.net:2053", http.StatusOK},
+		{"none of several domains", "panel.example.com, cdn.example.net", "example.net", http.StatusForbidden},
+		{"the whole list as a host", "panel.example.com,cdn.example.net", "panel.example.com,cdn.example.net", http.StatusForbidden},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

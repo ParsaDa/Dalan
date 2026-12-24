@@ -3357,6 +3357,61 @@ export const sections: readonly Section[] = [
   },
 
   {
+    id: 'certificates',
+    title: 'Certificates',
+    description:
+      'TLS certificates stored on this panel server. The panel and the subscription server pick a stored certificate by the domain a visitor asks for; inbounds and tunnels on this server use one by its file paths or id. Private keys are never returned and never sent to a node. All endpoints under /panel/api/certificates.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/certificates/list',
+        summary:
+          'Every stored certificate with its domains, expiry (unix seconds, 0 while nothing was issued yet), file paths and the places that use it. source is acme (issued and renewed by this panel), upload or file (files that another program on the server renews). issuing is true while a request runs; lastError then says why the last one failed.',
+        responseSchema: 'CertificateInfo',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/certificates/upload',
+        summary:
+          'Store a PEM certificate chain and its private key. Refused when they do not belong together or the certificate has expired. With id, replaces that uploaded certificate and keeps its paths, so everything that uses it moves to the new pair. Returns the id.',
+        body: '{\n  "id": 0,\n  "name": "cdn",\n  "certificate": "-----BEGIN CERTIFICATE-----\\n...",\n  "key": "-----BEGIN PRIVATE KEY-----\\n..."\n}',
+        response: '{\n  "success": true,\n  "obj": 3\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/certificates/link',
+        summary:
+          'Add a certificate by the paths of its files on this server, for one that acme.sh or certbot keeps renewed. The files are read again on their own and are never changed. Returns the id.',
+        body: '{\n  "name": "",\n  "certFile": "/root/cert/example.com/fullchain.pem",\n  "keyFile": "/root/cert/example.com/privkey.pem"\n}',
+        response: '{\n  "success": true,\n  "obj": 4\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/certificates/issue',
+        summary:
+          "Request a certificate from Let's Encrypt for one or more domains (no wildcards). Each domain must point to this server, and port 80 must be free and reachable during the check. Returns the id at once; read the result from the list. The certificate is renewed in the last third of its life.",
+        body: '{\n  "name": "",\n  "domains": ["panel.example.com", "cdn.example.com"],\n  "email": ""\n}',
+        response: '{\n  "success": true,\n  "obj": 5\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/certificates/renew/:id',
+        summary:
+          'Request an issued certificate again, also after a failed attempt. The current one stays in use until the new one arrives.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Certificate ID.' }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/certificates/del/:id',
+        summary:
+          'Delete a certificate and the files the panel wrote for it. Refused while the panel, the subscription server, an inbound or a tunnel uses it; linked files are left alone.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Certificate ID.' }],
+      },
+    ],
+  },
+
+  {
     id: 'tor',
     title: 'Tor',
     description:
@@ -3720,7 +3775,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/alerts/list',
         summary:
-          'Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then clients.expiring (value = clients expiring within 7 days). An alert disappears from this list once its condition clears.',
+          'Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then clients.expiring (value = clients expiring within 7 days). An alert disappears from this list once its condition clears.',
         responseSchema: 'Alert',
       },
       {

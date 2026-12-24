@@ -1104,6 +1104,11 @@ func (s *ServerService) ConfirmDepletionCutoffContext(ctx context.Context, email
 }
 
 func (s *ServerService) restartXrayService(origin XrayOrigin) error {
+	if origin == XrayOriginDatabaseRestore {
+		if err := new(CertificateService).Sync(); err != nil {
+			logger.Warning("certificates after the restore:", err)
+		}
+	}
 	err := s.xrayService.RestartXrayFrom(true, origin)
 	if err != nil {
 		logger.Error("start xray failed:", err)
@@ -1821,7 +1826,7 @@ func (s *ServerService) backupHost(requestHost string) string {
 	host := extractHostname(strings.TrimSpace(requestHost))
 	if host == "" {
 		if domain, err := s.settingService.GetWebDomain(); err == nil {
-			host = strings.TrimSpace(domain)
+			host = pickDomain(strings.TrimSpace(domain), "")
 		}
 	}
 	if host == "" {
@@ -1915,6 +1920,7 @@ var hostBoundSettingKeys = []string{
 type hostBoundSnapshot struct {
 	values  map[string]string
 	present map[string]struct{}
+	served  []model.Certificate // stored certificates that values["webCertFile"] and ["subCertFile"] point at
 	taken   bool
 }
 
@@ -1937,6 +1943,11 @@ func captureHostBoundSettings() hostBoundSnapshot {
 		snap.values[row.Key] = row.Value
 		snap.present[row.Key] = struct{}{}
 	}
+	served, err := servedCertificates(db, snap.values["webCertFile"], snap.values["subCertFile"])
+	if err != nil {
+		logger.Warning("Import: could not read the certificates this panel serves:", err)
+	}
+	snap.served = served
 	return snap
 }
 
@@ -1947,6 +1958,9 @@ func restoreHostBoundSettings(snap hostBoundSnapshot) {
 func restoreHostBoundSettingsOn(db *gorm.DB, snap hostBoundSnapshot) {
 	if !snap.taken || db == nil {
 		return
+	}
+	if err := keepServedCertificates(db, snap.served); err != nil {
+		logger.Warning("Import: could not keep the certificates this panel serves:", err)
 	}
 	for _, key := range hostBoundSettingKeys {
 		if _, had := snap.present[key]; !had {

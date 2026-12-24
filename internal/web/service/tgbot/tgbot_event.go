@@ -171,6 +171,19 @@ func (t *Tgbot) formatEventMessage(e eventbus.Event) string {
 		}
 		return msg
 
+	case eventbus.EventCertExpiring:
+		data, ok := e.Data.(*eventbus.CertificateData)
+		if !ok {
+			return ""
+		}
+		msg := header + "🔐 " + t.I18nBot("tgbot.messages.certExpiring",
+			"Name=="+data.Name, "Days=="+strconv.Itoa(max(data.DaysLeft, 0)))
+		msg += "\n" + html.EscapeString(strings.Join(data.Domains, ", "))
+		if data.Error != "" {
+			msg += "\n" + t.I18nBot("tgbot.messages.eventErrorDetail", "Error=="+data.Error)
+		}
+		return msg
+
 	case eventbus.EventLoginAttempt:
 		if data, ok := e.Data.(*eventbus.LoginEventData); ok {
 			if data.Status == "success" {

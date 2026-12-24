@@ -12,6 +12,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -73,6 +74,7 @@ var defaultValueMap = map[string]string{
 	// reach the settings UI/export.
 	"nodeMtlsCaCertPem":           "",
 	"nodeMtlsCaKeyPem":            "",
+	"acmeAccountKeyPem":           "",
 	"nodeMtlsClientCertPem":       "",
 	"nodeMtlsClientKeyPem":        "",
 	"nodeMtlsClientCertSha256":    "",
@@ -121,7 +123,7 @@ var defaultValueMap = map[string]string{
 	"wechatLang":                  "en-US",
 	"wechatReportEnable":          "false",
 	"wechatRunTime":               "@daily",
-	"wechatEnabledEvents":         "login.attempt,cpu.high",
+	"wechatEnabledEvents":         "login.attempt,cpu.high,cert.expiring",
 	"wechatCpu":                   "80",
 	"wechatMemory":                "80",
 	"twoFactorEnable":             "false",
@@ -275,8 +277,8 @@ var defaultValueMap = map[string]string{
 	"ldapDefaultLimitIP":     "0",
 
 	// Event bus — per-subscriber event filtering (empty = all disabled)
-	"tgEnabledEvents":   "login.attempt,cpu.high",
-	"smtpEnabledEvents": "login.attempt,cpu.high",
+	"tgEnabledEvents":   "login.attempt,cpu.high,cert.expiring",
+	"smtpEnabledEvents": "login.attempt,cpu.high,cert.expiring",
 	"smtpCpu":           "80",
 	"smtpMemory":        "80",
 
@@ -309,7 +311,7 @@ var defaultValueMap = map[string]string{
 	"discordCpu":           "80",
 	"discordMemory":        "80",
 	"discordLang":          "en-US",
-	"discordEnabledEvents": "login.attempt,cpu.high",
+	"discordEnabledEvents": "login.attempt,cpu.high,cert.expiring",
 }
 
 // SettingService provides business logic for application settings management.
@@ -2278,6 +2280,18 @@ func extractHostname(host string) string {
 	return "[" + h + "]"
 }
 
+// pickDomain chooses from a comma-separated list the domain the admin is visiting, else the first;
+// an empty list allows any host.
+func pickDomain(domains, host string) string {
+	if domains == "" || slices.Contains(strings.Split(domains, ","), strings.ToLower(host)) {
+		return host
+	}
+	first, _, _ := strings.Cut(domains, ",")
+	return first
+}
+
+func firstDomain(domains string, err error) (string, error) { return pickDomain(domains, ""), err }
+
 // BuildSubURIBase is shared by GetDefaultSettings (the panel's Client
 // Information page) and the subscription page so both render subscription
 // URLs identically.
@@ -2287,9 +2301,7 @@ func (s *SettingService) BuildSubURIBase(host string) string {
 	subKeyFile, _ := s.GetSubKeyFile()
 	subCertFile, _ := s.GetSubCertFile()
 	subTLS := subKeyFile != "" && subCertFile != ""
-	if subDomain == "" {
-		subDomain = extractHostname(host)
-	}
+	subDomain = pickDomain(subDomain, extractHostname(host))
 	scheme := "http"
 	if subTLS {
 		scheme = "https"
@@ -2353,8 +2365,8 @@ func (s *SettingService) GetDefaultSettings(host string) (any, error) {
 		"datepicker":       func() (any, error) { return s.GetDatepicker() },
 		"ipLimitEnable":    func() (any, error) { return s.GetIpLimitEnable() },
 		"accessLogEnable":  func() (any, error) { return s.GetAccessLogEnable() },
-		"webDomain":        func() (any, error) { return s.GetWebDomain() },
-		"subDomain":        func() (any, error) { return s.GetSubDomain() },
+		"webDomain":        func() (any, error) { return firstDomain(s.GetWebDomain()) },
+		"subDomain":        func() (any, error) { return firstDomain(s.GetSubDomain()) },
 		"serverAddress":    func() (any, error) { return s.GetServerAddress() },
 		"devChannelEnable": func() (any, error) { return s.GetDevChannelEnable() },
 		"isDevBuild":       func() (any, error) { return config.IsDevBuild(), nil },

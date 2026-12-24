@@ -125,6 +125,9 @@ func publicTLS(t model.ServerTunnel) bool {
 	return public || intOption(t, "certificate") > 0
 }
 
+// CertificateID is the stored certificate the entry end presents, or 0.
+func CertificateID(t model.ServerTunnel) int { return intOption(t, "certificate") }
+
 // StoredCertificate reads a certificate and key from the panel's certificate store; the service layer sets it.
 var StoredCertificate = func(int) (certPEM, keyPEM string, err error) {
 	return "", "", errors.New("this panel has no certificate store")

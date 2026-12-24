@@ -5,6 +5,7 @@ package middleware
 import (
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -25,11 +26,14 @@ const maxLoggedValueLen = 200
 
 // DomainValidatorMiddleware returns a Gin middleware that validates the request domain.
 // It extracts the host from the request, strips any port number, and compares it
-// against the configured domain. Requests from unauthorized domains are rejected
+// against the configured domains, a comma-separated list. Requests from unauthorized domains are rejected
 // with HTTP 403 Forbidden status. trustedProxyCIDRs is used to resolve the client
 // address that the rejection is logged with.
-func DomainValidatorMiddleware(domain, trustedProxyCIDRs string) gin.HandlerFunc {
-	domain = normalizeHost(domain)
+func DomainValidatorMiddleware(domains, trustedProxyCIDRs string) gin.HandlerFunc {
+	allowed := strings.Split(domains, ",")
+	for i := range allowed {
+		allowed[i] = normalizeHost(allowed[i])
+	}
 	limiter := newLogLimiter(hostMismatchLogInterval)
 	return func(c *gin.Context) {
 		host := c.Request.Host
@@ -37,9 +41,9 @@ func DomainValidatorMiddleware(domain, trustedProxyCIDRs string) gin.HandlerFunc
 			host, _, _ = net.SplitHostPort(c.Request.Host)
 		}
 
-		if normalizeHost(host) != domain {
+		if !slices.Contains(allowed, normalizeHost(host)) {
 			if limiter.allow() {
-				logHostMismatch(c, domain, trustedProxyCIDRs)
+				logHostMismatch(c, domains, trustedProxyCIDRs)
 			}
 			c.AbortWithStatus(http.StatusForbidden)
 			return

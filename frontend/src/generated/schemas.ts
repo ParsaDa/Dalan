@@ -2613,6 +2613,108 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "CertificateInfo": {
+    "description": "CertificateInfo is a stored certificate as the API shows it: everything but the key.",
+    "properties": {
+      "certFile": {
+        "example": "/etc/x-ui/certs/example.com-k3x9/fullchain.pem",
+        "type": "string"
+      },
+      "domains": {
+        "example": [
+          "example.com",
+          "cdn.example.com"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "email": {
+        "type": "string"
+      },
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "issuer": {
+        "example": "Let's Encrypt",
+        "type": "string"
+      },
+      "issuing": {
+        "example": false,
+        "type": "boolean"
+      },
+      "keyFile": {
+        "example": "/etc/x-ui/certs/example.com-k3x9/privkey.pem",
+        "type": "string"
+      },
+      "lastError": {
+        "type": "string"
+      },
+      "name": {
+        "example": "example.com",
+        "type": "string"
+      },
+      "notAfter": {
+        "description": "unix seconds, 0 while nothing was issued yet",
+        "example": 1774310400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "notBefore": {
+        "example": 1766534400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "source": {
+        "description": "upload, file or acme",
+        "example": "acme",
+        "type": "string"
+      },
+      "usedBy": {
+        "items": {
+          "$ref": "#/components/schemas/CertificateUse"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "certFile",
+      "domains",
+      "email",
+      "id",
+      "issuer",
+      "issuing",
+      "keyFile",
+      "lastError",
+      "name",
+      "notAfter",
+      "notBefore",
+      "source",
+      "usedBy"
+    ],
+    "type": "object"
+  },
+  "CertificateUse": {
+    "description": "CertificateUse is one place that presents a stored certificate.",
+    "properties": {
+      "kind": {
+        "description": "panel, sub, inbound or tunnel",
+        "example": "inbound",
+        "type": "string"
+      },
+      "name": {
+        "example": "Germany",
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "name"
+    ],
+    "type": "object"
+  },
   "Client": {
     "description": "Client represents a client configuration for Xray inbounds with traffic limits and settings.",
     "properties": {

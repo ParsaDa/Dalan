@@ -1,6 +1,7 @@
 import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import { screen, act, render, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 
+import { MemoryRouter } from 'react-router';
 import InboundFormModal from '@/pages/inbounds/form/InboundFormModal';
 import { DBInbound } from '@/models/dbinbound';
 import { ThemeProvider } from '@/hooks/useTheme';
@@ -37,15 +38,17 @@ vi.mock('antd', async (importOriginal) => {
 
 function renderModal() {
   return renderWithProviders(
-    <InboundFormModal
-      open
-      mode="add"
-      dbInbound={null}
-      dbInbounds={[]}
-      availableNodes={[]}
-      onClose={() => {}}
-      onSaved={() => {}}
-    />,
+    <MemoryRouter>
+      <InboundFormModal
+        open
+        mode="add"
+        dbInbound={null}
+        dbInbounds={[]}
+        availableNodes={[]}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />
+    </MemoryRouter>,
   );
 }
 
@@ -98,15 +101,17 @@ function cloneLikeVlessInbound(target: string) {
 
 async function renderCloneLikeEdit(dbInbound: DBInbound) {
   renderWithProviders(
-    <InboundFormModal
-      open
-      mode="edit"
-      dbInbound={dbInbound}
-      dbInbounds={[dbInbound]}
-      availableNodes={[]}
-      onClose={() => {}}
-      onSaved={() => {}}
-    />,
+    <MemoryRouter>
+      <InboundFormModal
+        open
+        mode="edit"
+        dbInbound={dbInbound}
+        dbInbounds={[dbInbound]}
+        availableNodes={[]}
+        onClose={() => {}}
+        onSaved={() => {}}
+      />
+    </MemoryRouter>,
   );
   await act(async () => {});
 }

@@ -13,6 +13,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import type { AllSetting } from '@/models/setting';
 import type { SubProfileMode, SubHostSortMode } from '@/schemas/setting';
 import { onNumber } from '@/utils/onNumber';
+import CertificatePicker from '@/components/cert/CertificatePicker';
 import { DefaultSettingTag, SettingListItem } from '@/components/ui';
 import { RemarkTemplateField } from '@/components/form';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -460,6 +461,22 @@ export default function SubscriptionGeneralTab({
           ),
           children: (
             <>
+              <SettingListItem
+                paddings="small"
+                title={t('certificates.stored')}
+                description={t('certificates.subHint')}
+              >
+                <CertificatePicker
+                  value={allSetting.subCertFile}
+                  domain={allSetting.subDomain.split(',')[0]}
+                  onPick={(cert) =>
+                    updateSetting({
+                      subCertFile: cert?.certFile ?? '',
+                      subKeyFile: cert?.keyFile ?? '',
+                    })
+                  }
+                />
+              </SettingListItem>
               <SettingListItem
                 paddings="small"
                 title={t('pages.settings.subCertPath')}

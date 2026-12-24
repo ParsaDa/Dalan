@@ -677,6 +677,29 @@ export const BulkSetEnableResultSchema = z.object({
 });
 export type BulkSetEnableResult = z.infer<typeof BulkSetEnableResultSchema>;
 
+export const CertificateInfoSchema = z.object({
+  certFile: z.string(),
+  domains: z.array(z.string()),
+  email: z.string(),
+  id: z.number().int(),
+  issuer: z.string(),
+  issuing: z.boolean(),
+  keyFile: z.string(),
+  lastError: z.string(),
+  name: z.string(),
+  notAfter: z.number().int(),
+  notBefore: z.number().int(),
+  source: z.string(),
+  usedBy: z.array(z.lazy(() => CertificateUseSchema)),
+});
+export type CertificateInfo = z.infer<typeof CertificateInfoSchema>;
+
+export const CertificateUseSchema = z.object({
+  kind: z.string(),
+  name: z.string(),
+});
+export type CertificateUse = z.infer<typeof CertificateUseSchema>;
+
 export const ClientSchema = z.object({
   adTag: z.string().optional(),
   allowedIPs: z.array(z.string()).optional(),

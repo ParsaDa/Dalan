@@ -16,6 +16,7 @@ const KIND: Record<string, { tone: Tone; icon: IconName }> = {
   'node.load': { tone: 'warn', icon: 'alert' },
   'cpu.high': { tone: 'warn', icon: 'alert' },
   'memory.high': { tone: 'warn', icon: 'alert' },
+  'cert.expiring': { tone: 'warn', icon: 'lock' },
   'clients.expiring': { tone: 'neutral', icon: 'clock' },
 };
 
@@ -91,6 +92,18 @@ export function AlertsTile({
                       {t('pages.index.restartXray')}
                     </Btn>
                   );
+                break;
+              case 'cert.expiring':
+                title =
+                  a.value < 0
+                    ? t('dashboard.alerts.certExpired', { name: a.subject })
+                    : t('dashboard.alerts.cert', { name: a.subject, n: pct });
+                sub = t('dashboard.alerts.certSub');
+                action = (
+                  <Link className="btn sm" to="/certificates">
+                    {t('dashboard.alerts.review')}
+                  </Link>
+                );
                 break;
               case 'clients.expiring':
                 title = t('dashboard.alerts.expiring', { n: pct });

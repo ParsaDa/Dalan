@@ -263,7 +263,11 @@ export default function TunnelEditModal({
             options={options}
             mode={mode}
             method={method}
-            skip={['tls_public', ...(direct ? ['carrier', 'local_ip', 'peer_ip'] : [])]}
+            skip={[
+              'tls_public',
+              ...(portal ? [] : ['certificate']),
+              ...(direct ? ['carrier', 'local_ip', 'peer_ip'] : []),
+            ]}
           />
         )}
         {forwarder && portal && (

@@ -112,7 +112,8 @@
     "tunnels": "Tunnels",
     "activity": "Activity",
     "logs": "Logs",
-    "health": "Server health"
+    "health": "Server health",
+    "certificates": "Certificates"
   },
   "pages": {
     "login": {
@@ -1398,7 +1399,7 @@
       "panelListeningIP": "面板監聽 IP",
       "panelListeningIPDesc": "預設留空監聽所有 IP",
       "panelListeningDomain": "面板監聽域名",
-      "panelListeningDomainDesc": "預設情況下留空以監視所有域名和 IP 地址",
+      "panelListeningDomainDesc": "預設情況下留空以監視所有域名和 IP 地址. Separate several domains with a comma.",
       "panelPort": "面板監聽埠",
       "panelPortDesc": "重啟面板生效",
       "publicKeyPath": "面板證書公鑰檔案路徑",
@@ -1534,7 +1535,7 @@
       "subPath": "URI 路徑",
       "subPathDesc": "訂閱服務使用的 URI 路徑（以 '/' 開頭，以 '/' 結尾）",
       "subDomain": "監聽域名",
-      "subDomainDesc": "訂閱服務監聽的域名（留空表示監聽所有域名和 IP）。當「反向代理 URI」為空時，也會作為顯示的訂閱連結的備援域名——如果面板和訂閱透過不同的域名存取(例如位於反向代理之後)，請設定「反向代理 URI」。",
+      "subDomainDesc": "訂閱服務監聽的域名（留空表示監聽所有域名和 IP）。當「反向代理 URI」為空時，也會作為顯示的訂閱連結的備援域名——如果面板和訂閱透過不同的域名存取(例如位於反向代理之後)，請設定「反向代理 URI」。 Separate several domains with a comma.",
       "subUpdates": "更新間隔",
       "subUpdatesDesc": "客戶端應用中訂閱 URL 的更新間隔（單位：小時）",
       "subRateLimitEnable": "訂閱請求限速",
@@ -2100,7 +2101,8 @@
       "effects_full": "Full",
       "effects_light": "Light",
       "effects_off": "Off",
-      "accentColour": "Panel colour"
+      "accentColour": "Panel colour",
+      "eventCertExpiring": "Certificate about to expire"
     },
     "xray": {
       "openvpnImport": {
@@ -3238,7 +3240,8 @@
       "guideAndroid": "🤖 <b>Android</b>\n1. 從 Google Play 安裝 <b>v2rayNG</b> 或 <b>Hiddify</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中點擊 <b>+</b> → <b>Import from clipboard</b>。\n4. 更新訂閱，選擇伺服器並連線。",
       "guideWindows": "🪟 <b>Windows</b>\n1. 安裝 <b>Hiddify</b> 或 <b>v2rayN</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。",
       "guideMacos": "💻 <b>macOS</b>\n1. 安裝 <b>Hiddify</b> 或 <b>V2Box</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。",
-      "guideLinux": "🐧 <b>Linux</b>\n1. 安裝 <b>Hiddify</b>（AppImage）或 <b>Nekoray</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。"
+      "guideLinux": "🐧 <b>Linux</b>\n1. 安裝 <b>Hiddify</b>（AppImage）或 <b>Nekoray</b>。\n2. 在本機器人中開啟訂閱連結頁面，複製您的訂閱網址。\n3. 在應用程式中新增訂閱並貼上網址。\n4. 更新訂閱，選擇伺服器並連線。",
+      "certExpiring": "Certificate {{ .Name }} expires in {{ .Days }} days"
     },
     "buttons": {
       "closeKeyboard": "❌ 關閉鍵盤",
@@ -3656,6 +3659,11 @@
         },
         "session": {
           "signin": "<b>{who}</b> signed in from <b>{target}</b>"
+        },
+        "cert": {
+          "add": "<b>{who}</b> added certificate <b>{target}</b>",
+          "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
+          "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -3675,7 +3683,10 @@
       "xraySub": "Users cannot connect until it starts",
       "expiring": "{n} users expire this week",
       "expiringSub": "Renew or notify them from Clients",
-      "review": "Review"
+      "review": "Review",
+      "cert": "Certificate {name} expires in {n} days",
+      "certExpired": "Certificate {name} has expired",
+      "certSub": "Sites and configs that use it stop working after that"
     },
     "high": "High",
     "live": "Live",
@@ -4234,6 +4245,61 @@
         "title": "Engine folder",
         "hint": "The panel's bin folder must be writable to install and update engines."
       }
+    }
+  },
+  "certificates": {
+    "subtitle": "Certificates for your domains. The panel and the subscription server pick the right one for each domain by themselves, and every TLS form here can use one.",
+    "issue": "Get a certificate",
+    "issueHint": "Free from Let's Encrypt, renewed automatically.",
+    "issueNeeds": "The domain must already point to this server, and port 80 must be open and free during the check.",
+    "upload": "Upload",
+    "uploadHint": "Paste the certificate and key you already have, for example from your CDN.",
+    "replace": "Replace",
+    "link": "Use files on the server",
+    "linkHint": "For a certificate that acme.sh or certbot renews on this server. The files stay where they are.",
+    "domains": "Domains",
+    "domainsHint": "Separate several domains with a comma. All of them go into one certificate.",
+    "email": "Email (optional)",
+    "name": "Name (optional)",
+    "nameHint": "Shown in the lists you pick from. The first domain is used when empty.",
+    "certPem": "Certificate (fullchain)",
+    "keyPem": "Private key",
+    "certPath": "Certificate file path",
+    "keyPath": "Private key file path",
+    "chooseFile": "Choose a file",
+    "issuing": "Being issued…",
+    "notIssued": "Not issued",
+    "expired": "Expired",
+    "daysLeft": "{n} days left",
+    "renew": "Get again",
+    "usedBy": "Used by {list}",
+    "unused": "Not used yet",
+    "use": {
+      "panel": "the panel",
+      "sub": "the subscription server",
+      "inbound": "inbound",
+      "tunnel": "tunnel"
+    },
+    "source": {
+      "acme": "Let's Encrypt",
+      "upload": "Uploaded",
+      "file": "Server files"
+    },
+    "empty": "No certificate yet",
+    "emptyHint": "Get one with just your domain name, or add the one you already have.",
+    "nodeNote": "Certificates and their private keys stay on this server. They are never sent to a node.",
+    "deleteInUse": "In use, so it cannot be deleted",
+    "deleteHint": "Its files are removed from this server too, except files that another program manages.",
+    "stored": "Stored certificate",
+    "pick": "Choose a stored certificate",
+    "pickEmpty": "No stored certificate yet. Add one in Certificates.",
+    "matches": "matches {domain}",
+    "panelHint": "Fills in the two paths below. For the other domains of the panel, the stored certificate that covers each one is used by itself.",
+    "subHint": "Fills in the two paths below. For the other subscription domains, the stored certificate that covers each one is used by itself.",
+    "toasts": {
+      "saved": "Certificate saved",
+      "issuing": "The certificate is being requested",
+      "deleted": "Certificate deleted"
     }
   }
 }

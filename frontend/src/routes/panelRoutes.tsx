@@ -12,6 +12,7 @@ import {
   HistoryOutlined,
   MenuOutlined,
   ImportOutlined,
+  SafetyCertificateOutlined,
   SettingOutlined,
   SwapOutlined,
   TagsOutlined,
@@ -26,6 +27,7 @@ const GroupsPage = lazy(() => import('@/pages/groups/GroupsPage'));
 const NodesPage = lazy(() => import('@/pages/nodes/NodesPage'));
 const TunnelsPage = lazy(() => import('@/pages/tunnels/TunnelsPage'));
 const HostsPage = lazy(() => import('@/pages/hosts/HostsPage'));
+const CertificatesPage = lazy(() => import('@/pages/certificates/CertificatesPage'));
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 const XrayPage = lazy(() => import('@/pages/xray/XrayPage'));
 const ApiDocsPage = lazy(() => import('@/pages/api-docs/ApiDocsPage'));
@@ -54,6 +56,12 @@ export const PANEL_ROUTES: PanelRoute[] = [
   { path: '/hosts', titleKey: 'menu.hosts', icon: GlobalOutlined, component: HostsPage },
   { path: '/outbound', titleKey: 'menu.outbounds', icon: ExportOutlined, component: XrayPage },
   { path: '/routing', titleKey: 'menu.routing', icon: SwapOutlined, component: XrayPage },
+  {
+    path: '/certificates',
+    titleKey: 'menu.certificates',
+    icon: SafetyCertificateOutlined,
+    component: CertificatesPage,
+  },
   { path: '/settings', titleKey: 'menu.settings', icon: SettingOutlined, component: SettingsPage },
   { path: '/xray', titleKey: 'menu.xray', icon: ToolOutlined, component: XrayPage },
   { path: '/logs', titleKey: 'menu.logs', icon: FileTextOutlined, component: LogsPage },

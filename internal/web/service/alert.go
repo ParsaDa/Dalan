@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"time"
 
@@ -37,6 +38,10 @@ type AlertSnapshot struct {
 	Nodes           []*model.Node
 	ExpiringClients int
 	HaveClients     bool
+
+	ExpiringCertificates []model.Certificate
+	HaveCertificates     bool
+	Now                  time.Time
 }
 
 type AlertService struct{}
@@ -94,7 +99,20 @@ func DesiredAlerts(snap AlertSnapshot, open map[string]bool) ([]AlertCondition, 
 			out = append(out, AlertCondition{Kind: model.AlertClientsExpiring, Subject: alertLocal, Value: float64(snap.ExpiringClients)})
 		}
 	}
+	if snap.HaveCertificates {
+		kinds = append(kinds, model.AlertCertExpiring)
+		for _, c := range snap.ExpiringCertificates {
+			out = append(out, AlertCondition{
+				Kind: model.AlertCertExpiring, Subject: c.Name, Value: float64(CertificateDaysLeft(c, snap.Now)),
+			})
+		}
+	}
 	return out, kinds
+}
+
+// CertificateDaysLeft counts whole days; it is 0 on the last day and negative once expired.
+func CertificateDaysLeft(c model.Certificate, now time.Time) int {
+	return int(math.Floor(float64(c.NotAfter-now.Unix()) / (24 * 60 * 60)))
 }
 
 // OpenKeys returns the Kind+Subject keys of every open alert.
@@ -153,14 +171,23 @@ func (s *AlertService) Reconcile(kinds []string, observed []AlertCondition, now 
 	return nil
 }
 
-// Apply evaluates a snapshot against the open alerts and reconciles them.
-func (s *AlertService) Apply(snap AlertSnapshot, now int64) error {
+// Apply evaluates a snapshot against the open alerts, reconciles them and returns the ones that just opened.
+func (s *AlertService) Apply(snap AlertSnapshot, now int64) ([]AlertCondition, error) {
 	open, err := s.OpenKeys()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	observed, kinds := DesiredAlerts(snap, open)
-	return s.Reconcile(kinds, observed, now)
+	if err := s.Reconcile(kinds, observed, now); err != nil {
+		return nil, err
+	}
+	var opened []AlertCondition
+	for _, c := range observed {
+		if !open[alertKey(c.Kind, c.Subject)] {
+			opened = append(opened, c)
+		}
+	}
+	return opened, nil
 }
 
 var alertSeverity = map[string]int{
@@ -169,6 +196,7 @@ var alertSeverity = map[string]int{
 	model.AlertNodeHighLoad:    1,
 	model.AlertCPUHigh:         1,
 	model.AlertMemoryHigh:      1,
+	model.AlertCertExpiring:    1,
 	model.AlertClientsExpiring: 2,
 }
 

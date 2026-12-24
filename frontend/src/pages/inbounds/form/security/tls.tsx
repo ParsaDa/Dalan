@@ -21,6 +21,7 @@ import {
 } from '@ant-design/icons';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 
+import CertificatePicker from '@/components/cert/CertificatePicker';
 import { CipherSuitesSelect, selectTagRender } from '@/components/form';
 import DynamicEchHelper from '@/components/form/DynamicEchHelper';
 import { FormField } from '@/components/form/rhf';
@@ -41,6 +42,8 @@ const CERT_LINES_TRANSFORM = {
 };
 
 interface TlsFormProps {
+  // A node keeps its own certificates: this panel's are never offered for its inbounds.
+  onThisServer: boolean;
   saving: boolean;
   setCertFromPanel: (certName: number) => void;
   clearCertFiles: (certName: number) => void;
@@ -51,6 +54,7 @@ interface TlsFormProps {
 }
 
 interface CertRowProps {
+  onThisServer: boolean;
   index: number;
   total: number;
   saving: boolean;
@@ -60,6 +64,7 @@ interface CertRowProps {
 }
 
 function CertRow({
+  onThisServer,
   index,
   total,
   saving,
@@ -68,7 +73,11 @@ function CertRow({
   clearCertFiles,
 }: CertRowProps) {
   const { t } = useTranslation();
-  const { control } = useFormContext();
+  const uid = useId();
+  const { control, setValue } = useFormContext();
+  const row = `streamSettings.tlsSettings.certificates.${index}`;
+  const certificateFile = useWatch({ control, name: `${row}.certificateFile` });
+  const serverName = useWatch({ control, name: 'streamSettings.tlsSettings.serverName' });
   const useFile = useWatch({
     control,
     name: `streamSettings.tlsSettings.certificates.${index}.useFile`,
@@ -97,6 +106,19 @@ function CertRow({
       )}
       {useFile ? (
         <>
+          {onThisServer && (
+            <Form.Item htmlFor={`${uid}-stored`} label={t('certificates.stored')}>
+              <CertificatePicker
+                id={`${uid}-stored`}
+                value={certificateFile}
+                domain={serverName}
+                onPick={(cert) => {
+                  setValue(`${row}.certificateFile`, cert?.certFile ?? '', { shouldDirty: true });
+                  setValue(`${row}.keyFile`, cert?.keyFile ?? '', { shouldDirty: true });
+                }}
+              />
+            </Form.Item>
+          )}
           <FormField
             name={['streamSettings', 'tlsSettings', 'certificates', index, 'certificateFile']}
             label={t('pages.inbounds.publicKey')}
@@ -311,6 +333,7 @@ function EchKeySection({ saving, getNewEchCert, clearEchCert }: EchKeySectionPro
 }
 
 export default function TlsForm({
+  onThisServer,
   saving,
   setCertFromPanel,
   clearCertFiles,
@@ -449,6 +472,7 @@ export default function TlsForm({
       </Form.Item>
       {fields.map((field, idx) => (
         <CertRow
+          onThisServer={onThisServer}
           key={field.id}
           index={idx}
           total={fields.length}

@@ -83,6 +83,7 @@ const GROUPS: NotificationGroupConfig[] = [
     icon: <DashboardOutlined aria-hidden />,
     title: 'eventGroupSystem',
     events: [
+      { key: 'cert.expiring', label: 'eventCertExpiring', settingKey: '' },
       {
         key: 'cpu.high',
         label: 'eventCPUHigh',

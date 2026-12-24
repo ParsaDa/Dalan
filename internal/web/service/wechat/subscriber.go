@@ -167,6 +167,16 @@ func (s *Subscriber) format(event eventbus.Event) (string, bool) {
 		if data.More > 0 {
 			fields = append(fields, tr("tgbot.messages.clientTrafficMore", "Count=="+strconv.Itoa(data.More)))
 		}
+	case eventbus.EventCertExpiring:
+		data := eventData[eventbus.CertificateData](event.Data)
+		if data == nil {
+			return "", false
+		}
+		title = tr("tgbot.messages.certExpiring", "Name=="+plain(data.Name), "Days=="+strconv.Itoa(max(data.DaysLeft, 0)))
+		fields = append(fields[:0], plain(strings.Join(data.Domains, ", ")))
+		if data.Error != "" {
+			fields = append(fields, plain(data.Error))
+		}
 	case eventbus.EventLoginAttempt:
 		title = tr("discord.alerts.loginFailed")
 		if data := eventData[eventbus.LoginEventData](event.Data); data != nil {

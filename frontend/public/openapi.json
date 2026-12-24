@@ -2639,6 +2639,108 @@
         ],
         "type": "object"
       },
+      "CertificateInfo": {
+        "description": "CertificateInfo is a stored certificate as the API shows it: everything but the key.",
+        "properties": {
+          "certFile": {
+            "example": "/etc/x-ui/certs/example.com-k3x9/fullchain.pem",
+            "type": "string"
+          },
+          "domains": {
+            "example": [
+              "example.com",
+              "cdn.example.com"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "example": 1,
+            "type": "integer"
+          },
+          "issuer": {
+            "example": "Let's Encrypt",
+            "type": "string"
+          },
+          "issuing": {
+            "example": false,
+            "type": "boolean"
+          },
+          "keyFile": {
+            "example": "/etc/x-ui/certs/example.com-k3x9/privkey.pem",
+            "type": "string"
+          },
+          "lastError": {
+            "type": "string"
+          },
+          "name": {
+            "example": "example.com",
+            "type": "string"
+          },
+          "notAfter": {
+            "description": "unix seconds, 0 while nothing was issued yet",
+            "example": 1774310400,
+            "format": "int64",
+            "type": "integer"
+          },
+          "notBefore": {
+            "example": 1766534400,
+            "format": "int64",
+            "type": "integer"
+          },
+          "source": {
+            "description": "upload, file or acme",
+            "example": "acme",
+            "type": "string"
+          },
+          "usedBy": {
+            "items": {
+              "$ref": "#/components/schemas/CertificateUse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "certFile",
+          "domains",
+          "email",
+          "id",
+          "issuer",
+          "issuing",
+          "keyFile",
+          "lastError",
+          "name",
+          "notAfter",
+          "notBefore",
+          "source",
+          "usedBy"
+        ],
+        "type": "object"
+      },
+      "CertificateUse": {
+        "description": "CertificateUse is one place that presents a stored certificate.",
+        "properties": {
+          "kind": {
+            "description": "panel, sub, inbound or tunnel",
+            "example": "inbound",
+            "type": "string"
+          },
+          "name": {
+            "example": "Germany",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
       "Client": {
         "description": "Client represents a client configuration for Xray inbounds with traffic limits and settings.",
         "properties": {
@@ -9426,6 +9528,10 @@
     {
       "name": "Tunnels",
       "description": "Tunnels between this panel and other servers. A reverse tunnel (the default): the entry end (portal) listens and the exit end (bridge) dials it, so the connection is always opened from the exit server. A direct tunnel (BackPack layer 3, mode \"direct\"): the entry end dials the exit end, for games and other low-latency traffic. All endpoints under /panel/api/tunnels."
+    },
+    {
+      "name": "Certificates",
+      "description": "TLS certificates stored on this panel server. The panel and the subscription server pick a stored certificate by the domain a visitor asks for; inbounds and tunnels on this server use one by its file paths or id. Private keys are never returned and never sent to a node. All endpoints under /panel/api/certificates."
     },
     {
       "name": "Tor",
@@ -23687,6 +23793,302 @@
         }
       }
     },
+    "/panel/api/certificates/list": {
+      "get": {
+        "tags": [
+          "Certificates"
+        ],
+        "summary": "Every stored certificate with its domains, expiry (unix seconds, 0 while nothing was issued yet), file paths and the places that use it. source is acme (issued and renewed by this panel), upload or file (files that another program on the server renews). issuing is true while a request runs; lastError then says why the last one failed.",
+        "operationId": "get_panel_api_certificates_list",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CertificateInfo"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "certFile": "/etc/x-ui/certs/example.com-k3x9/fullchain.pem",
+                      "domains": [
+                        "example.com",
+                        "cdn.example.com"
+                      ],
+                      "email": "",
+                      "id": 1,
+                      "issuer": "Let's Encrypt",
+                      "issuing": false,
+                      "keyFile": "/etc/x-ui/certs/example.com-k3x9/privkey.pem",
+                      "lastError": "",
+                      "name": "example.com",
+                      "notAfter": 1774310400,
+                      "notBefore": 1766534400,
+                      "source": "acme",
+                      "usedBy": [
+                        {
+                          "kind": "inbound",
+                          "name": "Germany"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/certificates/upload": {
+      "post": {
+        "tags": [
+          "Certificates"
+        ],
+        "summary": "Store a PEM certificate chain and its private key. Refused when they do not belong together or the certificate has expired. With id, replaces that uploaded certificate and keeps its paths, so everything that uses it moves to the new pair. Returns the id.",
+        "operationId": "post_panel_api_certificates_upload",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "id": 0,
+                "name": "cdn",
+                "certificate": "-----BEGIN CERTIFICATE-----\n...",
+                "key": "-----BEGIN PRIVATE KEY-----\n..."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/certificates/link": {
+      "post": {
+        "tags": [
+          "Certificates"
+        ],
+        "summary": "Add a certificate by the paths of its files on this server, for one that acme.sh or certbot keeps renewed. The files are read again on their own and are never changed. Returns the id.",
+        "operationId": "post_panel_api_certificates_link",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "",
+                "certFile": "/root/cert/example.com/fullchain.pem",
+                "keyFile": "/root/cert/example.com/privkey.pem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": 4
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/certificates/issue": {
+      "post": {
+        "tags": [
+          "Certificates"
+        ],
+        "summary": "Request a certificate from Let's Encrypt for one or more domains (no wildcards). Each domain must point to this server, and port 80 must be free and reachable during the check. Returns the id at once; read the result from the list. The certificate is renewed in the last third of its life.",
+        "operationId": "post_panel_api_certificates_issue",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "",
+                "domains": [
+                  "panel.example.com",
+                  "cdn.example.com"
+                ],
+                "email": ""
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": 5
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/certificates/renew/{id}": {
+      "post": {
+        "tags": [
+          "Certificates"
+        ],
+        "summary": "Request an issued certificate again, also after a failed attempt. The current one stays in use until the new one arrives.",
+        "operationId": "post_panel_api_certificates_renew_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Certificate ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/certificates/del/{id}": {
+      "post": {
+        "tags": [
+          "Certificates"
+        ],
+        "summary": "Delete a certificate and the files the panel wrote for it. Refused while the panel, the subscription server, an inbound or a tunnel uses it; linked files are left alone.",
+        "operationId": "post_panel_api_certificates_del_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Certificate ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/tor/list": {
       "get": {
         "tags": [
@@ -25396,7 +25798,7 @@
         "tags": [
           "Dashboard"
         ],
-        "summary": "Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then clients.expiring (value = clients expiring within 7 days). An alert disappears from this list once its condition clears.",
+        "summary": "Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then clients.expiring (value = clients expiring within 7 days). An alert disappears from this list once its condition clears.",
         "operationId": "get_panel_api_alerts_list",
         "responses": {
           "200": {

@@ -44,6 +44,7 @@ function renderTls(defaultValues?: Record<string, unknown>) {
   return renderWithProviders(
     <FormHarness defaultValues={defaultValues}>
       <TlsForm
+        onThisServer
         saving={false}
         setCertFromPanel={noop}
         clearCertFiles={noop}

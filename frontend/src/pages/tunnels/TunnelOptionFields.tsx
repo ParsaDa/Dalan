@@ -1,7 +1,9 @@
-import { createContext, useContext } from 'react';
+import { createContext, Fragment, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Collapse, Form, Input, InputNumber, Select, Space, Tag, Typography } from 'antd';
 
+import CertificatePicker from '@/components/cert/CertificatePicker';
+import { coversDomain } from '@/components/cert/certificates';
 import { selectTagRender } from '@/components/form/SelectTag';
 import type { TunnelOption, TunnelOptionValues } from '@/api/queries/useTunnels';
 import TunnelLinksField, { type LinkEntry } from './TunnelLinksField';
@@ -78,6 +80,47 @@ function LinksControl(control: ControlProps<LinkEntry[]>) {
   );
 }
 
+// The exit end checks the certificate against tls_name, so a domain it covers is filled in with it.
+function StoredCertificateControl(control: ControlProps<number>) {
+  const form = Form.useFormInstance();
+  return (
+    <CertificatePicker
+      id={control.id}
+      by="id"
+      value={control.value}
+      onPick={(cert) => {
+        control.onChange?.(cert?.id as number);
+        const name = ['options', 'tls_name'];
+        if (cert && !coversDomain(cert, form.getFieldValue(name) ?? ''))
+          form.setFieldValue(
+            name,
+            cert.domains.find((d) => !d.startsWith('*.')),
+          );
+      }}
+    />
+  );
+}
+
+// Fills in both paths of a stored certificate for an engine that reads files.
+function CertificateFilesPicker() {
+  const { t } = useTranslation();
+  const form = Form.useFormInstance();
+  const certPath = Form.useWatch(['options', 'cert_path'], form);
+  const domain = Form.useWatch(['options', 'sni'], form);
+  return (
+    <Form.Item label={t('certificates.stored')}>
+      <CertificatePicker
+        value={certPath}
+        domain={domain}
+        onPick={(cert) => {
+          form.setFieldValue(['options', 'cert_path'], cert?.certFile);
+          form.setFieldValue(['options', 'key_path'], cert?.keyFile);
+        }}
+      />
+    </Form.Item>
+  );
+}
+
 export function OptionControl({
   option,
   ...control
@@ -117,6 +160,8 @@ export function OptionControl({
           options={(option.choices ?? []).map((value) => ({ value, label: value }))}
         />
       );
+    case 'certificate':
+      return <StoredCertificateControl {...(control as ControlProps<number>)} />;
     case 'links':
       return (
         <LinksControl
@@ -197,6 +242,16 @@ interface Props {
   forRole?: 'portal' | 'bridge';
 }
 
+const LISTENER_FILES = new Set([
+  'cert_path',
+  'key_path',
+  'acme_domain',
+  'acme_email',
+  'acme_dir',
+  'acme_port',
+  'acme_staging',
+]);
+
 // Every setting of the engine for the mode, grouped as the engine's catalog groups them.
 export default function TunnelOptionFields({
   options,
@@ -208,10 +263,13 @@ export default function TunnelOptionFields({
   forRole,
 }: Props) {
   const { t } = useTranslation();
+  // Only the listening end uses a certificate, and only this server's own are offered.
+  const listensHere = (mode === 'reverse') === (forRole !== 'bridge');
   const groups = new Map<string, TunnelOption[]>();
   const readable = optionsOfMethod(options, mode, method);
   for (const option of readable) {
     const otherRole = forRole !== undefined && option.role !== 'both' && option.role !== forRole;
+    if (forRole === 'bridge' && !listensHere && LISTENER_FILES.has(option.key)) continue;
     if (otherRole || skip.includes(option.key) || pinned.includes(option.key)) continue;
     groups.set(option.group, [...(groups.get(option.group) ?? []), option]);
   }
@@ -243,7 +301,10 @@ export default function TunnelOptionFields({
                     label: t(`pages.tunnels.optionGroups.${group}`),
                     forceRender: true,
                     children: items.map((option) => (
-                      <TunnelOptionField key={option.key} option={option} />
+                      <Fragment key={option.key}>
+                        {option.key === 'cert_path' && listensHere && <CertificateFilesPicker />}
+                        <TunnelOptionField option={option} />
+                      </Fragment>
                     )),
                   }))}
                 />

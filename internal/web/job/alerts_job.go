@@ -1,6 +1,7 @@
 package job
 
 import (
+	"slices"
 	"sync"
 	"time"
 
@@ -23,6 +24,7 @@ type AlertsJob struct {
 	nodes        service.NodeService
 	xray         service.XrayService
 	traffic      service.TrafficPeriodService
+	certificates service.CertificateService
 	readTimes    func(percpu bool) ([]cpu.TimesStat, error)
 	last         cpu.TimesStat
 	hasLast      bool
@@ -53,9 +55,14 @@ func (j *AlertsJob) Run() {
 	if n, err := j.alerts.CountExpiringClients(now); err == nil {
 		snap.ExpiringClients, snap.HaveClients = n, true
 	}
-	if err := j.alerts.Apply(snap, now.Unix()); err != nil {
+	if certs, err := j.certificates.ExpiringCertificates(now); err == nil {
+		snap.ExpiringCertificates, snap.HaveCertificates, snap.Now = certs, true, now
+	}
+	opened, err := j.alerts.Apply(snap, now.Unix())
+	if err != nil {
 		logger.Warning("alerts: reconcile failed:", err)
 	}
+	announceCertificates(opened, snap.ExpiringCertificates, now)
 	if bytes, err := service.PhysicalNetBytes(); err == nil {
 		if _, err := j.traffic.Sample(bytes, now); err != nil {
 			logger.Warning("alerts: traffic sample failed:", err)
@@ -66,6 +73,26 @@ func (j *AlertsJob) Run() {
 		if err := j.activity.Prune(now); err != nil {
 			logger.Warning("activity: prune failed:", err)
 		}
+	}
+}
+
+// announceCertificates tells the notifiers once per certificate, when its alert opens.
+func announceCertificates(opened []service.AlertCondition, expiring []model.Certificate, now time.Time) {
+	if EventBus == nil {
+		return
+	}
+	for _, alert := range opened {
+		if alert.Kind != model.AlertCertExpiring {
+			continue
+		}
+		i := slices.IndexFunc(expiring, func(c model.Certificate) bool { return c.Name == alert.Subject })
+		if i < 0 {
+			continue
+		}
+		c := expiring[i]
+		EventBus.Publish(eventbus.Event{Type: eventbus.EventCertExpiring, Source: c.Name, Data: &eventbus.CertificateData{
+			Name: c.Name, Domains: c.Domains, DaysLeft: service.CertificateDaysLeft(c, now), Error: c.LastError,
+		}})
 	}
 }
 

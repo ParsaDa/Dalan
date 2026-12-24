@@ -1138,6 +1138,7 @@ export default function InboundFormModal({
 
       {security === 'tls' && (
         <TlsForm
+          onThisServer={typeof wNodeId !== 'number'}
           saving={saving}
           setCertFromPanel={setCertFromPanel}
           clearCertFiles={clearCertFiles}

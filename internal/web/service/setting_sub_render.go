@@ -68,9 +68,9 @@ func (s *SettingService) GetSubscriptionRenderSettings() SubscriptionRenderSetti
 			settings.CalendarExpireLocation = loadSettingTimeLocation(value)
 		}
 	}
-	settings.PublicHost, _ = get("subDomain")
+	settings.PublicHost, _ = firstDomain(get("subDomain"))
 	if settings.PublicHost == "" {
-		settings.PublicHost, _ = get("webDomain")
+		settings.PublicHost, _ = firstDomain(get("webDomain"))
 	}
 	if settings.PublicHost == "" {
 		settings.PublicHost, _ = get("serverAddress")

@@ -341,6 +341,23 @@ func (s *Subscriber) FormatEmbed(e eventbus.Event) (Embed, bool) {
 			Footer:    footer,
 		}, true
 
+	case eventbus.EventCertExpiring:
+		data, ok := e.Data.(*eventbus.CertificateData)
+		if !ok {
+			return Embed{}, false
+		}
+		fields := []EmbedField{cleanField(tr("certificates.domains"), strings.Join(data.Domains, "\n"), false)}
+		if data.Error != "" {
+			fields = append(fields, cleanField(tr("discord.fields.error"), data.Error, false))
+		}
+		return Embed{
+			Title:     tr("tgbot.messages.certExpiring", "Name=="+data.Name, "Days=="+strconv.Itoa(max(data.DaysLeft, 0))),
+			Color:     ColorOrange,
+			Timestamp: ts,
+			Fields:    fields,
+			Footer:    footer,
+		}, true
+
 	case eventbus.EventLoginAttempt:
 		var data *eventbus.LoginEventData
 		switch d := e.Data.(type) {
