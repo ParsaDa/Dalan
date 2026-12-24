@@ -11,7 +11,7 @@ import (
 
 const (
 	// PinnedVersion is the Rakhsh release Dalan installs; it moves only with a Dalan release.
-	PinnedVersion = "v0.1.0"
+	PinnedVersion = "v0.2.0"
 	// ReleaseBaseURL is where Rakhsh publishes its releases.
 	ReleaseBaseURL = "https://github.com"
 	// APIBaseURL is the GitHub API that names the newest release.

@@ -81,7 +81,7 @@ func TestRelayDialReachesTheFarEndThroughTheRelayWithTheTunnelsAccount(t *testin
 	}()
 	tun := model.ServerTunnel{UUID: "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10", RelayPort: port}
 
-	conn, err := RelayDial(tun)(context.Background(), "tcp", target.Addr().String())
+	conn, err := RelayDial(tun, loopback(port))(context.Background(), "tcp", target.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}

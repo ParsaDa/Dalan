@@ -29,7 +29,8 @@ import { freeTunnelPort, panelUrlAt, publicHost } from '@/lib/tunnel-defaults';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { EnrolmentFormSchema, type EnrolmentFormValues } from '@/schemas/enrolment';
 import { ClipboardManager } from '@/utils';
-import { BACKPACK_TRANSPORTS } from '../tunnels/backpackTransports';
+import { BACKPACK_MANAGEMENT_TRANSPORTS } from '../tunnels/backpackTransports';
+import MethodSelect from '../tunnels/MethodSelect';
 import { RAKHSH_STREAM_CARRIERS } from '../tunnels/rakhshCarriers';
 
 const DEFAULT_TRANSPORT = { backpack: 'wssmux', rakhsh: 'wss' } as const;
@@ -239,8 +240,13 @@ function EnrolNodeModal({ onClose, initialName }: Omit<EnrolNodeDialogProps, 'op
                     <InputNumber min={1} max={65535} style={{ width: '100%' }} />
                   </FormField>
                   <FormField name="transport" label={t('pages.tunnels.transport')}>
-                    <Select
-                      options={engine === 'rakhsh' ? RAKHSH_STREAM_CARRIERS : BACKPACK_TRANSPORTS}
+                    <MethodSelect
+                      engine={engine}
+                      methods={
+                        engine === 'rakhsh'
+                          ? RAKHSH_STREAM_CARRIERS
+                          : BACKPACK_MANAGEMENT_TRANSPORTS
+                      }
                     />
                   </FormField>
                 </>

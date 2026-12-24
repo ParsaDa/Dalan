@@ -13,6 +13,7 @@ const RAW_CARRIERS = [
   'shabdiz-l2tp',
   'shabdiz-mpls',
   'shabdiz-l2',
+  'shabdiz-braid',
 ];
 const STREAM_CARRIERS = [
   'tcp',
@@ -26,7 +27,13 @@ const STREAM_CARRIERS = [
   'shabdiz-tcp',
 ];
 
-export const RAKHSH_STREAM_CARRIERS = STREAM_CARRIERS.map((value) => ({ value, label: value }));
+// A shabdiz carrier takes one UDP port and nothing else, so no Xray traffic or panel can be reached through it.
+export const carriesRelay = (carrier: string | undefined) => !carrier?.startsWith('shabdiz-');
+
+export const RAKHSH_STREAM_CARRIERS = STREAM_CARRIERS.filter(carriesRelay).map((value) => ({
+  value,
+  label: value,
+}));
 
 export const RAKHSH_CARRIERS = [...STREAM_CARRIERS, ...RAW_CARRIERS].map((value) => ({
   value,

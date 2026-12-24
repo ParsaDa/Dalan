@@ -11,6 +11,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/rakhsh"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/locale"
 )
 
@@ -132,8 +134,8 @@ func TestTunnelRoutesCreateABackpackTunnelAndReportTheEngine(t *testing.T) {
 		Version   string `json:"version"`
 		Pinned    string `json:"pinned"`
 	}
-	if err := json.Unmarshal(info.Obj, &got); err != nil || got.Installed || got.Version != "" || got.Pinned != "v2.0.0" {
-		t.Fatalf("engine info = %s (%v), want not installed, offering v2.0.0", info.Obj, err)
+	if err := json.Unmarshal(info.Obj, &got); err != nil || got.Installed || got.Version != "" || got.Pinned != backpack.PinnedVersion {
+		t.Fatalf("engine info = %s (%v), want not installed, offering the pinned release", info.Obj, err)
 	}
 }
 
@@ -264,8 +266,8 @@ func TestTunnelRoutesServeEachEnginesOptionsAndInfoAndRefuseAnUnknownEngine(t *t
 		Installed bool   `json:"installed"`
 		Pinned    string `json:"pinned"`
 	}
-	if err := json.Unmarshal(info.Obj, &got); err != nil || got.Engine != "rakhsh" || got.Installed || got.Pinned != "v0.1.0" {
-		t.Fatalf("rakhsh engine info = %s (%v), want not installed, offering v0.1.0", info.Obj, err)
+	if err := json.Unmarshal(info.Obj, &got); err != nil || got.Engine != "rakhsh" || got.Installed || got.Pinned != rakhsh.PinnedVersion {
+		t.Fatalf("rakhsh engine info = %s (%v), want not installed, offering the pinned release", info.Obj, err)
 	}
 
 	for _, path := range []string{"/panel/api/tunnels/options?engine=xray", "/panel/api/tunnels/engine?engine=xray"} {

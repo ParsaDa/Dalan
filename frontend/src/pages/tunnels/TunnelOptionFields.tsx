@@ -22,6 +22,34 @@ export function cleanOptions(values: TunnelOptionValues | undefined): TunnelOpti
   );
 }
 
+// The settings that the chosen method reads in this mode; the others would be refused or ignored.
+export function optionsOfMethod(
+  options: TunnelOption[],
+  mode: 'reverse' | 'direct',
+  method: string | undefined,
+): TunnelOption[] {
+  return options.filter(
+    (o) =>
+      (o.mode === 'both' || o.mode === mode) &&
+      (!o.methods?.length || method === undefined || o.methods.includes(method)),
+  );
+}
+
+// submittedOptions drops the empty fields and what was typed for a method that is no longer chosen. A stored
+// key that the catalog does not know stays.
+export function submittedOptions(
+  values: TunnelOptionValues | undefined,
+  options: TunnelOption[],
+  mode: 'reverse' | 'direct',
+  method: string | undefined,
+): TunnelOptionValues {
+  const known = new Set(options.map((o) => o.key));
+  const read = new Set(optionsOfMethod(options, mode, method).map((o) => o.key));
+  return Object.fromEntries(
+    Object.entries(cleanOptions(values)).filter(([key]) => !known.has(key) || read.has(key)),
+  );
+}
+
 // A link keeps only the overrides that were filled in, so the engine inherits the rest.
 function cleanLinks(links: unknown) {
   if (!Array.isArray(links)) return links;
@@ -157,6 +185,8 @@ export function TunnelOptionField({
 interface Props {
   options: TunnelOption[];
   mode: 'reverse' | 'direct';
+  // The chosen transport or carrier; settings it does not read are left out.
+  method?: string;
   // Keys the form handles itself (the carrier) or the panel fills in (the link addresses).
   skip?: string[];
   // Keys shown up front and required, because the chosen carrier cannot work without them.
@@ -171,6 +201,7 @@ interface Props {
 export default function TunnelOptionFields({
   options,
   mode,
+  method,
   skip = [],
   pinned = [],
   pinnedFilledByPanel,
@@ -178,14 +209,13 @@ export default function TunnelOptionFields({
 }: Props) {
   const { t } = useTranslation();
   const groups = new Map<string, TunnelOption[]>();
-  for (const option of options) {
-    const otherMode = option.mode !== 'both' && option.mode !== mode;
+  const readable = optionsOfMethod(options, mode, method);
+  for (const option of readable) {
     const otherRole = forRole !== undefined && option.role !== 'both' && option.role !== forRole;
-    if (otherMode || otherRole || skip.includes(option.key) || pinned.includes(option.key))
-      continue;
+    if (otherRole || skip.includes(option.key) || pinned.includes(option.key)) continue;
     groups.set(option.group, [...(groups.get(option.group) ?? []), option]);
   }
-  const pinnedOptions = options.filter((option) => pinned.includes(option.key));
+  const pinnedOptions = readable.filter((option) => pinned.includes(option.key));
   if (groups.size === 0 && pinnedOptions.length === 0) return null;
   return (
     <CatalogContext.Provider value={options}>

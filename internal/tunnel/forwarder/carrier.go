@@ -33,7 +33,7 @@ var carrierEngine = Engine{
 	Ext:       ".json",
 	Args:      func(config string) []string { return []string{"carrier", config} },
 	Render:    renderCarrier,
-	Preflight: func(string) error { return CarrierProbe() },
+	Preflight: func(string, map[string]any) error { return CarrierProbe() },
 }
 
 // CarrierProbe is replaced by tests; it asks this server whether it can make a carrier interface.
@@ -100,7 +100,7 @@ func hostPort(host string, port int) string { return host + ":" + strconv.Itoa(p
 // Preflight asks the engine of a tunnel whether this server can run it; an engine with nothing to check passes.
 func Preflight(t model.ServerTunnel) error {
 	if e, ok := ByID(t.Engine); ok && e.Preflight != nil {
-		return e.Preflight(t.Transport)
+		return e.Preflight(t.Transport, t.Options)
 	}
 	return nil
 }

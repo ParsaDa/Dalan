@@ -1017,7 +1017,6 @@ export const ForwardingEngineSchema = z.object({
   label: z.string(),
   options: z.array(z.lazy(() => ForwardingSettingSchema)),
   pinned: z.string(),
-  relayless: z.boolean(),
   transports: z.array(z.lazy(() => ForwardingTransportSchema)),
 });
 export type ForwardingEngine = z.infer<typeof ForwardingEngineSchema>;
@@ -1028,6 +1027,9 @@ export const ForwardingSettingSchema = z.object({
   key: z.string(),
   kind: z.string().optional(),
   label: z.string(),
+  labelFa: z.string(),
+  methods: z.array(z.string()),
+  optional: z.boolean(),
 });
 export type ForwardingSetting = z.infer<typeof ForwardingSettingSchema>;
 
@@ -1827,6 +1829,7 @@ export const OptionSchema = z.object({
   key: z.string(),
   kind: z.string(),
   max: z.number().int(),
+  methods: z.array(z.string()),
   min: z.number().int(),
   mode: z.string(),
   role: z.string(),

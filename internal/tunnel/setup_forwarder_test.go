@@ -201,7 +201,7 @@ func ctunnelProbe(t *testing.T, err error) {
 	t.Helper()
 	saved := forwarder.CTunnelProbe
 	t.Cleanup(func() { forwarder.CTunnelProbe = saved })
-	forwarder.CTunnelProbe = func(string) error { return err }
+	forwarder.CTunnelProbe = func(bool) error { return err }
 }
 
 func ctunnelSpec(mode string) PortalSpec {
@@ -211,25 +211,17 @@ func ctunnelSpec(mode string) PortalSpec {
 	}
 }
 
-func TestNewPortalOnCTunnelHasNoRelayAndKeepsItsForwards(t *testing.T) {
-	ctunnelProbe(t, nil)
-	portal, err := NewPortal(ctunnelSpec(model.TunnelModeDirect))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if portal.RelayPort != 0 {
-		t.Fatalf("relay port = %d, but a gaming tunnel carries no Xray relay", portal.RelayPort)
-	}
-	if !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(portal.EngineSecret) || !reflect.DeepEqual(portal.ForwardPorts, []string{"27015=27015"}) {
-		t.Fatalf("portal = %+v", portal)
-	}
-}
-
-func TestCTunnelLinkReachesTheExitWithoutARelayPort(t *testing.T) {
+func TestACTunnelLinkBringsTheRelayToTheExit(t *testing.T) {
 	ctunnelProbe(t, nil)
 	portal, err := NewPortal(ctunnelSpec(""))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if portal.RelayPort < backpack.RelayPortMin || portal.RelayPort > backpack.RelayPortMax {
+		t.Fatalf("relay port = %d: without one the tunnel is no outbound", portal.RelayPort)
+	}
+	if !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(portal.EngineSecret) || !reflect.DeepEqual(portal.ForwardPorts, []string{"27015=27015"}) {
+		t.Fatalf("portal = %+v", portal)
 	}
 	link, err := SetupLink(portal)
 	if err != nil {
@@ -237,29 +229,29 @@ func TestCTunnelLinkReachesTheExitWithoutARelayPort(t *testing.T) {
 	}
 	bridge, err := ParseSetupLink(link)
 	if err != nil {
-		t.Fatalf("a C-Tunnel link without a relay port was refused: %v", err)
+		t.Fatal(err)
 	}
-	if bridge.Engine != model.TunnelEngineCTunnel || bridge.RelayPort != 0 || bridge.EngineSecret != portal.EngineSecret ||
+	if bridge.Engine != model.TunnelEngineCTunnel || bridge.RelayPort != portal.RelayPort || bridge.EngineSecret != portal.EngineSecret ||
 		bridge.Transport != "game-udp" || !reflect.DeepEqual(bridge.Options, portal.Options) {
 		t.Fatalf("bridge = %+v", bridge)
 	}
+
+	// A link made by Dalan 0.7.9 has no relay port, and its tunnel still carries its ports.
+	p := linkPayload(t, link)
+	delete(p, "relayPort")
+	raw, _ := json.Marshal(p)
+	old, err := ParseSetupLink("dalan://tunnel/" + base64.RawURLEncoding.EncodeToString(raw))
+	if err != nil || old.RelayPort != 0 {
+		t.Fatalf("an older link: relay port %d, %v", old.RelayPort, err)
+	}
 }
 
-func TestACTunnelLinkWithARelayPortIsRefused(t *testing.T) {
+func TestACTunnelSettingOfAnotherMethodIsRefusedWhenTheTunnelIsMade(t *testing.T) {
 	ctunnelProbe(t, nil)
-	portal, err := NewPortal(ctunnelSpec(""))
-	if err != nil {
-		t.Fatal(err)
-	}
-	link, err := SetupLink(portal)
-	if err != nil {
-		t.Fatal(err)
-	}
-	p := linkPayload(t, link)
-	p["relayPort"] = 63500
-	raw, _ := json.Marshal(p)
-	if _, err := ParseSetupLink("dalan://tunnel/" + base64.RawURLEncoding.EncodeToString(raw)); err == nil || !strings.Contains(err.Error(), "relay") {
-		t.Fatalf("ParseSetupLink = %v, want the relay port refused", err)
+	spec := ctunnelSpec("")
+	spec.Options["sni"] = "cdn.example.com"
+	if _, err := NewPortal(spec); err == nil || !strings.Contains(err.Error(), "ws, wsmux, wss, wssmux") {
+		t.Fatalf("NewPortal = %v, want the methods that read sni named", err)
 	}
 }
 

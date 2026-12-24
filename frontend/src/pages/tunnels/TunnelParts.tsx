@@ -48,11 +48,9 @@ function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: Tunnel
     ? t('pages.tunnels.statusLanes', { up: status.lanesUp ?? 0, total: status.targetLanes })
     : '';
   const loss = status?.lossPct ? t('pages.tunnels.statusLoss', { pct: status.lossPct }) : '';
-  // Xray counts traffic only where the tunnel is an Xray outbound: a reverse entry or a Rakhsh entry.
+  // Xray counts traffic only where the tunnel is an Xray outbound, which is an entry with a relay.
   const traffic =
-    row.role === 'portal' &&
-    !row.managePort &&
-    (row.mode !== 'direct' || row.engine === 'rakhsh' || isForwarder(row.engine))
+    row.role === 'portal' && !row.managePort && row.relayPort > 0
       ? `↑ ${SizeFormatter.sizeFormat(row.up)} · ↓ ${SizeFormatter.sizeFormat(row.down)}`
       : '';
   const routes =
@@ -72,7 +70,7 @@ function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: Tunnel
         ? t('pages.tunnels.engineRakhsh')
         : t('pages.tunnels.engineBackpack'),
     mode: row.mode === 'direct' ? t('pages.tunnels.modeDirect') : t('pages.tunnels.modeReverse'),
-    layer: info.layer3 ? t('tunnels.layer3') : row.transport,
+    layer: row.transport || String(row.options?.carrier ?? '') || t('tunnels.layer3'),
   };
 }
 
@@ -97,15 +95,9 @@ function StatePill({ state, status }: { state: TunnelState; status?: TunnelStatu
   );
 }
 
-// Only an enabled reverse entry tunnel has a loopback relay, which is what a speed test goes through.
+// Only an enabled entry tunnel with a relay can be tested, because the test goes through the relay.
 function canSpeedtest(row: ServerTunnel): boolean {
-  return (
-    row.role === 'portal' &&
-    row.enable &&
-    !row.managePort &&
-    row.mode !== 'direct' &&
-    row.relayPort > 0
-  );
+  return row.role === 'portal' && row.enable && !row.managePort && row.relayPort > 0;
 }
 
 function Actions({

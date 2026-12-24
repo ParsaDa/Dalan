@@ -14,28 +14,27 @@ const transport = (id: string, label: string, reverse: boolean, direct: boolean)
   reverse,
   direct,
 });
+const extra = { labelFa: '', methods: [] as string[], optional: false, default: '' };
 const carrierEngine = {
   id: 'carrier',
   label: 'Kernel carriers',
   pinned: 'built in',
   transports: [transport('gre', 'GRE', true, true), transport('vxlan', 'VXLAN', true, true)],
-  options: [
-    { key: 'dialerIp', label: 'Public IPv4 address', choices: [], default: '', kind: 'ip' },
-  ],
+  options: [{ ...extra, key: 'dialerIp', label: 'Public IPv4 address', choices: [], kind: 'ip' }],
 };
 
 const ctunnelEngine = {
   id: 'ctunnel',
   label: 'C-Tunnel gaming',
-  pinned: 'v2.1.1',
-  relayless: true,
+  pinned: 'v2.2.0',
   transports: [
     transport('game-udp', 'Game UDP (lowest delay)', true, true),
-    transport('game-fec', 'Game FEC (rebuilds a lost packet)', true, true),
+    transport('wss', 'WebSocket over TLS (ports only)', true, true),
   ],
   options: [
-    { key: 'dialerIp', label: 'Public IPv4 address', choices: [], default: '', kind: 'ip' },
-    { key: 'profile', label: 'Performance profile', choices: ['eco', 'turbo'], default: 'eco' },
+    { ...extra, key: 'dialerIp', label: 'Public address', choices: [], kind: 'ip', optional: true },
+    { ...extra, key: 'mtu', label: 'Tunnel MTU', choices: ['1280', '1400'], methods: ['game-udp'] },
+    { ...extra, key: 'edge', label: 'CDN host', choices: [], kind: 'text', methods: ['wss'] },
   ],
 };
 
@@ -99,6 +98,10 @@ beforeEach(() => {
       return new Msg(true, '', [carrierEngine, ctunnelEngine]);
     if (url === '/panel/api/tunnels/engine')
       return new Msg(true, '', { installed: true, version: 'v1.0.0', pinned: 'v1.0.0' });
+    if (url === '/panel/api/inbounds/options')
+      return new Msg(true, '', [
+        { id: 1, tag: 'in-443', remark: '', protocol: 'vless', port: 443 },
+      ]);
     if (url === '/panel/api/tunnels/status/8')
       return new Msg(true, '', {
         connected: true,
@@ -253,14 +256,22 @@ test('a tunnel already on a kernel carrier keeps the advanced engines in view', 
   ).toBe('true');
 });
 
-test('creates a gaming tunnel on C-Tunnel without offering inbounds to route through it', async () => {
+test('a C-Tunnel tunnel can carry inbounds, and drops the settings of a method that was switched away from', async () => {
   openTunnels();
   await startTunnel('gm1', 'C-Tunnel gaming', 'Game UDP (lowest delay)');
+  // The method in use says what it is for.
+  expect(screen.getByRole('note').textContent).toMatch(/lowest ping/i);
 
-  expect(screen.queryByLabelText('Inbounds that leave through this tunnel')).toBeNull();
-  fireEvent.change(screen.getByLabelText('Forwarded ports'), { target: { value: '27015=27015' } });
-  fireEvent.keyDown(screen.getByLabelText('Forwarded ports'), { key: 'Enter', keyCode: 13 });
-  fireEvent.change(screen.getByLabelText('dialerIp'), { target: { value: '198.51.100.9' } });
+  expect(screen.queryByLabelText('edge')).toBeNull();
+  fireEvent.mouseDown(screen.getByLabelText('mtu'));
+  fireEvent.click(await screen.findByText('1400'));
+  fireEvent.mouseDown(screen.getByLabelText('Transport'));
+  fireEvent.click(await screen.findByText('WebSocket over TLS (ports only)'));
+  fireEvent.change(await screen.findByLabelText('edge'), { target: { value: 'cdn.example.com' } });
+  expect(screen.queryByLabelText('mtu')).toBeNull();
+
+  fireEvent.mouseDown(screen.getByLabelText('Inbounds that leave through this tunnel'));
+  fireEvent.click(await screen.findByText('in-443'));
   fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
 
   await waitFor(() =>
@@ -271,31 +282,24 @@ test('creates a gaming tunnel on C-Tunnel without offering inbounds to route thr
         address: '198.51.100.7',
         port: 8443,
         engine: 'ctunnel',
-        transport: 'game-udp',
-        forwardPorts: ['27015=27015'],
-        routeInbounds: [],
+        transport: 'wss',
+        forwardPorts: [],
+        routeInbounds: ['in-443'],
         mode: 'reverse',
-        options: { dialerIp: '198.51.100.9' },
+        options: { edge: 'cdn.example.com' },
       },
       JSON_HEADERS,
     ),
   );
 });
 
-test('the edit dialog of a C-Tunnel entry offers no inbounds to route', async () => {
+test('a C-Tunnel entry with a relay offers a speed test through the tunnel', async () => {
   listed = [
-    {
-      ...carrierPortal,
-      id: 12,
-      name: 'gm2',
-      engine: 'ctunnel',
-      transport: 'game-udp',
-      routeInbounds: null,
-    },
+    { ...carrierPortal, id: 12, name: 'gm2', engine: 'ctunnel', mode: 'direct', relayPort: 63501 },
+    { ...carrierPortal, id: 13, name: 'gm3', engine: 'ctunnel', mode: 'direct', relayPort: 0 },
   ];
   openTunnels();
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit gm2' }));
-  expect(await screen.findByLabelText('Transport')).toBeTruthy();
-  expect(screen.queryByLabelText('Inbounds that leave through this tunnel')).toBeNull();
+  expect(await screen.findByRole('button', { name: 'Speed test gm2' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Speed test gm3' })).toBeNull();
 });

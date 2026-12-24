@@ -4008,11 +4008,6 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "built in",
         "type": "string"
       },
-      "relayless": {
-        "description": "Relayless engines carry forwarded ports only, so a form offers no inbounds to route through them.",
-        "example": false,
-        "type": "boolean"
-      },
       "transports": {
         "items": {
           "$ref": "#/components/schemas/ForwardingTransport"
@@ -4025,7 +4020,6 @@ export const SCHEMAS: Record<string, unknown> = {
       "label",
       "options",
       "pinned",
-      "relayless",
       "transports"
     ],
     "type": "object"
@@ -4060,13 +4054,36 @@ export const SCHEMAS: Record<string, unknown> = {
       "label": {
         "example": "Profile",
         "type": "string"
+      },
+      "labelFa": {
+        "description": "LabelFa is Label in Persian. Methods are the transports that read the setting; empty means all of them.",
+        "example": "پروفایل",
+        "type": "string"
+      },
+      "methods": {
+        "example": [
+          "wss",
+          "wssmux"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "optional": {
+        "description": "Optional marks an address that may stay empty.",
+        "example": false,
+        "type": "boolean"
       }
     },
     "required": [
       "choices",
       "default",
       "key",
-      "label"
+      "label",
+      "labelFa",
+      "methods",
+      "optional"
     ],
     "type": "object"
   },
@@ -7385,6 +7402,17 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "methods": {
+        "description": "Methods are the transports or carriers that read the setting; empty means all of them.",
+        "example": [
+          "tcp",
+          "tcpmux"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
       "min": {
         "example": 0,
         "format": "int64",
@@ -7407,6 +7435,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "key",
       "kind",
       "max",
+      "methods",
       "min",
       "mode",
       "role"
@@ -8240,7 +8269,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "relayPort": {
-        "description": "RelayPort is the loopback port both ends of a BackPack tunnel use to carry Xray traffic; zero means none.",
+        "description": "RelayPort is the loopback port both ends of a tunnel use to carry Xray traffic; zero means none.",
         "example": 63500,
         "type": "integer"
       },

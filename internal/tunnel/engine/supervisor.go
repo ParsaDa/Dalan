@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,6 +25,7 @@ const (
 type process struct {
 	cmd    *exec.Cmd
 	config string
+	files  map[string]string
 	exited chan struct{}
 	output *outputLog
 }
@@ -42,6 +44,9 @@ type Supervisor struct {
 	// Render writes the configuration file of a tunnel; Args turns that file's path into the command line.
 	Render func(model.ServerTunnel) (string, error)
 	Args   func(configPath string) []string
+	// Files are further files a tunnel's configuration names, by the suffix they get after the tunnel's name.
+	// A change in one is written in place without a restart, because the engine reloads it.
+	Files func(model.ServerTunnel) (map[string]string, error)
 	// NotInstalled is what Reconcile returns when tunnels are wanted but Binary is missing.
 	NotInstalled error
 	// Leftovers lists the files an engine writes for a tunnel besides its configuration; they go when it stops.
@@ -85,12 +90,16 @@ func (s *Supervisor) removeLeftovers(name string) {
 // Reconcile starts, restarts and stops engines until the running set matches the given tunnels.
 func (s *Supervisor) Reconcile(tunnels []model.ServerTunnel) error {
 	desired := map[string]string{}
+	files := map[string]map[string]string{}
 	var firstErr error
 	for _, t := range tunnels {
 		if !t.Enable || !s.Wants(t) {
 			continue
 		}
 		rendered, err := s.Render(t)
+		if err == nil && s.Files != nil {
+			files[t.Name], err = s.Files(t)
+		}
 		if err != nil {
 			if firstErr == nil {
 				firstErr = err
@@ -111,6 +120,15 @@ func (s *Supervisor) Reconcile(tunnels []model.ServerTunnel) error {
 			if !ok {
 				_ = os.Remove(s.configPath(name))
 			}
+			for suffix := range p.files {
+				if _, kept := files[name][suffix]; !kept {
+					path := filepath.Join(s.Dir, name+suffix)
+					_ = os.Remove(path)
+					if dir := filepath.Dir(path); dir != filepath.Clean(s.Dir) {
+						_ = os.Remove(dir) // refuses while another file is left in it
+					}
+				}
+			}
 		}
 	}
 	if len(desired) == 0 {
@@ -120,10 +138,16 @@ func (s *Supervisor) Reconcile(tunnels []model.ServerTunnel) error {
 		return s.NotInstalled
 	}
 	for name, rendered := range desired {
-		if _, running := s.processes[name]; running {
+		if p, running := s.processes[name]; running {
+			if !maps.Equal(p.files, files[name]) {
+				if err := s.writeFiles(name, files[name]); err != nil && firstErr == nil {
+					firstErr = err
+				}
+				p.files = files[name]
+			}
 			continue
 		}
-		if err := s.startLocked(name, rendered); err != nil && firstErr == nil {
+		if err := s.startLocked(name, rendered, files[name]); err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}
@@ -149,8 +173,28 @@ func (s *Supervisor) runHook(hook func(name string) []string, name string) error
 	return nil
 }
 
-func (s *Supervisor) startLocked(name, rendered string) error {
+// writeFiles replaces each file whole, so an engine never reads a certificate that is half written.
+func (s *Supervisor) writeFiles(name string, files map[string]string) error {
+	for suffix, content := range files {
+		path := filepath.Join(s.Dir, name+suffix)
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path+".new", []byte(content), 0o600); err != nil {
+			return err
+		}
+		if err := os.Rename(path+".new", path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Supervisor) startLocked(name, rendered string, files map[string]string) error {
 	if err := os.MkdirAll(s.Dir, 0o700); err != nil {
+		return err
+	}
+	if err := s.writeFiles(name, files); err != nil {
 		return err
 	}
 	// The file holds the tunnel's secrets, so it is written owner-only before the engine ever reads it.
@@ -178,7 +222,7 @@ func (s *Supervisor) startLocked(name, rendered string) error {
 		_ = s.runHook(s.After, name)
 		return fmt.Errorf("start %s for tunnel %q: %w", s.Name, name, err)
 	}
-	p := &process{cmd: cmd, config: rendered, exited: make(chan struct{}), output: output}
+	p := &process{cmd: cmd, config: rendered, files: files, exited: make(chan struct{}), output: output}
 	s.processes[name] = p
 	go s.watch(name, p)
 	return nil
@@ -205,7 +249,7 @@ func (s *Supervisor) watch(name string, p *process) {
 	if err := s.runHook(s.After, name); err != nil {
 		logger.Warningf("%v", err)
 	}
-	if err := s.startLocked(name, p.config); err != nil {
+	if err := s.startLocked(name, p.config, p.files); err != nil {
 		logger.Warningf("%s engine for tunnel %q could not be restarted: %v", s.Name, name, err)
 	}
 }

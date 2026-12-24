@@ -940,7 +940,6 @@ export interface ForwardingEngine {
   label: string;
   options: ForwardingSetting[];
   pinned: string;
-  relayless: boolean;
   transports: ForwardingTransport[];
 }
 
@@ -950,6 +949,9 @@ export interface ForwardingSetting {
   key: string;
   kind?: string;
   label: string;
+  labelFa: string;
+  methods: string[];
+  optional: boolean;
 }
 
 export interface ForwardingTransport {
@@ -1684,6 +1686,7 @@ export interface Option {
   key: string;
   kind: string;
   max: number;
+  methods: string[];
   min: number;
   mode: string;
   role: string;

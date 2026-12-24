@@ -2937,7 +2937,7 @@
       "modeReverse": "Reverse",
       "modeDirect": "Direct",
       "modeReverseHint": "The exit server dials the entry server. Works through filtering and behind a CDN, and carries Xray traffic.",
-      "modeDirectHint": "Layer 3 (BackPack): the entry server dials the exit server over a datagram carrier. Lowest ping, for games. Needs root and /dev/net/tun on both servers; cannot pass a CDN and is not an Xray outbound.",
+      "modeDirectHint": "El servidor de entrada llama directamente al de salida por datagramas. El menor ping, bueno para juegos. Requiere root en ambos servidores y no pasa por un CDN.",
       "modeDirectHintForwarder": "The entry server dials the exit server directly, so the exit server must be reachable from here.",
       "directAddressHint": "Address of the exit server. Leave it empty when you pick a node below.",
       "directPortHint": "The port the exit server listens on for the link.",
@@ -2961,7 +2961,9 @@
         "links": "Links",
         "pacing": "Pacing",
         "raw": "Raw carriers",
-        "layer3": "Layer 3"
+        "layer3": "Layer 3",
+        "disguise": "Camuflaje",
+        "kcp": "KCP"
       },
       "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
@@ -2979,7 +2981,15 @@
       "rakhshRawHint": "This carrier forges packets, so it needs root on both servers and the other server's address in the peer_ip option.",
       "rakhshForwardPortsHint": "Optional. Ports opened on this server and carried to the other server as listen=target, for example 443=127.0.0.1:2096; add /udp after the target for UDP. To send inbound traffic out through this tunnel, use the inbounds field below instead. Press Enter after each one.",
       "modeDirectHintRakhsh": "The entry server dials the exit server, which listens on the port above. The tunnel is still an Xray outbound. Set l3_addr in the advanced options to also get a routed tun device (needs root).",
-      "filledFromNode": "Leave it empty: the panel fills in the dialling server's address because it creates both ends."
+      "filledFromNode": "Leave it empty: the panel fills in the dialling server's address because it creates both ends.",
+      "methodGroups": {
+        "filtered": "Para rutas filtradas",
+        "web": "Parece un sitio web o va tras un CDN",
+        "fast": "Rápido en una ruta limpia",
+        "lossy": "Para juegos y rutas con pérdidas",
+        "raw": "Cuando TCP y UDP normales están bloqueados",
+        "rest": "Otros"
+      }
     },
     "enrolments": {
       "title": "Add node with a command",

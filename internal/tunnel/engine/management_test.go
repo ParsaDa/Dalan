@@ -54,7 +54,7 @@ func TestNodeManagementRidesAsAnExtraLoopbackForwardOfItsTunnelOnEitherEngine(t 
 			if engineID == model.TunnelEngineRakhsh {
 				rendered, err = rakhsh.RenderConfig(got[0], "")
 			} else {
-				rendered, err = backpack.RenderConfig(got[0])
+				rendered, err = backpack.RenderConfig(got[0], "")
 			}
 			if err != nil {
 				t.Fatalf("render: %v", err)

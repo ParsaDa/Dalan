@@ -77,7 +77,7 @@ func TestReconcileRunsOneEnginePerEnabledBackpackTunnel(t *testing.T) {
 	if log[1] != configPath {
 		t.Fatalf("engine was started with %q, want -c %q", log[1], configPath)
 	}
-	want, _ := RenderConfig(bridge("de1", "tcp"))
+	want, _ := RenderConfig(bridge("de1", "tcp"), "")
 	got, err := os.ReadFile(configPath)
 	if err != nil || string(got) != want {
 		t.Fatalf("config file = %q (%v), want %q", got, err, want)

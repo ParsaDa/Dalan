@@ -1,13 +1,17 @@
-// Package tunnelroute wires the tunnels of the BackPack and Rakhsh engines into the generated Xray config.
+// Package tunnelroute wires the tunnels of every engine into the generated Xray config.
 package tunnelroute
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"strconv"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/carrier"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
@@ -42,7 +46,7 @@ func Apply(cfg *xray.Config, tunnels []model.ServerTunnel) error {
 	changed, speedtestOut := false, false
 
 	for _, t := range tunnels {
-		if !t.Enable || t.ParentId > 0 || !model.ExternalEngine(t.Engine) || t.RelayPort == 0 {
+		if !t.Enable || t.ParentId > 0 || t.RelayPort == 0 || !hasRelay(t.Engine) {
 			continue
 		}
 		changed = true
@@ -101,13 +105,45 @@ func Apply(cfg *xray.Config, tunnels []model.ServerTunnel) error {
 	return nil
 }
 
-// The entry end reaches the exit end's relay through the engine's loopback forward, so the relay is a plain SOCKS hop.
+// RelayEndpoints says where the entry end dials the relay of a tunnel, and which address beside loopback the
+// exit end has to answer it at ("" for none).
+func RelayEndpoints(t model.ServerTunnel) (dial, door string) {
+	if t.Engine == model.TunnelEngineBackpack {
+		return backpack.RelayEndpoints(t)
+	}
+	return forwarder.RelayEndpoints(t)
+}
+
+// RelayDial opens connections through an entry tunnel, so they leave at the exit server.
+func RelayDial(t model.ServerTunnel) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	dial, _ := RelayEndpoints(t)
+	return backpack.RelayDial(t, dial)
+}
+
+// Doors are the addresses this server's exit tunnels have to answer the relay at, with the loopback address each
+// leads to: Xray listens on loopback only, because the interface may not exist yet when it starts.
+func Doors(tunnels []model.ServerTunnel) []carrier.Relay {
+	var doors []carrier.Relay
+	for _, t := range tunnels {
+		if !t.Enable || t.Role != model.TunnelRoleBridge || t.ParentId > 0 || t.RelayPort == 0 {
+			continue
+		}
+		if _, door := RelayEndpoints(t); door != "" {
+			doors = append(doors, carrier.Relay{Listen: door, Dial: net.JoinHostPort("127.0.0.1", strconv.Itoa(t.RelayPort))})
+		}
+	}
+	return doors
+}
+
+// The relay is a plain SOCKS hop: the engine or its interface carries it to the exit.
 func relayOutbound(t model.ServerTunnel) map[string]any {
 	user, pass := backpack.RelayCredentials(t)
+	dial, _ := RelayEndpoints(t)
+	host, _, _ := net.SplitHostPort(dial)
 	return map[string]any{
 		"tag": PortalOutboundTag(t.Name), "protocol": "socks",
 		"settings": map[string]any{
-			"address": "127.0.0.1", "port": t.RelayPort, "user": user, "pass": pass,
+			"address": host, "port": t.RelayPort, "user": user, "pass": pass,
 		},
 	}
 }
@@ -118,10 +154,14 @@ func relayInbound(t model.ServerTunnel) xray.InboundConfig {
 		"auth": "password", "udp": false,
 		"accounts": []any{map[string]any{"user": user, "pass": pass}},
 	})
-	return xray.InboundConfig{
+	in := xray.InboundConfig{
 		Listen: json_util.RawMessage(`"127.0.0.1"`), Port: t.RelayPort, Protocol: "socks",
 		Settings: settings, Tag: relayInboundTag(t.Name),
 	}
+	if forwarder.SendsRealClientIP(t) {
+		in.StreamSettings = json_util.RawMessage(`{"network":"raw","sockopt":{"acceptProxyProtocol":true}}`)
+	}
+	return in
 }
 
 // Routable reports whether an entry tunnel exists as an outbound in the generated config: every engine
@@ -131,6 +171,11 @@ func Routable(t model.ServerTunnel) bool {
 		return false
 	}
 	return t.RelayPort > 0
+}
+
+// hasRelay leaves out the rows of an engine this version no longer has.
+func hasRelay(engine string) bool {
+	return model.ExternalEngine(engine) || engine == model.TunnelEngineCTunnel
 }
 
 func hasEntry(tunnels []model.ServerTunnel) bool {

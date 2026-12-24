@@ -42,6 +42,15 @@ type externalEngine struct {
 	preinstalled bool
 }
 
+func init() {
+	backpack.HelperInstaller.Client = func() *http.Client { return (&SettingService{}).NewProxiedHTTPClient(engineInstallTimeout) }
+	backpack.HelperInstaller.Ready = func() {
+		if err := (&TunnelService{}).ReconcileEngines(); err != nil {
+			logger.Warning("tunnel engines:", err)
+		}
+	}
+}
+
 func backpackEngine() externalEngine {
 	return externalEngine{
 		id: model.TunnelEngineBackpack, label: "BackPack", preinstalled: true,

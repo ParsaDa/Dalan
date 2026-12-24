@@ -123,7 +123,7 @@ func diallerAddressKey(spec tunnel.PortalSpec) string {
 	switch {
 	case spec.Engine == model.TunnelEngineRakhsh && slices.Contains(rakhsh.RawCarriers, spec.Transport):
 		return "peer_ip"
-	case spec.Engine == model.TunnelEngineCTunnel:
+	case spec.Engine == model.TunnelEngineCTunnel, spec.Engine == model.TunnelEngineCarrier:
 		return "dialerIp"
 	}
 	return ""

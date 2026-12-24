@@ -1105,11 +1105,16 @@ export const EXAMPLES: Record<string, unknown> = {
         "default": "balanced",
         "key": "profile",
         "kind": "ip",
-        "label": "Profile"
+        "label": "Profile",
+        "labelFa": "پروفایل",
+        "methods": [
+          "wss",
+          "wssmux"
+        ],
+        "optional": false
       }
     ],
     "pinned": "built in",
-    "relayless": false,
     "transports": [
       {
         "direct": true,
@@ -1128,7 +1133,13 @@ export const EXAMPLES: Record<string, unknown> = {
     "default": "balanced",
     "key": "profile",
     "kind": "ip",
-    "label": "Profile"
+    "label": "Profile",
+    "labelFa": "پروفایل",
+    "methods": [
+      "wss",
+      "wssmux"
+    ],
+    "optional": false
   },
   "ForwardingTransport": {
     "direct": true,
@@ -2029,6 +2040,10 @@ export const EXAMPLES: Record<string, unknown> = {
     "key": "edge_ip",
     "kind": "string",
     "max": 0,
+    "methods": [
+      "tcp",
+      "tcpmux"
+    ],
     "min": 0,
     "mode": "reverse",
     "role": "bridge"

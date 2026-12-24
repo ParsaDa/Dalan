@@ -12,6 +12,8 @@ import {
   transportsFor,
 } from '@/pages/tunnels/forwardingEngines';
 
+const extra = { labelFa: '', methods: [] as string[], optional: false };
+
 const tr = (id: string, reverse: boolean, direct: boolean) => ({
   id,
   label: id.toUpperCase(),
@@ -23,7 +25,6 @@ const rathole: ForwardingEngine = {
   id: 'rathole',
   label: 'Rathole',
   pinned: 'v0.5.0',
-  relayless: false,
   transports: [tr('tcp', true, false), tr('noise', true, false)],
   options: [],
 };
@@ -31,7 +32,6 @@ const gost: ForwardingEngine = {
   id: 'gost',
   label: 'GOST',
   pinned: 'v3.3.3',
-  relayless: false,
   transports: [tr('tls', true, true), tr('ws', true, true)],
   options: [],
 };
@@ -39,7 +39,6 @@ const singbox: ForwardingEngine = {
   id: 'singbox',
   label: 'sing-box',
   pinned: 'v1.14.4',
-  relayless: false,
   transports: [tr('tcp-tls', false, true)],
   options: [],
 };
@@ -47,10 +46,16 @@ const mixed: ForwardingEngine = {
   id: 'kariz',
   label: 'Kariz',
   pinned: 'v2.8.1',
-  relayless: false,
   transports: [tr('a', true, false), tr('b', false, true)],
   options: [
-    { key: 'profile', label: 'Profile', choices: ['balanced', 'gaming'], default: 'balanced' },
+    {
+      ...extra,
+      key: 'profile',
+      label: 'Profile',
+      labelFa: 'پروفایل',
+      choices: ['balanced', 'gaming'],
+      default: 'balanced',
+    },
   ],
 };
 
@@ -58,10 +63,16 @@ const carrier: ForwardingEngine = {
   id: 'carrier',
   label: 'Kernel carriers',
   pinned: 'built in',
-  relayless: false,
   transports: [tr('gre', true, true)],
   options: [
-    { key: 'dialerIp', label: 'Public IPv4 address', choices: [], default: '', kind: 'ip' },
+    {
+      ...extra,
+      key: 'dialerIp',
+      label: 'Public IPv4 address',
+      choices: [],
+      default: '',
+      kind: 'ip',
+    },
   ],
 };
 
@@ -116,7 +127,7 @@ describe('forwarding engines', () => {
       ...carrier,
       options: [
         ...carrier.options,
-        { key: 'sni', label: 'Host name', choices: [], default: '', kind: 'text' },
+        { ...extra, key: 'sni', label: 'Host name', choices: [], default: '', kind: 'text' },
       ],
     };
     const options = settingsAsOptions(withName);
@@ -125,6 +136,19 @@ describe('forwarding engines', () => {
       { key: 'sni', kind: 'text', hintEn: 'Host name' },
     ]);
     expect(requiredSettings(options)).toEqual(['dialerIp']);
+  });
+
+  it('writes the hint in both languages, and leaves an optional address optional', () => {
+    const [profile] = settingsAsOptions(mixed);
+    expect([profile.hintEn, profile.hintFa]).toEqual([
+      'Profile. Default: balanced.',
+      'پروفایل. پیش‌فرض: balanced.',
+    ]);
+    const optional = settingsAsOptions({
+      ...carrier,
+      options: carrier.options.map((o) => ({ ...o, optional: true })),
+    });
+    expect(requiredSettings(optional)).toEqual([]);
   });
 
   it('knows which engine is part of the panel and has nothing to install', () => {

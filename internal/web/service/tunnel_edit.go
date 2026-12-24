@@ -78,11 +78,17 @@ func applyExitEdit(old, next *model.ServerTunnel, edit TunnelEdit) error {
 		return nil
 	}
 	next.Options = maps.Clone(edit.Options)
+	if public, ok := old.Options["tls_public"]; ok {
+		if next.Options == nil {
+			next.Options = map[string]any{}
+		}
+		next.Options["tls_public"] = public
+	}
 	if next.Mode == model.TunnelModeDirect {
 		return keepLinkAddresses(next, old.Options)
 	}
 	// Rendering is the engine's own validation of the options.
-	_, err := backpack.RenderConfig(*next)
+	_, err := backpack.RenderConfig(*next, "")
 	return err
 }
 
@@ -96,7 +102,7 @@ func keepLinkAddresses(next *model.ServerTunnel, stored map[string]any) error {
 			next.Options[key] = stored[key]
 		}
 	}
-	_, err := backpack.RenderConfig(*next)
+	_, err := backpack.RenderConfig(*next, "")
 	return err
 }
 
@@ -132,19 +138,22 @@ func (s *TunnelService) applyEntryEdit(old, next *model.ServerTunnel, edit Tunne
 			break
 		}
 		next.ForwardPorts, next.Options, next.Transport = edit.ForwardPorts, maps.Clone(edit.Options), edit.Transport
+		if err := forwarder.CheckMethods(*next); err != nil {
+			return err
+		}
 		if err := forwarder.Validate(*next); err != nil {
 			return err
 		}
 	}
 	if next.Engine == model.TunnelEngineBackpack {
-		if _, err := backpack.RenderConfig(*next); err != nil {
+		if _, err := backpack.RenderConfig(*next, ""); err != nil {
 			return err
 		}
 	}
 	if err := s.refuseChangeWhileCarrying(old, next); err != nil {
 		return err
 	}
-	if next.Port != old.Port && listensOnPort(*next) {
+	if listensOnPort(*next) && (next.Port != old.Port || !listensOnPort(*old)) {
 		return s.checkPortFree(next.Port, old.Id)
 	}
 	return nil

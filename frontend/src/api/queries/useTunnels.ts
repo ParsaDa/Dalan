@@ -32,7 +32,9 @@ const TunnelListSchema = z.array(
   }),
 );
 // Only choice options carry a list of values; the API sends null for the rest.
-const TunnelOptionListSchema = z.array(OptionSchema.extend({ choices: stringList }));
+const TunnelOptionListSchema = z.array(
+  OptionSchema.extend({ choices: stringList, methods: stringList }),
+);
 export type TunnelOption = z.infer<typeof TunnelOptionListSchema>[number];
 
 export type NewPortalValues =

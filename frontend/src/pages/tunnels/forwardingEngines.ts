@@ -72,17 +72,18 @@ export function settingsAsOptions(engine: ForwardingEngine | undefined): TunnelO
     mode: 'both',
     group: 'general',
     choices: setting.choices,
-    min: setting.kind === 'ip' ? 1 : 0,
+    methods: setting.methods,
+    min: setting.kind === 'ip' && !setting.optional ? 1 : 0,
     max: 0,
-    hintEn: settingHint(setting),
-    hintFa: settingHint(setting),
+    hintEn: withDefault(setting, setting.label, 'Default'),
+    hintFa: withDefault(setting, setting.labelFa || setting.label, 'پیش‌فرض'),
   }));
 }
 
-function settingHint(setting: ForwardingEngine['options'][number]): string {
+function withDefault(setting: ForwardingEngine['options'][number], hint: string, word: string) {
   return setting.kind === 'ip' || setting.kind === 'text'
-    ? setting.label
-    : `${setting.label}. Default: ${setting.default}.`;
+    ? hint
+    : `${hint}. ${word}: ${setting.default}.`;
 }
 
 // The settings a tunnel cannot be made without: an address has no default to fall back on.

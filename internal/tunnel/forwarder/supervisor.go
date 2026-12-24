@@ -31,6 +31,15 @@ func (e Engine) NewSupervisor(binary, dir string) *engine.Supervisor {
 			return []string{filepath.Join(dir, name+".crt"), filepath.Join(dir, name+".key")}
 		},
 	}
+	if e.Files != nil {
+		sup.Files = func(t model.ServerTunnel) (map[string]string, error) {
+			p, err := e.PlanFor(t, dir)
+			if err != nil {
+				return nil, err
+			}
+			return e.Files(p)
+		}
+	}
 	if e.Env != nil {
 		sup.Env = e.Env(dir)
 	}
@@ -46,11 +55,11 @@ func (e Engine) NewSupervisor(binary, dir string) *engine.Supervisor {
 // socksGreeting offers password authentication, which is the only method the exit's relay inbound accepts.
 var socksGreeting = []byte{5, 1, 2}
 
-// RelayRTT sends a SOCKS5 greeting to the entry's relay port and reports how long the answer took. The
+// RelayRTT sends a SOCKS5 greeting to the relay as the entry reaches it and reports how long the answer took. The
 // answer comes from the exit's Xray, so it proves the whole path through the engine, not a local listener.
-func RelayRTT(port int, timeout time.Duration) (time.Duration, bool) {
+func RelayRTT(addr string, timeout time.Duration) (time.Duration, bool) {
 	start := time.Now()
-	conn, err := (&net.Dialer{Timeout: timeout}).DialContext(context.Background(), "tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	conn, err := (&net.Dialer{Timeout: timeout}).DialContext(context.Background(), "tcp", addr)
 	if err != nil {
 		return 0, false
 	}
@@ -66,6 +75,9 @@ func RelayRTT(port int, timeout time.Duration) (time.Duration, bool) {
 	return max(time.Since(start), time.Microsecond), true
 }
 
+// AnswerHint says what to do when the exit's relay does not answer.
+const AnswerHint = "the exit server does not answer through the tunnel. If this tunnel was made before Dalan 0.8.0, import its setup link again on the other server"
+
 // Check says whether a tunnel end is up. The entry end proves it through its relay and reports the answer's
 // delay; the exit end has no listener of its own to ask, so its running process is all there is to show.
 func Check(t model.ServerTunnel, running func(name string) bool, timeout time.Duration) (time.Duration, bool) {
@@ -75,7 +87,8 @@ func Check(t model.ServerTunnel, running func(name string) bool, timeout time.Du
 	if t.Role != model.TunnelRolePortal || t.RelayPort == 0 {
 		return 0, true
 	}
-	return RelayRTT(t.RelayPort, timeout)
+	dial, _ := RelayEndpoints(t)
+	return RelayRTT(dial, timeout)
 }
 
 var errUnknownEngine = errors.New("unknown tunnel engine")

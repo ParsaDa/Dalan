@@ -13,13 +13,14 @@ import type {
   TunnelMode,
   TunnelOption,
 } from '@/api/queries/useTunnels';
-import TunnelOptionFields, { cleanOptions } from './TunnelOptionFields';
+import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
+import MethodSelect from './MethodSelect';
+import { BACKPACK_FALLBACKS, carriesUdp, takesFallbacks } from './backpackTransports';
 import { isForwarder, requiredSettings } from './forwardingEngines';
-import { isRawCarrier, needsPeerIp } from './rakhshCarriers';
+import { carriesRelay, isRawCarrier, needsPeerIp } from './rakhshCarriers';
 
 interface Props {
   tunnel: ServerTunnel;
-  relayless: boolean;
   options: TunnelOption[];
   transports: { value: string; label: string }[];
   inboundTagOptions: { value: string; label: string }[];
@@ -31,7 +32,6 @@ interface Props {
 // The entry end owns the shared settings; the exit end only owns where its traffic leaves and its own options.
 export default function TunnelEditModal({
   tunnel,
-  relayless,
   options,
   transports,
   inboundTagOptions,
@@ -51,10 +51,22 @@ export default function TunnelEditModal({
   const rakhshNeedsPeerIp = needsPeerIp([transport, ...(links ?? []).map((l) => l.carrier)]);
   const mode: TunnelMode = tunnel.mode === 'direct' ? 'direct' : 'reverse';
 
+  const direct = backpack && mode === 'direct';
+  const carrier = Form.useWatch(['options', 'carrier'], form) ?? tunnel.options?.carrier;
+  const method = direct ? (carrier as string | undefined) : transport;
+  const directCarriers = (
+    options.find((o) => o.mode === 'direct' && o.key === 'carrier')?.choices ?? []
+  ).map((value) => ({ value, label: value }));
+
   const submit = async () => {
     const values = await form.validateFields().catch(() => null);
     if (!values) return;
     setSaving(true);
+    const chosen = {
+      ...submittedOptions(values.options, options, mode, method),
+      // The exit end does not choose the carrier, but its file still names it.
+      ...(direct && !portal ? { carrier: method } : {}),
+    };
     try {
       const body: TunnelEditValues = portal
         ? {
@@ -65,19 +77,22 @@ export default function TunnelEditModal({
               ? {
                   transport: values.transport,
                   forwardPorts: values.forwardPorts ?? [],
-                  options: cleanOptions(values.options),
+                  options: chosen,
                 }
               : {
                   transport: mode === 'direct' ? '' : values.transport,
-                  fallbackTransports: values.fallbackTransports ?? [],
+                  fallbackTransports: takesFallbacks(values.transport)
+                    ? (values.fallbackTransports ?? [])
+                    : [],
                   forwardPorts: values.forwardPorts ?? [],
-                  acceptUdp: values.acceptUdp ?? false,
-                  options: cleanOptions(values.options),
+                  acceptUdp:
+                    (values.acceptUdp ?? false) && (direct || carriesUdp(values.transport)),
+                  options: chosen,
                 }),
           }
         : {
             exitOutbound: (values.exitOutbound ?? '').trim(),
-            options: cleanOptions(values.options),
+            options: chosen,
           };
       if (await onSubmit(tunnel.id, body)) onClose();
     } finally {
@@ -141,7 +156,7 @@ export default function TunnelEditModal({
             {rakhsh || forwarder ? (
               <>
                 <Form.Item name="transport" label={t('pages.tunnels.transport')}>
-                  <Select options={transports} />
+                  <MethodSelect engine={tunnel.engine} methods={transports} />
                 </Form.Item>
                 {rakhsh && isRawCarrier(transport) && (
                   <Alert
@@ -166,23 +181,34 @@ export default function TunnelEditModal({
               </>
             ) : (
               <>
+                {direct && (
+                  <Form.Item
+                    name={['options', 'carrier']}
+                    label={t('pages.tunnels.transport')}
+                    rules={[{ required: true, message: t('pages.tunnels.optionRequired') }]}
+                  >
+                    <MethodSelect engine="backpack" methods={directCarriers} />
+                  </Form.Item>
+                )}
                 {mode === 'reverse' && (
                   <>
                     <Form.Item name="transport" label={t('pages.tunnels.transport')}>
-                      <Select options={transports} />
+                      <MethodSelect engine="backpack" methods={transports} />
                     </Form.Item>
-                    <Form.Item
-                      name="fallbackTransports"
-                      label={t('pages.tunnels.fallbackTransports')}
-                      extra={t('pages.tunnels.fallbackTransportsHint')}
-                    >
-                      <Select
-                        mode="multiple"
-                        options={transports}
-                        tagRender={selectTagRender}
-                        allowClear
-                      />
-                    </Form.Item>
+                    {takesFallbacks(transport) && (
+                      <Form.Item
+                        name="fallbackTransports"
+                        label={t('pages.tunnels.fallbackTransports')}
+                        extra={t('pages.tunnels.fallbackTransportsHint')}
+                      >
+                        <Select
+                          mode="multiple"
+                          options={BACKPACK_FALLBACKS}
+                          tagRender={selectTagRender}
+                          allowClear
+                        />
+                      </Form.Item>
+                    )}
                   </>
                 )}
                 <Form.Item
@@ -197,16 +223,18 @@ export default function TunnelEditModal({
                     tokenSeparators={[' ', ',']}
                   />
                 </Form.Item>
-                <Form.Item
-                  name="acceptUdp"
-                  label={t('pages.tunnels.acceptUdp')}
-                  valuePropName="checked"
-                >
-                  <Switch />
-                </Form.Item>
+                {(direct || carriesUdp(transport)) && (
+                  <Form.Item
+                    name="acceptUdp"
+                    label={t('pages.tunnels.acceptUdp')}
+                    valuePropName="checked"
+                  >
+                    <Switch />
+                  </Form.Item>
+                )}
               </>
             )}
-            {!relayless && (mode === 'reverse' || rakhsh || forwarder) && (
+            {(!rakhsh || carriesRelay(transport)) && (
               <Form.Item
                 name="routeInbounds"
                 label={t('pages.tunnels.routeInbounds')}
@@ -234,16 +262,23 @@ export default function TunnelEditModal({
           <TunnelOptionFields
             options={options}
             mode={mode}
-            skip={mode === 'direct' ? ['local_ip', 'peer_ip'] : []}
+            method={method}
+            skip={['tls_public', ...(direct ? ['carrier', 'local_ip', 'peer_ip'] : [])]}
           />
         )}
         {forwarder && portal && (
-          <TunnelOptionFields options={options} mode={mode} pinned={requiredSettings(options)} />
+          <TunnelOptionFields
+            options={options}
+            mode={mode}
+            method={method}
+            pinned={requiredSettings(options)}
+          />
         )}
         {rakhsh && (
           <TunnelOptionFields
             options={options}
             mode={mode}
+            method={method}
             forRole={portal ? 'portal' : 'bridge'}
             pinned={rakhshNeedsPeerIp ? ['peer_ip'] : []}
           />

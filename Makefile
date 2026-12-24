@@ -63,7 +63,7 @@ race: dist-stub ## Go tests with the race detector (needs a C compiler)
 NODE_E2E_BIN = $(CURDIR)/.cache/node-e2e/x-ui$(shell go env GOEXE)
 NODE_E2E_BACKPACK = $(CURDIR)/.cache/node-e2e/backpack$(shell go env GOEXE)
 NODE_E2E_BACKPACK_SRC = $(CURDIR)/.cache/node-e2e/backpack-src
-BACKPACK_REF ?= v1.9.0
+BACKPACK_REF ?= v2.1.0
 node-e2e: dist-stub ## Master+node sync end to end with two real panel processes
 	go build -o $(NODE_E2E_BIN) .
 	go build -o $(XRAY_E2E_BIN) github.com/xtls/xray-core/main

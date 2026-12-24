@@ -2937,7 +2937,7 @@
       "modeReverse": "Reverse",
       "modeDirect": "Direct",
       "modeReverseHint": "The exit server dials the entry server. Works through filtering and behind a CDN, and carries Xray traffic.",
-      "modeDirectHint": "Layer 3 (BackPack): the entry server dials the exit server over a datagram carrier. Lowest ping, for games. Needs root and /dev/net/tun on both servers; cannot pass a CDN and is not an Xray outbound.",
+      "modeDirectHint": "入口伺服器透過資料報直接連線出口伺服器。延遲最低，適合遊戲。兩台伺服器都需要 root，且不能經過 CDN。",
       "modeDirectHintForwarder": "The entry server dials the exit server directly, so the exit server must be reachable from here.",
       "directAddressHint": "Address of the exit server. Leave it empty when you pick a node below.",
       "directPortHint": "The port the exit server listens on for the link.",
@@ -2961,7 +2961,9 @@
         "links": "Links",
         "pacing": "Pacing",
         "raw": "Raw carriers",
-        "layer3": "Layer 3"
+        "layer3": "Layer 3",
+        "disguise": "偽裝",
+        "kcp": "KCP"
       },
       "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
@@ -2979,7 +2981,15 @@
       "rakhshRawHint": "This carrier forges packets, so it needs root on both servers and the other server's address in the peer_ip option.",
       "rakhshForwardPortsHint": "Optional. Ports opened on this server and carried to the other server as listen=target, for example 443=127.0.0.1:2096; add /udp after the target for UDP. To send inbound traffic out through this tunnel, use the inbounds field below instead. Press Enter after each one.",
       "modeDirectHintRakhsh": "The entry server dials the exit server, which listens on the port above. The tunnel is still an Xray outbound. Set l3_addr in the advanced options to also get a routed tun device (needs root).",
-      "filledFromNode": "Leave it empty: the panel fills in the dialling server's address because it creates both ends."
+      "filledFromNode": "Leave it empty: the panel fills in the dialling server's address because it creates both ends.",
+      "methodGroups": {
+        "filtered": "適合被過濾的線路",
+        "web": "看起來像網站，或走 CDN",
+        "fast": "線路乾淨時速度快",
+        "lossy": "適合遊戲和丟包線路",
+        "raw": "一般 TCP 和 UDP 被封鎖時",
+        "rest": "其他"
+      }
     },
     "enrolments": {
       "title": "Add node with a command",

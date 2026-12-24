@@ -3,6 +3,7 @@ package tunnelroute
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/carrier"
 	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
@@ -267,10 +269,82 @@ func TestRakhshRelayMakesAnEntryTunnelRoutable(t *testing.T) {
 	}
 }
 
-func TestACTunnelEntryIsNoOutboundBecauseItHasNoRelay(t *testing.T) {
-	entry := model.ServerTunnel{Name: "ct1", Role: model.TunnelRolePortal, Engine: model.TunnelEngineCTunnel, Enable: true}
-	if Routable(entry) {
-		t.Fatal("a C-Tunnel entry tunnel is listed as an Xray outbound, but it carries forwarded ports only")
+func TestTheOutboundOfATunnelDialsTheRelayWhereItsEngineReachesTheExit(t *testing.T) {
+	ctunnel := func(transport string, options map[string]any) model.ServerTunnel {
+		return model.ServerTunnel{
+			Name: "t1", Engine: model.TunnelEngineCTunnel, Transport: transport, Enable: true,
+			Port: 24001, RelayPort: 63500, UUID: "token", Options: options,
+		}
+	}
+	direct := func(carrier, local, peer string) model.ServerTunnel {
+		return model.ServerTunnel{
+			Name: "t1", Engine: model.TunnelEngineBackpack, Mode: model.TunnelModeDirect, Enable: true,
+			Port: 24001, RelayPort: 63500, UUID: "token",
+			Options: map[string]any{"carrier": carrier, "local_ip": local, "peer_ip": peer},
+		}
+	}
+	for _, tc := range []struct {
+		name            string
+		entry, exit     model.ServerTunnel
+		address         string
+		exitAnswersThat bool
+	}{
+		{"C-Tunnel with an interface", ctunnel("game-udp", nil), ctunnel("game-udp", nil), "10.222.119.6", true},
+		{"C-Tunnel port method", ctunnel("wss", nil), ctunnel("wss", nil), "127.0.0.1", false},
+		{
+			"C-Tunnel without its interface", ctunnel("game-udp", map[string]any{"interface": "off"}),
+			ctunnel("game-udp", map[string]any{"interface": "off"}), "127.0.0.1", false,
+		},
+		{
+			"BackPack direct", direct("masque", "10.10.5.1/30", "10.10.5.2"),
+			direct("masque", "10.10.5.2/30", "10.10.5.1"), "10.10.5.2", true,
+		},
+		{
+			"BackPack direct over pck", direct("pck", "10.10.5.1/30", "10.10.5.2"),
+			direct("pck", "10.10.5.2/30", "10.10.5.1"), "127.0.0.1", false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.entry.Role, tc.exit.Role = model.TunnelRolePortal, model.TunnelRoleBridge
+			cfg := &xray.Config{}
+			if err := Apply(cfg, []model.ServerTunnel{tc.entry}); err != nil {
+				t.Fatal(err)
+			}
+			var outbounds []struct {
+				Tag      string
+				Settings struct {
+					Address string
+					Port    int
+				}
+			}
+			if err := json.Unmarshal(cfg.OutboundConfigs, &outbounds); err != nil || len(outbounds) != 1 {
+				t.Fatalf("outbounds = %s, %v", cfg.OutboundConfigs, err)
+			}
+			if o := outbounds[0]; o.Tag != "tunnel-t1" || o.Settings.Address != tc.address || o.Settings.Port != 63500 {
+				t.Fatalf("outbound = %+v, want tunnel-t1 to %s:63500", o, tc.address)
+			}
+			var want []carrier.Relay
+			if tc.exitAnswersThat {
+				want = []carrier.Relay{{Listen: tc.address + ":63500", Dial: "127.0.0.1:63500"}}
+			}
+			if got := Doors([]model.ServerTunnel{tc.exit}); !slices.Equal(got, want) {
+				t.Fatalf("exit answers at %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestTheRelayOfATunnelThatSendsRealAddressesReadsTheProxyHeader(t *testing.T) {
+	exit := model.ServerTunnel{
+		Name: "t1", Role: model.TunnelRoleBridge, Engine: model.TunnelEngineCTunnel, Transport: "tcp", Enable: true,
+		Port: 24001, RelayPort: 63500, UUID: "token", Options: map[string]any{"realClientIp": "on"},
+	}
+	cfg := &xray.Config{}
+	if err := Apply(cfg, []model.ServerTunnel{exit}); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(cfg.InboundConfigs[0].StreamSettings); !strings.Contains(got, `"acceptProxyProtocol":true`) {
+		t.Fatalf("relay inbound stream = %s: it would read the engine's PROXY header as SOCKS", got)
 	}
 }
 
