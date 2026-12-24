@@ -118,9 +118,9 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
     'onion',
     'vpn',
   ],
-  '/routing': ['routing', 'rules', 'geoip', 'geosite', 'direct', 'block'],
+  '/routing': ['routing', 'rules', 'balancer', 'geoip', 'geosite', 'direct', 'block'],
   '/settings': ['settings', 'config', 'port', 'password', 'ssl', 'telegram'],
-  '/xray': ['xray', 'templates', 'balancer', 'dns'],
+  '/xray': ['xray', 'templates', 'dns'],
   '/api-docs': ['api', 'api docs', 'swagger', 'rest api', 'endpoints'],
   '/more': ['more', 'menu', 'effects', 'theme', 'language'],
 };
@@ -548,8 +548,8 @@ export default function CommandPalette() {
         icon: <FileTextOutlined aria-hidden />,
       },
       {
-        path: '/xray#balancer',
-        title: `${t('menu.xray')} · ${t('pages.xray.Balancers')}`,
+        path: '/routing#balancer',
+        title: `${t('menu.routing')} · ${t('pages.xray.Balancers')}`,
         subtitle: t('pages.xray.Balancers'),
         keywords: ['balancers', 'leastPing', 'roundRobin', 'fallback', 'strategy'],
         icon: <ClusterOutlined aria-hidden />,

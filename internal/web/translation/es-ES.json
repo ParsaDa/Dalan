@@ -2495,7 +2495,10 @@
         "balancerFallbackCycle": "No se puede establecer este balanceador como respaldo — crearía una dependencia circular.",
         "balancerFallbackInfo": "El tráfico se enrutará a través de: Balanceador → Loopback → Servidor → Balanceador destino → Conexión saliente. Esto agrega un salto adicional a través del servidor, lo que puede introducir ligeros retrasos.",
         "fallbackBalancerHint": "Seleccione otro balanceador como respaldo",
-        "reservedPrefix": "El prefijo _bl_ está reservado para objetos loopback internos del balanceador"
+        "reservedPrefix": "El prefijo _bl_ está reservado para objetos loopback internos del balanceador",
+        "inbounds": "Entradas que lo usan",
+        "inboundsHint": "Añade una regla tras las existentes. Para repartir una entrada entre varios túneles, elige los túneles arriba y la entrada aquí.",
+        "selectorHint": "Los túneles o salidas entre los que elige. Un nombre también coincide con toda etiqueta que empiece por él."
       },
       "wireguard": {
         "secretKey": "Llave secreta",
@@ -2989,6 +2992,13 @@
         "lossy": "Para juegos y rutas con pérdidas",
         "raw": "Cuando TCP y UDP normales están bloqueados",
         "rest": "Otros"
+      },
+      "configReverse": {
+        "title": "Túneles inversos hechos con configs",
+        "hint": "Encontrados por la etiqueta reverse de clientes y salidas VLESS. Aquí solo se muestran; cámbialos en el propio config. La etiqueta de una entrada se puede elegir en Enrutamiento.",
+        "short": "Inverso por config",
+        "waiting": "Esperando al otro servidor",
+        "open": "Abrir el config de"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

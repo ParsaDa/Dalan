@@ -47,9 +47,11 @@ export const XraySettingsValueSchema = z
   .loose();
 
 export const TunnelOutboundSchema = z.object({
+  id: z.number(),
   tag: z.string(),
   name: z.string(),
   engine: z.string(),
+  mode: z.string(),
 });
 
 export type TunnelOutbound = z.infer<typeof TunnelOutboundSchema>;
@@ -164,6 +166,8 @@ export const BalancerFormSchema = z.object({
   selector: z.array(z.string()).min(1, 'pages.xray.balancerSelectorRequired'),
   fallbackTag: z.string().default(''),
   settings: BalancerStrategySettingsSchema.optional(),
+  // Not part of the balancer itself: the inbounds a routing rule sends to it.
+  inboundTags: z.array(z.string()).optional(),
 });
 
 export const OutboundTagSchema = z

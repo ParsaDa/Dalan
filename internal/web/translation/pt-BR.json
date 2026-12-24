@@ -2495,7 +2495,10 @@
         "balancerFallbackCycle": "Não é possível definir este balanceador como fallback — isso criaria uma dependência circular.",
         "balancerFallbackInfo": "O tráfego será roteado através de: Balanceador → Loopback → Servidor → Balanceador de destino → Conexão de saída. Isso adiciona um salto extra pelo servidor, o que pode introduzir pequenos atrasos.",
         "fallbackBalancerHint": "Selecione outro balanceador como fallback",
-        "reservedPrefix": "O prefixo _bl_ é reservado para objetos loopback internos do balanceador"
+        "reservedPrefix": "O prefixo _bl_ é reservado para objetos loopback internos do balanceador",
+        "inbounds": "Entradas que o usam",
+        "inboundsHint": "Adiciona uma regra após as existentes. Para dividir uma entrada entre vários túneis, escolha os túneis acima e a entrada aqui.",
+        "selectorHint": "Os túneis ou saídas entre os quais escolher. Um nome também corresponde a toda tag que começa com ele."
       },
       "wireguard": {
         "secretKey": "Chave Secreta",
@@ -2989,6 +2992,13 @@
         "lossy": "Para jogos e rotas com perda",
         "raw": "Quando TCP e UDP comuns estão bloqueados",
         "rest": "Outros"
+      },
+      "configReverse": {
+        "title": "Túneis reversos feitos com configs",
+        "hint": "Encontrados pela tag reverse de clientes e saídas VLESS. Aqui são só exibidos; altere no próprio config. A tag de uma entrada pode ser escolhida no Roteamento.",
+        "short": "Reverso por config",
+        "waiting": "Aguardando o outro servidor",
+        "open": "Abrir o config de"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

@@ -4,15 +4,17 @@ import { z } from 'zod';
 import { HttpUtil } from '@/utils';
 import { parseMsg } from '@/utils/zodValidate';
 import {
+  ConfigReverseTunnelSchema,
   ForwardingEngineSchema,
   OptionSchema,
   ServerTunnelSchema,
+  type ConfigReverseTunnel,
   type ServerTunnel,
 } from '@/generated/zod';
 import type { ForwarderEngine } from '@/pages/tunnels/forwardingEngines';
 import type { EngineRoute } from '@/schemas/engineRoute';
 
-export type { ServerTunnel };
+export type { ConfigReverseTunnel, ServerTunnel };
 export type TunnelMode = 'reverse' | 'direct';
 export type TunnelEngine = 'backpack' | 'rakhsh' | ForwarderEngine;
 export type TunnelOptionValues = Record<string, unknown>;
@@ -122,6 +124,21 @@ export function useTunnelsQuery() {
     fetchError: query.error ? (query.error as Error).message : '',
     refetch: query.refetch,
   };
+}
+
+// The reverse tunnels made with VLESS configs; they are only shown here and changed where the config is.
+export function useConfigReverseTunnels() {
+  const { data = [] } = useQuery({
+    queryKey: [...TUNNELS_KEY, 'reverse'],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const msg = await HttpUtil.get('/panel/api/tunnels/reverse', undefined, { silent: true });
+      if (!msg?.success) throw new Error(msg?.msg || 'Failed to read the reverse tunnels');
+      const list = parseMsg(msg, z.array(ConfigReverseTunnelSchema), 'tunnels/reverse').obj;
+      return Array.isArray(list) ? list : [];
+    },
+  });
+  return data;
 }
 
 export function useTunnelMutations() {

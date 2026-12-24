@@ -3712,6 +3712,81 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "ConfigReverseTunnel": {
+    "description": "ConfigReverseTunnel is one end of a reverse tunnel made with a VLESS config and not on the Tunnels page: a\nportal is a client of an inbound, whose tag is an outbound; a bridge is an outbound that dials the portal.",
+    "properties": {
+      "address": {
+        "example": "203.0.113.10:443",
+        "type": "string"
+      },
+      "clientEmail": {
+        "example": "bridge@ir",
+        "type": "string"
+      },
+      "down": {
+        "example": 2048,
+        "format": "int64",
+        "type": "integer"
+      },
+      "enable": {
+        "example": true,
+        "type": "boolean"
+      },
+      "inboundId": {
+        "example": 1,
+        "type": "integer"
+      },
+      "inboundRemark": {
+        "example": "Germany",
+        "type": "string"
+      },
+      "inboundTag": {
+        "example": "in-443-tcp",
+        "type": "string"
+      },
+      "nodeId": {
+        "example": 0,
+        "type": "integer"
+      },
+      "outboundTag": {
+        "example": "to-portal",
+        "type": "string"
+      },
+      "role": {
+        "example": "portal",
+        "type": "string"
+      },
+      "state": {
+        "example": "connected",
+        "type": "string"
+      },
+      "tag": {
+        "example": "reverse-ir",
+        "type": "string"
+      },
+      "up": {
+        "example": 1024,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "address",
+      "clientEmail",
+      "down",
+      "enable",
+      "inboundId",
+      "inboundRemark",
+      "inboundTag",
+      "nodeId",
+      "outboundTag",
+      "role",
+      "state",
+      "tag",
+      "up"
+    ],
+    "type": "object"
+  },
   "CurrentUser": {
     "description": "CurrentUser is the signed-in admin as the panel header shows it; it never carries the hash.",
     "properties": {

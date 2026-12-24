@@ -927,6 +927,23 @@ export const ClientsSummarySchema = z.object({
 });
 export type ClientsSummary = z.infer<typeof ClientsSummarySchema>;
 
+export const ConfigReverseTunnelSchema = z.object({
+  address: z.string(),
+  clientEmail: z.string(),
+  down: z.number().int(),
+  enable: z.boolean(),
+  inboundId: z.number().int(),
+  inboundRemark: z.string(),
+  inboundTag: z.string(),
+  nodeId: z.number().int(),
+  outboundTag: z.string(),
+  role: z.string(),
+  state: z.string(),
+  tag: z.string(),
+  up: z.number().int(),
+});
+export type ConfigReverseTunnel = z.infer<typeof ConfigReverseTunnelSchema>;
+
 export const CurrentUserSchema = z.object({
   username: z.string(),
 });

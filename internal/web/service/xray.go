@@ -2196,6 +2196,26 @@ func (s *XrayService) GetBalancersStatus(tags []string) ([]BalancerStatus, error
 	return statuses, nil
 }
 
+// OutboundTags lists the outbounds of the running core; ok is false when no core can be asked.
+func (s *XrayService) OutboundTags() (tags []string, ok bool) {
+	process := currentXrayProcess()
+	if process == nil || !process.IsRunning() {
+		return nil, false
+	}
+	api, err := serviceReadAPIForProcess(process.GetAPIPort(), process)
+	if err != nil {
+		return nil, false
+	}
+	if tags, err = api.OutboundTags(); err != nil {
+		if status.Code(err) == codes.Unavailable {
+			evictServiceReadAPI(api)
+		}
+		logger.Debug("list xray outbounds failed:", err)
+		return nil, false
+	}
+	return tags, true
+}
+
 // OverrideBalancer forces balancer tag onto target in the running core; an empty
 // target clears it. The panel keeps it across routing reloads until Xray restarts.
 func (s *XrayService) OverrideBalancer(tag, target string) error {

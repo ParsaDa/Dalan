@@ -14,6 +14,13 @@ _openapi:
       title: List the tunnel ends stored on this panel.
       url: '#list-the-tunnel-ends-stored-on-this-panel'
     - depth: 2
+      title: 'The reverse tunnels made with VLESS configs, found by their reverse tag:
+        role portal is a client of an inbound here whose tag is an outbound,
+        role bridge is an outbound here that dials the other server. state is
+        connected, waiting or unknown. They are read-only; change them in the
+        client or the outbound.'
+      url: '#the-reverse-tunnels-made-with-vless-configs-found-by-their-reverse-tag-role-portal-is-a-client-of-an-inbound-here-whose-tag-is-an-outbound-role-bridge-is-an-outbound-here-that-dials-the-other-server-state-is-connected-waiting-or-unknown-they-are-read-only-change-them-in-the-client-or-the-outbound'
+    - depth: 2
       title: Setup link of an entry tunnel. Importing it on the other server creates
         the matching exit end. The link never contains the entry end’s secret
         key.
@@ -226,6 +233,12 @@ _openapi:
     headings:
       - content: List the tunnel ends stored on this panel.
         id: list-the-tunnel-ends-stored-on-this-panel
+      - content: 'The reverse tunnels made with VLESS configs, found by their reverse
+          tag: role portal is a client of an inbound here whose tag is an
+          outbound, role bridge is an outbound here that dials the other server.
+          state is connected, waiting or unknown. They are read-only; change
+          them in the client or the outbound.'
+        id: the-reverse-tunnels-made-with-vless-configs-found-by-their-reverse-tag-role-portal-is-a-client-of-an-inbound-here-whose-tag-is-an-outbound-role-bridge-is-an-outbound-here-that-dials-the-other-server-state-is-connected-waiting-or-unknown-they-are-read-only-change-them-in-the-client-or-the-outbound
       - content: Setup link of an entry tunnel. Importing it on the other server creates
           the matching exit end. The link never contains the entry end’s secret
           key.
@@ -423,7 +436,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/reverse","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
     </>
   );
 }

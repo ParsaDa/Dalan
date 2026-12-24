@@ -11,6 +11,7 @@ function renderModal(onConfirm = vi.fn()) {
     <BalancerFormModal
       open
       balancer={null}
+      inboundTags={[]}
       outboundTags={['proxy', 'direct']}
       balancerTags={[]}
       balancers={[]}
@@ -74,6 +75,7 @@ describe('BalancerFormModal', () => {
       <BalancerFormModal
         open
         balancer={editing}
+        inboundTags={[]}
         outboundTags={['proxy', 'direct']}
         balancerTags={['A', 'B']}
         balancers={others}

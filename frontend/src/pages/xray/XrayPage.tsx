@@ -111,13 +111,17 @@ export default function XrayPage() {
     dirty: !saveDisabled,
     shouldBlock: shouldBlockNavigation,
   });
+  const hashSection = location.hash.replace(/^#/, '');
+  const onRouting = location.pathname === '/routing' || hashSection === 'balancer';
   const pathSection =
     location.pathname === '/outbound'
       ? 'outbound'
-      : location.pathname === '/routing'
-        ? 'routing'
+      : onRouting
+        ? hashSection === 'balancer'
+          ? 'balancer'
+          : 'routing'
         : '';
-  const sectionSlug = pathSection || location.hash.replace(/^#/, '');
+  const sectionSlug = pathSection || hashSection;
   const activeSection = SECTION_SLUGS.includes(sectionSlug) ? sectionSlug : 'advanced';
 
   const mutate = useCallback(
@@ -290,6 +294,7 @@ export default function XrayPage() {
           <BalancersTab
             templateSettings={templateSettings}
             setTemplateSettings={setTemplateSettings}
+            inboundTags={inboundTags}
             clientReverseTags={clientReverseTags}
             subscriptionOutboundTags={injectedTags}
             isMobile={isMobile}
@@ -457,7 +462,7 @@ export default function XrayPage() {
               {fetchError}
             </DlEmpty>
           </section>
-        ) : activeSection === 'routing' ? (
+        ) : onRouting ? (
           <>
             <div className="pagehead">
               <div>
@@ -467,7 +472,22 @@ export default function XrayPage() {
                 <p>{t('routing.subtitle')}</p>
               </div>
             </div>
-            {sectionBody}
+            <div>
+              <Seg
+                label={t('menu.routing')}
+                value={activeSection}
+                onChange={(v) => navigate(v === 'balancer' ? '/routing#balancer' : '/routing')}
+                options={[
+                  { value: 'routing', label: t('routing.title') },
+                  { value: 'balancer', label: t('xrayPage.balancers') },
+                ]}
+              />
+            </div>
+            {activeSection === 'balancer' ? (
+              <section className="tile">{sectionBody}</section>
+            ) : (
+              sectionBody
+            )}
           </>
         ) : activeSection === 'outbound' ? (
           sectionBody
@@ -512,7 +532,6 @@ export default function XrayPage() {
                 options={[
                   { value: 'advanced', label: t('xrayPage.json') },
                   { value: 'basic', label: t('pages.xray.basicTemplate') },
-                  { value: 'balancer', label: t('xrayPage.balancers') },
                   { value: 'dns', label: 'DNS' },
                 ]}
               />

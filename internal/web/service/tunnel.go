@@ -62,9 +62,11 @@ type TunnelService struct {
 
 // TunnelOutbound is an entry tunnel as Xray routing sees it: an outbound that rules and balancers can target.
 type TunnelOutbound struct {
+	Id     int    `json:"id" example:"1"`
 	Tag    string `json:"tag" example:"tunnel-de1"`
 	Name   string `json:"name" example:"de1"`
 	Engine string `json:"engine" example:"backpack"`
+	Mode   string `json:"mode" example:"reverse"`
 }
 
 // RoutableOutbounds lists the enabled entry tunnels that exist as outbounds in the generated Xray config.
@@ -78,7 +80,7 @@ func (s *TunnelService) RoutableOutbounds() ([]TunnelOutbound, error) {
 		if !tunnelroute.Routable(t) {
 			continue
 		}
-		out = append(out, TunnelOutbound{Tag: tunnelroute.PortalOutboundTag(t.Name), Name: t.Name, Engine: t.Engine})
+		out = append(out, TunnelOutbound{Id: t.Id, Mode: t.Mode, Tag: tunnelroute.PortalOutboundTag(t.Name), Name: t.Name, Engine: t.Engine})
 	}
 	return out, nil
 }

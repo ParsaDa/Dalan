@@ -752,6 +752,25 @@ func PrepareAddOutbound(outbound []byte) (func(*XrayAPI) error, error) {
 	}, nil
 }
 
+// OutboundTags lists the outbounds the running core has now. A VLESS reverse proxy's tag is among them only
+// while the other server is connected.
+func (x *XrayAPI) OutboundTags() ([]string, error) {
+	if x.HandlerServiceClient == nil {
+		return nil, common.NewError("xray HandlerServiceClient is not initialized")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	resp, err := (*x.HandlerServiceClient).ListOutbounds(ctx, &command.ListOutboundsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	tags := make([]string, 0, len(resp.GetOutbounds()))
+	for _, o := range resp.GetOutbounds() {
+		tags = append(tags, o.GetTag())
+	}
+	return tags, nil
+}
+
 // DelOutbound removes an outbound configuration from the Xray core by tag.
 func (x *XrayAPI) DelOutbound(tag string) error {
 	if x.HandlerServiceClient == nil {

@@ -2620,7 +2620,10 @@
         "costs": "Náklady",
         "costMatch": "Vzor značky",
         "costValue": "Váha",
-        "costRegexp": "Porovnanie regulárnym výrazom"
+        "costRegexp": "Porovnanie regulárnym výrazom",
+        "inbounds": "Vstupy, ktoré ho používajú",
+        "inboundsHint": "Pridá pravidlo za existujúce. Ak chcete rozložiť jeden vstup na viac tunelov, vyberte tunely vyššie a vstup tu.",
+        "selectorHint": "Tunely alebo výstupy, medzi ktorými vyberá. Názov zodpovedá aj každej značke, ktorá ním začína."
       },
       "wireguard": {
         "secretKey": "Tajný kľúč",
@@ -2989,6 +2992,13 @@
         "lossy": "Pre hry a trasy so stratou paketov",
         "raw": "Keď sú bežné TCP a UDP blokované",
         "rest": "Ostatné"
+      },
+      "configReverse": {
+        "title": "Reverzné tunely vytvorené konfiguráciou",
+        "hint": "Nájdené podľa značky reverse klientov a výstupov VLESS. Tu sa iba zobrazujú; meňte ich v samotnej konfigurácii. Značku vstupu možno vybrať v smerovaní.",
+        "short": "Reverzný z konfigurácie",
+        "waiting": "Čaká na druhý server",
+        "open": "Otvoriť konfiguráciu"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

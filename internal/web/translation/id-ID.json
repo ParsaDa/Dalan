@@ -2495,7 +2495,10 @@
         "balancerFallbackCycle": "Tidak dapat mengatur load balancer ini sebagai fallback — akan menciptakan dependensi siklik.",
         "balancerFallbackInfo": "Lalu lintas akan di-routing melalui: Load Balancer → Loopback → Server → Load Balancer tujuan → Koneksi keluar. Ini menambahkan hop tambahan melalui server, yang dapat menyebabkan sedikit penundaan.",
         "fallbackBalancerHint": "Pilih load balancer lain sebagai fallback",
-        "reservedPrefix": "Awalan _bl_ dicadangkan untuk objek loopback internal load balancer"
+        "reservedPrefix": "Awalan _bl_ dicadangkan untuk objek loopback internal load balancer",
+        "inbounds": "Inbound yang memakainya",
+        "inboundsHint": "Menambah aturan routing setelah yang ada. Untuk membagi satu inbound ke beberapa tunnel, pilih tunnel di atas dan inbound di sini.",
+        "selectorHint": "Tunnel atau outbound yang dipilih. Sebuah nama juga cocok dengan semua tag yang diawali dengannya."
       },
       "wireguard": {
         "secretKey": "Kunci Rahasia",
@@ -2989,6 +2992,13 @@
         "lossy": "Untuk game dan jalur dengan packet loss",
         "raw": "Saat TCP dan UDP biasa diblokir",
         "rest": "Lainnya"
+      },
+      "configReverse": {
+        "title": "Tunnel balik yang dibuat dengan config",
+        "hint": "Ditemukan dari tag reverse pada klien dan outbound VLESS. Di sini hanya ditampilkan; ubah di config-nya. Tag sisi masuk bisa dipilih di Routing.",
+        "short": "Balik lewat config",
+        "waiting": "Menunggu server lain",
+        "open": "Buka config"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

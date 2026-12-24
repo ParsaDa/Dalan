@@ -13,6 +13,7 @@ import { fmtInt } from '@/components/dl/numbers';
 import { SpeedtestTile } from '@/pages/index/dashboard/SpeedtestTile';
 import { EngineCard, TunnelCard, TunnelGroup, TunnelRow, type RowProps } from './TunnelParts';
 import { tunnelRow } from '@/pages/index/dashboard/tunnelRow';
+import ConfigReverse from './ConfigReverse';
 import LinkTestModal from './LinkTestModal';
 import PortTest from './PortTest';
 import { TunnelSpeedtest } from './TunnelSpeedtest';
@@ -43,6 +44,7 @@ import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import { useInboundOptions } from '@/api/queries/useInboundOptions';
 import {
   fetchSetupLink,
+  useConfigReverseTunnels,
   useForwardingEngines,
   useTunnelMutations,
   useTunnelOptions,
@@ -102,6 +104,7 @@ export default function TunnelsPage() {
   }, [messageApi]);
 
   const { tunnels, fetched, fetchError, refetch } = useTunnelsQuery();
+  const configReverse = useConfigReverseTunnels();
   const { create, importLink, update, setEnable, remove } = useTunnelMutations();
   const [editing, setEditing] = useState<ServerTunnel | null>(null);
   const { data: inboundOptions = [] } = useInboundOptions();
@@ -544,6 +547,7 @@ export default function TunnelsPage() {
               )}
             </section>
           )}
+          <ConfigReverse tunnels={configReverse} nodes={nodeRefs} />
         </>
       )}
 

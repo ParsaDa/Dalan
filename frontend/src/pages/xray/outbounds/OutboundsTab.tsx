@@ -1,3 +1,4 @@
+import { useConfigReverseTunnels } from '@/api/queries/useTunnels';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -272,6 +273,12 @@ export default function OutboundsTab({
         }),
     [outbounds, openvpnEnabled, openvpnStatuses],
   );
+  // On a node's inbound the tag is an outbound of that node, not of this server.
+  const reverseTunnels = useConfigReverseTunnels();
+  const reversePortals = useMemo(
+    () => reverseTunnels.filter((o) => o.role === 'portal' && o.nodeId === 0),
+    [reverseTunnels],
+  );
   // Tunnel and Tor rows follow the stored outbounds, so a stored outbound's row index is still its array index.
   const displayRows = useMemo<OutboundRow[]>(
     () => [
@@ -281,7 +288,14 @@ export default function OutboundsTab({
         testKey: `tunnel:${o.tag}`,
         tag: o.tag,
         protocol: 'tunnel',
-        tunnelEngine: o.engine,
+        tunnel: o,
+      })),
+      ...reversePortals.map((o, i) => ({
+        key: -((tunnelOutbounds?.length ?? 0) + (torOutbounds?.length ?? 0) + i + 1),
+        testKey: `reverse:${o.tag}:${o.inboundId}:${o.clientEmail}`,
+        tag: o.tag,
+        protocol: 'vless',
+        reverse: o,
       })),
       ...(torOutbounds || []).map((o, i) => ({
         key: -((tunnelOutbounds?.length ?? 0) + i + 1),
@@ -291,7 +305,7 @@ export default function OutboundsTab({
         torCountry: o.country,
       })),
     ],
-    [rows, tunnelOutbounds, torOutbounds],
+    [rows, tunnelOutbounds, torOutbounds, reversePortals],
   );
   const rowsRef = useRef<OutboundRow[]>([]);
   rowsRef.current = rows;

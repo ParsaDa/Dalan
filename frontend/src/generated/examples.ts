@@ -1021,6 +1021,21 @@ export const EXAMPLES: Record<string, unknown> = {
     "onlineCount": 1,
     "total": 2000
   },
+  "ConfigReverseTunnel": {
+    "address": "203.0.113.10:443",
+    "clientEmail": "bridge@ir",
+    "down": 2048,
+    "enable": true,
+    "inboundId": 1,
+    "inboundRemark": "Germany",
+    "inboundTag": "in-443-tcp",
+    "nodeId": 0,
+    "outboundTag": "to-portal",
+    "role": "portal",
+    "state": "connected",
+    "tag": "reverse-ir",
+    "up": 1024
+  },
   "CurrentUser": {
     "username": "admin"
   },

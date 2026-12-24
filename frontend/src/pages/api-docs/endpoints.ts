@@ -3115,6 +3115,14 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/tunnels/reverse',
+        summary:
+          'The reverse tunnels made with VLESS configs, found by their reverse tag: role portal is a client of an inbound here whose tag is an outbound, role bridge is an outbound here that dials the other server. state is connected, waiting or unknown. They are read-only; change them in the client or the outbound.',
+        responseSchema: 'ConfigReverseTunnel',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
         path: '/panel/api/tunnels/link/:id',
         summary:
           'Setup link of an entry tunnel. Importing it on the other server creates the matching exit end. The link never contains the entry end’s secret key.',

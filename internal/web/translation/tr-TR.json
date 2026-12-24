@@ -2495,7 +2495,10 @@
         "balancerFallbackCycle": "Bu dengeleyiciyi yedek olarak ayarlayamazsınız — döngüsel bağımlılık oluşturur.",
         "balancerFallbackInfo": "Trafik şu yoldan yönlendirilecektir: Dengeleyici → Loopback → Sunucu → Hedef dengeleyici → Bağlantı çıkışı. Bu, sunucu üzerinden ek bir atlama ekler ve hafif gecikmelere neden olabilir.",
         "fallbackBalancerHint": "Yedek olarak başka bir dengeleyici seçin",
-        "reservedPrefix": " _bl_ ön eki dahili dengeleyici loopback nesneleri için ayrılmıştır"
+        "reservedPrefix": " _bl_ ön eki dahili dengeleyici loopback nesneleri için ayrılmıştır",
+        "inbounds": "Bunu kullanan girişler",
+        "inboundsHint": "Mevcut kuralların sonuna bir kural ekler. Bir girişi birkaç tünele dağıtmak için yukarıda tünelleri, burada girişi seçin.",
+        "selectorHint": "Aralarından seçilecek tüneller veya çıkışlar. Bir ad, onunla başlayan tüm etiketlerle de eşleşir."
       },
       "wireguard": {
         "secretKey": "Gizli Anahtar",
@@ -2989,6 +2992,13 @@
         "lossy": "Oyunlar ve kayıplı yollar için",
         "raw": "Normal TCP ve UDP engellendiğinde",
         "rest": "Diğer"
+      },
+      "configReverse": {
+        "title": "Config ile yapılmış ters tüneller",
+        "hint": "VLESS istemci ve çıkışlarının reverse etiketiyle bulundu. Burada yalnızca gösterilir; config içinden değiştirin. Giriş etiketi Yönlendirme’de seçilebilir.",
+        "short": "Config ile ters",
+        "waiting": "Diğer sunucu bekleniyor",
+        "open": "Config aç"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

@@ -55,6 +55,7 @@ const optionCatalog = [
 ];
 let listed: Record<string, unknown>[];
 let engineInstalled: boolean;
+let configReverse: Record<string, unknown>[];
 const bridge = { ...portal, id: 2, name: 'ir1', role: 'bridge', routeInbounds: null };
 let statusOfPortal: Record<string, unknown>;
 
@@ -71,6 +72,7 @@ beforeEach(() => {
   localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [portal, bridge];
   engineInstalled = true;
+  configReverse = [];
   statusOfPortal = {
     connected: true,
     latencyMs: 182,
@@ -98,6 +100,7 @@ beforeEach(() => {
       return new Msg(true, '', [
         { id: 1, tag: 'in-9443', remark: '', protocol: 'vless', port: 9443 },
       ]);
+    if (url === '/panel/api/tunnels/reverse') return new Msg(true, '', configReverse);
     if (url === '/panel/api/tunnels/options') return new Msg(true, '', optionCatalog);
     if (url === '/panel/api/tunnels/link/1') return new Msg(true, '', 'dalan://tunnel/abc');
     if (url === '/panel/api/tunnels/status/1') return new Msg(true, '', statusOfPortal);
@@ -851,4 +854,39 @@ test('the cards view puts each node’s tunnels on one card with how many of the
   fireEvent.click(screen.getByRole('button', { name: 'Table' }));
   expect(await screen.findByRole('table')).toBeTruthy();
   expect(localStorage.getItem('dalan.tunnelsView')).toBe('table');
+});
+
+test('shows the reverse tunnels made with configs, with a way to the config and no way to change them', async () => {
+  const shared = { enable: true, inboundId: 0, inboundRemark: '', nodeId: 0, up: 0, down: 0 };
+  configReverse = [
+    {
+      ...shared,
+      tag: 'rev-ir',
+      role: 'portal',
+      state: 'waiting',
+      inboundTag: 'in-443',
+      clientEmail: 'ir',
+      outboundTag: '',
+      address: '',
+    },
+    {
+      ...shared,
+      tag: 'back-de',
+      role: 'bridge',
+      state: 'unknown',
+      inboundTag: '',
+      clientEmail: '',
+      outboundTag: 'to-de',
+      address: '192.0.2.2:443',
+    },
+  ];
+  openTunnels();
+
+  expect(await screen.findByText('rev-ir')).toBeTruthy();
+  expect(screen.getByText('Waiting for the other server')).toBeTruthy();
+  expect(screen.getByText('to-de · 192.0.2.2:443')).toBeTruthy();
+  const link = (tag: string) =>
+    screen.getByRole('link', { name: `Open the config of ${tag}` }).getAttribute('href');
+  expect([link('rev-ir'), link('back-de')]).toEqual(['/clients?search=ir', '/outbound']);
+  expect(screen.queryByRole('button', { name: 'Edit rev-ir' })).toBeNull();
 });

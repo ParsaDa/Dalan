@@ -36,7 +36,9 @@ function renderTab(isMobile: boolean, onShowTor = vi.fn()) {
             { outbounds: [{ tag: 'proxy-a', protocol: 'vmess' }] } as unknown as XraySettingsValue
           }
           setTemplateSettings={vi.fn()}
-          tunnelOutbounds={[{ tag: 'tunnel-de1', name: 'de1', engine: 'xray' }]}
+          tunnelOutbounds={[
+            { id: 1, tag: 'tunnel-de1', name: 'de1', engine: 'xray', mode: 'reverse' },
+          ]}
           torOutbounds={torOutbounds}
           torStatus={torStatus}
           outboundsTraffic={[{ tag: 'tor-de', up: 2048, down: 4096 }]}

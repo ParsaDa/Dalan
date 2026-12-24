@@ -2495,7 +2495,10 @@
         "balancerFallbackCycle": "لا يمكن تعيين هذا الموزان كبديل — سيؤدي ذلك إلى إنشاء تبعية دائرية.",
         "balancerFallbackInfo": "سيتم توجيه حركة المرور عبر: الموزان → Loopback → الخادم → الموزان المستهدف → الاتصال الخارجي. سيؤدي هذا إلى إضافة قفزة إضافية عبر الخادم، مما قد يسبب تأخيرات طفيفة.",
         "fallbackBalancerHint": "اختر موزان أحمال آخر كبديل",
-        "reservedPrefix": "البادئة _bl_ محجوزة لكائنات loopback الداخلية للموازنات"
+        "reservedPrefix": "البادئة _bl_ محجوزة لكائنات loopback الداخلية للموازنات",
+        "inbounds": "المداخل التي تستخدمه",
+        "inboundsHint": "يضيف قاعدة توجيه بعد القواعد الحالية. لتوزيع مدخل على عدة أنفاق اختر الأنفاق أعلاه والمدخل هنا.",
+        "selectorHint": "الأنفاق أو المخارج التي يختار بينها. يطابق الاسم أيضًا كل وسم يبدأ به."
       },
       "wireguard": {
         "secretKey": "المفتاح السري",
@@ -2989,6 +2992,13 @@
         "lossy": "للألعاب والمسارات التي تفقد الحزم",
         "raw": "عندما يُحجب TCP و UDP العاديان",
         "rest": "أخرى"
+      },
+      "configReverse": {
+        "title": "أنفاق عكسية مصنوعة من الإعدادات",
+        "hint": "وُجدت من خلال وسم reverse في عملاء VLESS والمخارج. تُعرض هنا فقط، وتُغيَّر من الإعداد نفسه. يمكن اختيار وسم الدخول في التوجيه.",
+        "short": "عكسي من إعداد",
+        "waiting": "بانتظار الخادم الآخر",
+        "open": "فتح إعداد"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

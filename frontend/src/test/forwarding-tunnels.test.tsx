@@ -262,8 +262,8 @@ test('a C-Tunnel tunnel can carry inbounds, and drops the settings of a method t
   // The method in use says what it is for.
   expect(screen.getByRole('note').textContent).toMatch(/lowest ping/i);
 
+  fireEvent.mouseDown(await screen.findByLabelText('mtu'));
   expect(screen.queryByLabelText('edge')).toBeNull();
-  fireEvent.mouseDown(screen.getByLabelText('mtu'));
   fireEvent.click(await screen.findByText('1400'));
   fireEvent.mouseDown(screen.getByLabelText('Transport'));
   fireEvent.click(await screen.findByText('WebSocket over TLS (ports only)'));

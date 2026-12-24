@@ -40,6 +40,7 @@ func NewTunnelController(g *gin.RouterGroup) *TunnelController {
 
 func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.GET("/list", a.list)
+	g.GET("/reverse", a.reverse)
 	g.GET("/link/:id", a.link)
 	g.GET("/status/:id", a.status)
 	g.GET("/engine", a.engine)
@@ -119,6 +120,16 @@ func (a *TunnelController) list(c *gin.Context) {
 		return
 	}
 	jsonObj(c, tunnels, nil)
+}
+
+// reverse lists the reverse tunnels made with VLESS configs, which are changed where the config is.
+func (a *TunnelController) reverse(c *gin.Context) {
+	list, err := a.tunnelService.ConfigReverseTunnels()
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.list"), err)
+		return
+	}
+	jsonObj(c, list, nil)
 }
 
 func (a *TunnelController) link(c *gin.Context) {

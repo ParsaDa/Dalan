@@ -2620,7 +2620,10 @@
         "costs": "Costs",
         "costMatch": "Tag pattern",
         "costValue": "Weight",
-        "costRegexp": "Regular expression match"
+        "costRegexp": "Regular expression match",
+        "inbounds": "Inbounds that use it",
+        "inboundsHint": "Adds a routing rule after the existing ones. To spread one inbound over several tunnels, pick the tunnels above and the inbound here.",
+        "selectorHint": "The tunnels or outbounds to choose between. A name also matches every tag that starts with it."
       },
       "wireguard": {
         "secretKey": "Secret Key",
@@ -2989,6 +2992,13 @@
         "lossy": "For games and lossy paths",
         "raw": "When ordinary TCP and UDP are blocked",
         "rest": "Other"
+      },
+      "configReverse": {
+        "title": "Reverse tunnels made with configs",
+        "hint": "Found by the reverse tag of VLESS clients and outbounds. They are only shown here; change them in the config itself. An entry tag can be picked in Routing.",
+        "short": "Reverse by config",
+        "waiting": "Waiting for the other server",
+        "open": "Open the config of"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

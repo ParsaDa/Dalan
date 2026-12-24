@@ -2495,7 +2495,10 @@
         "balancerFallbackCycle": "Неможливо призначити цей балансувач резервним — це створить циклічну залежність.",
         "balancerFallbackInfo": "Трафік буде маршрутизовано через: Балансувач → Loopback → Сервер → Цільовий балансувач → Вихідне зʼєднання. Це додає додатковий хоп через сервер, що може спричинити невеликі затримки.",
         "fallbackBalancerHint": "Оберіть інший балансувач як резервний",
-        "reservedPrefix": "Префікс _bl_ зарезервовано для внутрішніх loopback-об'єктів балансувальника"
+        "reservedPrefix": "Префікс _bl_ зарезервовано для внутрішніх loopback-об'єктів балансувальника",
+        "inbounds": "Вхідні, які його використовують",
+        "inboundsHint": "Додає правило після наявних. Щоб розподілити один вхідний між кількома тунелями, виберіть тунелі вище, а вхідний тут.",
+        "selectorHint": "Тунелі або вихідні для вибору. Назва також відповідає всім тегам, що з неї починаються."
       },
       "wireguard": {
         "secretKey": "Приватний ключ",
@@ -2989,6 +2992,13 @@
         "lossy": "Для ігор і шляхів із втратами",
         "raw": "Коли звичайні TCP і UDP заблоковано",
         "rest": "Інші"
+      },
+      "configReverse": {
+        "title": "Зворотні тунелі з конфігів",
+        "hint": "Знайдено за тегом reverse у клієнтів і вихідних VLESS. Тут лише показано, змінюйте в самому конфігу. Тег входу можна вибрати в маршрутизації.",
+        "short": "Зворотний з конфігу",
+        "waiting": "Чекає на інший сервер",
+        "open": "Відкрити конфіг"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

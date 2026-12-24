@@ -861,6 +861,22 @@ export interface ClientsSummary {
   total: number;
 }
 
+export interface ConfigReverseTunnel {
+  address: string;
+  clientEmail: string;
+  down: number;
+  enable: boolean;
+  inboundId: number;
+  inboundRemark: string;
+  inboundTag: string;
+  nodeId: number;
+  outboundTag: string;
+  role: string;
+  state: string;
+  tag: string;
+  up: number;
+}
+
 export interface CurrentUser {
   username: string;
 }

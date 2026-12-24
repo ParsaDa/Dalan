@@ -2495,7 +2495,10 @@
         "balancerFallbackCycle": "このバランサーをフォールバックに設定できません — 循環依存が発生します。",
         "balancerFallbackInfo": "トラフィックは以下のルートで転送されます：バランサー → Loopback → サーバー → ターゲットバランサー → アウトバウンド。これによりサーバーを経由する追加ホップが発生し、多少の遅延が生じる場合があります。",
         "fallbackBalancerHint": "フォールバックとして別のバランサーを選択してください",
-        "reservedPrefix": "プレフィックス _bl_ はバランサーの内部ループバックオブジェクト用に予約されています"
+        "reservedPrefix": "プレフィックス _bl_ はバランサーの内部ループバックオブジェクト用に予約されています",
+        "inbounds": "使用するインバウンド",
+        "inboundsHint": "既存ルールの後にルーティングルールを追加します。1 つのインバウンドを複数のトンネルに分散するには、上でトンネル、ここでインバウンドを選びます。",
+        "selectorHint": "選択対象のトンネルまたはアウトバウンド。名前はそれで始まるすべてのタグにも一致します。"
       },
       "wireguard": {
         "secretKey": "シークレットキー",
@@ -2989,6 +2992,13 @@
         "lossy": "ゲーム・パケットロスの多い経路向け",
         "raw": "通常の TCP・UDP が遮断されている場合",
         "rest": "その他"
+      },
+      "configReverse": {
+        "title": "設定で作成されたリバーストンネル",
+        "hint": "VLESS クライアントとアウトバウンドの reverse タグから検出されます。ここでは表示のみで、変更は設定側で行います。入口側のタグはルーティングで選択できます。",
+        "short": "設定によるリバース",
+        "waiting": "相手サーバー待ち",
+        "open": "設定を開く"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

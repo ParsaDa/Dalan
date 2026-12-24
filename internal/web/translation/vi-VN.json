@@ -2495,7 +2495,10 @@
         "balancerFallbackCycle": "Không thể đặt load balancer này làm dự phòng — sẽ tạo ra phụ thuộc vòng.",
         "balancerFallbackInfo": "Lưu lượng sẽ được định tuyến qua: Load Balancer → Loopback → Máy chủ → Load Balancer mục tiêu → kết nối ra ngoài. Điều này thêm một hop bổ sung qua máy chủ, có thể gây ra độ trễ nhẹ.",
         "fallbackBalancerHint": "Chọn một load balancer khác làm dự phòng",
-        "reservedPrefix": "Tiền tố _bl_ được dành riêng cho các đối tượng loopback nội bộ của bộ cân bằng"
+        "reservedPrefix": "Tiền tố _bl_ được dành riêng cho các đối tượng loopback nội bộ của bộ cân bằng",
+        "inbounds": "Các inbound dùng nó",
+        "inboundsHint": "Thêm một quy tắc sau các quy tắc hiện có. Để chia một inbound qua nhiều tunnel, chọn các tunnel ở trên và inbound ở đây.",
+        "selectorHint": "Các tunnel hoặc outbound để chọn. Một tên cũng khớp với mọi thẻ bắt đầu bằng nó."
       },
       "wireguard": {
         "secretKey": "Khoá bí mật",
@@ -2989,6 +2992,13 @@
         "lossy": "Cho game và đường truyền mất gói",
         "raw": "Khi TCP và UDP thường bị chặn",
         "rest": "Khác"
+      },
+      "configReverse": {
+        "title": "Tunnel ngược tạo bằng config",
+        "hint": "Tìm thấy qua thẻ reverse của client và outbound VLESS. Ở đây chỉ hiển thị; hãy sửa trong chính config. Có thể chọn thẻ đầu vào trong Định tuyến.",
+        "short": "Ngược bằng config",
+        "waiting": "Đang chờ máy chủ kia",
+        "open": "Mở config"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",

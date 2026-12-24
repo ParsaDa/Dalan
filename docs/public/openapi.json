@@ -3738,6 +3738,81 @@
         ],
         "type": "object"
       },
+      "ConfigReverseTunnel": {
+        "description": "ConfigReverseTunnel is one end of a reverse tunnel made with a VLESS config and not on the Tunnels page: a\nportal is a client of an inbound, whose tag is an outbound; a bridge is an outbound that dials the portal.",
+        "properties": {
+          "address": {
+            "example": "203.0.113.10:443",
+            "type": "string"
+          },
+          "clientEmail": {
+            "example": "bridge@ir",
+            "type": "string"
+          },
+          "down": {
+            "example": 2048,
+            "format": "int64",
+            "type": "integer"
+          },
+          "enable": {
+            "example": true,
+            "type": "boolean"
+          },
+          "inboundId": {
+            "example": 1,
+            "type": "integer"
+          },
+          "inboundRemark": {
+            "example": "Germany",
+            "type": "string"
+          },
+          "inboundTag": {
+            "example": "in-443-tcp",
+            "type": "string"
+          },
+          "nodeId": {
+            "example": 0,
+            "type": "integer"
+          },
+          "outboundTag": {
+            "example": "to-portal",
+            "type": "string"
+          },
+          "role": {
+            "example": "portal",
+            "type": "string"
+          },
+          "state": {
+            "example": "connected",
+            "type": "string"
+          },
+          "tag": {
+            "example": "reverse-ir",
+            "type": "string"
+          },
+          "up": {
+            "example": 1024,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address",
+          "clientEmail",
+          "down",
+          "enable",
+          "inboundId",
+          "inboundRemark",
+          "inboundTag",
+          "nodeId",
+          "outboundTag",
+          "role",
+          "state",
+          "tag",
+          "up"
+        ],
+        "type": "object"
+      },
       "CurrentUser": {
         "description": "CurrentUser is the signed-in admin as the panel header shows it; it never carries the hash.",
         "properties": {
@@ -21946,6 +22021,61 @@
                       "transport": "wssmux",
                       "up": 1048576,
                       "uuid": "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/reverse": {
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "The reverse tunnels made with VLESS configs, found by their reverse tag: role portal is a client of an inbound here whose tag is an outbound, role bridge is an outbound here that dials the other server. state is connected, waiting or unknown. They are read-only; change them in the client or the outbound.",
+        "operationId": "get_panel_api_tunnels_reverse",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConfigReverseTunnel"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "address": "203.0.113.10:443",
+                      "clientEmail": "bridge@ir",
+                      "down": 2048,
+                      "enable": true,
+                      "inboundId": 1,
+                      "inboundRemark": "Germany",
+                      "inboundTag": "in-443-tcp",
+                      "nodeId": 0,
+                      "outboundTag": "to-portal",
+                      "role": "portal",
+                      "state": "connected",
+                      "tag": "reverse-ir",
+                      "up": 1024
                     }
                   ]
                 }

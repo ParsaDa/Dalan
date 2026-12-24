@@ -2495,7 +2495,10 @@
         "balancerFallbackCycle": "无法将此负载均衡器设置为备用 — 这会创建循环依赖。",
         "balancerFallbackInfo": "流量将通过以下路径路由：负载均衡器 → Loopback → 服务器 → 目标负载均衡器 → 出站连接。这会增加一个经过服务器的额外跳转，可能会引入轻微延迟。",
         "fallbackBalancerHint": "选择另一个负载均衡器作为备用",
-        "reservedPrefix": "_bl_ 前缀保留给内部负载均衡器回环对象"
+        "reservedPrefix": "_bl_ 前缀保留给内部负载均衡器回环对象",
+        "inbounds": "使用它的入站",
+        "inboundsHint": "在现有规则之后添加一条路由规则。要把一个入站分到多条隧道，请在上方选择隧道，在此选择入站。",
+        "selectorHint": "可供选择的隧道或出站。名称也会匹配所有以它开头的标签。"
       },
       "wireguard": {
         "secretKey": "密钥",
@@ -2989,6 +2992,13 @@
         "lossy": "适合游戏和丢包线路",
         "raw": "普通 TCP 和 UDP 被封锁时",
         "rest": "其他"
+      },
+      "configReverse": {
+        "title": "用配置建立的反向隧道",
+        "hint": "根据 VLESS 客户端和出站的 reverse 标签找到。此处仅显示，请在配置本身修改。入口标签可在路由中选择。",
+        "short": "配置反向",
+        "waiting": "等待对端服务器",
+        "open": "打开配置"
       }
     },
     "enrolments": {
@@ -4102,7 +4112,7 @@
     }
   },
   "xrayPage": {
-    "subtitle": "Advanced. The full Xray JSON for this server, and the basics, balancers and DNS it is built from.",
+    "subtitle": "Advanced. The full Xray JSON for this server, and the basics and DNS it is built from.",
     "reset": "Reset to generated",
     "sections": "Xray config sections",
     "json": "Full config",
