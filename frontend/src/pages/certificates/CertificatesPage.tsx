@@ -49,11 +49,15 @@ function Row({
     toast(msg?.msg || t('somethingWentWrong'), msg?.success ? 'ok' : 'bad');
   }
   return (
-    <div className="li" data-cert={cert.name} style={{ alignItems: 'flex-start' }}>
+    <div
+      className="li"
+      data-cert={cert.name}
+      style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}
+    >
       <span className="ico acc">
         <Icon name="lock" />
       </span>
-      <div className="f1 col" style={{ gap: 4, minWidth: 0 }}>
+      <div className="f1 col" style={{ gap: 4, minWidth: 190 }}>
         <div className="row wrap" style={{ gap: 6 }}>
           <b style={{ overflowWrap: 'anywhere' }}>
             <bdi>{cert.name}</bdi>

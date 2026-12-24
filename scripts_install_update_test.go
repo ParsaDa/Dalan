@@ -178,6 +178,8 @@ func TestUpdateStagesArchiveAndEnforcesChecksumPolicy(t *testing.T) {
 		scriptFunction(t, "update.sh", "verify_release_checksum") +
 		scriptFunction(t, "update.sh", "_report_update_exit") +
 		scriptFunction(t, "update.sh", "_write_update_status") +
+		scriptFunction(t, "update.sh", "_backup_database") +
+		scriptFunction(t, "update.sh", "xui_env_file_path") +
 		strings.NewReplacer(
 			"/etc/init.d/x-ui", "$TEST_ROOT/init.d/x-ui",
 			"/usr/bin/x-ui", "$TEST_ROOT/bin/x-ui",

@@ -54,7 +54,7 @@ func (a *CertificateController) upload(c *gin.Context) {
 	if err == nil {
 		id, err = a.certificates.Upload(body.Id, body.Name, body.Certificate, body.Key)
 	}
-	jsonMsgObj(c, I18nWeb(c, "certificates.toasts.saved"), id, err)
+	jsonMsgObj(c, certificateMsg(c, "certificates.toasts.saved", err), id, err)
 }
 
 func (a *CertificateController) link(c *gin.Context) {
@@ -63,7 +63,7 @@ func (a *CertificateController) link(c *gin.Context) {
 	if err == nil {
 		id, err = a.certificates.Link(body.Name, body.CertFile, body.KeyFile)
 	}
-	jsonMsgObj(c, I18nWeb(c, "certificates.toasts.saved"), id, err)
+	jsonMsgObj(c, certificateMsg(c, "certificates.toasts.saved", err), id, err)
 }
 
 func (a *CertificateController) issue(c *gin.Context) {
@@ -72,7 +72,7 @@ func (a *CertificateController) issue(c *gin.Context) {
 	if err == nil {
 		id, err = a.certificates.Issue(body.Name, body.Domains, body.Email)
 	}
-	jsonMsgObj(c, I18nWeb(c, "certificates.toasts.issuing"), id, err)
+	jsonMsgObj(c, certificateMsg(c, "certificates.toasts.issuing", err), id, err)
 }
 
 func (a *CertificateController) renew(c *gin.Context) {
@@ -80,7 +80,7 @@ func (a *CertificateController) renew(c *gin.Context) {
 	if err == nil {
 		err = a.certificates.Renew(id)
 	}
-	jsonMsg(c, I18nWeb(c, "certificates.toasts.issuing"), err)
+	jsonMsg(c, certificateMsg(c, "certificates.toasts.issuing", err), err)
 }
 
 func (a *CertificateController) del(c *gin.Context) {
@@ -88,5 +88,13 @@ func (a *CertificateController) del(c *gin.Context) {
 	if err == nil {
 		err = a.certificates.Delete(id)
 	}
-	jsonMsg(c, I18nWeb(c, "certificates.toasts.deleted"), err)
+	jsonMsg(c, certificateMsg(c, "certificates.toasts.deleted", err), err)
+}
+
+// certificateMsg keeps "saved" out of the answer to a request that failed.
+func certificateMsg(c *gin.Context, done string, err error) string {
+	if err != nil {
+		return I18nWeb(c, "somethingWentWrong")
+	}
+	return I18nWeb(c, done)
 }
