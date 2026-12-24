@@ -69,7 +69,7 @@ node-e2e: dist-stub ## Master+node sync end to end with two real panel processes
 	go build -o $(XRAY_E2E_BIN) github.com/xtls/xray-core/main
 	rm -rf $(NODE_E2E_BACKPACK_SRC) && git clone -q --depth 1 --branch $(BACKPACK_REF) https://github.com/AminMGMT/BackPack $(NODE_E2E_BACKPACK_SRC)
 	cd $(NODE_E2E_BACKPACK_SRC) && CGO_ENABLED=0 go build -o $(NODE_E2E_BACKPACK) .
-	XUI_NODE_E2E_BINARY=$(NODE_E2E_BIN) XUI_NODE_E2E_XRAY=$(XRAY_E2E_BIN) XUI_NODE_E2E_XRAY_BINARY=$(XRAY_E2E_BIN) XUI_NODE_E2E_BACKPACK=$(NODE_E2E_BACKPACK) go test -count=1 -timeout 20m -v ./internal/nodee2e/
+	XUI_NODE_E2E_BINARY=$(NODE_E2E_BIN) XUI_NODE_E2E_XRAY_BINARY=$(XRAY_E2E_BIN) XUI_NODE_E2E_BACKPACK=$(NODE_E2E_BACKPACK) go test -count=1 -timeout 20m -v ./internal/nodee2e/
 
 .PHONY: xray-e2e
 # The core pinned in go.mod as a real child process; test-go only runs these as skips.

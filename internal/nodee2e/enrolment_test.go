@@ -3,76 +3,15 @@ package nodee2e
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
-
-	"github.com/xtls/xray-core/common/geodata"
-	"google.golang.org/protobuf/proto"
-
-	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
-
-// installXray gives a panel the Xray core that make node-e2e builds from go.mod's xray-core.
-func (p *panel) installXray() {
-	p.t.Helper()
-	src := os.Getenv("XUI_NODE_E2E_XRAY")
-	if src == "" {
-		p.t.Fatal("XUI_NODE_E2E_XRAY is not set; run this through make node-e2e, which builds the Xray core")
-	}
-	in, err := os.Open(src)
-	if err != nil {
-		p.t.Fatal(err)
-	}
-	defer in.Close()
-	out, err := os.OpenFile(filepath.Join(p.dir, "bin", xray.GetBinaryName()), os.O_CREATE|os.O_WRONLY, 0o755)
-	if err != nil {
-		p.t.Fatal(err)
-	}
-	defer out.Close()
-	if _, err := io.Copy(out, in); err != nil {
-		p.t.Fatal(err)
-	}
-	// The default routing blocks geoip:private, so Xray will not start without a geoip.dat that defines it.
-	private, err := proto.Marshal(&geodata.GeoIPList{Entry: []*geodata.GeoIP{{Code: "PRIVATE", Cidr: []*geodata.CIDR{
-		{Ip: []byte{127, 0, 0, 0}, Prefix: 8}, {Ip: []byte{10, 0, 0, 0}, Prefix: 8},
-	}}}})
-	if err != nil {
-		p.t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(p.dir, "bin", "geoip.dat"), private, 0o644); err != nil {
-		p.t.Fatal(err)
-	}
-	p.moveXrayOffSharedPorts()
-}
-
-// Two cores on one host would fight over the template's fixed API and metrics ports.
-func (p *panel) moveXrayOffSharedPorts() {
-	p.t.Helper()
-	template, err := os.ReadFile(filepath.Join("..", "web", "service", "config.json"))
-	if err != nil {
-		p.t.Fatal(err)
-	}
-	moved := strings.NewReplacer(
-		"62789", strconv.Itoa(freePort(p.t)), "11111", strconv.Itoa(freePort(p.t)),
-	).Replace(string(template))
-	if moved == string(template) {
-		p.t.Fatal("the Xray template no longer carries ports 62789 and 11111; update this helper")
-	}
-	db, closeDB := p.openDB(false)
-	defer closeDB()
-	db.Exec("DELETE FROM settings WHERE key = ?", "xrayTemplateConfig")
-	if err := db.Exec("INSERT INTO settings(key, value) VALUES (?, ?)", "xrayTemplateConfig", moved).Error; err != nil {
-		p.t.Fatalf("%s: set xray template: %v", p.name, err)
-	}
-}
 
 type nodeRow struct {
 	Id                  int    `json:"id"`
@@ -116,11 +55,12 @@ func TestANodeEnrolsByDiallingInAndIsManagedThroughItsTunnel(t *testing.T) {
 	if backpackBinary == "" {
 		t.Skip("XUI_NODE_E2E_BACKPACK is not set; a node enrols over a BackPack tunnel")
 	}
+	if os.Getenv("XUI_NODE_E2E_XRAY_BINARY") == "" {
+		t.Skip("XUI_NODE_E2E_XRAY_BINARY is not set; the tunnels start after the core")
+	}
 	bin := panelBinary(t)
 	master := newPanel(t, bin, "enrol-master")
 	node := newPanel(t, bin, "enrol-node")
-	master.installXray()
-	node.installXray()
 	master.installBackpack(backpackBinary)
 	node.installBackpack(backpackBinary)
 	master.start()
