@@ -107,7 +107,7 @@ func TestCountExpiringClients(t *testing.T) {
 	day := int64(24 * time.Hour / time.Millisecond)
 	for _, c := range []model.ClientRecord{
 		{Email: "soon", Enable: true, ExpiryTime: now.UnixMilli() + 2*day},
-		{Email: "edge", Enable: true, ExpiryTime: now.UnixMilli() + 7*day},
+		{Email: "edge", Enable: true, ExpiryTime: now.UnixMilli() + 7*day - 1},
 		{Email: "later", Enable: true, ExpiryTime: now.UnixMilli() + 8*day},
 		{Email: "gone", Enable: true, ExpiryTime: now.UnixMilli() - day},
 		{Email: "off", Enable: false, ExpiryTime: now.UnixMilli() + day},
@@ -120,11 +120,27 @@ func TestCountExpiringClients(t *testing.T) {
 	}
 	// enable has a true default, so a false in Create is dropped; switch it off explicitly.
 	database.GetDB().Model(&model.ClientRecord{}).Where("email = ?", "off").Update("enable", false)
-	got, err := (&AlertService{}).CountExpiringClients(now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != 2 {
-		t.Fatalf("expiring = %d, want 2 (soon, edge)", got)
+	settings := SettingService{}
+	for _, tc := range []struct {
+		name string
+		days int
+		want int
+	}{
+		{"default week", -1, 2},
+		{"longer warning", 10, 3},
+		{"warning off", 0, 0},
+	} {
+		if tc.days >= 0 {
+			if err := settings.setInt("expireDiff", tc.days); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, err := (&AlertService{}).CountExpiringClients(now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != tc.want {
+			t.Errorf("%s: expiring = %d, want %d", tc.name, got, tc.want)
+		}
 	}
 }

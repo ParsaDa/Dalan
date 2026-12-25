@@ -25798,7 +25798,7 @@
         "tags": [
           "Dashboard"
         ],
-        "summary": "Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then clients.expiring (value = clients expiring within 7 days). An alert disappears from this list once its condition clears.",
+        "summary": "Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then clients.expiring (value = clients inside the expireDiff warning, 7 days by default). An alert disappears from this list once its condition clears.",
         "operationId": "get_panel_api_alerts_list",
         "responses": {
           "200": {

@@ -3775,7 +3775,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/alerts/list',
         summary:
-          'Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then clients.expiring (value = clients expiring within 7 days). An alert disappears from this list once its condition clears.',
+          'Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then clients.expiring (value = clients inside the expireDiff warning, 7 days by default). An alert disappears from this list once its condition clears.',
         responseSchema: 'Alert',
       },
       {

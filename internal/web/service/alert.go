@@ -16,7 +16,6 @@ const (
 	alertLoadOpen  = 85.0
 	alertLoadClear = 80.0
 	alertLocal     = "local"
-	expiringWindow = 7 * 24 * time.Hour
 )
 
 // AlertCondition is one condition that holds right now.
@@ -212,13 +211,18 @@ func (s *AlertService) ListOpen() ([]model.Alert, error) {
 	return rows, nil
 }
 
-// CountExpiringClients counts enabled clients whose fixed expiry falls within the next week.
+// CountExpiringClients counts enabled clients inside the expireDiff warning, the same rule as the
+// "expiring" filter of the clients page.
 func (s *AlertService) CountExpiringClients(now time.Time) (int, error) {
+	days, err := (&SettingService{}).GetExpireDiff()
+	if err != nil {
+		return 0, err
+	}
 	from := now.UnixMilli()
-	to := now.Add(expiringWindow).UnixMilli()
+	to := now.Add(time.Duration(days) * 24 * time.Hour).UnixMilli()
 	var n int64
-	err := database.GetDB().Model(&model.ClientRecord{}).
-		Where("enable = ? AND expiry_time > ? AND expiry_time <= ?", true, from, to).
+	err = database.GetDB().Model(&model.ClientRecord{}).
+		Where("enable = ? AND expiry_time > ? AND expiry_time < ?", true, from, to).
 		Count(&n).Error
 	return int(n), err
 }

@@ -90,7 +90,7 @@ var defaultValueMap = map[string]string{
 	"realityWatch":                "{}",
 	"ipLimitAllowlist":            "",
 	"pageSize":                    "25",
-	"expireDiff":                  "0",
+	"expireDiff":                  "7",
 	"trafficDiff":                 "0",
 	"remarkTemplate":              DefaultRemarkTemplate,
 	"subShowIdentityOnAllLinks":   "false",
