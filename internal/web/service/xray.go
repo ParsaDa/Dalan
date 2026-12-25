@@ -1077,6 +1077,9 @@ func injectTunnels(db *gorm.DB, cfg *xray.Config) error {
 	if err := tunnelroute.Apply(cfg, tunnels); err != nil {
 		return err
 	}
+	if err := tunnelroute.ApplyReverseSpeedtest(cfg); err != nil {
+		return err
+	}
 	exits, err := listTorExits(db)
 	if err != nil {
 		return err
@@ -2346,6 +2349,7 @@ func (s *XrayService) restartXrayFromLockedWithStopSeq(isForce bool, origin, tri
 	if !xrayState.tryBeginRestart(isForce, startStopSeq) {
 		return nil
 	}
+	defer syncReverseResponder()
 	start := time.Now()
 	previous := currentXrayProcess()
 	oldPID, _ := previous.LifecycleState()

@@ -53,8 +53,8 @@ func TestRunMeasuresTheLinkToTheExitEndInsteadOfSpeedtestNet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first.Phase != PhasePing || first.Server.Host != addr {
-		t.Fatalf("the link was reported as %+v, want the exit end %q named while pinging", first, addr)
+	if first.Phase != PhaseConnect || first.Server.Host != addr {
+		t.Fatalf("the link was reported as %+v, want the exit end %q named while connecting", first, addr)
 	}
 	if res.PingMs <= 0 || res.DownMbps <= 0 || res.UpMbps <= 0 {
 		t.Fatalf("ping, download and upload must all be measured, got %+v", res)

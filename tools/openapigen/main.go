@@ -142,6 +142,8 @@ func run(root, outDir string) error {
 			StructAllow: setOf(
 				"DoctorCheck",
 				"ConfigReverseTunnel",
+				"SpeedtestStatus",
+				"SpeedtestOverview",
 				"InboundOption",
 				"ActivityPage",
 				"TrafficUsage",
@@ -252,6 +254,11 @@ func run(root, outDir string) error {
 			Path:        resolveRel(root, "internal/tunnel/forwarder"),
 			StructAllow: setOf("ForwardingEngine", "ForwardingTransport", "ForwardingSetting"),
 			AliasAllow:  setOf(),
+		},
+		{
+			Path:        resolveRel(root, "internal/speedtest"),
+			StructAllow: setOf("SpeedtestResult", "SpeedtestServer"),
+			AliasAllow:  setOf("SpeedtestPhase", "SpeedtestCode"),
 		},
 		{
 			Path:        resolveRel(root, "internal/tunnel/linktest"),

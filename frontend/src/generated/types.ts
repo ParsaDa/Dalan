@@ -11,6 +11,8 @@ export type ProcessState = string;
 export type Protocol = string;
 export type ReplicaRetireConflict = string;
 export type Row = InboundSummaryRow;
+export type SpeedtestCode = string;
+export type SpeedtestPhase = string;
 
 export interface Activity {
   action: string;
@@ -1938,6 +1940,50 @@ export interface SharedRouting {
   hash: string;
   nodeIds: number[];
   rules: unknown;
+}
+
+export interface SpeedtestOverview {
+  last?: SpeedtestResult | null;
+  queued: boolean;
+  running: boolean;
+  target: string;
+}
+
+export interface SpeedtestResult {
+  at: number;
+  bytes: number;
+  downMbps: number;
+  downPingMs: number;
+  jitterMs: number;
+  pingMs: number;
+  server: SpeedtestServer;
+  upMbps: number;
+  upPingMs: number;
+}
+
+export interface SpeedtestServer {
+  country: string;
+  distance: number;
+  host: string;
+  id: string;
+  name: string;
+  sponsor: string;
+  url: string;
+}
+
+export interface SpeedtestStatus {
+  bytes: number;
+  downMbps: number;
+  error: string;
+  errorCode: SpeedtestCode;
+  mbps: number;
+  phase: SpeedtestPhase;
+  pingMs: number;
+  progress: number;
+  queued: boolean;
+  result?: SpeedtestResult | null;
+  running: boolean;
+  server: SpeedtestServer;
 }
 
 export interface Status {

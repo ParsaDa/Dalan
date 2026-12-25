@@ -2,6 +2,7 @@ package service
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"net"
 	"slices"
@@ -10,6 +11,9 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/speedtest"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/tunnelroute"
 )
 
 // Whether the other server of a config-made reverse tunnel is connected; only this server's core can tell.
@@ -38,6 +42,31 @@ type ConfigReverseTunnel struct {
 
 	Up   int64 `json:"up" example:"1024"`
 	Down int64 `json:"down" example:"2048"`
+}
+
+// reverseResponders answers the speed tests that portals run through this server's reverse bridges.
+var reverseResponders speedtest.Responders
+
+// syncReverseResponder follows the running core: only the far end of a reverse tunnel has to answer.
+func syncReverseResponder() {
+	var addrs []string
+	if p := currentXrayProcess(); p != nil && p.IsRunning() && tunnelroute.HasReverseBridge(p.GetConfig()) {
+		addrs = []string{tunnelroute.ReverseSpeedtestAddr()}
+	}
+	if err := reverseResponders.Sync(addrs); err != nil {
+		logger.Warning("reverse tunnel speed test:", err)
+	}
+}
+
+// SpeedtestReverse returns the dialer of a reverse tunnel made with a config, whose connections leave at its
+// bridge, and the address the bridge answers a speed test at.
+func (s *TunnelService) SpeedtestReverse(tag string) (func(ctx context.Context, network, addr string) (net.Conn, error), string, error) {
+	p := currentXrayProcess()
+	if p == nil || !p.IsRunning() {
+		return nil, "", ErrXrayNotRunning
+	}
+	dial, err := tunnelroute.ReverseSpeedtestDial(p.GetConfig(), tag)
+	return dial, tunnelroute.ReverseSpeedtestAddr(), err
 }
 
 type reverseSettings struct {

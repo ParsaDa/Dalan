@@ -65,7 +65,12 @@ func RelayCredentials(t model.ServerTunnel) (user, pass string) {
 // RelayDial opens connections through the relay an entry tunnel reaches at relay, so they leave at the exit server.
 func RelayDial(t model.ServerTunnel, relay string) func(ctx context.Context, network, addr string) (net.Conn, error) {
 	user, pass := RelayCredentials(t)
-	dialer, err := proxy.SOCKS5("tcp", relay,
+	return SocksDial(relay, user, pass)
+}
+
+// SocksDial opens connections through a loopback SOCKS door of this server's Xray.
+func SocksDial(door, user, pass string) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	dialer, err := proxy.SOCKS5("tcp", door,
 		&proxy.Auth{User: user, Password: pass}, &net.Dialer{Timeout: 5 * time.Second})
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if err != nil {

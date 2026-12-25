@@ -881,23 +881,28 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/server/speedtest/start',
         summary:
-          'Start a speed test of this server against speedtest.net. Runs in the background; poll /speedtest/status. Calling it while a run is active joins that run.',
+          'Start a speed test of this server against speedtest.net. Runs in the background; poll /speedtest/status. One test runs at a time on a panel, so it waits its turn while a tunnel is being tested. Calling it again before it ends joins that run.',
+        response: '{\n  "success": true,\n  "obj": null\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/speedtest/stop',
+        summary: 'Stop the speed test of this server, or take it out of the queue.',
         response: '{\n  "success": true,\n  "obj": null\n}',
       },
       {
         method: 'GET',
         path: '/panel/api/server/speedtest/status',
         summary:
-          'Live state of the speed test: phase (servers, select, ping, download, upload), progress 0-1 and the current rate in Mbps, plus the server chosen once it is known and the finished download rate while the upload runs. After a run, result holds the finished measurement or error says why it failed.',
-        response:
-          '{\n  "success": true,\n  "obj": {\n    "running": false,\n    "phase": "",\n    "progress": 0,\n    "mbps": 0,\n    "pingMs": 0,\n    "server": {\n      "id": "",\n      "name": "",\n      "sponsor": "",\n      "country": "",\n      "host": "",\n      "distance": 0\n    },\n    "downMbps": 0,\n    "result": {\n      "server": {\n        "id": "1234",\n        "name": "Tehran",\n        "sponsor": "Example ISP",\n        "country": "Iran",\n        "host": "speedtest.example.ir:8080",\n        "distance": 12.5\n      },\n      "pingMs": 14.2,\n      "jitterMs": 1.3,\n      "downMbps": 412.6,\n      "upMbps": 188.9,\n      "at": 1795000000000\n    },\n    "error": ""\n  }\n}',
+          'Live state of the speed test of this server: queued while other tests run first, then running with the phase, progress 0-1, the current rate in Mbps and the data used so far. After a run, result holds the measurement, or error and errorCode (serverList, noServer, noAnswer, noData, stopped, timeout, other) say why it failed; result is then what was measured before the failure.',
+        responseSchema: 'SpeedtestStatus',
       },
       {
         method: 'GET',
         path: '/panel/api/server/speedtest/history',
         summary: 'The last 20 finished speed tests of this server, newest first.',
-        response:
-          '{\n  "success": true,\n  "obj": [\n    {\n      "server": {\n        "id": "1234",\n        "name": "Tehran",\n        "sponsor": "Example ISP",\n        "country": "Iran",\n        "host": "speedtest.example.ir:8080",\n        "distance": 12.5\n      },\n      "pingMs": 14.2,\n      "jitterMs": 1.3,\n      "downMbps": 412.6,\n      "upMbps": 188.9,\n      "at": 1795000000000\n    }\n  ]\n}',
+        responseSchema: 'SpeedtestResult',
+        responseSchemaArray: true,
       },
       {
         method: 'GET',
@@ -3142,28 +3147,73 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/tunnels/speedtest/start/:id',
         summary:
-          'Start a speed test of an entry tunnel: ping, download and upload are measured through the tunnel to the exit server, which answers on a loopback port next to the relay port, so the result is the speed of the tunnel itself and speedtest.net is not used (the exit server needs a Dalan version with this test). Only one speed test runs at a time on a panel. Starting a test of the same tunnel while it runs joins it; starting another tunnel meanwhile fails. Only an enabled entry tunnel with a relay (BackPack, Rakhsh or a forwarding engine) can be tested; an exit end, a direct tunnel and a management tunnel are refused.',
+          'Start a speed test of an entry tunnel: ping, download, upload and the ping under load are measured through the tunnel to the exit server, which answers on a loopback port next to the relay port, so speedtest.net is not used. One test runs at a time on a panel; the others wait in line. Only an enabled entry tunnel with a relay can be tested; an exit end, a disabled tunnel and a management tunnel are refused.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
         response: '{\n  "success": true,\n  "obj": null\n}',
         errorResponse:
-          '{\n  "success": false,\n  "msg": "The speed test could not run (another speed test is running; wait for it to finish)"\n}',
+          '{\n  "success": false,\n  "msg": "The speed test could not run (the tunnel is disabled)"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/speedtest/stop/:id',
+        summary: 'Stop the speed test of one tunnel, or take it out of the queue.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
+        response: '{\n  "success": true,\n  "obj": null\n}',
       },
       {
         method: 'GET',
         path: '/panel/api/tunnels/speedtest/status/:id',
         summary:
-          'Live state of the speed test of one tunnel: phase (ping, download, upload), progress 0-1 and the current rate in Mbps, plus the exit end once it is known and the finished download rate while the upload runs; result holds the finished measurement (its server.id is "link", not a speedtest.net host) and error says why a run failed.',
+          'Live state of the speed test of one tunnel: queued while other tests run first, then running with the phase, progress 0-1, the current rate in Mbps and the data used so far. After a run, result holds the measurement, or error and errorCode (serverList, noServer, noAnswer, noData, stopped, timeout, other) say why it failed; result is then what was measured before the failure.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
-        response:
-          '{\n  "success": true,\n  "obj": {\n    "running": false,\n    "phase": "",\n    "progress": 0,\n    "mbps": 0,\n    "pingMs": 0,\n    "server": {\n      "id": "",\n      "name": "",\n      "sponsor": "",\n      "country": "",\n      "host": "",\n      "distance": 0\n    },\n    "downMbps": 0,\n    "result": {\n    "server": {\n      "id": "1234",\n      "name": "Frankfurt",\n      "sponsor": "Example ISP",\n      "country": "Germany",\n      "host": "speedtest.example.de:8080",\n      "distance": 12.5\n    },\n    "pingMs": 96.2,\n    "jitterMs": 2.1,\n    "downMbps": 212.6,\n    "upMbps": 88.9,\n    "at": 1795000000000\n  },\n    "error": ""\n  }\n}',
+        responseSchema: 'SpeedtestStatus',
       },
       {
         method: 'GET',
         path: '/panel/api/tunnels/speedtest/history/:id',
         summary: 'The last 20 finished speed tests of one tunnel, newest first.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
-        response:
-          '{\n  "success": true,\n  "obj": [\n    {\n    "server": {\n      "id": "1234",\n      "name": "Frankfurt",\n      "sponsor": "Example ISP",\n      "country": "Germany",\n      "host": "speedtest.example.de:8080",\n      "distance": 12.5\n    },\n    "pingMs": 96.2,\n    "jitterMs": 2.1,\n    "downMbps": 212.6,\n    "upMbps": 88.9,\n    "at": 1795000000000\n  }\n  ]\n}',
+        responseSchema: 'SpeedtestResult',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/speedtest/overview',
+        summary:
+          'Every tunnel that has a speed test result, is being tested or waits in line. target is the tunnel ID, or reverse:<tag> for a reverse tunnel made with a config.',
+        responseSchema: 'SpeedtestOverview',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/reverse/speedtest/start',
+        summary:
+          'Start a speed test of a reverse tunnel made with a VLESS config, from the server its bridge connects to (role portal in /tunnels/reverse). It is measured through the tunnel to the bridge, whose panel must run Dalan 0.8.1 or later.',
+        params: [{ name: 'tag', in: 'query', type: 'string', desc: 'Reverse tag of the tunnel.' }],
+        response: '{\n  "success": true,\n  "obj": null\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/reverse/speedtest/stop',
+        summary: 'Stop the speed test of one reverse tunnel, or take it out of the queue.',
+        params: [{ name: 'tag', in: 'query', type: 'string', desc: 'Reverse tag of the tunnel.' }],
+        response: '{\n  "success": true,\n  "obj": null\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/reverse/speedtest/status',
+        summary:
+          'Live state of the speed test of one reverse tunnel: queued while other tests run first, then running with the phase, progress 0-1, the current rate in Mbps and the data used so far. After a run, result holds the measurement, or error and errorCode (serverList, noServer, noAnswer, noData, stopped, timeout, other) say why it failed; result is then what was measured before the failure.',
+        params: [{ name: 'tag', in: 'query', type: 'string', desc: 'Reverse tag of the tunnel.' }],
+        responseSchema: 'SpeedtestStatus',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/reverse/speedtest/history',
+        summary: 'The last 20 finished speed tests of one reverse tunnel, newest first.',
+        params: [{ name: 'tag', in: 'query', type: 'string', desc: 'Reverse tag of the tunnel.' }],
+        responseSchema: 'SpeedtestResult',
+        responseSchemaArray: true,
       },
       {
         method: 'GET',

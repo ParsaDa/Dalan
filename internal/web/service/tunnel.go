@@ -429,6 +429,7 @@ func (s *TunnelService) deleteLocal(t *model.ServerTunnel) error {
 		return err
 	}
 	probeHistory.Forget(t.Id)
+	NewSpeedtestService().Forget(TunnelSpeedtest(t.Id))
 	s.applyChange()
 	return nil
 }

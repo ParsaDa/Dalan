@@ -2,6 +2,7 @@ package speedtest
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -18,6 +19,8 @@ const (
 	linkPing     byte = 'p'
 	linkDownload byte = 'd'
 	linkUpload   byte = 'u'
+	// linkCounted is an upload whose receiver reports, every tick, how many bytes really arrived.
+	linkCounted byte = 'U'
 
 	linkMaxSession = 40 * time.Second
 	linkMaxConns   = 64
@@ -100,6 +103,39 @@ func serveLinkConn(ctx context.Context, conn net.Conn) {
 		}
 	case linkUpload:
 		_, _ = io.Copy(io.Discard, conn)
+	case linkCounted:
+		serveCounted(conn)
+	}
+}
+
+// serveCounted answers with the running total at once and then every tick, as 8 big-endian bytes.
+func serveCounted(conn net.Conn) {
+	var got atomic.Int64
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		buf := make([]byte, 64<<10)
+		for {
+			n, err := conn.Read(buf)
+			got.Add(int64(n))
+			if err != nil {
+				return
+			}
+		}
+	}()
+	ticker := time.NewTicker(tick)
+	defer ticker.Stop()
+	for {
+		if err := binary.Write(conn, binary.BigEndian, got.Load()); err != nil {
+			_ = conn.Close()
+			<-done
+			return
+		}
+		select {
+		case <-done:
+			return
+		case <-ticker.C:
+		}
 	}
 }
 
@@ -122,39 +158,50 @@ func dialLink(ctx context.Context, cfg Config, cmd byte) (net.Conn, func(), erro
 	return conn, release, nil
 }
 
-func runLink(ctx context.Context, cfg Config, emit func(Update)) (Result, error) {
-	res := Result{Server: ServerInfo{ID: LinkServerID, Name: "tunnel link", Host: cfg.LinkAddr}}
-	emit(Update{Phase: PhasePing, Server: res.Server})
-	samples, err := pingsWhenReady(ctx, cfg, func(ms float64) { emit(Update{Phase: PhasePing, PingMs: ms}) })
+// connectLink waits for the exit end to answer and measures the idle ping to it.
+func connectLink(ctx context.Context, cfg Config, emit func(Update)) (target, error) {
+	server := SpeedtestServer{ID: LinkServerID, Name: "tunnel link", Host: cfg.LinkAddr}
+	emit(Update{Phase: PhaseConnect, Server: server})
+	samples, err := pingsWhenReady(ctx, cfg, emit)
 	if err != nil {
-		return Result{}, err
+		return target{}, err
 	}
-	res.PingMs = minOf(samples)
-	res.JitterMs = jitter(samples)
+	upload := countedUpload(cfg)
+	if !exitCounts(ctx, cfg) {
+		upload = linkWorker(cfg, linkUpload)
+	}
+	pinger := &linkPinger{cfg: cfg}
+	return target{
+		server: server, idlePings: samples, ping: pinger.ping, releasePingers: pinger.close,
+		download: linkWorker(cfg, linkDownload), upload: upload,
+	}, nil
+}
 
-	emit(Update{Phase: PhaseDownload})
-	if res.DownMbps, err = measure(ctx, cfg, PhaseDownload, linkWorker(cfg, linkDownload), emit); err != nil {
-		return Result{}, err
+// exitCounts asks whether the exit end counts uploads itself; one older than 0.8.1 hangs up on the question.
+func exitCounts(ctx context.Context, cfg Config) bool {
+	conn, release, err := dialLink(ctx, cfg, linkCounted)
+	if err != nil {
+		return false
 	}
-	emit(Update{Phase: PhaseUpload, DownMbps: res.DownMbps})
-	if res.UpMbps, err = measure(ctx, cfg, PhaseUpload, linkWorker(cfg, linkUpload), emit); err != nil {
-		return Result{}, err
-	}
-	res.At = time.Now().UnixMilli()
-	return res, nil
+	defer release()
+	_ = conn.SetReadDeadline(time.Now().Add(linkPingWait))
+	var total int64
+	return binary.Read(conn, binary.BigEndian, &total) == nil
 }
 
 // pingsWhenReady retries the first ping session while the exit end gives no answer, up to linkReadyWait.
-func pingsWhenReady(ctx context.Context, cfg Config, each func(float64)) ([]float64, error) {
-	deadline := time.Now().Add(linkReadyWait)
+func pingsWhenReady(ctx context.Context, cfg Config, emit func(Update)) ([]float64, error) {
+	started := time.Now()
 	for {
-		samples, err := linkPings(ctx, cfg, each)
-		if err == nil || !errors.Is(err, ErrNoAnswer) || !time.Now().Add(linkRetryEvery).Before(deadline) {
+		samples, err := linkPings(ctx, cfg, func(ms float64) { emit(Update{Phase: PhasePing, PingMs: ms}) })
+		waited := time.Since(started)
+		if err == nil || !errors.Is(err, ErrNoAnswer) || waited+linkRetryEvery >= linkReadyWait {
 			if err != nil && errors.Is(err, ErrNoAnswer) {
 				err = noAnswer{fmt.Sprintf("%v; kept trying for %s", err, linkReadyWait)}
 			}
 			return samples, err
 		}
+		emit(Update{Phase: PhaseConnect, Progress: waited.Seconds() / linkReadyWait.Seconds()})
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
@@ -166,25 +213,64 @@ func pingsWhenReady(ctx context.Context, cfg Config, each func(float64)) ([]floa
 func linkPings(ctx context.Context, cfg Config, each func(float64)) ([]float64, error) {
 	conn, release, err := dialLink(ctx, cfg, linkPing)
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		return nil, err
 	}
 	defer release()
 	samples := make([]float64, 0, cfg.PingSamples)
-	var b [1]byte
 	for len(samples) < cfg.PingSamples {
-		_ = conn.SetDeadline(time.Now().Add(linkPingWait))
-		start := time.Now()
-		if _, err := conn.Write(b[:]); err != nil {
+		ms, err := echo(conn)
+		if err != nil {
 			return nil, linkErr(ctx, err)
 		}
-		if _, err := io.ReadFull(conn, b[:]); err != nil {
-			return nil, linkErr(ctx, err)
-		}
-		ms := float64(time.Since(start).Microseconds()) / 1000
 		samples = append(samples, ms)
 		each(ms)
 	}
 	return samples, nil
+}
+
+func echo(conn net.Conn) (float64, error) {
+	var b [1]byte
+	_ = conn.SetDeadline(time.Now().Add(linkPingWait))
+	start := time.Now()
+	if _, err := conn.Write(b[:]); err != nil {
+		return 0, err
+	}
+	if _, err := io.ReadFull(conn, b[:]); err != nil {
+		return 0, err
+	}
+	return float64(time.Since(start).Microseconds()) / 1000, nil
+}
+
+// linkPinger keeps one ping session open across the pings taken under load, and opens it again if it drops.
+type linkPinger struct {
+	cfg     Config
+	conn    net.Conn
+	release func()
+}
+
+func (p *linkPinger) ping(ctx context.Context) (float64, error) {
+	if p.conn == nil {
+		conn, release, err := dialLink(ctx, p.cfg, linkPing)
+		if err != nil {
+			return 0, err
+		}
+		p.conn, p.release = conn, release
+	}
+	ms, err := echo(p.conn)
+	if err != nil {
+		p.close()
+	}
+	return ms, err
+}
+
+func (p *linkPinger) close() {
+	if p.conn != nil {
+		p.release()
+		p.conn = nil
+	}
 }
 
 func linkErr(ctx context.Context, err error) error {
@@ -222,6 +308,37 @@ func linkWorker(cfg Config, cmd byte) worker {
 				}
 			}
 			release()
+			pause(ctx)
+		}
+	}
+}
+
+// countedUpload adds only the bytes the exit end says it received, so data still sitting in the buffers of
+// the tunnel does not count as sent.
+func countedUpload(cfg Config) worker {
+	chunk := randomChunk()
+	return func(ctx context.Context, moved *atomic.Int64) {
+		for ctx.Err() == nil {
+			conn, release, err := dialLink(ctx, cfg, linkCounted)
+			if err != nil {
+				pause(ctx)
+				continue
+			}
+			go func() {
+				for {
+					if _, err := conn.Write(chunk); err != nil {
+						release()
+						return
+					}
+				}
+			}()
+			var last, total int64
+			for binary.Read(conn, binary.BigEndian, &total) == nil {
+				moved.Add(total - last)
+				last = total
+			}
+			release()
+			pause(ctx)
 		}
 	}
 }

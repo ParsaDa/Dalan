@@ -49,6 +49,9 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.GET("/engines", a.engines)
 	g.GET("/speedtest/status/:id", a.speedtestStatus)
 	g.GET("/speedtest/history/:id", a.speedtestHistory)
+	g.GET("/speedtest/overview", a.speedtestOverview)
+	g.GET("/reverse/speedtest/status", a.speedtestStatus)
+	g.GET("/reverse/speedtest/history", a.speedtestHistory)
 	g.GET("/linktest", a.linkTestState)
 
 	g.POST("/add", a.add)
@@ -64,6 +67,9 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.POST("/dial", a.dial)
 	g.POST("/routetest", a.routeTest)
 	g.POST("/speedtest/start/:id", a.speedtestStart)
+	g.POST("/speedtest/stop/:id", a.speedtestStop)
+	g.POST("/reverse/speedtest/start", a.speedtestStart)
+	g.POST("/reverse/speedtest/stop", a.speedtestStop)
 	g.POST("/linktest/responder/start", a.linkTestResponderStart)
 	g.POST("/linktest/responder/stop", a.linkTestResponderStop)
 	g.POST("/linktest/run", a.linkTestRun)
@@ -408,31 +414,52 @@ func (a *TunnelController) controlEngine(c *gin.Context) {
 	jsonMsg(c, "", nil)
 }
 
-// speedtestTunnelId reads the tunnel id of a speed-test route; 0 is this server's own test, not a tunnel.
-func speedtestTunnelId(c *gin.Context) (int, bool) {
-	id, err := strconv.Atoi(c.Param("id"))
+// speedtestTarget reads what a speed-test route measures: a tunnel by the id in the path, or a reverse
+// tunnel made with a config by its tag, which can hold any character and so comes as a query.
+func speedtestTarget(c *gin.Context) (service.SpeedtestTarget, bool) {
+	raw, isTunnel := c.Params.Get("id")
+	if !isTunnel {
+		tag := c.Query("tag")
+		if tag == "" {
+			jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.speedtest"), errors.New("the reverse tag is missing"))
+		}
+		return service.ReverseSpeedtest(tag), tag != ""
+	}
+	id, err := strconv.Atoi(raw)
 	if err != nil || id <= 0 {
 		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.speedtest"), errors.New("invalid tunnel id"))
-		return 0, false
+		return "", false
 	}
-	return id, true
+	return service.TunnelSpeedtest(id), true
 }
 
 func (a *TunnelController) speedtestStart(c *gin.Context) {
-	if id, ok := speedtestTunnelId(c); ok {
-		startSpeedtest(c, a.speedtest, id)
+	if target, ok := speedtestTarget(c); ok {
+		startSpeedtest(c, a.speedtest, target)
+	}
+}
+
+func (a *TunnelController) speedtestStop(c *gin.Context) {
+	if target, ok := speedtestTarget(c); ok {
+		a.speedtest.Stop(target)
+		jsonObj(c, nil, nil)
 	}
 }
 
 func (a *TunnelController) speedtestStatus(c *gin.Context) {
-	if id, ok := speedtestTunnelId(c); ok {
-		jsonObj(c, a.speedtest.Status(id), nil)
+	if target, ok := speedtestTarget(c); ok {
+		jsonObj(c, a.speedtest.Status(target), nil)
 	}
 }
 
 func (a *TunnelController) speedtestHistory(c *gin.Context) {
-	if id, ok := speedtestTunnelId(c); ok {
-		history, err := a.speedtest.History(id)
+	if target, ok := speedtestTarget(c); ok {
+		history, err := a.speedtest.History(target)
 		jsonObj(c, history, err)
 	}
+}
+
+func (a *TunnelController) speedtestOverview(c *gin.Context) {
+	list, err := a.speedtest.Overview()
+	jsonObj(c, list, err)
 }

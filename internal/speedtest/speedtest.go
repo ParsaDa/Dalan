@@ -14,7 +14,7 @@ import (
 	"net/netip"
 	"net/url"
 	"path"
-	"sort"
+	"slices"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -28,19 +28,21 @@ const (
 	uploadChunk       = 64 << 10
 	uploadBody        = 8 << 20
 	tick              = 200 * time.Millisecond
+	liveWindow        = time.Second
 	probeTimeout      = 4 * time.Second
 	userAgent         = "Mozilla/5.0 (compatible; dalan-speedtest)"
 )
 
 // Phase names the stage a run is in.
-type Phase string
+type SpeedtestPhase string
 
 const (
-	PhaseServers  Phase = "servers"
-	PhaseSelect   Phase = "select"
-	PhasePing     Phase = "ping"
-	PhaseDownload Phase = "download"
-	PhaseUpload   Phase = "upload"
+	PhaseServers  SpeedtestPhase = "servers"
+	PhaseConnect  SpeedtestPhase = "connect"
+	PhaseSelect   SpeedtestPhase = "select"
+	PhasePing     SpeedtestPhase = "ping"
+	PhaseDownload SpeedtestPhase = "download"
+	PhaseUpload   SpeedtestPhase = "upload"
 )
 
 // Config tunes a run; DefaultConfig holds the production values.
@@ -62,19 +64,19 @@ type Config struct {
 // DefaultConfig is what the panel runs with.
 func DefaultConfig() Config {
 	return Config{
-		ServersURL: defaultServersURL, PingSamples: 8, Phase: 10 * time.Second,
-		Warmup: 2 * time.Second, Connections: 4, Candidates: 5,
+		ServersURL: defaultServersURL, PingSamples: 10, Phase: 10 * time.Second,
+		Warmup: 2 * time.Second, Connections: 8, Candidates: 5,
 	}
 }
 
-// ServerInfo is the speedtest.net host a run measured against.
-type ServerInfo struct {
-	ID       string  `json:"id"`
-	Name     string  `json:"name"`
-	Sponsor  string  `json:"sponsor"`
-	Country  string  `json:"country"`
-	Host     string  `json:"host"`
-	Distance float64 `json:"distance"`
+// SpeedtestServer is the speedtest.net host a run measured against.
+type SpeedtestServer struct {
+	ID       string  `json:"id" example:"1234"`
+	Name     string  `json:"name" example:"Frankfurt"`
+	Sponsor  string  `json:"sponsor" example:"Example ISP"`
+	Country  string  `json:"country" example:"Germany"`
+	Host     string  `json:"host" example:"speedtest.example.de:8080"`
+	Distance float64 `json:"distance" example:"12.5"`
 
 	url string
 }
@@ -82,74 +84,151 @@ type ServerInfo struct {
 // Update is a progress report: Mbps is the live rate while a speed phase runs. Server is set once the
 // server is known, and DownMbps once the download has finished, so a reader can show both while the upload runs.
 type Update struct {
-	Phase    Phase
+	Phase    SpeedtestPhase
 	Progress float64
 	Mbps     float64
 	PingMs   float64
-	Server   ServerInfo
+	Server   SpeedtestServer
 	DownMbps float64
+	// Bytes is the data moved so far in this run, both ways.
+	Bytes int64
 }
 
-// Result is one finished run.
-type Result struct {
-	Server   ServerInfo `json:"server"`
-	PingMs   float64    `json:"pingMs"`
-	JitterMs float64    `json:"jitterMs"`
-	DownMbps float64    `json:"downMbps"`
-	UpMbps   float64    `json:"upMbps"`
-	At       int64      `json:"at"`
+// SpeedtestResult is one run. DownPingMs and UpPingMs are the ping while the line was full; Bytes is the data it used.
+type SpeedtestResult struct {
+	Server     SpeedtestServer `json:"server"`
+	PingMs     float64         `json:"pingMs" example:"96.2"`
+	JitterMs   float64         `json:"jitterMs" example:"2.1"`
+	DownMbps   float64         `json:"downMbps" example:"212.6"`
+	UpMbps     float64         `json:"upMbps" example:"88.9"`
+	DownPingMs float64         `json:"downPingMs" example:"121.4"`
+	UpPingMs   float64         `json:"upPingMs" example:"118.7"`
+	Bytes      int64           `json:"bytes" example:"376800000"`
+	At         int64           `json:"at" example:"1795000000000"`
 }
 
-var errNoServer = errors.New("no usable speedtest server")
+// Code says why a run failed in a word the panel can translate.
+type SpeedtestCode string
 
-// Run measures against the closest responsive server; onUpdate may be nil.
-func Run(ctx context.Context, cfg Config, onUpdate func(Update)) (Result, error) {
+const (
+	CodeServerList SpeedtestCode = "serverList"
+	CodeNoServer   SpeedtestCode = "noServer"
+	CodeNoAnswer   SpeedtestCode = "noAnswer"
+	CodeNoData     SpeedtestCode = "noData"
+	CodeStopped    SpeedtestCode = "stopped"
+	CodeTimeout    SpeedtestCode = "timeout"
+	CodeOther      SpeedtestCode = "other"
+)
+
+type failure struct {
+	code SpeedtestCode
+	err  error
+}
+
+func (f failure) Error() string { return f.err.Error() }
+func (f failure) Unwrap() error { return f.err }
+
+// CodeOf names the reason behind an error of Run; an error Run did not classify is CodeOther.
+func CodeOf(err error) SpeedtestCode {
+	var f failure
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, context.DeadlineExceeded) && !errors.As(err, &f):
+		return CodeTimeout
+	case errors.Is(err, context.Canceled):
+		return CodeStopped
+	case errors.Is(err, ErrNoAnswer):
+		return CodeNoAnswer
+	case errors.As(err, &f):
+		return f.code
+	}
+	return CodeOther
+}
+
+var errNoServer = failure{CodeNoServer, errors.New("no usable speedtest server")}
+
+// target is one end a run can measure against.
+type target struct {
+	server         SpeedtestServer
+	download       worker
+	upload         worker
+	ping           func(ctx context.Context) (float64, error)
+	idlePings      []float64
+	releasePingers func()
+}
+
+// Run measures against the closest responsive server, or the exit end of a link; onUpdate may be nil. When a
+// later phase fails, the result still holds what the earlier ones measured.
+func Run(ctx context.Context, cfg Config, onUpdate func(Update)) (SpeedtestResult, error) {
 	cfg = normalize(cfg)
+	var mu sync.Mutex
 	emit := func(u Update) {
 		if onUpdate != nil {
+			mu.Lock()
+			defer mu.Unlock()
 			onUpdate(u)
 		}
 	}
+	connect := connectServer
 	if cfg.LinkAddr != "" {
-		return runLink(ctx, cfg, emit)
+		connect = connectLink
 	}
+	to, err := connect(ctx, cfg, emit)
+	if err != nil {
+		return SpeedtestResult{}, err
+	}
+	defer to.releasePingers()
+
+	res := SpeedtestResult{Server: to.server, PingMs: slices.Min(to.idlePings), JitterMs: jitter(to.idlePings), At: time.Now().UnixMilli()}
+	emit(Update{Phase: PhaseDownload})
+	down, err := measure(ctx, cfg, PhaseDownload, to.download, to.ping, emit, 0)
+	res.DownMbps, res.DownPingMs, res.Bytes = down.mbps, down.pingMs, down.bytes
+	if err != nil {
+		return res, err
+	}
+	emit(Update{Phase: PhaseUpload, DownMbps: res.DownMbps})
+	up, err := measure(ctx, cfg, PhaseUpload, to.upload, to.ping, emit, res.Bytes)
+	res.UpMbps, res.UpPingMs = up.mbps, up.pingMs
+	res.Bytes += up.bytes
+	res.At = time.Now().UnixMilli()
+	return res, err
+}
+
+// connectServer picks a speedtest.net host and measures the idle ping to it.
+func connectServer(ctx context.Context, cfg Config, emit func(Update)) (target, error) {
 	client := newClient(cfg, cfg.AllowPrivate)
-	defer client.CloseIdleConnections()
 	directory := newClient(cfg, true)
 	defer directory.CloseIdleConnections()
 
 	emit(Update{Phase: PhaseServers})
 	servers, err := fetchServers(ctx, directory, cfg)
 	if err != nil {
-		return Result{}, fmt.Errorf("could not get the server list from speedtest.net: %w", err)
+		if ctx.Err() != nil {
+			return target{}, ctx.Err()
+		}
+		return target{}, failure{CodeServerList, fmt.Errorf("could not get the server list from speedtest.net: %w", err)}
 	}
 	emit(Update{Phase: PhaseSelect})
 	best, err := pickServer(ctx, client, servers)
 	if err != nil {
-		return Result{}, err
+		return target{}, err
 	}
-
-	res := Result{Server: best}
 	emit(Update{Phase: PhasePing, Server: best})
 	samples, err := pingSamples(ctx, client, best, cfg.PingSamples, func(ms float64) {
 		emit(Update{Phase: PhasePing, PingMs: ms})
 	})
 	if err != nil {
-		return Result{}, err
+		return target{}, err
 	}
-	res.PingMs = minOf(samples)
-	res.JitterMs = jitter(samples)
-
-	emit(Update{Phase: PhaseDownload})
-	if res.DownMbps, err = measure(ctx, cfg, PhaseDownload, downloadWorker(client, best), emit); err != nil {
-		return Result{}, err
-	}
-	emit(Update{Phase: PhaseUpload, DownMbps: res.DownMbps})
-	if res.UpMbps, err = measure(ctx, cfg, PhaseUpload, uploadWorker(client, best), emit); err != nil {
-		return Result{}, err
-	}
-	res.At = time.Now().UnixMilli()
-	return res, nil
+	// The pings under load use their own connections, or they would wait behind the transfer's requests.
+	pinger := newClient(cfg, cfg.AllowPrivate)
+	return target{
+		server: best, idlePings: samples,
+		download: downloadWorker(client, best), upload: uploadWorker(client, best),
+		ping:           func(ctx context.Context) (float64, error) { return probe(ctx, pinger, best) },
+		releasePingers: func() { client.CloseIdleConnections(); pinger.CloseIdleConnections() },
+	}, nil
 }
 
 func normalize(cfg Config) Config {
@@ -218,7 +297,7 @@ type listEntry struct {
 	Distance float64 `json:"distance"`
 }
 
-func fetchServers(ctx context.Context, client *http.Client, cfg Config) ([]ServerInfo, error) {
+func fetchServers(ctx context.Context, client *http.Client, cfg Config) ([]SpeedtestServer, error) {
 	u, err := url.Parse(cfg.ServersURL)
 	if err != nil {
 		return nil, err
@@ -244,13 +323,13 @@ func fetchServers(ctx context.Context, client *http.Client, cfg Config) ([]Serve
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&entries); err != nil {
 		return nil, err
 	}
-	servers := make([]ServerInfo, 0, len(entries))
+	servers := make([]SpeedtestServer, 0, len(entries))
 	for _, e := range entries {
 		su, err := url.Parse(e.URL)
 		if err != nil || (su.Scheme != "http" && su.Scheme != "https") || su.Host == "" {
 			continue
 		}
-		servers = append(servers, ServerInfo{
+		servers = append(servers, SpeedtestServer{
 			ID: e.ID, Name: e.Name, Sponsor: e.Sponsor, Country: e.Country,
 			Host: e.Host, Distance: e.Distance, url: e.URL,
 		})
@@ -259,7 +338,7 @@ func fetchServers(ctx context.Context, client *http.Client, cfg Config) ([]Serve
 }
 
 // fileURL points at a file served next to the upload endpoint, with a cache buster.
-func (s ServerInfo) fileURL(name string) string {
+func (s SpeedtestServer) fileURL(name string) string {
 	u, err := url.Parse(s.url)
 	if err != nil {
 		return ""
@@ -269,7 +348,7 @@ func (s ServerInfo) fileURL(name string) string {
 	return u.String()
 }
 
-func probe(ctx context.Context, client *http.Client, s ServerInfo) (float64, error) {
+func probe(ctx context.Context, client *http.Client, s SpeedtestServer) (float64, error) {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.fileURL("latency.txt"), nil)
@@ -292,25 +371,35 @@ func probe(ctx context.Context, client *http.Client, s ServerInfo) (float64, err
 	return float64(time.Since(start).Microseconds()) / 1000, nil
 }
 
-func pickServer(ctx context.Context, client *http.Client, servers []ServerInfo) (ServerInfo, error) {
-	var best ServerInfo
-	bestMs := math.MaxFloat64
-	for _, s := range servers {
-		if ctx.Err() != nil {
-			return ServerInfo{}, ctx.Err()
-		}
-		ms, err := probe(ctx, client, s)
-		if err == nil && ms < bestMs {
-			best, bestMs = s, ms
+// pickServer probes every listed server at once and takes the one that answers quickest.
+func pickServer(ctx context.Context, client *http.Client, servers []SpeedtestServer) (SpeedtestServer, error) {
+	took := make([]float64, len(servers))
+	var wg sync.WaitGroup
+	for i, s := range servers {
+		wg.Go(func() {
+			took[i] = math.Inf(1)
+			if ms, err := probe(ctx, client, s); err == nil {
+				took[i] = ms
+			}
+		})
+	}
+	wg.Wait()
+	if ctx.Err() != nil {
+		return SpeedtestServer{}, ctx.Err()
+	}
+	best := -1
+	for i, ms := range took {
+		if !math.IsInf(ms, 1) && (best < 0 || ms < took[best]) {
+			best = i
 		}
 	}
-	if bestMs == math.MaxFloat64 {
-		return ServerInfo{}, errNoServer
+	if best < 0 {
+		return SpeedtestServer{}, errNoServer
 	}
-	return best, nil
+	return servers[best], nil
 }
 
-func pingSamples(ctx context.Context, client *http.Client, s ServerInfo, n int, each func(float64)) ([]float64, error) {
+func pingSamples(ctx context.Context, client *http.Client, s SpeedtestServer, n int, each func(float64)) ([]float64, error) {
 	samples := make([]float64, 0, n)
 	for len(samples) < n {
 		ms, err := probe(ctx, client, s)
@@ -318,7 +407,7 @@ func pingSamples(ctx context.Context, client *http.Client, s ServerInfo, n int, 
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
-			return nil, fmt.Errorf("ping to %s failed: %w", s.Host, err)
+			return nil, failure{CodeNoServer, fmt.Errorf("ping to %s failed: %w", s.Host, err)}
 		}
 		samples = append(samples, ms)
 		each(ms)
@@ -326,10 +415,11 @@ func pingSamples(ctx context.Context, client *http.Client, s ServerInfo, n int, 
 	return samples, nil
 }
 
-func minOf(v []float64) float64 {
-	sorted := append([]float64(nil), v...)
-	sort.Float64s(sorted)
-	return sorted[0]
+func median(v []float64) float64 {
+	if len(v) == 0 {
+		return 0
+	}
+	return slices.Sorted(slices.Values(v))[len(v)/2]
 }
 
 // jitter is the mean absolute difference between neighbouring ping samples.
@@ -347,7 +437,7 @@ func jitter(samples []float64) float64 {
 // worker moves bytes until its context ends, adding each chunk to moved.
 type worker func(ctx context.Context, moved *atomic.Int64)
 
-func downloadWorker(client *http.Client, s ServerInfo) worker {
+func downloadWorker(client *http.Client, s SpeedtestServer) worker {
 	return func(ctx context.Context, moved *atomic.Int64) {
 		buf := make([]byte, 64<<10)
 		for ctx.Err() == nil {
@@ -358,6 +448,11 @@ func downloadWorker(client *http.Client, s ServerInfo) worker {
 			req.Header.Set("User-Agent", userAgent)
 			resp, err := client.Do(req)
 			if err != nil {
+				pause(ctx)
+				continue
+			}
+			if resp.StatusCode != http.StatusOK {
+				resp.Body.Close()
 				pause(ctx)
 				continue
 			}
@@ -391,7 +486,7 @@ func (b *countingBody) Read(p []byte) (int, error) {
 	return n, nil
 }
 
-func uploadWorker(client *http.Client, s ServerInfo) worker {
+func uploadWorker(client *http.Client, s SpeedtestServer) worker {
 	chunk := randomChunk()
 	return func(ctx context.Context, moved *atomic.Int64) {
 		for ctx.Err() == nil {
@@ -421,26 +516,31 @@ func pause(ctx context.Context) {
 	}
 }
 
-// measure runs cfg.Connections workers for cfg.Phase and reports the rate after the warm-up.
-func measure(ctx context.Context, cfg Config, phase Phase, run worker, emit func(Update)) (float64, error) {
+type measured struct {
+	mbps, pingMs float64
+	bytes        int64
+}
+
+// measure runs cfg.Connections workers for cfg.Phase and reports the rate after the warm-up, with the ping
+// taken beside them while the line is full. used is what the run moved before this phase.
+func measure(ctx context.Context, cfg Config, phase SpeedtestPhase, run worker, ping func(context.Context) (float64, error),
+	emit func(Update), used int64,
+) (measured, error) {
 	phaseCtx, cancel := context.WithTimeout(ctx, cfg.Phase)
 	defer cancel()
 	var moved atomic.Int64
 	var wg sync.WaitGroup
 	for range cfg.Connections {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			run(phaseCtx, &moved)
-		}()
+		wg.Go(func() { run(phaseCtx, &moved) })
 	}
+	var pings []float64
+	wg.Go(func() { pings = loadedPings(phaseCtx, ping) })
 
 	start := time.Now()
 	ticker := time.NewTicker(tick)
 	defer ticker.Stop()
-	lastAt, lastBytes := start, int64(0)
-	var warmAt time.Time
-	var warmBytes int64
+	recent := []reading{{start, 0}}
+	var warm reading
 loop:
 	for {
 		select {
@@ -448,28 +548,49 @@ loop:
 			break loop
 		case now := <-ticker.C:
 			total := moved.Load()
+			recent = append(recent, reading{now, total})
+			for now.Sub(recent[0].at) > liveWindow && len(recent) > 2 {
+				recent = recent[1:]
+			}
 			emit(Update{
 				Phase: phase, Progress: math.Min(1, now.Sub(start).Seconds()/cfg.Phase.Seconds()),
-				Mbps: mbps(total-lastBytes, now.Sub(lastAt)),
+				Mbps: mbps(total-recent[0].bytes, now.Sub(recent[0].at)), Bytes: used + total,
 			})
-			lastAt, lastBytes = now, total
-			if warmAt.IsZero() && now.Sub(start) >= cfg.Warmup {
-				warmAt, warmBytes = now, total
+			if warm.at.IsZero() && now.Sub(start) >= cfg.Warmup {
+				warm = reading{now, total}
 			}
 		}
 	}
 	end, total := time.Now(), moved.Load()
 	wg.Wait()
+	out := measured{pingMs: median(pings), bytes: total}
 	if err := ctx.Err(); err != nil {
-		return 0, err
+		return out, err
 	}
-	if warmAt.IsZero() {
-		warmAt, warmBytes = start, 0
+	if warm.at.IsZero() {
+		warm.at = start
 	}
-	if total <= warmBytes {
-		return 0, fmt.Errorf("%s moved no data", phase)
+	if total <= warm.bytes {
+		return out, failure{CodeNoData, fmt.Errorf("the %s moved no data", phase)}
 	}
-	return mbps(total-warmBytes, end.Sub(warmAt)), nil
+	out.mbps = mbps(total-warm.bytes, end.Sub(warm.at))
+	return out, nil
+}
+
+type reading struct {
+	at    time.Time
+	bytes int64
+}
+
+func loadedPings(ctx context.Context, ping func(context.Context) (float64, error)) []float64 {
+	var got []float64
+	for ctx.Err() == nil {
+		if ms, err := ping(ctx); err == nil {
+			got = append(got, ms)
+		}
+		pause(ctx)
+	}
+	return got
 }
 
 func mbps(bytes int64, d time.Duration) float64 {

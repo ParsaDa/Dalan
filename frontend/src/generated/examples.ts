@@ -2332,6 +2332,62 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ]
   },
+  "SpeedtestOverview": {
+    "last": null,
+    "queued": false,
+    "running": false,
+    "target": "7"
+  },
+  "SpeedtestResult": {
+    "at": 1795000000000,
+    "bytes": 376800000,
+    "downMbps": 212.6,
+    "downPingMs": 121.4,
+    "jitterMs": 2.1,
+    "pingMs": 96.2,
+    "server": {
+      "country": "Germany",
+      "distance": 12.5,
+      "host": "speedtest.example.de:8080",
+      "id": "1234",
+      "name": "Frankfurt",
+      "sponsor": "Example ISP",
+      "url": ""
+    },
+    "upMbps": 88.9,
+    "upPingMs": 118.7
+  },
+  "SpeedtestServer": {
+    "country": "Germany",
+    "distance": 12.5,
+    "host": "speedtest.example.de:8080",
+    "id": "1234",
+    "name": "Frankfurt",
+    "sponsor": "Example ISP",
+    "url": ""
+  },
+  "SpeedtestStatus": {
+    "bytes": 0,
+    "downMbps": 0,
+    "error": "",
+    "errorCode": "",
+    "mbps": 0,
+    "phase": "",
+    "pingMs": 0,
+    "progress": 0,
+    "queued": false,
+    "result": null,
+    "running": false,
+    "server": {
+      "country": "Germany",
+      "distance": 12.5,
+      "host": "speedtest.example.de:8080",
+      "id": "1234",
+      "name": "Frankfurt",
+      "sponsor": "Example ISP",
+      "url": ""
+    }
+  },
   "Status": {
     "amneziawg": null,
     "appStats": null,

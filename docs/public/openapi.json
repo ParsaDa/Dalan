@@ -8587,6 +8587,213 @@
         ],
         "type": "object"
       },
+      "SpeedtestOverview": {
+        "description": "SpeedtestOverview is one target as a list shows it: its last result and whether a test of it is under way.",
+        "properties": {
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeedtestResult"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ]
+          },
+          "queued": {
+            "example": false,
+            "type": "boolean"
+          },
+          "running": {
+            "example": false,
+            "type": "boolean"
+          },
+          "target": {
+            "example": "7",
+            "type": "string"
+          }
+        },
+        "required": [
+          "queued",
+          "running",
+          "target"
+        ],
+        "type": "object"
+      },
+      "SpeedtestResult": {
+        "description": "SpeedtestResult is one run. DownPingMs and UpPingMs are the ping while the line was full; Bytes is the data it used.",
+        "properties": {
+          "at": {
+            "example": 1795000000000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "bytes": {
+            "example": 376800000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "downMbps": {
+            "example": 212.6,
+            "type": "number"
+          },
+          "downPingMs": {
+            "example": 121.4,
+            "type": "number"
+          },
+          "jitterMs": {
+            "example": 2.1,
+            "type": "number"
+          },
+          "pingMs": {
+            "example": 96.2,
+            "type": "number"
+          },
+          "server": {
+            "$ref": "#/components/schemas/SpeedtestServer"
+          },
+          "upMbps": {
+            "example": 88.9,
+            "type": "number"
+          },
+          "upPingMs": {
+            "example": 118.7,
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "bytes",
+          "downMbps",
+          "downPingMs",
+          "jitterMs",
+          "pingMs",
+          "server",
+          "upMbps",
+          "upPingMs"
+        ],
+        "type": "object"
+      },
+      "SpeedtestServer": {
+        "description": "SpeedtestServer is the speedtest.net host a run measured against.",
+        "properties": {
+          "country": {
+            "example": "Germany",
+            "type": "string"
+          },
+          "distance": {
+            "example": 12.5,
+            "type": "number"
+          },
+          "host": {
+            "example": "speedtest.example.de:8080",
+            "type": "string"
+          },
+          "id": {
+            "example": "1234",
+            "type": "string"
+          },
+          "name": {
+            "example": "Frankfurt",
+            "type": "string"
+          },
+          "sponsor": {
+            "example": "Example ISP",
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "distance",
+          "host",
+          "id",
+          "name",
+          "sponsor",
+          "url"
+        ],
+        "type": "object"
+      },
+      "SpeedtestStatus": {
+        "description": "SpeedtestStatus is what the panel polls: a place in the queue, live progress while Running, then the\nResult, the Error, or both when a later phase failed.",
+        "properties": {
+          "bytes": {
+            "example": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "downMbps": {
+            "example": 0,
+            "type": "number"
+          },
+          "error": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "mbps": {
+            "example": 0,
+            "type": "number"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "pingMs": {
+            "example": 0,
+            "type": "number"
+          },
+          "progress": {
+            "example": 0,
+            "type": "number"
+          },
+          "queued": {
+            "example": false,
+            "type": "boolean"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpeedtestResult"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ]
+          },
+          "running": {
+            "example": false,
+            "type": "boolean"
+          },
+          "server": {
+            "$ref": "#/components/schemas/SpeedtestServer"
+          }
+        },
+        "required": [
+          "bytes",
+          "downMbps",
+          "error",
+          "errorCode",
+          "mbps",
+          "phase",
+          "pingMs",
+          "progress",
+          "queued",
+          "running",
+          "server"
+        ],
+        "type": "object"
+      },
       "Status": {
         "description": "Status represents comprehensive system and application status information.\nIt includes CPU, memory, disk, network statistics, and Xray process status.",
         "properties": {
@@ -12431,8 +12638,42 @@
         "tags": [
           "Server"
         ],
-        "summary": "Start a speed test of this server against speedtest.net. Runs in the background; poll /speedtest/status. Calling it while a run is active joins that run.",
+        "summary": "Start a speed test of this server against speedtest.net. Runs in the background; poll /speedtest/status. One test runs at a time on a panel, so it waits its turn while a tunnel is being tested. Calling it again before it ends joins that run.",
         "operationId": "post_panel_api_server_speedtest_start",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": null
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/speedtest/stop": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Stop the speed test of this server, or take it out of the queue.",
+        "operationId": "post_panel_api_server_speedtest_stop",
         "responses": {
           "200": {
             "description": "Successful response",
@@ -12465,7 +12706,7 @@
         "tags": [
           "Server"
         ],
-        "summary": "Live state of the speed test: phase (servers, select, ping, download, upload), progress 0-1 and the current rate in Mbps, plus the server chosen once it is known and the finished download rate while the upload runs. After a run, result holds the finished measurement or error says why it failed.",
+        "summary": "Live state of the speed test of this server: queued while other tests run first, then running with the phase, progress 0-1, the current rate in Mbps and the data used so far. After a run, result holds the measurement, or error and errorCode (serverList, noServer, noAnswer, noData, stopped, timeout, other) say why it failed; result is then what was measured before the failure.",
         "operationId": "get_panel_api_server_speedtest_status",
         "responses": {
           "200": {
@@ -12481,42 +12722,34 @@
                     "msg": {
                       "type": "string"
                     },
-                    "obj": {}
+                    "obj": {
+                      "$ref": "#/components/schemas/SpeedtestStatus"
+                    }
                   }
                 },
                 "example": {
                   "success": true,
                   "obj": {
-                    "running": false,
-                    "phase": "",
-                    "progress": 0,
-                    "mbps": 0,
-                    "pingMs": 0,
-                    "server": {
-                      "id": "",
-                      "name": "",
-                      "sponsor": "",
-                      "country": "",
-                      "host": "",
-                      "distance": 0
-                    },
+                    "bytes": 0,
                     "downMbps": 0,
-                    "result": {
-                      "server": {
-                        "id": "1234",
-                        "name": "Tehran",
-                        "sponsor": "Example ISP",
-                        "country": "Iran",
-                        "host": "speedtest.example.ir:8080",
-                        "distance": 12.5
-                      },
-                      "pingMs": 14.2,
-                      "jitterMs": 1.3,
-                      "downMbps": 412.6,
-                      "upMbps": 188.9,
-                      "at": 1795000000000
-                    },
-                    "error": ""
+                    "error": "",
+                    "errorCode": "",
+                    "mbps": 0,
+                    "phase": "",
+                    "pingMs": 0,
+                    "progress": 0,
+                    "queued": false,
+                    "result": null,
+                    "running": false,
+                    "server": {
+                      "country": "Germany",
+                      "distance": 12.5,
+                      "host": "speedtest.example.de:8080",
+                      "id": "1234",
+                      "name": "Frankfurt",
+                      "sponsor": "Example ISP",
+                      "url": ""
+                    }
                   }
                 }
               }
@@ -12546,26 +12779,35 @@
                     "msg": {
                       "type": "string"
                     },
-                    "obj": {}
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SpeedtestResult"
+                      }
+                    }
                   }
                 },
                 "example": {
                   "success": true,
                   "obj": [
                     {
+                      "at": 1795000000000,
+                      "bytes": 376800000,
+                      "downMbps": 212.6,
+                      "downPingMs": 121.4,
+                      "jitterMs": 2.1,
+                      "pingMs": 96.2,
                       "server": {
+                        "country": "Germany",
+                        "distance": 12.5,
+                        "host": "speedtest.example.de:8080",
                         "id": "1234",
-                        "name": "Tehran",
+                        "name": "Frankfurt",
                         "sponsor": "Example ISP",
-                        "country": "Iran",
-                        "host": "speedtest.example.ir:8080",
-                        "distance": 12.5
+                        "url": ""
                       },
-                      "pingMs": 14.2,
-                      "jitterMs": 1.3,
-                      "downMbps": 412.6,
-                      "upMbps": 188.9,
-                      "at": 1795000000000
+                      "upMbps": 88.9,
+                      "upPingMs": 118.7
                     }
                   ]
                 }
@@ -22297,7 +22539,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "Start a speed test of an entry tunnel: ping, download and upload are measured through the tunnel to the exit server, which answers on a loopback port next to the relay port, so the result is the speed of the tunnel itself and speedtest.net is not used (the exit server needs a Dalan version with this test). Only one speed test runs at a time on a panel. Starting a test of the same tunnel while it runs joins it; starting another tunnel meanwhile fails. Only an enabled entry tunnel with a relay (BackPack, Rakhsh or a forwarding engine) can be tested; an exit end, a direct tunnel and a management tunnel are refused.",
+        "summary": "Start a speed test of an entry tunnel: ping, download, upload and the ping under load are measured through the tunnel to the exit server, which answers on a loopback port next to the relay port, so speedtest.net is not used. One test runs at a time on a panel; the others wait in line. Only an enabled entry tunnel with a relay can be tested; an exit end, a disabled tunnel and a management tunnel are refused.",
         "operationId": "post_panel_api_tunnels_speedtest_start_id",
         "parameters": [
           {
@@ -22351,7 +22593,7 @@
                 },
                 "example": {
                   "success": false,
-                  "msg": "The speed test could not run (another speed test is running; wait for it to finish)"
+                  "msg": "The speed test could not run (the tunnel is disabled)"
                 }
               }
             }
@@ -22359,13 +22601,13 @@
         }
       }
     },
-    "/panel/api/tunnels/speedtest/status/{id}": {
-      "get": {
+    "/panel/api/tunnels/speedtest/stop/{id}": {
+      "post": {
         "tags": [
           "Tunnels"
         ],
-        "summary": "Live state of the speed test of one tunnel: phase (ping, download, upload), progress 0-1 and the current rate in Mbps, plus the exit end once it is known and the finished download rate while the upload runs; result holds the finished measurement (its server.id is \"link\", not a speedtest.net host) and error says why a run failed.",
-        "operationId": "get_panel_api_tunnels_speedtest_status_id",
+        "summary": "Stop the speed test of one tunnel, or take it out of the queue.",
+        "operationId": "post_panel_api_tunnels_speedtest_stop_id",
         "parameters": [
           {
             "name": "id",
@@ -22396,37 +22638,74 @@
                 },
                 "example": {
                   "success": true,
+                  "obj": null
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/speedtest/status/{id}": {
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Live state of the speed test of one tunnel: queued while other tests run first, then running with the phase, progress 0-1, the current rate in Mbps and the data used so far. After a run, result holds the measurement, or error and errorCode (serverList, noServer, noAnswer, noData, stopped, timeout, other) say why it failed; result is then what was measured before the failure.",
+        "operationId": "get_panel_api_tunnels_speedtest_status_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Entry tunnel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/SpeedtestStatus"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
                   "obj": {
-                    "running": false,
-                    "phase": "",
-                    "progress": 0,
-                    "mbps": 0,
-                    "pingMs": 0,
-                    "server": {
-                      "id": "",
-                      "name": "",
-                      "sponsor": "",
-                      "country": "",
-                      "host": "",
-                      "distance": 0
-                    },
+                    "bytes": 0,
                     "downMbps": 0,
-                    "result": {
-                      "server": {
-                        "id": "1234",
-                        "name": "Frankfurt",
-                        "sponsor": "Example ISP",
-                        "country": "Germany",
-                        "host": "speedtest.example.de:8080",
-                        "distance": 12.5
-                      },
-                      "pingMs": 96.2,
-                      "jitterMs": 2.1,
-                      "downMbps": 212.6,
-                      "upMbps": 88.9,
-                      "at": 1795000000000
-                    },
-                    "error": ""
+                    "error": "",
+                    "errorCode": "",
+                    "mbps": 0,
+                    "phase": "",
+                    "pingMs": 0,
+                    "progress": 0,
+                    "queued": false,
+                    "result": null,
+                    "running": false,
+                    "server": {
+                      "country": "Germany",
+                      "distance": 12.5,
+                      "host": "speedtest.example.de:8080",
+                      "id": "1234",
+                      "name": "Frankfurt",
+                      "sponsor": "Example ISP",
+                      "url": ""
+                    }
                   }
                 }
               }
@@ -22467,26 +22746,309 @@
                     "msg": {
                       "type": "string"
                     },
-                    "obj": {}
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SpeedtestResult"
+                      }
+                    }
                   }
                 },
                 "example": {
                   "success": true,
                   "obj": [
                     {
+                      "at": 1795000000000,
+                      "bytes": 376800000,
+                      "downMbps": 212.6,
+                      "downPingMs": 121.4,
+                      "jitterMs": 2.1,
+                      "pingMs": 96.2,
                       "server": {
+                        "country": "Germany",
+                        "distance": 12.5,
+                        "host": "speedtest.example.de:8080",
                         "id": "1234",
                         "name": "Frankfurt",
                         "sponsor": "Example ISP",
-                        "country": "Germany",
-                        "host": "speedtest.example.de:8080",
-                        "distance": 12.5
+                        "url": ""
                       },
-                      "pingMs": 96.2,
-                      "jitterMs": 2.1,
-                      "downMbps": 212.6,
                       "upMbps": 88.9,
-                      "at": 1795000000000
+                      "upPingMs": 118.7
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/speedtest/overview": {
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Every tunnel that has a speed test result, is being tested or waits in line. target is the tunnel ID, or reverse:<tag> for a reverse tunnel made with a config.",
+        "operationId": "get_panel_api_tunnels_speedtest_overview",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SpeedtestOverview"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "last": null,
+                      "queued": false,
+                      "running": false,
+                      "target": "7"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/reverse/speedtest/start": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Start a speed test of a reverse tunnel made with a VLESS config, from the server its bridge connects to (role portal in /tunnels/reverse). It is measured through the tunnel to the bridge, whose panel must run Dalan 0.8.1 or later.",
+        "operationId": "post_panel_api_tunnels_reverse_speedtest_start",
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "query",
+            "required": true,
+            "description": "Reverse tag of the tunnel.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": null
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/reverse/speedtest/stop": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Stop the speed test of one reverse tunnel, or take it out of the queue.",
+        "operationId": "post_panel_api_tunnels_reverse_speedtest_stop",
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "query",
+            "required": true,
+            "description": "Reverse tag of the tunnel.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": null
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/reverse/speedtest/status": {
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Live state of the speed test of one reverse tunnel: queued while other tests run first, then running with the phase, progress 0-1, the current rate in Mbps and the data used so far. After a run, result holds the measurement, or error and errorCode (serverList, noServer, noAnswer, noData, stopped, timeout, other) say why it failed; result is then what was measured before the failure.",
+        "operationId": "get_panel_api_tunnels_reverse_speedtest_status",
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "query",
+            "required": true,
+            "description": "Reverse tag of the tunnel.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/SpeedtestStatus"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "bytes": 0,
+                    "downMbps": 0,
+                    "error": "",
+                    "errorCode": "",
+                    "mbps": 0,
+                    "phase": "",
+                    "pingMs": 0,
+                    "progress": 0,
+                    "queued": false,
+                    "result": null,
+                    "running": false,
+                    "server": {
+                      "country": "Germany",
+                      "distance": 12.5,
+                      "host": "speedtest.example.de:8080",
+                      "id": "1234",
+                      "name": "Frankfurt",
+                      "sponsor": "Example ISP",
+                      "url": ""
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/reverse/speedtest/history": {
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "The last 20 finished speed tests of one reverse tunnel, newest first.",
+        "operationId": "get_panel_api_tunnels_reverse_speedtest_history",
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "query",
+            "required": true,
+            "description": "Reverse tag of the tunnel.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SpeedtestResult"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "at": 1795000000000,
+                      "bytes": 376800000,
+                      "downMbps": 212.6,
+                      "downPingMs": 121.4,
+                      "jitterMs": 2.1,
+                      "pingMs": 96.2,
+                      "server": {
+                        "country": "Germany",
+                        "distance": 12.5,
+                        "host": "speedtest.example.de:8080",
+                        "id": "1234",
+                        "name": "Frankfurt",
+                        "sponsor": "Example ISP",
+                        "url": ""
+                      },
+                      "upMbps": 88.9,
+                      "upPingMs": 118.7
                     }
                   ]
                 }

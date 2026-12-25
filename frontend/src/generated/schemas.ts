@@ -8561,6 +8561,213 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "SpeedtestOverview": {
+    "description": "SpeedtestOverview is one target as a list shows it: its last result and whether a test of it is under way.",
+    "properties": {
+      "last": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SpeedtestResult"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      },
+      "queued": {
+        "example": false,
+        "type": "boolean"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "target": {
+        "example": "7",
+        "type": "string"
+      }
+    },
+    "required": [
+      "queued",
+      "running",
+      "target"
+    ],
+    "type": "object"
+  },
+  "SpeedtestResult": {
+    "description": "SpeedtestResult is one run. DownPingMs and UpPingMs are the ping while the line was full; Bytes is the data it used.",
+    "properties": {
+      "at": {
+        "example": 1795000000000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "bytes": {
+        "example": 376800000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "downMbps": {
+        "example": 212.6,
+        "type": "number"
+      },
+      "downPingMs": {
+        "example": 121.4,
+        "type": "number"
+      },
+      "jitterMs": {
+        "example": 2.1,
+        "type": "number"
+      },
+      "pingMs": {
+        "example": 96.2,
+        "type": "number"
+      },
+      "server": {
+        "$ref": "#/components/schemas/SpeedtestServer"
+      },
+      "upMbps": {
+        "example": 88.9,
+        "type": "number"
+      },
+      "upPingMs": {
+        "example": 118.7,
+        "type": "number"
+      }
+    },
+    "required": [
+      "at",
+      "bytes",
+      "downMbps",
+      "downPingMs",
+      "jitterMs",
+      "pingMs",
+      "server",
+      "upMbps",
+      "upPingMs"
+    ],
+    "type": "object"
+  },
+  "SpeedtestServer": {
+    "description": "SpeedtestServer is the speedtest.net host a run measured against.",
+    "properties": {
+      "country": {
+        "example": "Germany",
+        "type": "string"
+      },
+      "distance": {
+        "example": 12.5,
+        "type": "number"
+      },
+      "host": {
+        "example": "speedtest.example.de:8080",
+        "type": "string"
+      },
+      "id": {
+        "example": "1234",
+        "type": "string"
+      },
+      "name": {
+        "example": "Frankfurt",
+        "type": "string"
+      },
+      "sponsor": {
+        "example": "Example ISP",
+        "type": "string"
+      },
+      "url": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "country",
+      "distance",
+      "host",
+      "id",
+      "name",
+      "sponsor",
+      "url"
+    ],
+    "type": "object"
+  },
+  "SpeedtestStatus": {
+    "description": "SpeedtestStatus is what the panel polls: a place in the queue, live progress while Running, then the\nResult, the Error, or both when a later phase failed.",
+    "properties": {
+      "bytes": {
+        "example": 0,
+        "format": "int64",
+        "type": "integer"
+      },
+      "downMbps": {
+        "example": 0,
+        "type": "number"
+      },
+      "error": {
+        "type": "string"
+      },
+      "errorCode": {
+        "type": "string"
+      },
+      "mbps": {
+        "example": 0,
+        "type": "number"
+      },
+      "phase": {
+        "type": "string"
+      },
+      "pingMs": {
+        "example": 0,
+        "type": "number"
+      },
+      "progress": {
+        "example": 0,
+        "type": "number"
+      },
+      "queued": {
+        "example": false,
+        "type": "boolean"
+      },
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SpeedtestResult"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "server": {
+        "$ref": "#/components/schemas/SpeedtestServer"
+      }
+    },
+    "required": [
+      "bytes",
+      "downMbps",
+      "error",
+      "errorCode",
+      "mbps",
+      "phase",
+      "pingMs",
+      "progress",
+      "queued",
+      "running",
+      "server"
+    ],
+    "type": "object"
+  },
   "Status": {
     "description": "Status represents comprehensive system and application status information.\nIt includes CPU, memory, disk, network statistics, and Xray process status.",
     "properties": {

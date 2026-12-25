@@ -90,6 +90,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/networkInterfaces", a.getNetworkInterfaces)
 
 	g.POST("/speedtest/start", a.speedtestStart)
+	g.POST("/speedtest/stop", a.speedtestStop)
 	g.POST("/stopXrayService", a.stopXrayService)
 	g.POST("/restartXrayService", a.restartXrayService)
 	g.POST("/dropDepletedSessions", a.dropDepletedSessions)
@@ -206,16 +207,18 @@ func (a *ServerController) portCheck(c *gin.Context) {
 	jsonObj(c, ports, err)
 }
 
-// speedtestRunner is the speed-test service as the controllers see it; target 0 is this server.
+// speedtestRunner is the speed-test service as the controllers see it; one queue for every target.
 type speedtestRunner interface {
-	Start(tunnelId int) error
-	Status(tunnelId int) service.SpeedtestStatus
-	History(tunnelId int) ([]speedtest.Result, error)
+	Start(target service.SpeedtestTarget) error
+	Stop(target service.SpeedtestTarget)
+	Status(target service.SpeedtestTarget) service.SpeedtestStatus
+	History(target service.SpeedtestTarget) ([]speedtest.SpeedtestResult, error)
+	Overview() ([]service.SpeedtestOverview, error)
 }
 
 // startSpeedtest begins a run; one already running for the same target is joined, not an error.
-func startSpeedtest(c *gin.Context, runner speedtestRunner, tunnelId int) {
-	err := runner.Start(tunnelId)
+func startSpeedtest(c *gin.Context, runner speedtestRunner, target service.SpeedtestTarget) {
+	err := runner.Start(target)
 	if errors.Is(err, service.ErrSpeedtestRunning) {
 		err = nil
 	}
@@ -227,15 +230,20 @@ func startSpeedtest(c *gin.Context, runner speedtestRunner, tunnelId int) {
 }
 
 func (a *ServerController) speedtestStart(c *gin.Context) {
-	startSpeedtest(c, a.speedtestService, 0)
+	startSpeedtest(c, a.speedtestService, service.ServerSpeedtest)
+}
+
+func (a *ServerController) speedtestStop(c *gin.Context) {
+	a.speedtestService.Stop(service.ServerSpeedtest)
+	jsonObj(c, nil, nil)
 }
 
 func (a *ServerController) speedtestStatus(c *gin.Context) {
-	jsonObj(c, a.speedtestService.Status(0), nil)
+	jsonObj(c, a.speedtestService.Status(service.ServerSpeedtest), nil)
 }
 
 func (a *ServerController) speedtestHistory(c *gin.Context) {
-	history, err := a.speedtestService.History(0)
+	history, err := a.speedtestService.History(service.ServerSpeedtest)
 	jsonObj(c, history, err)
 }
 

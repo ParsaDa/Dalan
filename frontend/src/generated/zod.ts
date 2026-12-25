@@ -36,6 +36,12 @@ export type ReplicaRetireConflict = z.infer<typeof ReplicaRetireConflictSchema>;
 export const RowSchema = z.lazy(() => InboundSummaryRowSchema);
 export type Row = z.infer<typeof RowSchema>;
 
+export const SpeedtestCodeSchema = z.string();
+export type SpeedtestCode = z.infer<typeof SpeedtestCodeSchema>;
+
+export const SpeedtestPhaseSchema = z.string();
+export type SpeedtestPhase = z.infer<typeof SpeedtestPhaseSchema>;
+
 export const ActivitySchema = z.object({
   action: z.string(),
   actor: z.string(),
@@ -2103,6 +2109,54 @@ export const SharedRoutingSchema = z.object({
   rules: z.unknown(),
 });
 export type SharedRouting = z.infer<typeof SharedRoutingSchema>;
+
+export const SpeedtestOverviewSchema = z.object({
+  last: z.lazy(() => SpeedtestResultSchema).nullable().optional(),
+  queued: z.boolean(),
+  running: z.boolean(),
+  target: z.string(),
+});
+export type SpeedtestOverview = z.infer<typeof SpeedtestOverviewSchema>;
+
+export const SpeedtestResultSchema = z.object({
+  at: z.number().int(),
+  bytes: z.number().int(),
+  downMbps: z.number(),
+  downPingMs: z.number(),
+  jitterMs: z.number(),
+  pingMs: z.number(),
+  server: z.lazy(() => SpeedtestServerSchema),
+  upMbps: z.number(),
+  upPingMs: z.number(),
+});
+export type SpeedtestResult = z.infer<typeof SpeedtestResultSchema>;
+
+export const SpeedtestServerSchema = z.object({
+  country: z.string(),
+  distance: z.number(),
+  host: z.string(),
+  id: z.string(),
+  name: z.string(),
+  sponsor: z.string(),
+  url: z.string(),
+});
+export type SpeedtestServer = z.infer<typeof SpeedtestServerSchema>;
+
+export const SpeedtestStatusSchema = z.object({
+  bytes: z.number().int(),
+  downMbps: z.number(),
+  error: z.string(),
+  errorCode: z.lazy(() => SpeedtestCodeSchema),
+  mbps: z.number(),
+  phase: z.lazy(() => SpeedtestPhaseSchema),
+  pingMs: z.number(),
+  progress: z.number(),
+  queued: z.boolean(),
+  result: z.lazy(() => SpeedtestResultSchema).nullable().optional(),
+  running: z.boolean(),
+  server: z.lazy(() => SpeedtestServerSchema),
+});
+export type SpeedtestStatus = z.infer<typeof SpeedtestStatusSchema>;
 
 export const StatusSchema = z.object({
   amneziawg: z.unknown(),
