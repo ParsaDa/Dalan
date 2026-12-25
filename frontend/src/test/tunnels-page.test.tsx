@@ -816,18 +816,23 @@ test('draws the last hour of probe latency for a tunnel', async () => {
   expect(row.querySelector('svg.spark')).not.toBeNull();
 });
 
-test('offers a speed test only on an entry tunnel with a relay and starts it for that tunnel', async () => {
+test('starts a speed test for an entry tunnel, and says why an exit end or a tunnel without a relay has none', async () => {
   listed = [{ ...portal, relayPort: 63500 }, { ...bridge, relayPort: 63500 }, backpackPortal];
   openTunnels();
   await screen.findByText('de1');
 
-  expect(screen.getByRole('button', { name: 'Speed test de1' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Speed test ir1' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Speed test bp1' })).toBeNull();
+  for (const [name, why] of [
+    ['ir1', /This is the exit end/],
+    ['bp1', /only carries forwarded ports/],
+  ] as const) {
+    fireEvent.click(screen.getByRole('button', { name: `Speed test ${name}` }));
+    expect(await screen.findByText(why)).toBeTruthy();
+    fireEvent.click(screen.getByText('Close'));
+  }
 
   fireEvent.click(screen.getByRole('button', { name: 'Speed test de1' }));
   fireEvent.click(
-    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Run speed test' }),
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Start the test' }),
   );
 
   await waitFor(() =>
@@ -835,14 +840,51 @@ test('offers a speed test only on an entry tunnel with a relay and starts it for
   );
 });
 
+test('starts the speed test of every tunnel that can have one, and stops the waiting ones first', async () => {
+  listed = [
+    { ...portal, relayPort: 63500 },
+    { ...bridge, relayPort: 63500 },
+  ];
+  const get = vi.mocked(HttpUtil.get);
+  const plain = get.getMockImplementation()!;
+  let overview: object[] = [];
+  get.mockImplementation(async (url: string, ...rest) => {
+    if (url === '/panel/api/tunnels/speedtest/overview') return new Msg(true, '', overview);
+    return plain(url, ...rest);
+  });
+  openTunnels();
+  await screen.findByText('de1');
+
+  overview = [
+    { target: '1', running: true, queued: false, last: null },
+    { target: 'reverse:r-de', running: false, queued: true, last: null },
+  ];
+  fireEvent.click(screen.getByRole('button', { name: 'more' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Speed test of all tunnels' }));
+  expect(await screen.findByText('Testing…')).toBeTruthy();
+  const posts = () => vi.mocked(HttpUtil.post).mock.calls.map((c) => c[0]);
+  expect(posts().filter((u) => u.includes('speedtest'))).toEqual([
+    '/panel/api/tunnels/speedtest/start/1',
+  ]);
+
+  fireEvent.click(screen.getByRole('button', { name: 'more' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop all speed tests' }));
+  await waitFor(() =>
+    expect(posts().slice(-2)).toEqual([
+      '/panel/api/tunnels/reverse/speedtest/stop?tag=r-de',
+      '/panel/api/tunnels/speedtest/stop/1',
+    ]),
+  );
+});
+
 test('opens the server speed test from its button, not as a card above the tunnels', async () => {
   openTunnels();
   await screen.findByText('de1');
 
-  expect(screen.queryByRole('button', { name: 'Run speed test' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Start the test' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Server speed test' }));
   const dialog = within(await screen.findByRole('dialog'));
-  expect(dialog.getByRole('button', { name: 'Run speed test' })).toBeTruthy();
+  expect(dialog.getByRole('button', { name: 'Start the test' })).toBeTruthy();
 });
 
 test('the cards view puts each node’s tunnels on one card without saying a lone tunnel’s name twice', async () => {

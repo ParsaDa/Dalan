@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -7,11 +7,17 @@ import { MoreMenu } from '@/components/dl/MoreMenu';
 import { Badge, FlagDot, IconBtn, Pill } from '@/components/dl/primitives';
 import type { OutboundTestState, OutboundTrafficRow } from '@/hooks/useXraySetting';
 import { useTunnelStatus } from '@/api/queries/useTunnels';
-import { ReverseConfigLink, ReverseStatePill } from '@/pages/tunnels/ConfigReverse';
+import {
+  ReverseConfigLink,
+  ReverseSpeedtest,
+  ReverseStatePill,
+} from '@/pages/tunnels/ConfigReverse';
 import { engineLabel } from '@/pages/tunnels/forwardingEngines';
-import { TunnelSpeedtest } from '@/pages/tunnels/TunnelSpeedtest';
+import { SpeedtestButton } from '@/components/speedtest/SpeedtestButton';
+import { SpeedtestLast } from '@/components/speedtest/SpeedtestLast';
 import { SizeFormatter } from '@/utils';
 import type { OutboundRow } from './outbounds-tab-types';
+import type { SpeedtestOverview } from '@/schemas/speedtest';
 import TestResultPopover from './TestResultPopover';
 import OpenVPNStatusTag from './OpenVPNStatusTag';
 import type { TorStatusInfo } from './TorStatusChip';
@@ -39,6 +45,7 @@ export interface OutboundTableProps {
   onResetTraffic: (tag: string) => void;
   onTest: (index: number) => void;
   onShowTor: () => void;
+  speeds: readonly SpeedtestOverview[];
   reconnectOpenVPN: (tag: string) => void;
   isSelectable: (row: OutboundRow) => boolean;
   selectedTags: ReadonlySet<string>;
@@ -62,7 +69,6 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
       ? null
       : testResult(p.outboundTestStates, row.testKey);
   const probe = useTunnelStatus(row.tunnel?.id ?? 0, row.tunnel !== undefined);
-  const [speedtest, setSpeedtest] = useState(false);
   const testing = isTesting(p.outboundTestStates, row.testKey);
   const tor = row.torCountry ? p.torStatus?.[row.tag || ''] : undefined;
   const egress = result?.egress;
@@ -167,6 +173,7 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
       : result?.success
         ? result.delay
         : 0;
+  const speedKey = row.tunnel ? String(row.tunnel.id) : row.reverse && `reverse:${row.reverse.tag}`;
   const latency = (
     <>
       {latencyValue ? (
@@ -200,6 +207,7 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
           <bdi>{`↑ ${SizeFormatter.sizeFormat(tr.up)} · ↓ ${SizeFormatter.sizeFormat(tr.down)}`}</bdi>
         </div>
       )}
+      {speedKey && <SpeedtestLast entry={p.speeds.find((o) => o.target === speedKey)} />}
     </>
   );
 
@@ -217,11 +225,10 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
         <IconBtn small icon="tor" label={t('pages.tor.manage')} onClick={p.onShowTor} />
       ) : row.tunnel ? (
         <>
-          <IconBtn
-            small
-            icon="activity"
-            label={`${t('tunnels.speedtest.open')} ${row.tunnel.name}`}
-            onClick={() => setSpeedtest(true)}
+          <SpeedtestButton
+            target={{ kind: 'tunnel', id: row.tunnel.id, name: row.tunnel.name }}
+            name={row.tunnel.name}
+            block={null}
           />
           <Link
             to="/tunnels"
@@ -231,13 +238,12 @@ function useCells(p: OutboundTableProps, row: OutboundRow, index: number): Cells
           >
             <Icon name="tunnel" />
           </Link>
-          <TunnelSpeedtest
-            tunnel={speedtest ? row.tunnel : null}
-            onClose={() => setSpeedtest(false)}
-          />
         </>
       ) : row.reverse ? (
-        <ReverseConfigLink tunnel={row.reverse} />
+        <>
+          <ReverseSpeedtest tunnel={row.reverse} />
+          <ReverseConfigLink tunnel={row.reverse} />
+        </>
       ) : (
         <IconBtn small icon="edit" label={t('edit')} onClick={() => p.openEdit(index)} />
       )}

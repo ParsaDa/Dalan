@@ -1,3 +1,4 @@
+import { useSpeedtestOverview } from '@/api/queries/useSpeedtest';
 import { useConfigReverseTunnels } from '@/api/queries/useTunnels';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -275,6 +276,7 @@ export default function OutboundsTab({
   );
   // On a node's inbound the tag is an outbound of that node, not of this server.
   const reverseTunnels = useConfigReverseTunnels();
+  const speeds = useSpeedtestOverview();
   const reversePortals = useMemo(
     () => reverseTunnels.filter((o) => o.role === 'portal' && o.nodeId === 0),
     [reverseTunnels],
@@ -898,6 +900,7 @@ export default function OutboundsTab({
                 outboundsTraffic={outboundsTraffic}
                 outboundTestStates={outboundTestStates}
                 torStatus={torStatus}
+                speeds={speeds.list}
                 openEdit={openEdit}
                 setFirst={setFirst}
                 moveUp={moveUp}

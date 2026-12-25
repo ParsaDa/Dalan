@@ -91,7 +91,7 @@ describe('OutboundsTab tunnel rows', () => {
     await waitFor(() => expect(tunnelRow.textContent).toContain('Connected'));
     expect(tunnelRow.textContent).toContain('87 ms');
     fireEvent.click(screen.getByRole('button', { name: 'Speed test de1' }));
-    expect(await screen.findByRole('dialog', { name: 'Speed test' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Speed test of de1' })).toBeTruthy();
     expect(tunnelRow.querySelector('a[href$="/tunnels"]')).not.toBeNull();
   });
 

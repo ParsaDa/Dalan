@@ -3788,28 +3788,54 @@
       "engineIdle": "No tunnels"
     },
     "speedtest": {
-      "title": "Speed test",
-      "run": "Run speed test",
+      "run": "Start the test",
       "running": "Testing…",
       "download": "Download",
       "upload": "Upload",
       "ping": "Ping",
       "jitter": "Jitter",
       "server": "{sponsor} · {name}, {country}",
-      "empty": "Measure this server's real speed to speedtest.net.",
-      "history": "Last {n} tests · download and upload",
+      "empty": "How fast this server itself reaches the internet, measured against the closest speedtest.net server. No tunnel is involved.",
       "phase": {
         "servers": "Finding the closest server…",
         "select": "Choosing the best server…",
         "ping": "Testing ping…",
         "download": "Testing download…",
-        "upload": "Testing upload…"
+        "upload": "Testing upload…",
+        "connect": "Waiting for the exit server to answer…"
       },
       "serverLink": "Speed between this server and the exit server",
       "progress": "Test progress",
       "liveSpeed": "Live speed",
       "serverLabel": "Server",
-      "stages": "Test stages"
+      "stages": "Test stages",
+      "again": "Test again",
+      "stop": "Stop the test",
+      "linkLabel": "Route",
+      "loadedPing": "Ping under load {ms} ms",
+      "used": "Data used:",
+      "queuedHint": "Another test is running. This one starts by itself after it.",
+      "historyTitle": "Earlier tests",
+      "when": "When",
+      "showAll": "Show all {count}",
+      "failed": "The speed test did not finish",
+      "details": "Technical details",
+      "partial": "What was measured before that is shown below.",
+      "error": {
+        "serverList": "speedtest.net could not be reached",
+        "noServer": "No speedtest.net server answered",
+        "noAnswer": "The exit server did not answer the test",
+        "noData": "The connection opened, but no data came through",
+        "stopped": "The test was stopped",
+        "timeout": "The test took too long"
+      },
+      "fix": {
+        "serverList": "Your provider may block it. A tunnel speed test does not need it and still works.",
+        "noServer": "Check this server's internet connection and firewall, then test again.",
+        "noAnswer": "Check that the tunnel is connected and that the panel on the exit server is running and up to date (0.8.1 for reverse tunnels made with configs). A new tunnel can need up to a minute.",
+        "noData": "The route may be cut or limited. Try again, or try another method for this tunnel.",
+        "timeout": "The route is very slow or keeps dropping. Try again in a few minutes."
+      }
     }
   },
   "activity": {
@@ -3871,7 +3897,7 @@
     "saving": "Testing and saving…"
   },
   "tunnels": {
-    "subtitle": "Links between this server and your nodes. Engines are listed first; each tunnel runs on one engine.",
+    "subtitle": "Links between this server and your other servers. Each one runs on one engine.",
     "testAll": "Test all",
     "test": "Test",
     "create": "Create tunnel",
@@ -3911,8 +3937,19 @@
     "speedtest": {
       "open": "Speed test",
       "title": "Speed test of {name}",
-      "hint": "The test goes through this tunnel and measures its own speed between this server and the exit server: ping, download and upload of the tunnel, not of the internet. Tests run one at a time.",
-      "server": "Server speed test"
+      "hint": "Measured through this tunnel, between this server and the exit server. The internet is not part of it.",
+      "server": "Server speed test",
+      "queued": "In line",
+      "last": "Last speed test",
+      "all": "Speed test of all tunnels",
+      "stopAll": "Stop all speed tests",
+      "block": {
+        "exit": "This is the exit end of the tunnel. Run the speed test in the panel of the entry server.",
+        "off": "This tunnel is off. Turn it on, then run the test.",
+        "noRelay": "This tunnel only carries forwarded ports, so there is no path for the test. If it was made before 0.8.0, import its setup link again on the other server.",
+        "node": "The entry of this tunnel is on a node. Run the speed test in the panel of that node.",
+        "waiting": "The other server is not connected yet. Check its config; the test is ready once this tunnel shows Connected."
+      }
     },
     "advancedEngines": "Advanced engines",
     "advancedEnginesHint": "Show engines that change the server network (kernel carriers; they need root).",

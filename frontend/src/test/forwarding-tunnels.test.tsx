@@ -301,5 +301,6 @@ test('a C-Tunnel entry with a relay offers a speed test through the tunnel', asy
   openTunnels();
 
   expect(await screen.findByRole('button', { name: 'Speed test gm2' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Speed test gm3' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Speed test gm3' }));
+  expect(await screen.findByText(/only carries forwarded ports/)).toBeTruthy();
 });

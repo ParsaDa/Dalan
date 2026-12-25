@@ -6,8 +6,9 @@ export const keys = {
     portCheck: () => ['server', 'portCheck'] as const,
   },
   speedtest: {
-    status: (tunnelId = 0) => ['speedtest', tunnelId, 'status'] as const,
-    history: (tunnelId = 0) => ['speedtest', tunnelId, 'history'] as const,
+    overview: () => ['speedtest', 'overview'] as const,
+    status: (target: string) => ['speedtest', target, 'status'] as const,
+    history: (target: string) => ['speedtest', target, 'history'] as const,
   },
   nodes: {
     root: () => ['nodes'] as const,

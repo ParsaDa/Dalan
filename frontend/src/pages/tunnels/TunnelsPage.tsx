@@ -23,7 +23,14 @@ import { tunnelRow } from '@/pages/index/dashboard/tunnelRow';
 import ConfigReverse from './ConfigReverse';
 import LinkTestModal from './LinkTestModal';
 import PortTest from './PortTest';
-import { TunnelSpeedtest } from './TunnelSpeedtest';
+import { useSpeedtestOverview } from '@/api/queries/useSpeedtest';
+import { SpeedtestModal } from '@/components/speedtest/SpeedtestModal';
+import {
+  reverseBlock,
+  targetOf,
+  tunnelBlock,
+  type SpeedtestTarget,
+} from '@/components/speedtest/target';
 import TunnelEditModal from './TunnelEditModal';
 import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
 import MethodSelect from './MethodSelect';
@@ -318,6 +325,20 @@ export default function TunnelsPage() {
           ? tu.engine === filter
           : stateOf(tu) === filter,
   );
+  const speeds = useSpeedtestOverview();
+  const testable: SpeedtestTarget[] = [
+    ...tunnels
+      .filter((tu) => !tu.managePort && !tunnelBlock(tu))
+      .map((tu) => ({ kind: 'tunnel' as const, id: tu.id, name: tu.name })),
+    ...configReverse
+      .filter((tu) => !reverseBlock(tu))
+      .map((tu) => ({ kind: 'reverse' as const, tag: tu.tag })),
+  ];
+  const activeTargets = speeds.list
+    .filter((o) => o.running || o.queued)
+    .sort((a, b) => Number(a.running) - Number(b.running))
+    .map((o) => targetOf(o.target));
+  const speedsActive = activeTargets.length > 0;
   const rowProps = (row: ServerTunnel): RowProps => ({
     row,
     nodes: nodeRefs,
@@ -329,10 +350,10 @@ export default function TunnelsPage() {
     onEdit: () => setEditing(row),
     onCopy: () => copyLink(row.id),
     onDelete: () => setDeleting(row),
-    onSpeedtest: () => setSpeedtesting(row),
+    speedtest: speeds.of(String(row.id)),
   });
   const [deleting, setDeleting] = useState<ServerTunnel | null>(null);
-  const [speedtesting, setSpeedtesting] = useState<Pick<ServerTunnel, 'id' | 'name'> | null>(null);
+  const [serverSpeedOpen, setServerSpeedOpen] = useState(false);
   const [linkTestOpen, setLinkTestOpen] = useState(false);
   const [removeHere, setRemoveHere] = useState<{ row: ServerTunnel; reason: string } | null>(null);
   const engineCount = (id: TunnelEngine) => tunnels.filter((tu) => tu.engine === id).length;
@@ -374,7 +395,7 @@ export default function TunnelsPage() {
               key: 'speed',
               label: t('tunnels.speedtest.server'),
               icon: 'bolt',
-              onSelect: () => setSpeedtesting({ id: 0, name: '' }),
+              onSelect: () => setServerSpeedOpen(true),
             },
             {
               key: 'import',
@@ -383,7 +404,24 @@ export default function TunnelsPage() {
               onSelect: () => setImportOpen(true),
             },
           ]}
-          menu={[{ key: 'test', label: t('tunnels.testAll'), icon: 'refresh', onSelect: testAll }]}
+          menu={[
+            { key: 'test', label: t('tunnels.testAll'), icon: 'refresh', onSelect: testAll },
+            speedsActive
+              ? {
+                  key: 'speeds-stop',
+                  label: t('tunnels.speedtest.stopAll'),
+                  icon: 'x',
+                  // The waiting ones go first, or each stop would start the next one in line.
+                  onSelect: () => speeds.all.mutate({ action: 'stop', targets: activeTargets }),
+                }
+              : {
+                  key: 'speeds',
+                  label: t('tunnels.speedtest.all'),
+                  icon: 'bolt',
+                  disabled: testable.length === 0,
+                  onSelect: () => speeds.all.mutate({ action: 'start', targets: testable }),
+                },
+          ]}
         />
       </div>
       {!fetched ? (
@@ -511,7 +549,7 @@ export default function TunnelsPage() {
               <span className="f1">{t('pages.tunnels.linkHint')}</span>
             </div>
           )}
-          <ConfigReverse tunnels={configReverse} nodes={nodeRefs} />
+          <ConfigReverse tunnels={configReverse} nodes={nodeRefs} speeds={speeds.list} />
           <section className="tile dense" aria-label={t('tunnels.engines')}>
             <h3 className="h3" style={{ marginBottom: 6 }}>
               {t('tunnels.engines')}
@@ -561,7 +599,10 @@ export default function TunnelsPage() {
         </>
       )}
 
-      <TunnelSpeedtest tunnel={speedtesting} onClose={() => setSpeedtesting(null)} />
+      <SpeedtestModal
+        target={serverSpeedOpen ? { kind: 'server' } : null}
+        onClose={() => setServerSpeedOpen(false)}
+      />
       <LinkTestModal open={linkTestOpen} onClose={() => setLinkTestOpen(false)} />
       <DlModal
         open={deleting !== null}

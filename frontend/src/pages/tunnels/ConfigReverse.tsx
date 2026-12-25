@@ -4,6 +4,10 @@ import { Link } from 'react-router';
 import type { ConfigReverseTunnel } from '@/api/queries/useTunnels';
 import Icon from '@/components/dl/Icon';
 import { Badge, Pill } from '@/components/dl/primitives';
+import { SpeedtestButton } from '@/components/speedtest/SpeedtestButton';
+import { SpeedtestLast } from '@/components/speedtest/SpeedtestLast';
+import { reverseBlock } from '@/components/speedtest/target';
+import type { SpeedtestOverview } from '@/schemas/speedtest';
 import { SizeFormatter } from '@/utils';
 
 export function ReverseStatePill({ tunnel }: { tunnel: ConfigReverseTunnel }) {
@@ -14,6 +18,16 @@ export function ReverseStatePill({ tunnel }: { tunnel: ConfigReverseTunnel }) {
   if (tunnel.state === 'waiting')
     return <Pill status="bad">{t('pages.tunnels.configReverse.waiting')}</Pill>;
   return <span className="mut">–</span>;
+}
+
+export function ReverseSpeedtest({ tunnel }: { tunnel: ConfigReverseTunnel }) {
+  return (
+    <SpeedtestButton
+      target={{ kind: 'reverse', tag: tunnel.tag }}
+      name={tunnel.tag}
+      block={reverseBlock(tunnel)}
+    />
+  );
 }
 
 // Opens the client or the outbound that makes the tunnel, which is the only place it can be changed.
@@ -39,8 +53,10 @@ export function ReverseConfigLink({ tunnel }: { tunnel: ConfigReverseTunnel }) {
 export default function ConfigReverse({
   tunnels,
   nodes,
+  speeds,
 }: {
   tunnels: ConfigReverseTunnel[];
+  speeds: readonly SpeedtestOverview[];
   nodes: { id: number; name: string }[];
 }) {
   const { t } = useTranslation();
@@ -60,12 +76,13 @@ export default function ConfigReverse({
         {tunnels.map((tu) => (
           <div
             className="li"
+            style={{ flexWrap: 'wrap' }}
             key={`${tu.role}-${tu.inboundId}-${tu.clientEmail}-${tu.outboundTag}`}
           >
             <span className="ico acc">
               <Icon name="tunnel" />
             </span>
-            <div className="f1" style={{ minWidth: 0 }}>
+            <div style={{ flex: '1 1 200px', minWidth: 0 }}>
               <div className="row wrap" style={{ gap: 6 }}>
                 <b className="mono" style={{ overflowWrap: 'anywhere' }}>
                   {tu.tag}
@@ -84,9 +101,15 @@ export default function ConfigReverse({
                   <bdi>{`↑ ${SizeFormatter.sizeFormat(tu.up)} · ↓ ${SizeFormatter.sizeFormat(tu.down)}`}</bdi>
                 </div>
               )}
+              {tu.role === 'portal' && (
+                <SpeedtestLast entry={speeds.find((o) => o.target === `reverse:${tu.tag}`)} />
+              )}
             </div>
-            <ReverseStatePill tunnel={tu} />
-            <ReverseConfigLink tunnel={tu} />
+            <div className="row wrap" style={{ gap: 6, justifyContent: 'flex-end' }}>
+              <ReverseStatePill tunnel={tu} />
+              <ReverseSpeedtest tunnel={tu} />
+              <ReverseConfigLink tunnel={tu} />
+            </div>
           </div>
         ))}
       </div>

@@ -24,6 +24,10 @@ import { MoreMenu } from '@/components/dl/MoreMenu';
 import { FormModal } from '@/components/dl/overlays';
 import { Badge, Btn, FlagDot, IconBtn, Pill, Spark, Toggle } from '@/components/dl/primitives';
 import { useNum } from '@/components/dl/numbers';
+import { SpeedtestButton } from '@/components/speedtest/SpeedtestButton';
+import { SpeedtestLast } from '@/components/speedtest/SpeedtestLast';
+import { tunnelBlock } from '@/components/speedtest/target';
+import type { SpeedtestOverview } from '@/schemas/speedtest';
 import { SizeFormatter } from '@/utils';
 
 export type TunnelState = 'ok' | 'bad' | 'off' | 'none';
@@ -38,7 +42,7 @@ export interface RowProps {
   onEdit: () => void;
   onCopy: () => void;
   onDelete: () => void;
-  onSpeedtest: () => void;
+  speedtest?: SpeedtestOverview;
 }
 
 function engineLabel(t: TFunction, engine: string): string {
@@ -97,18 +101,12 @@ function StatePill({ state, status }: { state: TunnelState; status?: TunnelStatu
   );
 }
 
-// Only an enabled entry tunnel with a relay can be tested, because the test goes through the relay.
-function canSpeedtest(row: ServerTunnel): boolean {
-  return row.role === 'portal' && row.enable && !row.managePort && row.relayPort > 0;
-}
-
 function Actions({
   row,
   onEdit,
   onCopy,
   onDelete,
-  onSpeedtest,
-}: Pick<RowProps, 'row' | 'onEdit' | 'onCopy' | 'onDelete' | 'onSpeedtest'>) {
+}: Pick<RowProps, 'row' | 'onEdit' | 'onCopy' | 'onDelete'>) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   return (
@@ -124,12 +122,11 @@ function Actions({
           onClick={() => qc.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status', row.id] })}
         />
       )}
-      {canSpeedtest(row) && (
-        <IconBtn
-          small
-          icon="bolt"
-          label={`${t('tunnels.speedtest.open')} ${row.name}`}
-          onClick={onSpeedtest}
+      {!row.managePort && (
+        <SpeedtestButton
+          target={{ kind: 'tunnel', id: row.id, name: row.name }}
+          name={row.name}
+          block={tunnelBlock(row)}
         />
       )}
       <MoreMenu
@@ -207,6 +204,7 @@ export function TunnelRow(p: RowProps) {
             {x.detail}
           </div>
         )}
+        <SpeedtestLast entry={p.speedtest} />
       </td>
       <td>
         <LatencySpark status={p.status} />
@@ -236,13 +234,7 @@ export function TunnelRow(p: RowProps) {
         </div>
       </td>
       <td>
-        <Actions
-          row={p.row}
-          onEdit={p.onEdit}
-          onCopy={p.onCopy}
-          onDelete={p.onDelete}
-          onSpeedtest={p.onSpeedtest}
-        />
+        <Actions row={p.row} onEdit={p.onEdit} onCopy={p.onCopy} onDelete={p.onDelete} />
       </td>
     </tr>
   );
@@ -285,6 +277,7 @@ export function TunnelCard(p: RowProps & { spark?: boolean }) {
       <div className="mut" style={{ fontSize: 12 }}>
         {[x.role, x.exit, x.detail].filter(Boolean).join(' · ')}
       </div>
+      <SpeedtestLast entry={p.speedtest} />
       {p.spark && <LatencySpark status={p.status} />}
       <div className="row sp">
         {x.traffic ? (
@@ -294,13 +287,7 @@ export function TunnelCard(p: RowProps & { spark?: boolean }) {
         ) : (
           <span />
         )}
-        <Actions
-          row={p.row}
-          onEdit={p.onEdit}
-          onCopy={p.onCopy}
-          onDelete={p.onDelete}
-          onSpeedtest={p.onSpeedtest}
-        />
+        <Actions row={p.row} onEdit={p.onEdit} onCopy={p.onCopy} onDelete={p.onDelete} />
       </div>
     </div>
   );

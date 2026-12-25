@@ -1,6 +1,7 @@
-// The list shows four stages; the first covers fetching the server list and choosing one.
+// The list shows four stages; the first covers finding the server or waiting for the exit end.
 export const STAGE_OF_PHASE: Record<string, number> = {
   servers: 0,
+  connect: 0,
   select: 0,
   ping: 1,
   download: 2,
@@ -25,10 +26,10 @@ interface Sample {
 // The earlier phases mark a new test, so the last test's trace never shows in the next one.
 export function appendSample(trace: Trace, s: Sample): Trace {
   if (!s.running) return trace;
-  if (s.phase === 'servers' || s.phase === 'select' || s.phase === 'ping') {
+  if (s.phase !== 'download' && s.phase !== 'upload') {
     return trace === EMPTY_TRACE ? trace : EMPTY_TRACE;
   }
-  if ((s.phase !== 'download' && s.phase !== 'upload') || s.mbps <= 0) return trace;
+  if (s.mbps <= 0) return trace;
   return { ...trace, [s.phase]: [...trace[s.phase], s.mbps].slice(-MAX_SAMPLES) };
 }
 
