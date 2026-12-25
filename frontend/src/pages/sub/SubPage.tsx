@@ -133,13 +133,8 @@ export default function SubPage() {
               >
                 <Mark size={26} />
               </span>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 800, overflowWrap: 'anywhere' }}>
-                  {subTitle || 'Dalan'}
-                </div>
-                <div className="mut mono" style={{ fontSize: 12 }}>
-                  {sId}
-                </div>
+              <div style={{ minWidth: 0, fontWeight: 800, overflowWrap: 'anywhere' }}>
+                {subTitle || 'Dalan'}
               </div>
             </div>
             <div className="row" style={{ gap: 6 }}>
@@ -288,9 +283,9 @@ export default function SubPage() {
                           <img
                             src={APP_ICONS[app.name].src}
                             alt=""
-                            width={16}
-                            height={16}
-                            style={{ borderRadius: 4 }}
+                            width={20}
+                            height={20}
+                            style={{ borderRadius: 5, background: '#fff', padding: 2 }}
                           />
                         )}
                         {app.name}
