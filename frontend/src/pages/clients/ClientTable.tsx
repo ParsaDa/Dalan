@@ -2,12 +2,15 @@ import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSpeedFormatter } from '@/hooks/useSpeedUnit';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MoreMenu } from '@/components/dl/MoreMenu';
 import { Badge, Bar, HIGH_USAGE, IconBtn, Pill } from '@/components/dl/primitives';
 import type { InboundOption } from '@/hooks/useClients';
 import type { ClientRecord } from '@/schemas/client';
 import { IntlUtil, SizeFormatter } from '@/utils';
 import { isRowInfoClick } from './rowClick';
+
+const MERGE_COLUMNS_PX = 1500;
 
 export type Bucket = 'active' | 'deactive' | 'depleted' | 'expiring';
 
@@ -58,7 +61,7 @@ export function clientProtocols(
   return out;
 }
 
-function useCells(p: ClientTableProps, row: ClientRecord) {
+function useCells(p: ClientTableProps, row: ClientRecord, merged = false) {
   const formatSpeed = useSpeedFormatter();
   const { t } = useTranslation();
   const bucket = p.bucketOf(row);
@@ -82,6 +85,9 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
       style={{ width: 18, height: 18, accentColor: 'var(--acc)' }}
     />
   );
+  const protocols = clientProtocols(row.inboundIds || [], p.inboundsById);
+  const moving = speed && (speed.up > 0 || speed.down > 0);
+  const flow = moving ? `↑ ${formatSpeed(speed.up)} · ↓ ${formatSpeed(speed.down)}` : '';
   const name = (
     <div className="who">
       <i>{initials(row.email)}</i>
@@ -101,12 +107,24 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
             t('clientsPage.noGroup')
           )}
           {row.comment ? ` · ${row.comment}` : ''}
+          {merged && protocols.length > 0 && (
+            <>
+              {' · '}
+              <bdi>{protocols.join(', ')}</bdi>
+            </>
+          )}
         </div>
+        {merged && online && (
+          <div className="row num" style={{ gap: 6, fontSize: 12, fontWeight: 650 }}>
+            <span className="dot sd ok" />
+            {t('pages.clients.online')}
+            {flow && <bdi className="mut">{flow}</bdi>}
+          </div>
+        )}
       </div>
     </div>
   );
   const status = bucket ? <Pill status={STATUS[bucket]}>{label[bucket]}</Pill> : null;
-  const protocols = clientProtocols(row.inboundIds || [], p.inboundsById);
   const protocol = (
     <div
       className="row wrap"
@@ -148,7 +166,6 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
           : IntlUtil.formatRelativeTime(exp)}
     </span>
   );
-  const moving = speed && (speed.up > 0 || speed.down > 0);
   const onlineCell = (
     <div style={{ minWidth: 150 }}>
       <span className="row" style={{ gap: 6, fontWeight: 650 }}>
@@ -156,8 +173,8 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
         {online ? t('pages.clients.online') : t('pages.clients.offline')}
       </span>
       {moving && (
-        <div className="mut num" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>
-          <bdi>{`↑ ${formatSpeed(speed.up)} · ↓ ${formatSpeed(speed.down)}`}</bdi>
+        <div className="mut num" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+          <bdi>{flow}</bdi>
         </div>
       )}
     </div>
@@ -213,8 +230,8 @@ function useCells(p: ClientTableProps, row: ClientRecord) {
   return { select, name, status, protocol, usage, expires, onlineCell, actions };
 }
 
-function Row(p: ClientTableProps & { row: ClientRecord }) {
-  const c = useCells(p, p.row);
+function Row(p: ClientTableProps & { row: ClientRecord; merged: boolean }) {
+  const c = useCells(p, p.row, p.merged);
   return (
     // Mouse shortcut only: the row's info button stays the keyboard path.
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
@@ -227,10 +244,10 @@ function Row(p: ClientTableProps & { row: ClientRecord }) {
       <td>{c.select}</td>
       <td>{c.name}</td>
       <td>{c.status}</td>
-      <td>{c.protocol}</td>
+      {!p.merged && <td>{c.protocol}</td>}
       <td style={{ minWidth: 170 }}>{c.usage}</td>
       <td>{c.expires}</td>
-      <td>{c.onlineCell}</td>
+      {!p.merged && <td>{c.onlineCell}</td>}
       <td>{c.actions}</td>
     </tr>
   );
@@ -264,6 +281,8 @@ function Card(p: ClientTableProps & { row: ClientRecord }) {
 // The design's client table; a stacked card list on phones.
 function ClientTable(p: ClientTableProps): ReactNode {
   const { t } = useTranslation();
+  // Below this the protocol and online state move under the name, so no column is cut off.
+  const { isMobile: merged } = useMediaQuery(MERGE_COLUMNS_PX);
   if (p.narrow) {
     return (
       <div className="list">
@@ -275,7 +294,7 @@ function ClientTable(p: ClientTableProps): ReactNode {
   }
   return (
     <div className="tblbox">
-      <table className="tbl" style={{ minWidth: 920 }}>
+      <table className="tbl acts" style={{ minWidth: merged ? 640 : 920 }}>
         <thead>
           <tr>
             <th>
@@ -289,10 +308,10 @@ function ClientTable(p: ClientTableProps): ReactNode {
             </th>
             <th>{t('outbounds.colName')}</th>
             <th>{t('clientsPage.colStatus')}</th>
-            <th>{t('pages.inbounds.protocol')}</th>
+            {!merged && <th>{t('pages.inbounds.protocol')}</th>}
             <th>{t('clientsPage.colUsage')}</th>
             <th>{t('clientsPage.colExpires')}</th>
-            <th>{t('pages.clients.online')}</th>
+            {!merged && <th>{t('pages.clients.online')}</th>}
             <th>
               <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>
                 {t('pages.clients.actions')}
@@ -302,7 +321,7 @@ function ClientTable(p: ClientTableProps): ReactNode {
         </thead>
         <tbody>
           {p.rows.map((row) => (
-            <Row key={row.email} {...p} row={row} />
+            <Row key={row.email} {...p} row={row} merged={merged} />
           ))}
         </tbody>
       </table>

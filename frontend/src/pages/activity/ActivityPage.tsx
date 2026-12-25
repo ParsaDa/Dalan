@@ -213,7 +213,7 @@ export default function ActivityPage() {
                   </span>
                   <span className="f1 col" style={{ gap: 4 }}>
                     <span>{activitySentence(t, (k) => i18n.exists(k), a)}</span>
-                    <span className="mut" style={{ fontSize: 12.5, fontWeight: 650 }}>
+                    <span className="mut" style={{ fontSize: 12, fontWeight: 650 }}>
                       {who(a)} · {where(a)} · {relTime(t, a.at)}
                     </span>
                   </span>

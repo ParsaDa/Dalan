@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageActions } from '@/components/dl/PageActions';
 
 import {
   useCertificateMutations,
@@ -11,7 +12,7 @@ import Icon from '@/components/dl/Icon';
 import { IlloEmpty } from '@/components/dl/Illustrations';
 import { fmtInt } from '@/components/dl/numbers';
 import { ConfirmDelete, useToast } from '@/components/dl/overlays';
-import { Badge, Btn, Empty, IconBtn, Pill, Sk } from '@/components/dl/primitives';
+import { Badge, Empty, IconBtn, Pill, Sk } from '@/components/dl/primitives';
 import CertificateForm, { type CertificateFormKind } from './CertificateForms';
 
 const WARN_DAYS = 14;
@@ -65,10 +66,10 @@ function Row({
           <Badge>{t(`certificates.source.${cert.source}`)}</Badge>
           <StatePill cert={cert} />
         </div>
-        <div className="mono" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>
+        <div className="mono" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
           <bdi>{cert.domains.join(', ')}</bdi>
         </div>
-        <div className="mut" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>
+        <div className="mut" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
           {cert.issuer && (
             <>
               <bdi>{cert.issuer}</bdi>
@@ -80,10 +81,7 @@ function Row({
             : t('certificates.unused')}
         </div>
         {cert.lastError && !cert.issuing && (
-          <div
-            role="alert"
-            style={{ color: 'var(--bad)', fontSize: 12.5, overflowWrap: 'anywhere' }}
-          >
+          <div role="alert" style={{ color: 'var(--bad)', fontSize: 12, overflowWrap: 'anywhere' }}>
             <bdi>{cert.lastError}</bdi>
           </div>
         )}
@@ -127,19 +125,26 @@ export default function CertificatesPage() {
   const [form, setForm] = useState<{ kind: CertificateFormKind; replace?: CertificateInfo }>();
   const [deleting, setDeleting] = useState<CertificateInfo>();
   const certs = list.data ?? [];
-  const actions = (
-    <>
-      <Btn kind="pri" icon="plus" onClick={() => setForm({ kind: 'issue' })}>
-        {t('certificates.issue')}
-      </Btn>
-      <Btn icon="outbound" onClick={() => setForm({ kind: 'upload' })}>
-        {t('certificates.upload')}
-      </Btn>
-      <Btn icon="server" onClick={() => setForm({ kind: 'link' })}>
-        {t('certificates.link')}
-      </Btn>
-    </>
-  );
+  const issue = {
+    key: 'issue',
+    label: t('certificates.issue'),
+    icon: 'plus' as const,
+    onSelect: () => setForm({ kind: 'issue' }),
+  };
+  const others = [
+    {
+      key: 'upload',
+      label: t('certificates.upload'),
+      icon: 'outbound' as const,
+      onSelect: () => setForm({ kind: 'upload' }),
+    },
+    {
+      key: 'link',
+      label: t('certificates.link'),
+      icon: 'server' as const,
+      onSelect: () => setForm({ kind: 'link' }),
+    },
+  ];
   return (
     <>
       <div className="pagehead">
@@ -149,7 +154,7 @@ export default function CertificatesPage() {
           </h2>
           <p>{t('certificates.subtitle')}</p>
         </div>
-        {certs.length > 0 && <div className="row wrap">{actions}</div>}
+        {certs.length > 0 && <PageActions primary={issue} actions={others} />}
       </div>
       <section className="tile" aria-label={t('menu.certificates')}>
         {list.isLoading ? (
@@ -157,7 +162,11 @@ export default function CertificatesPage() {
         ) : list.isError ? (
           <div role="alert">{(list.error as Error).message}</div>
         ) : certs.length === 0 ? (
-          <Empty art={<IlloEmpty />} title={t('certificates.empty')} actions={actions}>
+          <Empty
+            art={<IlloEmpty />}
+            title={t('certificates.empty')}
+            actions={<PageActions primary={issue} actions={others} />}
+          >
             {t('certificates.emptyHint')}
           </Empty>
         ) : (

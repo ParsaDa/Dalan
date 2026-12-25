@@ -40,10 +40,10 @@ export function XrayControls() {
         : t('dashboard.xray.stoppedSub');
   return (
     <>
-      <div className="row sp" data-engine="xray">
+      <div className="row wrap sp enginectl" data-engine="xray">
         <div className="f1">
           <div className="h3">{t('dashboard.xray.core')}</div>
-          <div className="mut" style={{ fontSize: 12.5 }}>
+          <div className="mut" style={{ fontSize: 12 }}>
             {status.xray.version ? `${status.xray.version} · ${word}` : word}
           </div>
         </div>

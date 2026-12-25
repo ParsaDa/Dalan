@@ -97,7 +97,7 @@ export default function BackupsSection() {
             </span>
             <div className="f1" style={{ minWidth: 200 }}>
               <b>{r.title}</b>
-              <div className="mut" style={{ fontSize: 12.5 }}>
+              <div className="mut" style={{ fontSize: 12 }}>
                 {r.desc}
               </div>
             </div>
@@ -107,7 +107,7 @@ export default function BackupsSection() {
         <div className="li">
           <div className="f1">
             <b>{t('pages.index.importKeepHostSettings')}</b>
-            <div className="mut" style={{ fontSize: 12.5 }}>
+            <div className="mut" style={{ fontSize: 12 }}>
               {t('pages.index.importKeepHostSettingsDesc')}
             </div>
           </div>

@@ -6,12 +6,19 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 import Icon from '@/components/dl/Icon';
+import { PageActions } from '@/components/dl/PageActions';
 import { IlloEmpty, IlloOffline } from '@/components/dl/Illustrations';
 import { FormModal, Modal as DlModal } from '@/components/dl/overlays';
 import { Btn, Chip, Empty as DlEmpty, Seg, Sk, Toggle } from '@/components/dl/primitives';
 import { fmtInt } from '@/components/dl/numbers';
-import { SpeedtestTile } from '@/pages/index/dashboard/SpeedtestTile';
-import { EngineCard, TunnelCard, TunnelGroup, TunnelRow, type RowProps } from './TunnelParts';
+import {
+  EngineRow,
+  MissingEngines,
+  TunnelCard,
+  TunnelGroup,
+  TunnelRow,
+  type RowProps,
+} from './TunnelParts';
 import { tunnelRow } from '@/pages/index/dashboard/tunnelRow';
 import ConfigReverse from './ConfigReverse';
 import LinkTestModal from './LinkTestModal';
@@ -325,9 +332,10 @@ export default function TunnelsPage() {
     onSpeedtest: () => setSpeedtesting(row),
   });
   const [deleting, setDeleting] = useState<ServerTunnel | null>(null);
-  const [speedtesting, setSpeedtesting] = useState<ServerTunnel | null>(null);
+  const [speedtesting, setSpeedtesting] = useState<Pick<ServerTunnel, 'id' | 'name'> | null>(null);
   const [linkTestOpen, setLinkTestOpen] = useState(false);
   const [removeHere, setRemoveHere] = useState<{ row: ServerTunnel; reason: string } | null>(null);
+  const engineCount = (id: TunnelEngine) => tunnels.filter((tu) => tu.engine === id).length;
   const testAll = () => queryClient.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status'] });
   const count = (f: typeof filter) =>
     tunnels.filter((tu) =>
@@ -348,20 +356,35 @@ export default function TunnelsPage() {
           </h2>
           <p>{t('tunnels.subtitle')}</p>
         </div>
-        <div className="row wrap">
-          <Btn icon="refresh" onClick={testAll}>
-            {t('tunnels.testAll')}
-          </Btn>
-          <Btn icon="activity" onClick={() => setLinkTestOpen(true)}>
-            {t('pages.tunnels.linktest.button')}
-          </Btn>
-          <Btn icon="down" onClick={() => setImportOpen(true)}>
-            {t('pages.tunnels.importLink')}
-          </Btn>
-          <Btn kind="pri" icon="plus" onClick={() => setPortalOpen(true)}>
-            {t('pages.tunnels.newPortal')}
-          </Btn>
-        </div>
+        <PageActions
+          primary={{
+            key: 'new',
+            label: t('pages.tunnels.newPortal'),
+            icon: 'plus',
+            onSelect: () => setPortalOpen(true),
+          }}
+          actions={[
+            {
+              key: 'link',
+              label: t('pages.tunnels.linktest.button'),
+              icon: 'activity',
+              onSelect: () => setLinkTestOpen(true),
+            },
+            {
+              key: 'speed',
+              label: t('tunnels.speedtest.server'),
+              icon: 'bolt',
+              onSelect: () => setSpeedtesting({ id: 0, name: '' }),
+            },
+            {
+              key: 'import',
+              label: t('pages.tunnels.importLink'),
+              icon: 'down',
+              onSelect: () => setImportOpen(true),
+            },
+          ]}
+          menu={[{ key: 'test', label: t('tunnels.testAll'), icon: 'refresh', onSelect: testAll }]}
+        />
       </div>
       {!fetched ? (
         <section className="tile">
@@ -383,76 +406,35 @@ export default function TunnelsPage() {
         </section>
       ) : (
         <>
-          <div className="row" style={{ gap: 8 }}>
-            <Toggle
-              on={showAdvanced}
-              label={t('tunnels.advancedEngines')}
-              disabled={tunnels.some((tu) => isBuiltIn(tu.engine))}
-              onChange={setAdvancedEngines}
-            />
-            <span className="mut" style={{ fontSize: 13 }}>
-              {t('tunnels.advancedEnginesHint')}
-            </span>
-          </div>
-          <div className="grid">
-            <EngineCard
-              engine="backpack"
-              label={t('pages.tunnels.engineBackpack')}
-              blurb={t('tunnels.backpackBlurb')}
-              count={tunnels.filter((tu) => tu.engine === 'backpack').length}
-              nodes={nodeRefs}
-              report={report}
-            />
-            <EngineCard
-              engine="rakhsh"
-              label={t('pages.tunnels.engineRakhsh')}
-              blurb={t('tunnels.rakhshBlurb')}
-              count={tunnels.filter((tu) => tu.engine === 'rakhsh').length}
-              nodes={nodeRefs}
-              report={report}
-            />
-            {visibleForwarders.map((id) => (
-              <EngineCard
-                key={id}
-                engine={id}
-                builtIn={isBuiltIn(id)}
-                label={FORWARDER_LABELS[id]}
-                blurb={t(`tunnels.blurb.${id}`)}
-                count={tunnels.filter((tu) => tu.engine === id).length}
-                nodes={nodeRefs}
-                report={report}
-              />
-            ))}
-            <SpeedtestTile />
-          </div>
-          {tunnels.some((tunnel) => tunnel.role === 'portal') && (
-            <div className="row mut" style={{ gap: 8, fontSize: 13, fontWeight: 650 }}>
-              <Icon name="info" size={16} />
-              <span className="f1">{t('pages.tunnels.linkHint')}</span>
+          <MissingEngines tunnels={tunnels} />
+          {tunnels.length > 0 && (
+            <div className="row wrap sp">
+              <div className="chips" role="group" aria-label={t('tunnels.filters')}>
+                {(['all', 'ok', 'bad', 'off', 'backpack', 'rakhsh', 'forwarding'] as const).map(
+                  (f) => (
+                    <Chip
+                      key={f}
+                      on={filter === f}
+                      count={fmtInt(f === 'all' ? tunnels.length : count(f))}
+                      onClick={() => setFilter(f)}
+                    >
+                      {t(`tunnels.filter.${f}`)}
+                    </Chip>
+                  ),
+                )}
+              </div>
+              {!narrow && (
+                <Seg
+                  label={t('tunnels.view')}
+                  value={view}
+                  onChange={chooseView}
+                  options={[
+                    { value: 'cards', label: t('tunnels.viewCards') },
+                    { value: 'table', label: t('tunnels.viewTable') },
+                  ]}
+                />
+              )}
             </div>
-          )}
-          <div className="chips" role="group" aria-label={t('tunnels.filters')}>
-            {(['all', 'ok', 'bad', 'off', 'backpack', 'rakhsh', 'forwarding'] as const).map((f) => (
-              <Chip
-                key={f}
-                on={filter === f}
-                count={fmtInt(f === 'all' ? tunnels.length : count(f))}
-                onClick={() => setFilter(f)}
-              >
-                {t(`tunnels.filter.${f}`)}
-              </Chip>
-            ))}
-          </div>
-          {!narrow && tunnels.length > 0 && (
-            <Seg
-              label={t('tunnels.view')}
-              value={view}
-              onChange={chooseView}
-              options={[
-                { value: 'cards', label: t('tunnels.viewCards') },
-                { value: 'table', label: t('tunnels.viewTable') },
-              ]}
-            />
           )}
           {tunnels.length === 0 ? (
             <section className="tile">
@@ -483,23 +465,12 @@ export default function TunnelsPage() {
               {narrow ? (
                 <div className="list">
                   {shown.map((row) => (
-                    <TunnelCard
-                      key={row.id}
-                      row={row}
-                      nodes={nodeRefs}
-                      status={statusOf(row.id)}
-                      state={stateOf(row)}
-                      onToggle={async (on) => report(await setEnable({ id: row.id, enable: on }))}
-                      onEdit={() => setEditing(row)}
-                      onCopy={() => copyLink(row.id)}
-                      onDelete={() => setDeleting(row)}
-                      onSpeedtest={() => setSpeedtesting(row)}
-                    />
+                    <TunnelCard key={row.id} {...rowProps(row)} />
                   ))}
                 </div>
               ) : (
                 <div className="tblbox">
-                  <table className="tbl" style={{ minWidth: 1040 }}>
+                  <table className="tbl acts" style={{ minWidth: 1040 }}>
                     <thead>
                       <tr>
                         <th>{t('tunnels.colTunnel')}</th>
@@ -526,20 +497,7 @@ export default function TunnelsPage() {
                     </thead>
                     <tbody>
                       {shown.map((row) => (
-                        <TunnelRow
-                          key={row.id}
-                          row={row}
-                          nodes={nodeRefs}
-                          status={statusOf(row.id)}
-                          state={stateOf(row)}
-                          onToggle={async (on) =>
-                            report(await setEnable({ id: row.id, enable: on }))
-                          }
-                          onEdit={() => setEditing(row)}
-                          onCopy={() => copyLink(row.id)}
-                          onDelete={() => setDeleting(row)}
-                          onSpeedtest={() => setSpeedtesting(row)}
-                        />
+                        <TunnelRow key={row.id} {...rowProps(row)} />
                       ))}
                     </tbody>
                   </table>
@@ -547,7 +505,59 @@ export default function TunnelsPage() {
               )}
             </section>
           )}
+          {tunnels.some((tunnel) => tunnel.role === 'portal') && (
+            <div className="row mut" style={{ gap: 8, fontSize: 13, fontWeight: 650 }}>
+              <Icon name="info" size={16} />
+              <span className="f1">{t('pages.tunnels.linkHint')}</span>
+            </div>
+          )}
           <ConfigReverse tunnels={configReverse} nodes={nodeRefs} />
+          <section className="tile dense" aria-label={t('tunnels.engines')}>
+            <h3 className="h3" style={{ marginBottom: 6 }}>
+              {t('tunnels.engines')}
+            </h3>
+            <div className="list">
+              <EngineRow
+                engine="backpack"
+                label={t('pages.tunnels.engineBackpack')}
+                blurb={t('tunnels.backpackBlurb')}
+                count={engineCount('backpack')}
+                nodes={nodeRefs}
+                report={report}
+              />
+              <EngineRow
+                engine="rakhsh"
+                label={t('pages.tunnels.engineRakhsh')}
+                blurb={t('tunnels.rakhshBlurb')}
+                count={engineCount('rakhsh')}
+                nodes={nodeRefs}
+                report={report}
+              />
+              {visibleForwarders.map((id) => (
+                <EngineRow
+                  key={id}
+                  engine={id}
+                  builtIn={isBuiltIn(id)}
+                  label={FORWARDER_LABELS[id]}
+                  blurb={t(`tunnels.blurb.${id}`)}
+                  count={engineCount(id)}
+                  nodes={nodeRefs}
+                  report={report}
+                />
+              ))}
+            </div>
+            <div className="row" style={{ gap: 10, marginTop: 12 }}>
+              <Toggle
+                on={showAdvanced}
+                label={t('tunnels.advancedEngines')}
+                disabled={tunnels.some((tu) => isBuiltIn(tu.engine))}
+                onChange={setAdvancedEngines}
+              />
+              <span className="mut" style={{ fontSize: 13 }}>
+                {t('tunnels.advancedEnginesHint')}
+              </span>
+            </div>
+          </section>
         </>
       )}
 

@@ -34,7 +34,7 @@ export default function AppearanceSettings() {
           icon="fx"
           title={t('pages.settings.effects')}
           right={
-            <span className="mut" style={{ fontSize: 12.5, fontWeight: 650 }}>
+            <span className="mut" style={{ fontSize: 12, fontWeight: 650 }}>
               {t('settingsPage.thisDevice')}
             </span>
           }
@@ -72,7 +72,7 @@ export default function AppearanceSettings() {
                   style={{ accentColor: 'var(--acc)' }}
                 />
               </span>
-              <span className="mut" style={{ fontSize: 12.5 }}>
+              <span className="mut" style={{ fontSize: 12 }}>
                 {t(`settingsPage.effects.${level}`)}
               </span>
             </label>

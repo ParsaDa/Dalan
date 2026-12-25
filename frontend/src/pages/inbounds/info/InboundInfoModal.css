@@ -126,7 +126,7 @@
   display: block;
   margin: 2px 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ip-log-actions {
@@ -164,7 +164,7 @@
 
 .link-panel-text {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   word-break: break-all;
   white-space: pre-wrap;
   padding: 6px 8px;
@@ -175,7 +175,7 @@
 
 .link-panel-anchor {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   word-break: break-all;
   padding: 6px 8px;
   background: var(--ant-color-fill-tertiary);

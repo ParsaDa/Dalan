@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Radio } from 'antd';
 
@@ -40,6 +41,11 @@ export interface RowProps {
   onSpeedtest: () => void;
 }
 
+function engineLabel(t: TFunction, engine: string): string {
+  if (isForwarder(engine)) return FORWARDER_LABELS[engine];
+  return t(engine === 'rakhsh' ? 'pages.tunnels.engineRakhsh' : 'pages.tunnels.engineBackpack');
+}
+
 function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: TunnelStatus) {
   const { t } = useTranslation();
   const info = tunnelRow(row, nodes);
@@ -64,11 +70,7 @@ function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: Tunnel
     traffic,
     routes,
     role: row.role === 'portal' ? t('pages.tunnels.rolePortal') : t('pages.tunnels.roleBridge'),
-    engine: isForwarder(row.engine)
-      ? FORWARDER_LABELS[row.engine]
-      : row.engine === 'rakhsh'
-        ? t('pages.tunnels.engineRakhsh')
-        : t('pages.tunnels.engineBackpack'),
+    engine: engineLabel(t, row.engine),
     mode: row.mode === 'direct' ? t('pages.tunnels.modeDirect') : t('pages.tunnels.modeReverse'),
     layer: row.transport || String(row.options?.carrier ?? '') || t('tunnels.layer3'),
   };
@@ -219,7 +221,7 @@ export function TunnelRow(p: RowProps) {
       </td>
       <td>
         {x.traffic && (
-          <bdi className="num" style={{ fontSize: 12.5 }}>
+          <bdi className="num" style={{ fontSize: 12 }}>
             {x.traffic}
           </bdi>
         )}
@@ -315,18 +317,27 @@ export function TunnelGroup({
   rows: RowProps[];
 }) {
   const { t } = useTranslation();
-  const up = rows.filter((r) => r.state === 'ok').length;
+  const num = useNum();
+  const running = rows.filter((r) => r.row.enable);
+  const up = running.filter((r) => r.state === 'ok').length;
+  const alone = rows.length === 1 && rows[0].row.name === title;
   return (
     <section className="tile" data-group={title} aria-label={title}>
-      <div className="row" style={{ gap: 10, marginBottom: 10 }}>
-        <FlagDot country={country} size={30} />
-        <b className="f1" style={{ fontSize: 16 }}>
-          {title}
-        </b>
-        <Pill status={up === rows.length ? 'ok' : up === 0 ? 'bad' : 'warn'}>
-          {t('tunnels.groupUp', { up, n: rows.length })}
-        </Pill>
-      </div>
+      {!alone && (
+        <div className="row" style={{ gap: 10, marginBottom: 10 }}>
+          <FlagDot country={country} size={30} />
+          <b className="f1" style={{ fontSize: 16 }}>
+            {title}
+          </b>
+          {running.length === 0 ? (
+            <Pill status="off">{t('tunnels.filter.off')}</Pill>
+          ) : (
+            <Pill status={up === running.length ? 'ok' : up === 0 ? 'bad' : 'warn'}>
+              {t('tunnels.groupUp', { up: num.int(up), n: num.int(running.length) })}
+            </Pill>
+          )}
+        </div>
+      )}
       <div className="list">
         {rows.map((r) => (
           <TunnelCard key={r.row.id} {...r} spark />
@@ -346,8 +357,27 @@ function releaseLookup(
   return { engine, nodeId, route: nodeId ? PANEL_ROUTE : route };
 }
 
+// A stopped engine row at the page end is easy to miss, so tunnels without their engine say so on top.
+export function MissingEngines({ tunnels }: { tunnels: readonly ServerTunnel[] }) {
+  const used = new Set(tunnels.filter((tu) => tu.enable).map((tu) => tu.engine as TunnelEngine));
+  return [...used].map((engine) => <MissingEngine key={engine} engine={engine} />);
+}
+
+function MissingEngine({ engine }: { engine: TunnelEngine }) {
+  const { t } = useTranslation();
+  const { data: info } = useTunnelEngine(engine);
+  if (info?.installed !== false) return null;
+  const label = engineLabel(t, engine);
+  return (
+    <div className="tile edge st-warn row" role="alert" style={{ padding: '10px 14px' }}>
+      <Icon name="alert" size={16} />
+      <span className="f1">{t('pages.tunnels.engineMissing', { engine: label })}</span>
+    </div>
+  );
+}
+
 // One engine: its release and tunnel count, with install, update and the download route in Options.
-export function EngineCard({
+export function EngineRow({
   engine,
   label,
   blurb,
@@ -413,50 +443,41 @@ export function EngineCard({
     if (report(msg)) setOpen(false);
   };
   return (
-    <section className={`tile edge s4${info && !installed ? ' st-warn' : ''}`}>
-      <div className="row sp" style={{ marginBottom: 10 }}>
-        <div className="row">
-          <span className="ico acc">
-            <Icon name="engine" />
-          </span>
-          <div>
-            <div className="h3">{label}</div>
-            <div className="mut num" style={{ fontSize: 12 }}>
-              {info
-                ? installed
-                  ? t('pages.tunnels.engineVersion', {
-                      engine: label,
-                      version: info.version || t('pages.tunnels.engineVersionUnknown'),
-                    })
-                  : t('pages.tunnels.engineMissing', { engine: label })
-                : '…'}
-            </div>
-          </div>
+    <div className="li engine-row">
+      <span className="ico acc">
+        <Icon name="engine" />
+      </span>
+      <div className="f1" style={{ minWidth: 0 }}>
+        <div className="row wrap" style={{ gap: 8 }}>
+          <span className="h3">{label}</span>
+          {info && (
+            <Pill status={installed ? 'ok' : count > 0 ? 'warn' : 'off'}>
+              {installed ? t('tunnels.installed') : t('tunnels.notInstalled')}
+            </Pill>
+          )}
+          {info?.version && (
+            <bdi className="mut num" style={{ fontSize: 12 }}>
+              {info.version}
+            </bdi>
+          )}
+          {count > 0 && <span className="badge">{t('tunnels.count', { n: num.int(count) })}</span>}
         </div>
-        {info && (
-          <Pill status={installed ? 'ok' : 'warn'}>
-            {installed ? t('tunnels.installed') : t('tunnels.notInstalled')}
-          </Pill>
-        )}
+        <div className="mut" style={{ fontSize: 12 }}>
+          {info && !installed && count > 0
+            ? t('pages.tunnels.engineMissingHint', { engine: label })
+            : blurb}
+        </div>
       </div>
-      <p className="mut" style={{ margin: '0 0 12px', fontSize: 13 }}>
-        {info && !installed && count > 0
-          ? t('pages.tunnels.engineMissingHint', { engine: label })
-          : blurb}
-      </p>
-      <div className="row sp">
-        <span className="badge">{t('tunnels.count', { n: num.int(count) })}</span>
-        {!builtIn && (
-          <Btn
-            size="sm"
-            icon="settings"
-            aria-label={t('tunnels.engineOptions', { engine: label })}
-            onClick={openOptions}
-          >
-            {t('tunnels.options')}
-          </Btn>
-        )}
-      </div>
+      {!builtIn && (
+        <Btn
+          size="sm"
+          icon={installed ? 'settings' : 'down'}
+          aria-label={t('tunnels.engineOptions', { engine: label })}
+          onClick={openOptions}
+        >
+          {installed || !info ? t('tunnels.options') : t('health.install')}
+        </Btn>
+      )}
       <FormModal
         open={open}
         onClose={() => setOpen(false)}
@@ -554,6 +575,6 @@ export function EngineCard({
           </div>
         </div>
       </FormModal>
-    </section>
+    </div>
   );
 }

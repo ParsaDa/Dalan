@@ -166,6 +166,7 @@ const DARK_TOKENS = {
   colorBgElevated: '#222228',
   colorText: '#f4efe6',
   colorTextSecondary: '#afaaa0',
+  colorTextPlaceholder: '#afaaa0',
   colorBorder: '#8c877d',
   colorBorderSecondary: 'rgba(255, 255, 255, 0.13)',
   colorSuccess: '#34d399',

@@ -73,7 +73,7 @@
 }
 
 .criterion-label {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   opacity: 0.55;
   letter-spacing: 0.04em;
@@ -84,7 +84,7 @@
 }
 
 .criterion-more {
-  font-size: 11px;
+  font-size: 12px;
   padding: 0 5px;
   border-radius: 8px;
   background: var(--ant-color-fill-tertiary);
@@ -183,7 +183,7 @@
 }
 
 .flow-label {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   opacity: 0.55;
@@ -216,7 +216,7 @@
   align-items: baseline;
   gap: 4px;
   padding: 1px 6px;
-  font-size: 11px;
+  font-size: 12px;
   background: var(--ant-color-fill-tertiary);
   border-radius: 4px;
   max-width: 100%;

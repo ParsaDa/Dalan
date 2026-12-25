@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router';
 
 import { PANEL_TITLE_KEYS } from '@/routes/panelRoutes';
 
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { PHONE_MAX_PX, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useServerAccent } from '@/hooks/useServerAccent';
 import { commandPaletteStore } from '@/components/command-palette/useCommandPalette';
 import Mark from '../Mark';
@@ -16,8 +16,6 @@ import TabBar from './TabBar';
 import { useCurrentUser, useGreetingPart } from './data';
 import { useFrameAccent } from './useFrameAccent';
 import { useFrameStatus } from './useFrameStatus';
-
-export const PHONE_MAX_PX = 700;
 
 // Off the dashboard a phone shows only the page name in the top bar, as in the design.
 function PhoneTitleTop({ title }: { title: string }) {

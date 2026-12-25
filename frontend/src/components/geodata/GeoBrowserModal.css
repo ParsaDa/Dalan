@@ -104,7 +104,7 @@
 }
 
 .geo-browser-modal .geo-attrs .ant-tag {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 16px;
   margin-inline-end: 4px;
   padding-inline: 4px;
@@ -154,7 +154,7 @@
 }
 
 .geo-browser-modal .geo-kind {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }

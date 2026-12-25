@@ -419,7 +419,10 @@ test('will not install through a link until an address is typed', async () => {
 test('shows the installed BackPack engine release and updates it from this server', async () => {
   listed = [backpackPortal];
   openTunnels();
-  expect(await screen.findByText('BackPack engine v1.8.5')).toBeTruthy();
+  const engine = (await screen.findByRole('button', { name: 'BackPack options' })).closest(
+    '.engine-row',
+  ) as HTMLElement;
+  expect(within(engine).getByText('v1.8.5')).toBeTruthy();
 
   fireEvent.click(screen.getByRole('button', { name: 'BackPack options' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Update engine' }));
@@ -800,7 +803,8 @@ test('test all probes every tunnel again', async () => {
       .length;
   const before = probes();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Test all' }));
+  fireEvent.click(screen.getByRole('button', { name: /^more$/i }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Test all' }));
   await waitFor(() => expect(probes()).toBe(before + 1));
 });
 
@@ -831,16 +835,17 @@ test('offers a speed test only on an entry tunnel with a relay and starts it for
   );
 });
 
-test('carries the server speed test card and no longer the install-another-engine or traffic-flow cards', async () => {
+test('opens the server speed test from its button, not as a card above the tunnels', async () => {
   openTunnels();
   await screen.findByText('de1');
 
-  expect(screen.getByLabelText('Speed test')).toBeTruthy();
-  expect(screen.queryByText('Install another engine')).toBeNull();
-  expect(screen.queryByLabelText('How traffic flows')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Run speed test' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Server speed test' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(dialog.getByRole('button', { name: 'Run speed test' })).toBeTruthy();
 });
 
-test('the cards view puts each node’s tunnels on one card with how many of them work', async () => {
+test('the cards view puts each node’s tunnels on one card without saying a lone tunnel’s name twice', async () => {
   localStorage.setItem('dalan.tunnelsView', 'cards');
   openTunnels();
 
@@ -848,7 +853,8 @@ test('the cards view puts each node’s tunnels on one card with how many of the
   const row = document.querySelector('[data-tunnel="de1"]') as HTMLElement;
   const card = row.closest('[data-group]') as HTMLElement;
   expect(card).toBeTruthy();
-  expect(await within(card).findByText(/of 1 working/)).toBeTruthy();
+  // The card already carries the tunnel's own name, so a group title would only repeat it.
+  expect(within(card).getAllByText('de1')).toHaveLength(1);
   expect(screen.queryByRole('table')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Table' }));

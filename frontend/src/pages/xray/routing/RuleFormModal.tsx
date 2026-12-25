@@ -316,9 +316,7 @@ export default function RuleFormModal({
     onConfirm(out);
   }
 
-  const title = isEdit
-    ? `${t('edit')} ${t('pages.xray.Routings')}`
-    : `+ ${t('pages.xray.Routings')}`;
+  const title = isEdit ? t('routing.editTitle') : t('routing.addTitle');
   const okText = isEdit ? t('pages.clients.submitEdit') : t('create');
 
   return (

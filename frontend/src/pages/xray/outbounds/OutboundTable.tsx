@@ -358,7 +358,7 @@ export default function OutboundTable(props: OutboundTableProps) {
   const selectableTags = props.rows.filter(props.isSelectable).map((row) => row.tag ?? '');
   return (
     <div className="tblbox">
-      <table className="tbl" style={{ minWidth: 560 }}>
+      <table className="tbl acts" style={{ minWidth: 560 }}>
         <thead>
           <tr>
             <th>

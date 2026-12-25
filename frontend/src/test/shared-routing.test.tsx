@@ -120,7 +120,7 @@ describe('SharedRoutingModal', () => {
     await screen.findByText('Block ads');
 
     fireEvent.click(screen.getByRole('button', { name: /Routing Rules/ }));
-    const form = (await screen.findByText('+ Routing Rules')).closest('.ant-modal') as HTMLElement;
+    const form = (await screen.findByText('Add rule')).closest('.ant-modal') as HTMLElement;
     expect(within(form).queryByText('Inbound tags')).toBeNull();
     const outbound = within(form).getAllByRole('combobox').at(-2) as HTMLInputElement;
     fireEvent.change(outbound, { target: { value: 'warp' } });

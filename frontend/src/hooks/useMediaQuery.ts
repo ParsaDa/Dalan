@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 export const MOBILE_BREAKPOINT_PX = 768;
+export const PHONE_MAX_PX = 700;
 
 /**
  * Tracks whether the viewport is narrower than `breakpoint`.

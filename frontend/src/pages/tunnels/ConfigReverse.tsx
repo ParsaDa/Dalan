@@ -76,7 +76,7 @@ export default function ConfigReverse({
                   )}
                 </Badge>
               </div>
-              <div className="mut" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>
+              <div className="mut" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
                 <bdi>{madeIn(tu)}</bdi>
               </div>
               {tu.up + tu.down > 0 && (

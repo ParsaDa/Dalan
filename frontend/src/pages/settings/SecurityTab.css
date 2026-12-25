@@ -15,7 +15,7 @@
 
 .api-token-hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   opacity: 0.7;
   flex: 1;
   min-width: 200px;
@@ -62,11 +62,11 @@
 
 .api-token-name {
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: 13px;
 }
 
 .api-token-created {
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.55;
 }
 
@@ -87,7 +87,7 @@
   flex: 1;
   min-width: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12.5px;
+  font-size: 12px;
   padding: 4px 8px;
   background: var(--ant-color-fill-tertiary);
   border-radius: 4px;

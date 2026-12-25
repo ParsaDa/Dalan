@@ -1,6 +1,7 @@
 import { fmtInt } from '../numbers';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
 
 import { endPanelSession } from '@/api/inboundInvalidation';
 import { confirmLeavingPage } from '@/hooks/useUnsavedChangesGuard';
@@ -23,6 +24,7 @@ export default function Header() {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const part = useGreetingPart();
+  const home = useLocation().pathname === '/';
 
   useEffect(() => {
     if (!menu) return;
@@ -40,11 +42,13 @@ export default function Header() {
   };
 
   return (
-    <header className="hdr">
+    <header className={`hdr${home ? '' : ' slim'}`}>
       <div>
-        <h1 className="h1">
-          {user ? t(`shell.greeting.${part}`, { name: user }) : t(`shell.greeting.${part}Bare`)}
-        </h1>
+        {home && (
+          <h1 className="h1">
+            {user ? t(`shell.greeting.${part}`, { name: user }) : t(`shell.greeting.${part}Bare`)}
+          </h1>
+        )}
         <div className="statusline">
           <span className="live" aria-hidden="true" />
           <b>{frame.name}</b>
@@ -67,37 +71,6 @@ export default function Header() {
           <span>{t('shell.search.field')}</span>
           <kbd>Ctrl K</kbd>
         </button>
-        <Seg
-          label={t('shell.mode.label')}
-          value={simple ? 'simple' : 'advanced'}
-          onChange={(v) => shellPrefs.setSimple(v === 'simple')}
-          options={[
-            { value: 'simple', label: t('shell.mode.simple') },
-            { value: 'advanced', label: t('shell.mode.advanced') },
-          ]}
-        />
-        <Seg<EffectsPref>
-          label={t('shell.effects.label')}
-          value={effects}
-          onChange={setEffectsPref}
-          lead={
-            <span
-              style={{
-                display: 'inline-grid',
-                placeItems: 'center',
-                padding: '0 4px 0 8px',
-                color: 'var(--mut)',
-              }}
-            >
-              <Icon name="fx" size={16} />
-            </span>
-          }
-          options={[
-            { value: 'full', label: t('shell.effects.full') },
-            { value: 'light', label: t('shell.effects.light') },
-            { value: 'off', label: t('shell.effects.off') },
-          ]}
-        />
         <IconBtn
           icon={isDark ? 'sun' : 'moon'}
           label={t(isDark ? 'shell.theme.toLight' : 'shell.theme.toDark')}
@@ -124,11 +97,36 @@ export default function Header() {
                 top: 50,
                 zIndex: 30,
                 padding: 8,
-                minWidth: 200,
+                minWidth: 260,
               }}
             >
-              <div className="mut" style={{ padding: '6px 10px', fontSize: 12.5, fontWeight: 650 }}>
+              <div className="mut" style={{ padding: '6px 10px', fontSize: 12, fontWeight: 650 }}>
                 {user}
+              </div>
+              <div className="col" style={{ gap: 6, padding: '4px 10px 10px' }}>
+                <span className="lbl">{t('shell.mode.label')}</span>
+                <Seg
+                  label={t('shell.mode.label')}
+                  value={simple ? 'simple' : 'advanced'}
+                  onChange={(v) => shellPrefs.setSimple(v === 'simple')}
+                  options={[
+                    { value: 'simple', label: t('shell.mode.simple') },
+                    { value: 'advanced', label: t('shell.mode.advanced') },
+                  ]}
+                />
+                <span className="lbl" style={{ marginTop: 6 }}>
+                  {t('shell.effects.label')}
+                </span>
+                <Seg<EffectsPref>
+                  label={t('shell.effects.label')}
+                  value={effects}
+                  onChange={setEffectsPref}
+                  options={[
+                    { value: 'full', label: t('shell.effects.full') },
+                    { value: 'light', label: t('shell.effects.light') },
+                    { value: 'off', label: t('shell.effects.off') },
+                  ]}
+                />
               </div>
               <button type="button" className="nav" onClick={() => confirmLeavingPage(logout)}>
                 <Icon name="power" />

@@ -105,8 +105,8 @@ export function HealthTile() {
           note={
             status.cpuCores > 0
               ? t('dashboard.health.cores', {
-                  cores: status.cpuCores,
-                  threads: status.logicalPro || status.cpuCores,
+                  cores: fmtInt(status.cpuCores),
+                  threads: fmtInt(status.logicalPro || status.cpuCores),
                 })
               : undefined
           }
@@ -309,7 +309,7 @@ function UsageTile({
   );
 }
 
-function ActivityTile({ nodes, className = 's7' }: { nodes: NodeRef[]; className?: string }) {
+function ActivityTile({ nodes, className = 's12' }: { nodes: NodeRef[]; className?: string }) {
   const { t } = useTranslation();
   const { items, loaded } = useActivity({ page: 1, pageSize: 3 });
   return (
@@ -377,7 +377,7 @@ function NodeCard({
         <FlagDot country={node.country} size={34} />
         <div className="f1">
           <div className="h3">{node.name}</div>
-          <div className="mut num" style={{ fontSize: 12.5 }}>
+          <div className="mut num" style={{ fontSize: 12 }}>
             {offline
               ? t('dashboard.nodes.lastSeen', {
                   ago: node.lastHeartbeat ? relShort(t, node.lastHeartbeat) : '–',
@@ -400,7 +400,7 @@ function NodeCard({
           value={(node.memPct ?? 0) / 100}
           shown={offline ? '–' : undefined}
         />
-        <div className="row sp" style={{ fontSize: 12.5, fontWeight: 650 }}>
+        <div className="row sp" style={{ fontSize: 12, fontWeight: 650 }}>
           <span className="mut">
             {t('dashboard.nodes.traffic')}{' '}
             <b className="num" style={{ color: 'var(--tx)' }}>
@@ -520,7 +520,7 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
               <div className="row sp">
                 <div>
                   <div className="h3">{t('dashboard.xray.core')}</div>
-                  <div className="mut" style={{ fontSize: 12.5 }}>
+                  <div className="mut" style={{ fontSize: 12 }}>
                     {xrayWord(t, node.xrayState, false)}
                     {node.uptimeSecs
                       ? ` · ${t('dashboard.xray.uptime', { n: fmtInt(days(node.uptimeSecs)) })}`
@@ -580,7 +580,7 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
                 icon="nodes"
                 title={t('dashboard.nodes.behindTitle', { name: node.name })}
                 right={
-                  <span className="mut" style={{ fontSize: 12.5, fontWeight: 650 }}>
+                  <span className="mut" style={{ fontSize: 12, fontWeight: 650 }}>
                     {t('dashboard.nodes.behindSub', { name: node.name })}
                   </span>
                 }
@@ -594,7 +594,7 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
                         <FlagDot country={b.country} size={34} />
                         <div>
                           <div className="h3">{b.name}</div>
-                          <div className="mut num" style={{ fontSize: 12.5 }}>
+                          <div className="mut num" style={{ fontSize: 12 }}>
                             {t('dashboard.nodes.via', {
                               name: node.name,
                               n: fmtInt(b.latencyMs ?? 0),
@@ -656,7 +656,12 @@ export default function DashboardPage({ tools }: { tools?: ReactNode }) {
           <NodeView node={active} nodes={nodes} />
         ) : (
           <div className="grid">
-            {!simple && tools}
+            <AlertsTile
+              alerts={alerts}
+              nodes={refs}
+              onOpenNode={select}
+              onRestartXray={xray.start}
+            />
             <HealthTile />
             <TunnelsTile nodes={refs} />
             <UsageTile online={online} rate={rate} spark={spark} />
@@ -696,12 +701,7 @@ export default function DashboardPage({ tools }: { tools?: ReactNode }) {
                 </div>
               </section>
             )}
-            <AlertsTile
-              alerts={alerts}
-              nodes={refs}
-              onOpenNode={select}
-              onRestartXray={xray.start}
-            />
+            {!simple && tools}
             <ActivityTile nodes={refs} />
           </div>
         )}

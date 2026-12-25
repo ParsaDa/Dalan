@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageActions } from '@/components/dl/PageActions';
 import { useLocation, useNavigate } from 'react-router';
 import { message } from 'antd';
 
@@ -368,7 +369,7 @@ export default function XrayPage() {
                     </span>
                     <div className="f1">
                       <b className="mono">{tag}</b>
-                      <div className="mut" style={{ fontSize: 12.5 }}>
+                      <div className="mut" style={{ fontSize: 12 }}>
                         {t('xrayPage.managed')}
                       </div>
                     </div>
@@ -378,7 +379,7 @@ export default function XrayPage() {
                   <span className="ico">
                     <Icon name="info" />
                   </span>
-                  <div className="f1 mut" style={{ fontSize: 12.5 }}>
+                  <div className="f1 mut" style={{ fontSize: 12 }}>
                     {t('pages.xray.TemplateDesc')}
                   </div>
                 </div>
@@ -500,29 +501,32 @@ export default function XrayPage() {
                 </h2>
                 <p>{t('xrayPage.subtitle')}</p>
               </div>
-              <div className="row wrap">
-                <Btn
-                  icon="down"
-                  onClick={() =>
-                    FileManager.downloadTextFile(xraySetting, 'config.json', {
-                      type: 'application/json',
-                    })
-                  }
-                >
-                  {t('download')}
-                </Btn>
-                <Btn icon="refresh" onClick={() => setResetOpen(true)}>
-                  {t('xrayPage.reset')}
-                </Btn>
-                <Btn
-                  kind="pri"
-                  icon="check"
-                  disabled={saveDisabled || spinning}
-                  onClick={onSaveAll}
-                >
-                  {t('pages.xray.save')}
-                </Btn>
-              </div>
+              <PageActions
+                primary={{
+                  key: 'save',
+                  label: t('pages.xray.save'),
+                  icon: 'check',
+                  disabled: saveDisabled || spinning,
+                  onSelect: onSaveAll,
+                }}
+                actions={[
+                  {
+                    key: 'download',
+                    label: t('download'),
+                    icon: 'down',
+                    onSelect: () =>
+                      FileManager.downloadTextFile(xraySetting, 'config.json', {
+                        type: 'application/json',
+                      }),
+                  },
+                  {
+                    key: 'reset',
+                    label: t('xrayPage.reset'),
+                    icon: 'refresh',
+                    onSelect: () => setResetOpen(true),
+                  },
+                ]}
+              />
             </div>
             <div>
               <Seg

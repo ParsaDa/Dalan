@@ -204,7 +204,7 @@ export default function SubPage() {
                 large
                 tone={used >= 1 ? 'bad' : used >= 0.85 ? 'warn' : undefined}
               />
-              <div className="mut" style={{ fontSize: 12.5, fontWeight: 650 }}>
+              <div className="mut" style={{ fontSize: 12, fontWeight: 650 }}>
                 {expireMs > 0
                   ? t('subPage.until', { date: IntlUtil.formatDate(expireMs, heroData.datepicker) })
                   : t('subscription.noExpiry')}
@@ -244,7 +244,7 @@ export default function SubPage() {
             <div
               className="mut"
               role="status"
-              style={{ fontSize: 12.5, fontWeight: 650, textAlign: 'center' }}
+              style={{ fontSize: 12, fontWeight: 650, textAlign: 'center' }}
             >
               {t('subPage.copiedHint')}
             </div>
@@ -358,7 +358,7 @@ export default function SubPage() {
               </div>
             </details>
           )}
-          <div className="mut" style={{ textAlign: 'center', fontSize: 12.5, fontWeight: 650 }}>
+          <div className="mut" style={{ textAlign: 'center', fontSize: 12, fontWeight: 650 }}>
             {updateHours > 0 && (
               <div>{t('subscription.updateInterval', { hours: updateHours })}</div>
             )}

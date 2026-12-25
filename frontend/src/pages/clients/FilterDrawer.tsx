@@ -28,6 +28,9 @@ interface FilterDrawerProps {
   onOpenChange: (open: boolean) => void;
   filters: ClientFilters;
   onChange: (next: ClientFilters) => void;
+  sort: string;
+  sortOptions: { value: string; label: string }[];
+  onSort: (value: string) => void;
   inbounds: InboundOption[];
   protocols: string[];
   groups: string[];
@@ -41,6 +44,9 @@ export default function FilterDrawer({
   onOpenChange,
   filters,
   onChange,
+  sort,
+  sortOptions,
+  onSort,
   inbounds,
   protocols,
   groups,
@@ -103,6 +109,10 @@ export default function FilterDrawer({
       }
     >
       <Form layout="vertical">
+        <Form.Item label={t('sort')} htmlFor={`${uid}-sort`}>
+          <Select id={`${uid}-sort`} value={sort} onChange={onSort} options={sortOptions} />
+        </Form.Item>
+
         <Form.Item label={<Typography.Text strong>{t('status')}</Typography.Text>}>
           <Checkbox.Group value={filters.buckets} onChange={(v) => patch('buckets', v as string[])}>
             <Space orientation="vertical">

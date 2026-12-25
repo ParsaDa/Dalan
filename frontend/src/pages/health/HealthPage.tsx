@@ -80,7 +80,7 @@ export default function HealthPage() {
                   <div className="li" key={c.id} data-check={c.id}>
                     <div className="f1">
                       <div style={{ fontWeight: 750 }}>{text.title}</div>
-                      <div className="mut" style={{ fontSize: 12.5 }}>
+                      <div className="mut" style={{ fontSize: 12 }}>
                         {text.hint}
                       </div>
                       {c.status !== 'ok' && c.detail && (

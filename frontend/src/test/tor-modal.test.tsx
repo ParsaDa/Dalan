@@ -118,8 +118,13 @@ function row(country: string): HTMLElement {
   return el;
 }
 
-async function openModal() {
+function openModal() {
   renderWithProviders(<TorModal open onClose={vi.fn()} onChanged={vi.fn()} />);
+}
+
+async function openCountries() {
+  openModal();
+  fireEvent.click(await screen.findByRole('button', { name: /Add country|افزودن کشور/ }));
   await waitFor(() => expect(document.querySelector('[data-country="de"]')).not.toBeNull());
 }
 
@@ -131,22 +136,21 @@ afterEach(async () => {
 });
 
 describe('TorModal', () => {
-  it('lists countries with a flag and the English name only, even in a Persian panel', async () => {
+  it('lists countries with a flag and their name in the language of the panel', async () => {
     await i18next.changeLanguage('fa-IR');
     fakeServer();
-    await openModal();
+    await openCountries();
 
     const de = row('de');
     expect(de.querySelector('.fl')).not.toBeNull();
-    expect(de.textContent).toContain('Germany');
-    expect(row('gb').textContent).toContain('United Kingdom');
-    expect(document.querySelector('.tor-country-list')?.textContent).not.toMatch(/[؀-ۿ]/);
+    expect(de.textContent).toContain('آلمان');
+    expect(row('gb').textContent).toContain('بریتانیا');
     expect(document.querySelectorAll('[data-country]').length).toBeGreaterThanOrEqual(200);
   });
 
   it('filters the list as the user types a name or a code', async () => {
     fakeServer();
-    await openModal();
+    await openCountries();
 
     fireEvent.change(screen.getByPlaceholderText('Search country'), { target: { value: 'germ' } });
     await waitFor(() => expect(document.querySelectorAll('[data-country]').length).toBe(1));
@@ -159,7 +163,7 @@ describe('TorModal', () => {
 
   it('tests one country at a time: spinner on that row, others locked, then a green or red answer', async () => {
     const server = fakeServer();
-    await openModal();
+    await openCountries();
 
     fireEvent.click(within(row('de')).getByRole('button', { name: 'Test' }));
     await waitFor(() => expect(server.tests.length).toBe(1));
@@ -214,7 +218,7 @@ describe('TorModal', () => {
 
   it('shows the server error when a test request itself is refused', async () => {
     const server = fakeServer();
-    await openModal();
+    await openCountries();
 
     fireEvent.click(within(row('de')).getByRole('button', { name: 'Test' }));
     await waitFor(() => expect(server.tests.length).toBe(1));
@@ -228,7 +232,7 @@ describe('TorModal', () => {
 
   it('adds a country and then offers to remove it', async () => {
     const server = fakeServer();
-    await openModal();
+    await openCountries();
 
     await act(async () => {
       fireEvent.click(within(row('nl')).getByRole('switch', { name: 'Use Netherlands' }));
@@ -257,6 +261,21 @@ describe('TorModal', () => {
     );
   });
 
+  it('shows only the countries in use until another one is being added', async () => {
+    fakeServer({ exits: [exit(1, 'de')] });
+    openModal();
+    await waitFor(() => expect(document.querySelectorAll('[data-country]')).toHaveLength(1));
+    expect(row('de').textContent).toContain('Germany');
+  });
+
+  it('offers no countries before Tor is installed', async () => {
+    fakeServer({ installed: false });
+    openModal();
+    await screen.findByText('Not installed');
+    expect(screen.queryByRole('button', { name: 'Add country' })).toBeNull();
+    expect(document.querySelector('.tor-country-list')).toBeNull();
+  });
+
   it('shows the live status of an added country', async () => {
     fakeServer({
       exits: [
@@ -270,7 +289,7 @@ describe('TorModal', () => {
         },
       ],
     });
-    await openModal();
+    openModal();
 
     await waitFor(() => expect(row('de').textContent).toContain('Not connected'));
     expect(row('de').textContent).toContain('socks connect: general failure');
@@ -278,7 +297,7 @@ describe('TorModal', () => {
 
   it('shows the cap the server enforces when another country is added', async () => {
     fakeServer({ addError: 'Add a Tor country: at most 10 exits can be enabled' });
-    await openModal();
+    await openCountries();
 
     await act(async () => {
       fireEvent.click(within(row('fr')).getByRole('switch', { name: 'Use France' }));
@@ -291,7 +310,7 @@ describe('TorModal', () => {
 
   it('offers to install the engine when it is missing, and installs it', async () => {
     const server = fakeServer({ installed: false });
-    await openModal();
+    openModal();
 
     await waitFor(() => expect(screen.getByText('Not installed')).toBeTruthy());
     await act(async () => {
@@ -309,20 +328,20 @@ describe('TorModal', () => {
 
   it('offers an update only to an older bundle, never a downgrade from a newer one', async () => {
     fakeServer({ installedVersion: '16.0.3' });
-    await openModal();
+    openModal();
     await screen.findByText(/16\.0\.3/);
     expect(screen.queryByRole('button', { name: /16\.0\.1/ })).toBeNull();
   });
 
   it('offers the pinned bundle as an update to an older one', async () => {
     fakeServer({ installedVersion: '16.0.0' });
-    await openModal();
+    openModal();
     expect(await screen.findByRole('button', { name: /Update to 16\.0\.1/ })).toBeTruthy();
   });
 
   it('installs through a proxy address typed into the download route', async () => {
     const server = fakeServer({ installed: false });
-    await openModal();
+    openModal();
 
     await waitFor(() => expect(screen.getByText('Not installed')).toBeTruthy());
     fireEvent.mouseDown(screen.getByLabelText('Download route'));
@@ -342,7 +361,7 @@ describe('TorModal', () => {
 
   it('keeps bridges under Advanced, saves them and shows the server refusal', async () => {
     const server = fakeServer({ bridges: 'obfs4 192.0.2.4:443 AAAA cert=x iat-mode=0' });
-    await openModal();
+    openModal();
 
     expect((document.querySelector('details.more-opts') as HTMLDetailsElement).open).toBe(false);
     fireEvent.click(screen.getByText('Advanced'));
@@ -373,7 +392,7 @@ describe('TorModal', () => {
 
   it('warns that Tor carries TCP only and that exits can read unencrypted traffic', async () => {
     fakeServer();
-    await openModal();
+    openModal();
 
     expect(screen.getByText(/TCP traffic only/)).toBeTruthy();
     expect(screen.getByText(/not encrypted/)).toBeTruthy();

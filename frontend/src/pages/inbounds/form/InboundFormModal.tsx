@@ -732,6 +732,14 @@ export default function InboundFormModal({
         <NativeSelect id="protocol" disabled={mode === 'edit'} options={PROTOCOL_OPTIONS} />
       </FormField>
 
+      <FormField
+        name="port"
+        label={t('pages.inbounds.port')}
+        rules={{ validate: rhfZodValidate(InboundFormBaseSchema.shape.port) }}
+      >
+        <InputNumber min={isUdsListen ? 0 : 1} max={65535} />
+      </FormField>
+
       {open && mode === 'edit' && dbInbound && (
         <>
           <FormField name="tag" label={t('pages.inbounds.changeIdLabel')}>
@@ -783,23 +791,6 @@ export default function InboundFormModal({
         </>
       )}
 
-      <FormField
-        name="subSortIndex"
-        label={t('pages.inbounds.form.subSortIndex')}
-        tooltip={t('pages.inbounds.form.subSortIndexHelp')}
-      >
-        <InputNumber />
-      </FormField>
-
-      <FormField
-        name="excludeFromSub"
-        valueProp="checked"
-        label={t('pages.inbounds.form.excludeFromSub')}
-        tooltip={t('pages.inbounds.form.excludeFromSubHelp')}
-      >
-        <Switch />
-      </FormField>
-
       {protocol === Protocols.VLESS && (
         <FormField
           name="disableFlow"
@@ -810,14 +801,6 @@ export default function InboundFormModal({
           <Switch />
         </FormField>
       )}
-
-      <FormField
-        name="port"
-        label={t('pages.inbounds.port')}
-        rules={{ validate: rhfZodValidate(InboundFormBaseSchema.shape.port) }}
-      >
-        <InputNumber min={isUdsListen ? 0 : 1} max={65535} />
-      </FormField>
 
       <Form.Item
         htmlFor={`${uid}-totalFlow`}
@@ -858,6 +841,23 @@ export default function InboundFormModal({
           <InputNumber min={1} max={31} />
         </FormField>
       )}
+
+      <FormField
+        name="subSortIndex"
+        label={t('pages.inbounds.form.subSortIndex')}
+        tooltip={t('pages.inbounds.form.subSortIndexHelp')}
+      >
+        <InputNumber />
+      </FormField>
+
+      <FormField
+        name="excludeFromSub"
+        valueProp="checked"
+        label={t('pages.inbounds.form.excludeFromSub')}
+        tooltip={t('pages.inbounds.form.excludeFromSubHelp')}
+      >
+        <Switch />
+      </FormField>
 
       {trafficReset !== 'never' && (
         <FormField

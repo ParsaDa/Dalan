@@ -101,20 +101,42 @@ body .ant-card .ant-card-head-title {
 }
 
 body .ant-table-wrapper .ant-table,
-body .ant-modal .ant-modal-content,
-body .ant-drawer .ant-drawer-content,
-body .ant-popover .ant-popover-inner,
+body .ant-modal .ant-modal-container,
+body .ant-drawer .ant-drawer-section,
+body .ant-popover .ant-popover-container,
 body .ant-dropdown .ant-dropdown-menu,
 body .ant-select-dropdown {
   background: var(--dl-glass-dense);
   backdrop-filter: blur(calc(var(--dl-blur) + 6px)) saturate(1.4);
 }
 
-body .ant-modal .ant-modal-content {
+body .ant-modal .ant-modal-container {
   border: 1px solid var(--dl-glass-border);
   border-radius: var(--dl-r-xl);
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.6);
   padding: 24px;
+}
+
+/* A long form scrolls inside its own window, so title and Save stay on screen. */
+body .ant-modal {
+  top: 24px;
+  padding-bottom: 24px;
+}
+body .ant-modal .ant-modal-container {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 48px);
+}
+body .ant-modal .ant-modal-header,
+body .ant-modal .ant-modal-footer {
+  flex: none;
+}
+body .ant-modal .ant-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: -8px;
+  padding-inline: 8px;
 }
 
 body .ant-modal-mask,
@@ -171,26 +193,60 @@ body .ant-btn:active {
   transform: scale(0.97);
 }
 
+/* AntD's switch drawn as the design's own toggle, so every page has one switch in one size. */
+body .ant-switch,
+body .ant-switch.ant-switch-small {
+  min-width: 46px;
+  height: 28px;
+  line-height: 25px;
+  border: 1.5px solid var(--dl-ctl-border);
+  background: transparent;
+}
+
+body .ant-switch:hover:not(.ant-switch-disabled) {
+  background: transparent;
+}
+
+body .ant-switch .ant-switch-handle,
+body .ant-switch.ant-switch-small .ant-switch-handle {
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 19px;
+  height: 19px;
+}
+
+body .ant-switch .ant-switch-handle::before {
+  border-radius: 50%;
+  background: var(--dl-muted);
+  box-shadow: none;
+}
+
 body .ant-switch.ant-switch-checked,
 body .ant-switch.ant-switch-checked:hover:not(.ant-switch-disabled) {
   background: var(--dl-acc);
+  border-color: var(--dl-acc);
+}
+
+body .ant-switch.ant-switch-checked .ant-switch-handle,
+body .ant-switch.ant-switch-small.ant-switch-checked .ant-switch-handle {
+  inset-inline-start: calc(100% - 22px);
 }
 
 body .ant-switch.ant-switch-checked .ant-switch-handle::before {
   background: var(--dl-on-acc);
 }
 
-body .ant-checkbox-checked .ant-checkbox-inner,
-body .ant-radio-checked .ant-radio-inner {
+body .ant-checkbox-checked,
+body .ant-radio-checked {
   background: var(--dl-acc);
   border-color: var(--dl-acc);
 }
 
-body .ant-checkbox-checked .ant-checkbox-inner::after {
+body .ant-checkbox-checked::after {
   border-color: var(--dl-on-acc);
 }
 
-body .ant-radio-checked .ant-radio-inner::after {
+body .ant-radio-checked::after {
   background: var(--dl-on-acc);
 }
 
@@ -216,7 +272,7 @@ body .ant-segmented .ant-segmented-thumb {
   color: var(--dl-text);
 }
 
-body .ant-progress .ant-progress-bg {
+body .ant-progress .ant-progress-track {
   background: linear-gradient(
     calc(90deg * var(--dl-dir)),
     color-mix(in srgb, var(--dl-acc-line) 70%, var(--dl-acc)),
@@ -224,7 +280,7 @@ body .ant-progress .ant-progress-bg {
   );
 }
 
-body .ant-progress .ant-progress-inner {
+body .ant-progress .ant-progress-rail {
   background: var(--dl-track);
 }
 
@@ -240,7 +296,7 @@ a {
 body .ant-input,
 body .ant-input-affix-wrapper,
 body .ant-input-number,
-body .ant-select:not(.ant-select-customize-input) .ant-select-selector,
+body .ant-select:not(.ant-select-customize-input),
 body .ant-picker {
   background: var(--dl-input);
   border-color: var(--dl-ctl-border);
@@ -250,7 +306,7 @@ body .ant-picker {
 body .ant-input:focus,
 body .ant-input-focused,
 body .ant-input-affix-wrapper-focused,
-body .ant-select-focused .ant-select-selector,
+body .ant-select-focused,
 body .ant-picker-focused {
   border-color: var(--dl-acc-line);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--dl-acc) 22%, transparent);
@@ -359,9 +415,9 @@ body[data-effects='off'] .ant-segmented {
 }
 
 body[data-effects='off'] .ant-table-wrapper .ant-table,
-body[data-effects='off'] .ant-modal .ant-modal-content,
-body[data-effects='off'] .ant-drawer .ant-drawer-content,
-body[data-effects='off'] .ant-popover .ant-popover-inner,
+body[data-effects='off'] .ant-modal .ant-modal-container,
+body[data-effects='off'] .ant-drawer .ant-drawer-section,
+body[data-effects='off'] .ant-popover .ant-popover-container,
 body[data-effects='off'] .ant-dropdown .ant-dropdown-menu,
 body[data-effects='off'] .ant-select-dropdown {
   background: var(--dl-surface);
@@ -411,4 +467,10 @@ body[data-effects='off'] .ant-drawer-mask {
 
 [dir='rtl'] .ov-tile-detail {
   text-align: right;
+}
+
+/* In a right-to-left page each box takes its direction from its own text, so IPs, ports, paths and
+   tokens read left to right while Persian names still read right to left. */
+[dir='rtl'] :is(input, textarea, .ant-select-selection-item-content) {
+  unicode-bidi: plaintext;
 }

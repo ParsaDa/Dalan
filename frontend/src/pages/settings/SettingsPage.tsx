@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageActions } from '@/components/dl/PageActions';
 import { useLocation, useNavigate } from 'react-router';
 import { message } from 'antd';
 
@@ -265,19 +266,25 @@ export default function SettingsPage() {
           </h2>
           <p>{t('settingsPage.subtitle')}</p>
         </div>
-        <div className="row wrap">
-          <Btn
-            kind="dng"
-            icon="power"
-            disabled={!saveDisabled || spinning}
-            onClick={() => setRestartOpen(true)}
-          >
-            {t('pages.settings.restartPanel')}
-          </Btn>
-          <Btn kind="pri" icon="check" disabled={saveDisabled || spinning} onClick={onSave}>
-            {t('pages.settings.save')}
-          </Btn>
-        </div>
+        <PageActions
+          primary={{
+            key: 'save',
+            label: t('pages.settings.save'),
+            icon: 'check',
+            disabled: saveDisabled || spinning,
+            onSelect: onSave,
+          }}
+          actions={[
+            {
+              key: 'restart',
+              label: t('pages.settings.restartPanel'),
+              icon: 'power',
+              danger: true,
+              disabled: !saveDisabled || spinning,
+              onSelect: () => setRestartOpen(true),
+            },
+          ]}
+        />
       </div>
       {confAlerts.length > 0 && alertVisible && (
         <section className="tile edge st-bad" role="alert">

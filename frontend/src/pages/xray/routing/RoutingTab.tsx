@@ -288,7 +288,7 @@ export default function RoutingTab({
               />
             </div>
           </div>
-          <p className="mut" style={{ margin: '-6px 0 8px', fontSize: 12.5 }}>
+          <p className="mut" style={{ margin: '-6px 0 8px', fontSize: 12 }}>
             {t('routing.hint')}
           </p>
           <MasterRoutingNotice />
@@ -298,7 +298,7 @@ export default function RoutingTab({
               style={{ padding: '10px 12px', gap: 8, marginBottom: 10 }}
             >
               <Icon name="alert" size={16} />
-              <span className="f1" style={{ fontSize: 12.5, fontWeight: 650 }}>
+              <span className="f1" style={{ fontSize: 12, fontWeight: 650 }}>
                 {t('pages.xray.routingScriptActive', { section: t('pages.xray.basicTemplate') })}
               </span>
             </div>

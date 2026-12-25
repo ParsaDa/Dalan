@@ -1,6 +1,7 @@
 import { useConfigReverseTunnels } from '@/api/queries/useTunnels';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageActions } from '@/components/dl/PageActions';
 import {
   Alert,
   Button,
@@ -61,7 +62,6 @@ import type { OutboundRow } from './outbounds-tab-types';
 import { originalOutboundIndex } from './outbounds-tab-helpers';
 import OutboundTable from './OutboundTable';
 import { IlloEmpty } from '@/components/dl/Illustrations';
-import { MoreMenu } from '@/components/dl/MoreMenu';
 import { Modal as DlModal } from '@/components/dl/overlays';
 import { Btn, Empty as DlEmpty, IconBtn } from '@/components/dl/primitives';
 import SubscriptionOutbounds from './SubscriptionOutbounds';
@@ -778,48 +778,55 @@ export default function OutboundsTab({
           </h2>
           <p>{t('outbounds.subtitle')}</p>
         </div>
-        <div className="row wrap">
-          <MoreMenu
-            label={t('more')}
-            actions={[
-              {
-                key: 'subs',
-                label: t('pages.xray.outboundSub.manage'),
-                icon: 'down',
-                onSelect: openSubManager,
-              },
-              { key: 'warp', label: 'WARP', onSelect: onShowWarp },
-              { key: 'nord', label: 'NordVPN', onSelect: onShowNord },
-              { key: 'pia', label: t('pages.xray.pia.menu'), onSelect: onShowPia },
-              {
-                key: 'openvpn',
-                label: t('pages.xray.openvpnImport.menu'),
-                disabled: !openvpnEnabled,
-                onSelect: () => openAdd('openvpn'),
-              },
-              { key: 'tor', label: t('pages.tor.menu'), icon: 'tor', onSelect: onShowTor },
-              {
-                key: 'import',
-                label: t('pages.xray.importOutbounds'),
-                onSelect: () => setImportOpen(true),
-              },
-              {
-                key: 'export',
-                label: t('pages.xray.exportOutbounds'),
-                disabled: outbounds.length === 0,
-                onSelect: exportOutbounds,
-              },
-            ]}
-          />
-          {onEditJson && (
-            <Btn icon="code" onClick={onEditJson}>
-              {t('outbounds.editJson')}
-            </Btn>
-          )}
-          <Btn kind="pri" icon="plus" onClick={() => openAdd()}>
-            {t('outbounds.add')}
-          </Btn>
-        </div>
+        <PageActions
+          primary={{
+            key: 'add',
+            label: t('outbounds.add'),
+            icon: 'plus',
+            onSelect: () => openAdd(),
+          }}
+          actions={
+            onEditJson
+              ? [
+                  {
+                    key: 'json',
+                    label: t('outbounds.editJson'),
+                    icon: 'code',
+                    onSelect: onEditJson,
+                  },
+                ]
+              : []
+          }
+          menu={[
+            {
+              key: 'subs',
+              label: t('pages.xray.outboundSub.manage'),
+              icon: 'down',
+              onSelect: openSubManager,
+            },
+            { key: 'warp', label: 'WARP', onSelect: onShowWarp },
+            { key: 'nord', label: 'NordVPN', onSelect: onShowNord },
+            { key: 'pia', label: t('pages.xray.pia.menu'), onSelect: onShowPia },
+            {
+              key: 'openvpn',
+              label: t('pages.xray.openvpnImport.menu'),
+              disabled: !openvpnEnabled,
+              onSelect: () => openAdd('openvpn'),
+            },
+            { key: 'tor', label: t('pages.tor.menu'), icon: 'tor', onSelect: onShowTor },
+            {
+              key: 'import',
+              label: t('pages.xray.importOutbounds'),
+              onSelect: () => setImportOpen(true),
+            },
+            {
+              key: 'export',
+              label: t('pages.xray.exportOutbounds'),
+              disabled: outbounds.length === 0,
+              onSelect: exportOutbounds,
+            },
+          ]}
+        />
       </div>
       <div className="grid">
         <div className="s12 col" style={{ gap: 12 }}>
@@ -1239,7 +1246,7 @@ export default function OutboundsTab({
                       <div>
                         <div>{r.remark || <em>{t('pages.xray.outboundSub.auto')}</em>}</div>
                         {r.tagPrefix && (
-                          <div style={{ fontSize: 11, color: '#888' }}>{r.tagPrefix}</div>
+                          <div style={{ fontSize: 12, color: '#888' }}>{r.tagPrefix}</div>
                         )}
                       </div>
                     ),

@@ -51,7 +51,7 @@
 }
 
 .address-pill {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 6px;
   border-radius: 4px;
   background: var(--ant-color-fill-tertiary);
@@ -83,7 +83,7 @@
 
 .egress-family {
   color: var(--ant-color-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
 }
 
@@ -233,7 +233,7 @@
 }
 
 .outbound-test-popover .mode-badge {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   padding: 0 6px;
   border-radius: 8px;
@@ -246,7 +246,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -274,7 +274,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -316,7 +316,7 @@
 
 .tor-reason {
   color: var(--ant-color-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }

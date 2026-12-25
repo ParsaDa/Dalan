@@ -1,10 +1,11 @@
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { PageActions } from '@/components/dl/PageActions';
 import { Modal, message } from 'antd';
 
 import { formatInboundLabel } from '@/lib/inbounds/label';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { PHONE_MAX_PX, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useClients } from '@/hooks/useClients';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
@@ -164,6 +165,7 @@ export default function ClientsPage() {
   const { t } = useTranslation();
   const { datepicker } = useDatepicker();
   const { isMobile } = useMediaQuery();
+  const { isMobile: phone } = useMediaQuery(PHONE_MAX_PX);
   const [modal, modalContextHolder] = Modal.useModal();
   const [bulkDel, setBulkDel] = useState<string[] | null>(null);
   const [messageApi, messageContextHolder] = message.useMessage();
@@ -281,7 +283,9 @@ export default function ClientsPage() {
   const [searchKey, setSearchKey] = useState(
     searchParam !== null ? searchParam : initial.searchKey,
   );
-  const [filters, setFilters] = useState<ClientFilters>(initial.filters);
+  const [filters, setFilters] = useState<ClientFilters>(
+    searchParams.has('expiring') ? { ...emptyFilters(), buckets: ['expiring'] } : initial.filters,
+  );
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
   const initialSort = SORT_OPTIONS.find((o) => o.value === initial.sort) ?? DEFAULT_SORT;
@@ -387,6 +391,11 @@ export default function ClientsPage() {
   ]);
 
   const activeCount = activeFilterCount(filters);
+  const chooseSort = (value: string) => {
+    const opt = SORT_OPTIONS.find((o) => o.value === value);
+    setSortColumn(opt?.column ?? null);
+    setSortOrder(opt?.order ?? null);
+  };
 
   // Row handlers take an email and look the row up here at call time. Keying
   // them on the record object instead would defeat the memoised cells: every
@@ -1078,46 +1087,46 @@ export default function ClientsPage() {
           </h2>
           <p>{t('clientsPage.subtitle')}</p>
         </div>
-        <div className="row wrap">
-          <MoreMenu
-            label={t('more')}
-            actions={[
-              {
-                key: 'bulk',
-                label: t('pages.clients.bulk'),
-                icon: 'plus',
-                onSelect: () => openToolbarDialog(setBulkAddOpen),
-              },
-              { key: 'import', label: t('pages.clients.importClients'), onSelect: onImportClients },
-              {
-                key: 'resetAll',
-                label: t('pages.clients.resetAllTraffics'),
-                icon: 'refresh',
-                onSelect: onResetAllTraffics,
-              },
-              {
-                key: 'delDepleted',
-                label: t('pages.clients.delDepleted'),
-                icon: 'trash',
-                danger: true,
-                onSelect: onDelDepleted,
-              },
-              {
-                key: 'delOrphans',
-                label: t('pages.clients.delOrphans'),
-                icon: 'trash',
-                danger: true,
-                onSelect: onDeleteOrphans,
-              },
-            ]}
-          />
-          <Btn icon="down" onClick={onExportClients}>
-            {t('clientsPage.export')}
-          </Btn>
-          <Btn kind="pri" icon="plus" onClick={onAdd}>
-            {t('clientsPage.add')}
-          </Btn>
-        </div>
+        <PageActions
+          primary={{ key: 'add', label: t('clientsPage.add'), icon: 'plus', onSelect: onAdd }}
+          actions={[
+            {
+              key: 'export',
+              label: t('clientsPage.export'),
+              icon: 'down',
+              onSelect: onExportClients,
+            },
+          ]}
+          menu={[
+            {
+              key: 'bulk',
+              label: t('pages.clients.bulk'),
+              icon: 'plus',
+              onSelect: () => openToolbarDialog(setBulkAddOpen),
+            },
+            { key: 'import', label: t('pages.clients.importClients'), onSelect: onImportClients },
+            {
+              key: 'resetAll',
+              label: t('pages.clients.resetAllTraffics'),
+              icon: 'refresh',
+              onSelect: onResetAllTraffics,
+            },
+            {
+              key: 'delDepleted',
+              label: t('pages.clients.delDepleted'),
+              icon: 'trash',
+              danger: true,
+              onSelect: onDelDepleted,
+            },
+            {
+              key: 'delOrphans',
+              label: t('pages.clients.delOrphans'),
+              icon: 'trash',
+              danger: true,
+              onSelect: onDeleteOrphans,
+            },
+          ]}
+        />
       </div>
       {!fetched || !hostsFetched ? (
         <section className="tile">
@@ -1185,36 +1194,39 @@ export default function ClientsPage() {
               </Chip>
             </div>
             <div className="row wrap">
-              <DropChip
-                icon="groups"
-                label={t('pages.clients.group')}
-                value={filters.groups.length === 1 ? filters.groups[0] : ''}
-                onChange={(v) => setFilters({ ...filters, groups: v ? [v] : [] })}
-                options={[
-                  { value: '', label: t('clientsPage.any') },
-                  ...groupOptions.map((g) => ({ value: g, label: g })),
-                ]}
-              />
-              <DropChip
-                icon="inbound"
-                label={t('menu.inbounds')}
-                value={filters.inboundIds.length === 1 ? String(filters.inboundIds[0]) : ''}
-                onChange={(v) => setFilters({ ...filters, inboundIds: v ? [Number(v)] : [] })}
-                options={[
-                  { value: '', label: t('clientsPage.any') },
-                  ...inbounds.map((ib) => ({ value: String(ib.id), label: inboundLabel(ib.id) })),
-                ]}
-              />
-              <DropChip
-                label={t('sort')}
-                value={sortValueFor(sortColumn, sortOrder)}
-                onChange={(value) => {
-                  const opt = SORT_OPTIONS.find((o) => o.value === value);
-                  setSortColumn(opt?.column ?? null);
-                  setSortOrder(opt?.order ?? null);
-                }}
-                options={SORT_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
-              />
+              {!phone && (
+                <>
+                  <DropChip
+                    icon="groups"
+                    label={t('pages.clients.group')}
+                    value={filters.groups.length === 1 ? filters.groups[0] : ''}
+                    onChange={(v) => setFilters({ ...filters, groups: v ? [v] : [] })}
+                    options={[
+                      { value: '', label: t('clientsPage.any') },
+                      ...groupOptions.map((g) => ({ value: g, label: g })),
+                    ]}
+                  />
+                  <DropChip
+                    icon="inbound"
+                    label={t('menu.inbounds')}
+                    value={filters.inboundIds.length === 1 ? String(filters.inboundIds[0]) : ''}
+                    onChange={(v) => setFilters({ ...filters, inboundIds: v ? [Number(v)] : [] })}
+                    options={[
+                      { value: '', label: t('clientsPage.any') },
+                      ...inbounds.map((ib) => ({
+                        value: String(ib.id),
+                        label: inboundLabel(ib.id),
+                      })),
+                    ]}
+                  />
+                  <DropChip
+                    label={t('sort')}
+                    value={sortValueFor(sortColumn, sortOrder)}
+                    onChange={chooseSort}
+                    options={SORT_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
+                  />
+                </>
+              )}
               <button
                 type="button"
                 className={`chip${activeCount > 0 ? ' on' : ''}`}
@@ -1267,7 +1279,7 @@ export default function ClientsPage() {
               <Btn size="sm" kind="ghost" onClick={() => setFilters(emptyFilters())}>
                 {t('pages.clients.clearAllFilters')}
               </Btn>
-              <span className="mut" style={{ fontSize: 12.5, fontWeight: 650 }}>
+              <span className="mut" style={{ fontSize: 12, fontWeight: 650 }}>
                 {t('pages.clients.showingCount', { shown: filtered, total })}
               </span>
             </div>
@@ -1559,6 +1571,9 @@ export default function ClientsPage() {
       </LazyMount>
       <LazyMount when={filterDrawerOpen}>
         <FilterDrawer
+          sort={sortValueFor(sortColumn, sortOrder)}
+          sortOptions={SORT_OPTIONS.map((o) => ({ value: o.value, label: t(o.labelKey) }))}
+          onSort={chooseSort}
           open={filterDrawerOpen}
           onOpenChange={setFilterDrawerOpen}
           filters={filters}

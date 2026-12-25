@@ -75,7 +75,7 @@ function Gauge({ value, ceiling, label }: { value: number; ceiling: number; labe
         <div className="num" style={{ fontSize: 40, fontWeight: 750 }}>
           {dec(value, 1)}
         </div>
-        <div className="mut" style={{ fontSize: 12.5 }}>
+        <div className="mut" style={{ fontSize: 12 }}>
           Mbps
         </div>
         <div style={{ fontSize: 13, fontWeight: 650 }}>{label}</div>
@@ -133,7 +133,7 @@ function Change({ now, previous }: { now: number; previous: number }) {
   const text = pct > 0 ? `+${pct}%` : pct < 0 ? `−${Math.abs(pct)}%` : '0%';
   const color = pct > 0 ? 'var(--ok, #2f9e44)' : pct < 0 ? 'var(--bad, #d9534f)' : undefined;
   return (
-    <span className="num" style={{ fontSize: 12.5, marginInlineStart: 6, color }}>
+    <span className="num" style={{ fontSize: 12, marginInlineStart: 6, color }}>
       {text}
     </span>
   );
@@ -210,7 +210,7 @@ export function SpeedtestPanel({ run }: { run: SpeedtestRun }) {
       <bdi className="num" style={{ fontWeight: 700 }}>
         {v}
       </bdi>{' '}
-      <span className="mut" style={{ fontSize: 12.5 }}>
+      <span className="mut" style={{ fontSize: 12 }}>
         Mbps
       </span>
     </>
@@ -220,7 +220,7 @@ export function SpeedtestPanel({ run }: { run: SpeedtestRun }) {
       <bdi className="num" style={{ fontWeight: 700 }}>
         {dec(v, 1)}
       </bdi>{' '}
-      <span className="mut" style={{ fontSize: 12.5 }}>
+      <span className="mut" style={{ fontSize: 12 }}>
         ms
       </span>
     </>
@@ -257,7 +257,7 @@ export function SpeedtestPanel({ run }: { run: SpeedtestRun }) {
     ping = (
       <>
         {ms(last.pingMs)}
-        <span className="mut" style={{ fontSize: 12.5 }}>
+        <span className="mut" style={{ fontSize: 12 }}>
           {' · '}
           {t('dashboard.speedtest.jitter')} {dec(last.jitterMs, 1)} ms
         </span>
@@ -335,7 +335,7 @@ export function SpeedtestPanel({ run }: { run: SpeedtestRun }) {
       </div>
       {runs.length >= 2 && (
         <div style={{ marginTop: 18 }}>
-          <div className="mut" style={{ fontSize: 12.5, marginBottom: 6 }}>
+          <div className="mut" style={{ fontSize: 12, marginBottom: 6 }}>
             {t('dashboard.speedtest.history', { n: runs.length })}
           </div>
           <Spark values={runs.map((r) => r.downMbps)} compare={runs.map((r) => r.upMbps)} h={56} />

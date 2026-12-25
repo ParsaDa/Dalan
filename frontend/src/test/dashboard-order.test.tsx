@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 
@@ -8,8 +8,8 @@ import DashboardPage from '@/pages/index/dashboard/DashboardPage';
 import { HttpUtil, Msg } from '@/utils';
 import { makeTestQueryClient, renderWithProviders } from './test-utils';
 
-describe('dashboard connected nodes', () => {
-  it('sit above the alerts, below the first row of cards', async () => {
+describe('dashboard order', () => {
+  it('puts what needs attention first, then this server, the nodes, and the tools last', async () => {
     vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) =>
       url === '/panel/api/nodes/list'
         ? new Msg(true, '', [{ id: 3, name: 'Paris', enable: true, status: 'online' }])
@@ -24,16 +24,23 @@ describe('dashboard connected nodes', () => {
     queryClient.setQueryData(keys.server.status(), new Status({}));
     renderWithProviders(
       <MemoryRouter>
-        <DashboardPage />
+        <DashboardPage tools={<section aria-label="System tools probe" />} />
       </MemoryRouter>,
       { queryClient },
     );
 
-    const nodes = await screen.findByLabelText('Connected nodes');
-    await waitFor(() => expect(screen.getByLabelText('Alerts')).toBeTruthy());
-    const alerts = screen.getByLabelText('Alerts');
-    const usage = screen.getByLabelText('Usage and online users');
-    expect(usage.compareDocumentPosition(nodes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(nodes.compareDocumentPosition(alerts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await screen.findByLabelText('Connected nodes');
+    const order = [
+      'Alerts',
+      'Server health',
+      'Usage and online users',
+      'Connected nodes',
+      'System tools probe',
+    ];
+    const tiles = order.map((label) => screen.getByLabelText(label));
+    const shown = [...tiles].sort((x, y) =>
+      x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    );
+    expect(shown.map((el) => el.getAttribute('aria-label'))).toEqual(order);
   });
 });

@@ -2935,8 +2935,6 @@
       "removeHereHint": "The node holding the other end did not answer. Remove only this end now? The node keeps its end until it is deleted there.",
       "testPorts": "Test ports",
       "traffic": "Traffic",
-      "engineVersion": "{engine} engine {version}",
-      "engineVersionUnknown": "(installed by hand)",
       "updateEngine": "Update engine",
       "mode": "Mode",
       "modeReverse": "Reverse",
@@ -3681,7 +3679,7 @@
       "memory": "This server's memory at {pct}%",
       "xray": "Xray is not running",
       "xraySub": "Users cannot connect until it starts",
-      "expiring": "{n} users expire this week",
+      "expiring": "{n} users are about to expire",
       "expiringSub": "Renew or notify them from Clients",
       "review": "Review",
       "cert": "Certificate {name} expires in {n} days",
@@ -3913,14 +3911,16 @@
     "speedtest": {
       "open": "Speed test",
       "title": "Speed test of {name}",
-      "hint": "The test goes through this tunnel and measures its own speed between this server and the exit server: ping, download and upload of the tunnel, not of the internet. Tests run one at a time."
+      "hint": "The test goes through this tunnel and measures its own speed between this server and the exit server: ping, download and upload of the tunnel, not of the internet. Tests run one at a time.",
+      "server": "Server speed test"
     },
     "advancedEngines": "Advanced engines",
     "advancedEnginesHint": "Show engines that change the server network (kernel carriers; they need root).",
     "view": "View",
     "viewCards": "Cards",
     "viewTable": "Table",
-    "groupUp": "{up} of {n} working"
+    "groupUp": "{up} of {n} working",
+    "engines": "Engines"
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -3934,7 +3934,8 @@
     "testing": "Testing",
     "notTested": "Not tested",
     "torExit": "Tor",
-    "unsaved": "You have changes that are not saved. Saving restarts Xray."
+    "unsaved": "You have changes that are not saved. Saving restarts Xray.",
+    "editTitle": "Edit outbound"
   },
   "routing": {
     "title": "Routing rules",
@@ -3943,7 +3944,9 @@
     "hint": "Checked from top to bottom. The first match wins.",
     "empty": "No rules yet. Without rules, traffic leaves through the first outbound.",
     "drag": "Drag to reorder",
-    "enabled": "Turn on"
+    "enabled": "Turn on",
+    "editTitle": "Edit rule",
+    "addTitle": "Add rule"
   },
   "hosts": {
     "subtitle": "The addresses and names that go into subscription links.",
@@ -4083,7 +4086,9 @@
     "notAdded": "Not in use",
     "use": "Use {name}",
     "piaHint": "PIA servers are added as outbounds. Sign in and pick servers in the PIA dialog, then save the Xray config.",
-    "flagsHint": "Flags are drawn as images, so they show on Windows too."
+    "flagsHint": "Flags are drawn as images, so they show on Windows too.",
+    "addCountry": "Add country",
+    "none": "No exit country yet. Add one to use it in routing."
   },
   "settingsPage": {
     "subtitle": "Everything about this panel. Each node has its own settings when you open it.",

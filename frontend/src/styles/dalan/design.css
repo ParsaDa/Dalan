@@ -102,13 +102,22 @@
   --ok: #047857;
   --ok-t: #047857;
   --warn: #c2410c;
-  --warn-t: #c2410c;
+  --warn-t: #9a3412;
   --bad: #b91c1c;
   --bad-t: #b91c1c;
   --mint-t: #047a55;
   --glow-a: 16%;
   --scrim: rgba(40, 34, 24, 0.35);
   --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 24px 48px -30px rgba(70, 52, 20, 0.35);
+}
+html[data-theme='ultra-dark'] .dl.t-dark {
+  --bg: #000000;
+  --surf: #101013;
+  --glass: rgba(255, 255, 255, 0.05);
+  --glass-dense: rgba(16, 16, 19, 0.92);
+  --inp: rgba(255, 255, 255, 0.04);
+  --glow-a: 5%;
+  --shadow: none;
 }
 .dl.fx-full {
   --blur: 24px;
@@ -236,7 +245,7 @@
 }
 .dl .mono {
   font-family: ui-monospace, Menlo, monospace;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .dl[lang='fa'] .lbl {
   letter-spacing: 0;
@@ -286,7 +295,7 @@
   letter-spacing: -0.03em;
 }
 .dl .navg {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -347,7 +356,7 @@
 }
 .dl .nav .cnt {
   margin-inline-start: auto;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
   padding: 1px 7px;
   border-radius: 99px;
@@ -377,6 +386,12 @@
   gap: 18px;
   align-items: flex-end;
   justify-content: space-between;
+}
+.dl .hdr.slim {
+  align-items: center;
+}
+.dl .hdr.slim .statusline {
+  margin-top: 0;
 }
 .dl .statusline {
   display: flex;
@@ -428,7 +443,10 @@
   border: 1px solid var(--glass-b);
   color: var(--mut);
   min-width: 320px;
-  font: 600 13px/1 inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
   backdrop-filter: blur(var(--blur));
 }
@@ -463,7 +481,10 @@
   border: 0;
   background: none;
   color: var(--mut);
-  font: 700 12px/1 inherit;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
   height: 32px;
   padding: 0 11px;
   border-radius: 10px;
@@ -540,7 +561,10 @@
   background: var(--glass);
   border: 1px solid var(--glass-b);
   color: var(--tx);
-  font: 700 13px/1 inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
   cursor: pointer;
   white-space: nowrap;
   backdrop-filter: blur(var(--blur));
@@ -861,7 +885,7 @@
   height: 20px;
   padding: 0 7px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
   background: var(--track);
   color: var(--tx);
@@ -922,7 +946,10 @@
   height: 40px;
   padding: 0 16px;
   border-radius: 12px;
-  font: 750 13px/1 inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1;
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -992,7 +1019,10 @@
   border: 1px solid var(--glass-b);
   background: var(--glass);
   color: var(--tx);
-  font: 700 12.5px/1 inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
   display: inline-flex;
   gap: 7px;
   align-items: center;
@@ -1006,7 +1036,7 @@
   transform: scale(0.96);
 }
 .dl .chip .c {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 6px;
   border-radius: 99px;
   background: var(--track);
@@ -1027,7 +1057,7 @@
   min-width: 0;
 }
 .dl .field > span {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 750;
   color: var(--tx);
 }
@@ -1042,7 +1072,10 @@
   background: var(--inp);
   color: var(--tx);
   padding: 0 13px;
-  font: 600 14px/1 inherit;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
   width: 100%;
   transition:
     border-color var(--d-fast),
@@ -1120,6 +1153,9 @@
 }
 .dl .quota {
   width: 120px;
+}
+.dl .client-card .quota {
+  width: 100%;
 }
 .dl .spark {
   display: block;
@@ -1483,7 +1519,7 @@
   padding-top: 6px;
   color: var(--mut);
   text-decoration: none;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
   background: none;
   border: 0;
@@ -1637,7 +1673,7 @@
   border: 1px solid var(--glass-b);
   padding: 14px 0;
   font-family: ui-monospace, monospace;
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.75;
   overflow: auto;
   direction: ltr;
@@ -2211,7 +2247,10 @@
   border: 1px solid var(--glass-b);
   background: transparent;
   color: var(--tx);
-  font: 750 13px/1 inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1;
   cursor: pointer;
   transition: background var(--d-base);
 }
@@ -2493,5 +2532,52 @@ body.dl .ant-message .ant-message-move-up-enter {
   }
   .dl .logln > :last-child {
     flex-basis: 100%;
+  }
+}
+
+/* Kept last: a disabled button must lose the shadow and lift its own kind gives it. */
+.dl .btn:disabled,
+.dl .ib:disabled,
+.dl .chip:disabled,
+.dl .tg:disabled,
+.dl .btn[aria-disabled='true'],
+.dl .ib[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.dl .btn:disabled:active,
+.dl .ib:disabled:active {
+  transform: none;
+}
+
+/* Row actions stay in reach when a wide table scrolls sideways. */
+.dl .tbl.acts th:last-child,
+.dl .tbl.acts td:last-child {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 1;
+  background: var(--surf);
+}
+.dl .tbl.acts tbody tr:hover td:last-child {
+  background: color-mix(in srgb, var(--acc) 6%, var(--surf));
+}
+
+/* One scrolling line of filters instead of a stack that pushes the list off a phone screen. */
+@media (max-width: 700px) {
+  .dl .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .dl .chips > * {
+    flex: none;
+  }
+  .dl .row.wrap > .search {
+    flex: 1 1 200px;
+  }
+  .dl .enginectl > .f1 {
+    flex: 1 1 170px;
   }
 }

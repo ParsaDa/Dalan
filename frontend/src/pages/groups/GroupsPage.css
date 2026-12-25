@@ -60,7 +60,7 @@
 }
 
 .group-card-stats dt {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ant-color-text-secondary);
 }
 
@@ -75,7 +75,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--ant-color-text-secondary);
 }
