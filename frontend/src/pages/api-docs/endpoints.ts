@@ -881,23 +881,28 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/server/speedtest/start',
         summary:
-          'Start a speed test of this server against speedtest.net. Runs in the background; poll /speedtest/status. Calling it while a run is active joins that run.',
+          'Start a speed test of this server against speedtest.net. Runs in the background; poll /speedtest/status. One test runs at a time on a panel, so it waits its turn while a tunnel is being tested. Calling it again before it ends joins that run.',
+        response: '{\n  "success": true,\n  "obj": null\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/speedtest/stop',
+        summary: 'Stop the speed test of this server, or take it out of the queue.',
         response: '{\n  "success": true,\n  "obj": null\n}',
       },
       {
         method: 'GET',
         path: '/panel/api/server/speedtest/status',
         summary:
-          'Live state of the speed test: phase (servers, select, ping, download, upload), progress 0-1 and the current rate in Mbps, plus the server chosen once it is known and the finished download rate while the upload runs. After a run, result holds the finished measurement or error says why it failed.',
-        response:
-          '{\n  "success": true,\n  "obj": {\n    "running": false,\n    "phase": "",\n    "progress": 0,\n    "mbps": 0,\n    "pingMs": 0,\n    "server": {\n      "id": "",\n      "name": "",\n      "sponsor": "",\n      "country": "",\n      "host": "",\n      "distance": 0\n    },\n    "downMbps": 0,\n    "result": {\n      "server": {\n        "id": "1234",\n        "name": "Tehran",\n        "sponsor": "Example ISP",\n        "country": "Iran",\n        "host": "speedtest.example.ir:8080",\n        "distance": 12.5\n      },\n      "pingMs": 14.2,\n      "jitterMs": 1.3,\n      "downMbps": 412.6,\n      "upMbps": 188.9,\n      "at": 1795000000000\n    },\n    "error": ""\n  }\n}',
+          'Live state of the speed test of this server: queued while other tests run first, then running with the phase, progress 0-1, the current rate in Mbps and the data used so far. After a run, result holds the measurement, or error and errorCode (serverList, noServer, noAnswer, noData, stopped, timeout, other) say why it failed; result is then what was measured before the failure.',
+        responseSchema: 'SpeedtestStatus',
       },
       {
         method: 'GET',
         path: '/panel/api/server/speedtest/history',
         summary: 'The last 20 finished speed tests of this server, newest first.',
-        response:
-          '{\n  "success": true,\n  "obj": [\n    {\n      "server": {\n        "id": "1234",\n        "name": "Tehran",\n        "sponsor": "Example ISP",\n        "country": "Iran",\n        "host": "speedtest.example.ir:8080",\n        "distance": 12.5\n      },\n      "pingMs": 14.2,\n      "jitterMs": 1.3,\n      "downMbps": 412.6,\n      "upMbps": 188.9,\n      "at": 1795000000000\n    }\n  ]\n}',
+        responseSchema: 'SpeedtestResult',
+        responseSchemaArray: true,
       },
       {
         method: 'GET',
@@ -955,6 +960,21 @@ export const sections: readonly Section[] = [
             desc: 'Bucket size in seconds. Allowed: 2, 5, 30, 60, 180, 360, 720, 1440, 2880, 10080.',
           },
         ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/server/onlinePeaks/:midnight',
+        summary:
+          'The most clients online at once today and yesterday, to the minute, with the time it was first reached. A day without measurements is null.',
+        params: [
+          {
+            name: 'midnight',
+            in: 'path',
+            type: 'number',
+            desc: 'Unix seconds at which today began for the viewer, so that the days follow their time zone.',
+          },
+        ],
+        responseSchema: 'OnlinePeaks',
       },
       {
         method: 'GET',
@@ -3133,71 +3153,125 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/status/:id',
         summary:
-          'Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart.',
+          'Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart. real is the last scheduled request that opened a web address through the tunnel (every 30 seconds): ok, checkedAt, latencyMs, exitIp, exitLoc, and for a failure reason (noAnswer or noInternet) and error. down turns true after two failures in a row. It is absent until the first one ran.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
         response:
-          '{\n  "success": true,\n  "obj": {\n    "connected": true,\n    "latencyMs": 182,\n    "exitIp": "203.0.113.77",\n    "exitLoc": "DE",\n    "error": "",\n    "history": [180, 0, 182]\n  }\n}',
+          '{\n  "success": true,\n  "obj": {\n    "connected": true,\n    "latencyMs": 182,\n    "exitIp": "203.0.113.77",\n    "exitLoc": "DE",\n    "error": "",\n    "history": [180, 0, 182],\n    "real": {\n      "ok": true,\n      "checkedAt": 1763600000,\n      "latencyMs": 214,\n      "exitIp": "203.0.113.77",\n      "exitLoc": "DE"\n    }\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/check/:id',
+        summary:
+          'Open a web address through an enabled entry tunnel now, instead of waiting for the scheduled check, and return the result (the same shape as real in GET /panel/api/tunnels/status/:id).',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        response:
+          '{\n  "success": true,\n  "obj": {\n    "ok": false,\n    "checkedAt": 1763600000,\n    "reason": "noInternet",\n    "error": "the exit server answered, but no web address opened from it",\n    "down": true,\n    "downSince": 1763599970\n  }\n}',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/speedtest/start/:id',
         summary:
-          'Start a speed test of an entry tunnel: ping, download and upload are measured through the tunnel to the exit server, which answers on a loopback port next to the relay port, so the result is the speed of the tunnel itself and speedtest.net is not used (the exit server needs a Dalan version with this test). Only one speed test runs at a time on a panel. Starting a test of the same tunnel while it runs joins it; starting another tunnel meanwhile fails. Only an enabled entry tunnel with a relay (BackPack, Rakhsh or a forwarding engine) can be tested; an exit end, a direct tunnel and a management tunnel are refused.',
+          'Start a speed test of an entry tunnel: ping, download, upload and the ping under load are measured through the tunnel to the exit server, which answers on a loopback port next to the relay port, so speedtest.net is not used. One test runs at a time on a panel; the others wait in line. Only an enabled entry tunnel with a relay can be tested; an exit end, a disabled tunnel and a management tunnel are refused.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
         response: '{\n  "success": true,\n  "obj": null\n}',
         errorResponse:
-          '{\n  "success": false,\n  "msg": "The speed test could not run (another speed test is running; wait for it to finish)"\n}',
+          '{\n  "success": false,\n  "msg": "The speed test could not run (the tunnel is disabled)"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/speedtest/stop/:id',
+        summary: 'Stop the speed test of one tunnel, or take it out of the queue.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
+        response: '{\n  "success": true,\n  "obj": null\n}',
       },
       {
         method: 'GET',
         path: '/panel/api/tunnels/speedtest/status/:id',
         summary:
-          'Live state of the speed test of one tunnel: phase (ping, download, upload), progress 0-1 and the current rate in Mbps, plus the exit end once it is known and the finished download rate while the upload runs; result holds the finished measurement (its server.id is "link", not a speedtest.net host) and error says why a run failed.',
+          'Live state of the speed test of one tunnel: queued while other tests run first, then running with the phase, progress 0-1, the current rate in Mbps and the data used so far. After a run, result holds the measurement, or error and errorCode (serverList, noServer, noAnswer, noData, stopped, timeout, other) say why it failed; result is then what was measured before the failure.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
-        response:
-          '{\n  "success": true,\n  "obj": {\n    "running": false,\n    "phase": "",\n    "progress": 0,\n    "mbps": 0,\n    "pingMs": 0,\n    "server": {\n      "id": "",\n      "name": "",\n      "sponsor": "",\n      "country": "",\n      "host": "",\n      "distance": 0\n    },\n    "downMbps": 0,\n    "result": {\n    "server": {\n      "id": "1234",\n      "name": "Frankfurt",\n      "sponsor": "Example ISP",\n      "country": "Germany",\n      "host": "speedtest.example.de:8080",\n      "distance": 12.5\n    },\n    "pingMs": 96.2,\n    "jitterMs": 2.1,\n    "downMbps": 212.6,\n    "upMbps": 88.9,\n    "at": 1795000000000\n  },\n    "error": ""\n  }\n}',
+        responseSchema: 'SpeedtestStatus',
       },
       {
         method: 'GET',
         path: '/panel/api/tunnels/speedtest/history/:id',
         summary: 'The last 20 finished speed tests of one tunnel, newest first.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Entry tunnel ID.' }],
-        response:
-          '{\n  "success": true,\n  "obj": [\n    {\n    "server": {\n      "id": "1234",\n      "name": "Frankfurt",\n      "sponsor": "Example ISP",\n      "country": "Germany",\n      "host": "speedtest.example.de:8080",\n      "distance": 12.5\n    },\n    "pingMs": 96.2,\n    "jitterMs": 2.1,\n    "downMbps": 212.6,\n    "upMbps": 88.9,\n    "at": 1795000000000\n  }\n  ]\n}',
+        responseSchema: 'SpeedtestResult',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/speedtest/overview',
+        summary:
+          'Every tunnel that has a speed test result, is being tested or waits in line. target is the tunnel ID, or reverse:<tag> for a reverse tunnel made with a config.',
+        responseSchema: 'SpeedtestOverview',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/reverse/speedtest/start',
+        summary:
+          'Start a speed test of a reverse tunnel made with a VLESS config, from the server its bridge connects to (role portal in /tunnels/reverse). It is measured through the tunnel to the bridge, whose panel must run Dalan 0.8.1 or later.',
+        params: [{ name: 'tag', in: 'query', type: 'string', desc: 'Reverse tag of the tunnel.' }],
+        response: '{\n  "success": true,\n  "obj": null\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/reverse/speedtest/stop',
+        summary: 'Stop the speed test of one reverse tunnel, or take it out of the queue.',
+        params: [{ name: 'tag', in: 'query', type: 'string', desc: 'Reverse tag of the tunnel.' }],
+        response: '{\n  "success": true,\n  "obj": null\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/reverse/speedtest/status',
+        summary:
+          'Live state of the speed test of one reverse tunnel: queued while other tests run first, then running with the phase, progress 0-1, the current rate in Mbps and the data used so far. After a run, result holds the measurement, or error and errorCode (serverList, noServer, noAnswer, noData, stopped, timeout, other) say why it failed; result is then what was measured before the failure.',
+        params: [{ name: 'tag', in: 'query', type: 'string', desc: 'Reverse tag of the tunnel.' }],
+        responseSchema: 'SpeedtestStatus',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/reverse/speedtest/history',
+        summary: 'The last 20 finished speed tests of one reverse tunnel, newest first.',
+        params: [{ name: 'tag', in: 'query', type: 'string', desc: 'Reverse tag of the tunnel.' }],
+        responseSchema: 'SpeedtestResult',
+        responseSchemaArray: true,
       },
       {
         method: 'GET',
         path: '/panel/api/tunnels/linktest',
         summary:
-          "State of the two-server connection test on this server: whether the C-Tunnel tool is installed, the responder of an entry server (active, its test link, what it printed, when it stops) and the test of an exit server (status idle, running, done, failed or stopped, the methods asked for, the tool output with the verdict, the error). The test is C-Tunnel's own, run unmodified; one responder and one test exist per panel.",
+          "State of the two-server connection test on this server: the engines it can test (BackPack, Rakhsh, C-Tunnel) with their methods and whether each is installed here, the entry end (its link, when it expires, the exit server testing against it and that test's rows) and the test this server runs as the exit end (status idle, running, done, failed or stopped, and one row per method with its step, ping, jitter, loss, speeds or the reason it failed).",
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/responder/start',
         summary:
-          "Entry server: start answering the connection test and return the state with the test link to paste on the exit server. host is this server's public IPv4 address; empty lets the tool pick one. The responder stops by itself after 30 minutes. The tool needs root and the ports it prints (from 7711 up) open to the exit server.",
-        body: '{\n  "host": "203.0.113.10"\n}',
+          "Entry server: make a link for a connection test of one engine (backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP. The link works for 30 minutes and any number of tests.",
+        body: '{\n  "engine": "backpack",\n  "host": "203.0.113.10",\n  "port": 7711\n}',
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/responder/stop',
-        summary: 'Entry server: stop the responder. The output of the last run stays in the state.',
+        summary: 'Entry server: take the link back and end a test that runs against it.',
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/run',
         summary:
-          'Exit server: measure every method against the entry server of a test link; the result takes a few minutes and is read from /linktest. methods names the methods to test (C-Tunnel method names such as tcp, wss, game-udp, gre); empty tests all of them. Only one test runs at a time.',
-        body: '{\n  "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",\n  "methods": ["tcp", "wss"]\n}',
+          "Exit server: bring up a short-lived tunnel to the entry server of a test link for each method and measure it. methods lists mode and method pairs of the link's engine; empty tests all of them. speed false measures only the connection, ping and loss, which uses almost no data. The rows fill up in the state while the test runs. Only one test runs at a time.",
+        body: '{\n  "link": "dalan-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",\n  "methods": [{ "mode": "reverse", "method": "wss" }],\n  "speed": true\n}',
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/stop',
-        summary: 'Exit server: stop the running test.',
+        summary: 'Exit server: stop the running test and keep what it has measured.',
         responseSchema: 'LinkTestState',
       },
       {
@@ -3352,6 +3426,118 @@ export const sections: readonly Section[] = [
           { name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' },
           { name: 'here', in: 'query', type: 'boolean', desc: 'Remove only this end.' },
         ],
+      },
+    ],
+  },
+
+  {
+    id: 'sites',
+    title: 'Services and sites',
+    description:
+      'Which well-known services open from this server, from each node and through each tunnel, and which sites the clients chosen by the admin opened. All endpoints under /panel/api/sites.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/sites/check',
+        summary:
+          'The last opening test, live while running is true, with the services and paths a new one can use. columns holds one path each (direct, tunnel:<id>, reverse:<tag> or node:<id>) with a result per service: status is open, partial (some of its addresses do not open), refused (the service turns this country or address away) or closed; reason is country, forbidden, filtered, dns, timeout, reset, connRefused, cert, siteError or other. pingMs is the median round trip to pingHost over that path (3 samples, 7 for games) and jitterMs how much it varied; 0 means it could not be measured.',
+        responseSchema: 'SiteCheckState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/check/start',
+        summary:
+          'Test every service over the given paths, or over all of them when paths is empty. One test runs at a time. Returns the state; poll GET /panel/api/sites/check for results.',
+        body: '{\n  "paths": ["direct", "tunnel:3", "node:2"]\n}',
+        responseSchema: 'SiteCheckState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/check/stop',
+        summary: 'Stop the running test and keep what it found so far.',
+        responseSchema: 'SiteCheckState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/check/custom',
+        summary:
+          'Replace the addresses added to the built-in list, at most 30. An address is a domain, a URL or host:port.',
+        body: '{\n  "addresses": ["example.com", "203.0.113.10:8443"]\n}',
+        responseSchema: 'SiteCheckState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/check/run',
+        summary:
+          'Node side of the opening test: test up to 18 services from this server and return their results. Needs an admin or node-admin token.',
+        body: '{\n  "ids": ["chatgpt", "youtube"],\n  "custom": ["example.com"]\n}',
+        responseSchema: 'SiteResult',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/sites/visits',
+        summary:
+          'What the recorded clients opened in the last seven days, on this server and its nodes: clients with their totals, totals per service, and one page of visits, newest first. A visit is one site within one hour over one path (an outbound tag), with outcome opened, blocked (by a routing rule) or failed. Only the name of a site is known, never what was done there. problems lists nodes whose visits could not be collected.',
+        params: [
+          {
+            name: 'email',
+            in: 'query',
+            type: 'string',
+            desc: 'Only this client.',
+          },
+          {
+            name: 'service',
+            in: 'query',
+            type: 'string',
+            desc: 'Only this service id, or other.',
+          },
+          {
+            name: 'outcome',
+            in: 'query',
+            type: 'string',
+            desc: 'opened, blocked or failed.',
+          },
+          {
+            name: 'search',
+            in: 'query',
+            type: 'string',
+            desc: 'Part of the site name.',
+          },
+          { name: 'page', in: 'query', type: 'number', desc: 'Page, from 1.' },
+          {
+            name: 'pageSize',
+            in: 'query',
+            type: 'number',
+            desc: 'Visits per page, 50 by default and at most 200.',
+          },
+        ],
+        responseSchema: 'SiteReport',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/sites/recorded',
+        summary:
+          'The clients whose sites are recorded. managed is true when the panel that manages this server asked for it.',
+        responseSchema: 'SiteLogEntry',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/record',
+        summary:
+          'Start or stop recording the sites of clients, here and on every node. Nothing from before the start is known. Stopping deletes what was recorded about them. Xray restarts when the first client is switched on and when the last one is switched off. Returns the recorded clients.',
+        body: '{\n  "emails": ["ali"],\n  "enable": true\n}',
+        responseSchema: 'SiteLogEntry',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/sync',
+        summary:
+          'Node side of the record: takes the whole list of clients to record for the managing panel and returns the visits that changed after rev. A list not renewed for a day runs out. Needs an admin or node-admin token.',
+        body: '{\n  "emails": ["ali"],\n  "epoch": "9f0c1b2a3d4e5f60",\n  "rev": 1763600000000000\n}',
+        responseSchema: 'SiteSyncResult',
       },
     ],
   },
@@ -3775,7 +3961,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/alerts/list',
         summary:
-          'Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then clients.expiring (value = clients expiring within 7 days). An alert disappears from this list once its condition clears.',
+          'Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then tunnel.down (subject = tunnel name; its last two real requests failed), then clients.expiring (value = clients inside the expireDiff warning, 7 days by default). An alert disappears from this list once its condition clears.',
         responseSchema: 'Alert',
       },
       {

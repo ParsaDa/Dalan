@@ -100,10 +100,22 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
   '/groups': ['groups', 'tags', 'batch'],
   '/nodes': ['nodes', 'servers', 'cluster', 'remote nodes'],
   '/tunnels': ['tunnels', 'reverse tunnel', 'bridge', 'portal', 'setup link'],
+  '/services': [
+    'services',
+    'sites',
+    'ping',
+    'games',
+    'call of duty',
+    'youtube',
+    'chatgpt',
+    'blocked',
+    'visited sites',
+  ],
   '/activity': ['activity', 'audit log', 'history', 'who changed', 'events'],
   '/logs': ['logs', 'log', 'errors', 'access log', 'journal'],
   '/health': ['health', 'doctor', 'check', 'root', 'af_packet', 'tun', 'engines', 'install'],
   '/hosts': ['hosts', 'sni', 'domains'],
+  '/themes': ['theme', 'look', 'background', 'photo', 'orosi', 'day', 'night', 'glow'],
   '/certificates': ['certificates', 'ssl', 'tls', 'domains', 'acme', "let's encrypt"],
   '/outbound': [
     'outbounds',
@@ -134,6 +146,7 @@ export default function CommandPalette() {
     mode,
     isDark,
     isUltra,
+    modeByHour,
     cycleTheme: advanceTheme,
     effectsPref,
     setEffectsPref,
@@ -288,9 +301,10 @@ export default function CommandPalette() {
   }, [close, messageApi, t]);
 
   const cycleTheme = useCallback(() => {
-    advanceTheme();
+    if (modeByHour) messageApi.info(t('themes.byHour'));
+    else advanceTheme();
     close();
-  }, [advanceTheme, close]);
+  }, [advanceTheme, close, messageApi, modeByHour, t]);
 
   const cycleEffects = useCallback(() => {
     const order: EffectsPref[] = ['auto', 'full', 'light', 'off'];

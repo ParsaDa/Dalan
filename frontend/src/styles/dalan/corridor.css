@@ -1,0 +1,182 @@
+/* The sign-in page: a corridor of arches, dark at its mouth, with a door of light at its end. */
+.dl .corridor {
+  --ink: #17110a;
+  --wall: #d6cfc2;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(56px, 1fr) auto minmax(72px, 12vh);
+  grid-template-columns: min(430px, 100vw);
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--wall);
+}
+.dl.t-dark .corridor {
+  --wall: #0b0a0b;
+}
+.dl .door,
+.dl .arches {
+  grid-area: 2 / 1;
+}
+.dl .arches {
+  position: relative;
+}
+.dl .arches i {
+  position: absolute;
+  inset: var(--top) var(--side) var(--below);
+  border: 2px solid rgba(255, 255, 255, var(--edge));
+  border-bottom: 0;
+  border-radius: 9999px 9999px 0 0;
+  background: color-mix(in srgb, var(--acc) calc(14% + 34% * var(--lit)), #dcd5c8);
+  animation: dl-arch 150ms ease-out calc(var(--i) * 55ms) backwards;
+}
+.dl.t-dark .arches i {
+  border-color: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--acc) 60%, #ffffff) calc(var(--edge) * 100%),
+    transparent
+  );
+  background: color-mix(in srgb, var(--acc) calc(5% + 38% * var(--lit)), #0c0b0c);
+}
+.dl .door {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  width: 430px;
+  max-width: 100vw;
+  min-height: min(664px, 74vh);
+  padding: 138px 40px 40px;
+  color: var(--ink);
+}
+.dl .door-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9999px 9999px 0 0;
+  background: linear-gradient(color-mix(in srgb, var(--acc) 58%, #ffffff), var(--acc));
+  box-shadow: 0 0 120px 12px color-mix(in srgb, var(--acc) 75%, transparent);
+}
+.dl .corridor-floor {
+  grid-area: 3 / 1;
+  justify-self: center;
+  width: min(1670px, 390vw);
+  background: linear-gradient(
+    color-mix(in srgb, var(--acc) 90%, transparent),
+    color-mix(in srgb, var(--acc) 12%, transparent)
+  );
+  --half: min(215px, 50vw);
+  clip-path: polygon(
+    calc(50% - var(--half)) 0,
+    calc(50% + var(--half)) 0,
+    calc(50% + var(--half) + 405px) 100%,
+    calc(50% - var(--half) - 405px) 100%
+  );
+}
+.dl .door-light,
+.dl .corridor-floor {
+  animation: dl-lightrise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) 370ms backwards;
+}
+.dl .door > :not(.door-light) {
+  animation: dl-words 300ms cubic-bezier(0.2, 0.7, 0.2, 1) 500ms backwards;
+}
+.dl .door > :nth-child(3) {
+  animation-delay: 560ms;
+}
+.dl .door > :nth-child(4) {
+  animation-delay: 620ms;
+}
+@keyframes dl-arch {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dl-lightrise {
+  from {
+    opacity: 0;
+    translate: 0 18%;
+  }
+}
+@keyframes dl-words {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+.dl.fx-off .corridor * {
+  animation: none;
+}
+.dl .door-words {
+  text-align: center;
+}
+.dl .door-words .wm {
+  font-size: 44px;
+  line-height: 1.2;
+}
+.dl .door-words h1 {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.dl .door-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+.dl .door .field > span {
+  color: var(--ink);
+}
+.dl .door .inp {
+  color: var(--ink);
+  background: rgba(255, 250, 238, 0.82);
+  border-color: rgba(60, 36, 0, 0.45);
+}
+.dl .door .btn.pri {
+  color: color-mix(in srgb, var(--acc) 60%, #ffffff);
+  background: var(--ink);
+  box-shadow: none;
+}
+.dl .door :focus-visible {
+  outline-color: var(--ink);
+}
+.dl .door-error {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 8px;
+  color: #8f1414;
+  background: #fffaee;
+  font-weight: 700;
+}
+.dl .door-foot {
+  justify-content: center;
+  gap: 10px;
+}
+.dl .door :is(.seg, .chip, .ib) {
+  color: var(--ink);
+  background: rgba(255, 252, 244, 0.6);
+  border-color: transparent;
+  backdrop-filter: none;
+}
+.dl .door .seg button {
+  color: var(--ink);
+}
+.dl .door .inp + .ib {
+  background: transparent;
+}
+@media (max-width: 700px) {
+  .dl .door {
+    width: min(430px, 100vw);
+    padding-inline: 28px;
+  }
+  .dl .door-foot {
+    gap: 6px;
+  }
+  .dl .door-foot .chip {
+    padding: 0 9px;
+  }
+}

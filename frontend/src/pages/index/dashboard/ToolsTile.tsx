@@ -34,7 +34,7 @@ export function ToolsTile({
         icon="settings"
         title={t('dashboard.tools.title')}
         right={
-          <span className="mut num" style={{ fontSize: 12.5, fontWeight: 650 }}>
+          <span className="mut num" style={{ fontSize: 12, fontWeight: 650 }}>
             {t('dashboard.tools.versions', {
               panel: formatPanelVersion(panelVersion),
               xray: xrayVersion || '–',
@@ -62,7 +62,7 @@ export function ToolsTile({
           {t('dashboard.tools.metrics')}
         </Btn>
       </div>
-      <div className="sep" />
+      <div className="sep" style={{ marginBlock: 14 }} />
       <div className="col" style={{ gap: 14 }}>
         <XrayControls />
         <EngineControls />

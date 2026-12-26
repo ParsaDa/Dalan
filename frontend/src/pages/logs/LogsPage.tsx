@@ -189,7 +189,7 @@ export default function LogsPage() {
         >
           {paused ? <Icon name="power" size={14} /> : <span className="live" aria-hidden="true" />}
           <b>{paused ? t('logs.paused') : t('logs.streaming')}</b>
-          <span className="mut" style={{ fontSize: 12.5 }}>
+          <span className="mut" style={{ fontSize: 12 }}>
             {t('logs.count', {
               n: fmtInt(lines.length),
               at: query.dataUpdatedAt
@@ -217,7 +217,7 @@ export default function LogsPage() {
               border: 0,
               background: 'transparent',
               borderRadius: 0,
-              fontSize: 12.5,
+              fontSize: 12,
               maxHeight: 'calc(100vh - 360px)',
               overflow: 'auto',
             }}

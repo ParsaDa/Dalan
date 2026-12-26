@@ -2,6 +2,8 @@
   border: 1px solid var(--ant-color-border);
   border-radius: 6px;
   overflow: hidden;
+  direction: ltr;
+  text-align: left;
   background: var(--ant-color-bg-container);
 }
 

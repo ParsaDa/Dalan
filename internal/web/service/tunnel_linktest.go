@@ -1,23 +1,19 @@
 package service
 
 import (
-	"path/filepath"
 	"sync"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/config"
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/linktest"
 )
 
-var (
-	sharedLinkTest     *linktest.Session
-	sharedLinkTestOnce sync.Once
-)
+// sharedLinkTest is the one connection-test session of this panel, over the engines its own tunnels run on.
+var sharedLinkTest = sync.OnceValue(func() *linktest.Session {
+	return linktest.New(
+		linktest.BackPack(tunnelEngines.Binary),
+		linktest.Rakhsh(rakhshEngines.Binary),
+		linktest.CTunnel(forwarderEngines[model.TunnelEngineCTunnel].Binary),
+	)
+})
 
-// NewLinkTestService returns the one connection-test session of this panel, which runs the ctunnel tool
-// installed beside the C-Tunnel engine.
-func NewLinkTestService() *linktest.Session {
-	sharedLinkTestOnce.Do(func() {
-		sharedLinkTest = linktest.New(filepath.Join(config.GetBinFolderPath(), "ctunnel-cli"))
-	})
-	return sharedLinkTest
-}
+func NewLinkTestService() *linktest.Session { return sharedLinkTest() }

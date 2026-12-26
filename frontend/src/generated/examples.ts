@@ -541,7 +541,6 @@ export const EXAMPLES: Record<string, unknown> = {
     "total": 120
   },
   "AttachJobStatus": {
-    "ended": "2025-01-01T00:00:00Z",
     "error": "",
     "result": null,
     "running": false
@@ -1598,41 +1597,153 @@ export const EXAMPLES: Record<string, unknown> = {
     "link": "dalan://enrol/eyJ2IjoxfQ",
     "name": "de1"
   },
+  "LinkTestEngine": {
+    "id": "backpack",
+    "installed": true,
+    "label": "BackPack",
+    "methods": [
+      {
+        "method": "wss",
+        "mode": "reverse"
+      }
+    ]
+  },
+  "LinkTestMethod": {
+    "method": "wss",
+    "mode": "reverse"
+  },
   "LinkTestResponder": {
     "active": true,
+    "engine": "backpack",
     "expiresAt": 1795000000000,
     "host": "203.0.113.10",
-    "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
-    "output": "responder ready: UDP 7712, TCP 7711"
+    "link": "dalan-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+    "peer": "198.51.100.7",
+    "port": 7711,
+    "rows": [
+      {
+        "bytes": 150700000,
+        "code": "noAnswer",
+        "detail": "",
+        "downMbps": 212.6,
+        "jitterMs": 1.2,
+        "lossPct": 0.5,
+        "mbps": 190.3,
+        "method": "wss",
+        "mode": "reverse",
+        "pingMs": 86.4,
+        "status": "ok",
+        "step": "download",
+        "upMbps": 88.9
+      }
+    ]
+  },
+  "LinkTestRow": {
+    "bytes": 150700000,
+    "code": "noAnswer",
+    "detail": "",
+    "downMbps": 212.6,
+    "jitterMs": 1.2,
+    "lossPct": 0.5,
+    "mbps": 190.3,
+    "method": "wss",
+    "mode": "reverse",
+    "pingMs": 86.4,
+    "status": "ok",
+    "step": "download",
+    "upMbps": 88.9
   },
   "LinkTestRun": {
+    "code": "unreachable",
+    "engine": "backpack",
     "error": "",
     "finishedAt": 1795000060000,
-    "methods": [
-      "tcp",
-      "udp"
+    "host": "203.0.113.10",
+    "rows": [
+      {
+        "bytes": 150700000,
+        "code": "noAnswer",
+        "detail": "",
+        "downMbps": 212.6,
+        "jitterMs": 1.2,
+        "lossPct": 0.5,
+        "mbps": 190.3,
+        "method": "wss",
+        "mode": "reverse",
+        "pingMs": 86.4,
+        "status": "ok",
+        "step": "download",
+        "upMbps": 88.9
+      }
     ],
-    "output": "CONNECTION TEST — 203.0.113.10",
+    "speed": true,
     "startedAt": 1795000000000,
     "status": "done"
   },
   "LinkTestState": {
-    "installed": true,
+    "engines": [
+      {
+        "id": "backpack",
+        "installed": true,
+        "label": "BackPack",
+        "methods": [
+          {
+            "method": "wss",
+            "mode": "reverse"
+          }
+        ]
+      }
+    ],
     "responder": {
       "active": true,
+      "engine": "backpack",
       "expiresAt": 1795000000000,
       "host": "203.0.113.10",
-      "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
-      "output": "responder ready: UDP 7712, TCP 7711"
+      "link": "dalan-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+      "peer": "198.51.100.7",
+      "port": 7711,
+      "rows": [
+        {
+          "bytes": 150700000,
+          "code": "noAnswer",
+          "detail": "",
+          "downMbps": 212.6,
+          "jitterMs": 1.2,
+          "lossPct": 0.5,
+          "mbps": 190.3,
+          "method": "wss",
+          "mode": "reverse",
+          "pingMs": 86.4,
+          "status": "ok",
+          "step": "download",
+          "upMbps": 88.9
+        }
+      ]
     },
     "test": {
+      "code": "unreachable",
+      "engine": "backpack",
       "error": "",
       "finishedAt": 1795000060000,
-      "methods": [
-        "tcp",
-        "udp"
+      "host": "203.0.113.10",
+      "rows": [
+        {
+          "bytes": 150700000,
+          "code": "noAnswer",
+          "detail": "",
+          "downMbps": 212.6,
+          "jitterMs": 1.2,
+          "lossPct": 0.5,
+          "mbps": 190.3,
+          "method": "wss",
+          "mode": "reverse",
+          "pingMs": 86.4,
+          "status": "ok",
+          "step": "download",
+          "upMbps": 88.9
+        }
       ],
-      "output": "CONNECTION TEST — 203.0.113.10",
+      "speed": true,
       "startedAt": 1795000000000,
       "status": "done"
     }
@@ -2051,6 +2162,14 @@ export const EXAMPLES: Record<string, unknown> = {
     "xrayState": "running",
     "xrayVersion": "25.10.31"
   },
+  "OnlinePeak": {
+    "at": 1763600000,
+    "count": 18
+  },
+  "OnlinePeaks": {
+    "today": null,
+    "yesterday": null
+  },
   "OpenVPNFinding": {
     "capability": "",
     "code": "",
@@ -2331,6 +2450,258 @@ export const EXAMPLES: Record<string, unknown> = {
         "type": "field"
       }
     ]
+  },
+  "Site": {
+    "category": "ai",
+    "id": "chatgpt",
+    "name": "ChatGPT"
+  },
+  "SiteCheckColumn": {
+    "error": "",
+    "key": "tunnel:3",
+    "kind": "tunnel",
+    "name": "de-main",
+    "results": [
+      {
+        "detail": "HTTP 403",
+        "host": "api.openai.com",
+        "id": "chatgpt",
+        "jitterMs": 2.1,
+        "pingHost": "api.openai.com",
+        "pingMs": 96.4,
+        "reason": "country",
+        "status": "refused"
+      }
+    ]
+  },
+  "SiteCheckPath": {
+    "key": "tunnel:3",
+    "kind": "tunnel",
+    "name": "de-main"
+  },
+  "SiteCheckState": {
+    "columns": [
+      {
+        "error": "",
+        "key": "tunnel:3",
+        "kind": "tunnel",
+        "name": "de-main",
+        "results": [
+          {
+            "detail": "HTTP 403",
+            "host": "api.openai.com",
+            "id": "chatgpt",
+            "jitterMs": 2.1,
+            "pingHost": "api.openai.com",
+            "pingMs": 96.4,
+            "reason": "country",
+            "status": "refused"
+          }
+        ]
+      }
+    ],
+    "custom": [
+      ""
+    ],
+    "finishedAt": 1763600024,
+    "paths": [
+      {
+        "key": "tunnel:3",
+        "kind": "tunnel",
+        "name": "de-main"
+      }
+    ],
+    "running": false,
+    "sites": [
+      {
+        "category": "ai",
+        "id": "chatgpt",
+        "name": "ChatGPT"
+      }
+    ],
+    "startedAt": 1763600000
+  },
+  "SiteCounts": {
+    "blocked": 9,
+    "failed": 3,
+    "opened": 412
+  },
+  "SiteLogEntry": {
+    "blocked": 9,
+    "email": "ali",
+    "failed": 3,
+    "managed": false,
+    "opened": 412,
+    "since": 1763600000
+  },
+  "SiteNodeProblem": {
+    "error": "this server needs Dalan 0.8.1 or newer",
+    "server": "Germany"
+  },
+  "SiteReport": {
+    "clients": [
+      {
+        "blocked": 9,
+        "email": "ali",
+        "failed": 3,
+        "managed": false,
+        "opened": 412,
+        "since": 1763600000
+      }
+    ],
+    "page": 1,
+    "pageSize": 50,
+    "problems": [
+      {
+        "error": "this server needs Dalan 0.8.1 or newer",
+        "server": "Germany"
+      }
+    ],
+    "services": [
+      {
+        "blocked": 9,
+        "failed": 3,
+        "id": "youtube",
+        "opened": 412
+      }
+    ],
+    "total": 128,
+    "visits": [
+      {
+        "count": 12,
+        "email": "ali",
+        "firstAt": 1763600460,
+        "host": "www.youtube.com",
+        "hour": 1763600400,
+        "id": 18,
+        "lastAt": 1763602920,
+        "nodeId": 0,
+        "outcome": "opened",
+        "path": "tunnel-de-main",
+        "reason": "",
+        "rev": 4021,
+        "server": "Germany",
+        "service": "youtube"
+      }
+    ]
+  },
+  "SiteResult": {
+    "detail": "HTTP 403",
+    "host": "api.openai.com",
+    "id": "chatgpt",
+    "jitterMs": 2.1,
+    "pingHost": "api.openai.com",
+    "pingMs": 96.4,
+    "reason": "country",
+    "status": "refused"
+  },
+  "SiteServiceTotal": {
+    "blocked": 9,
+    "failed": 3,
+    "id": "youtube",
+    "opened": 412
+  },
+  "SiteSyncResult": {
+    "epoch": "9f0c1b2a3d4e5f60",
+    "rows": [
+      {
+        "count": 12,
+        "email": "ali",
+        "firstAt": 1763600460,
+        "host": "www.youtube.com",
+        "hour": 1763600400,
+        "id": 18,
+        "lastAt": 1763602920,
+        "nodeId": 0,
+        "outcome": "opened",
+        "path": "tunnel-de-main",
+        "reason": "",
+        "rev": 4021
+      }
+    ]
+  },
+  "SiteVisit": {
+    "count": 12,
+    "email": "ali",
+    "firstAt": 1763600460,
+    "host": "www.youtube.com",
+    "hour": 1763600400,
+    "id": 18,
+    "lastAt": 1763602920,
+    "nodeId": 0,
+    "outcome": "opened",
+    "path": "tunnel-de-main",
+    "reason": "",
+    "rev": 4021
+  },
+  "SiteVisitRow": {
+    "count": 12,
+    "email": "ali",
+    "firstAt": 1763600460,
+    "host": "www.youtube.com",
+    "hour": 1763600400,
+    "id": 18,
+    "lastAt": 1763602920,
+    "nodeId": 0,
+    "outcome": "opened",
+    "path": "tunnel-de-main",
+    "reason": "",
+    "rev": 4021,
+    "server": "Germany",
+    "service": "youtube"
+  },
+  "SpeedtestOverview": {
+    "last": null,
+    "queued": false,
+    "running": false,
+    "target": "7"
+  },
+  "SpeedtestResult": {
+    "at": 1795000000000,
+    "bytes": 376800000,
+    "downMbps": 212.6,
+    "downPingMs": 121.4,
+    "jitterMs": 2.1,
+    "pingMs": 96.2,
+    "server": {
+      "country": "Germany",
+      "distance": 12.5,
+      "host": "speedtest.example.de:8080",
+      "id": "1234",
+      "name": "Frankfurt",
+      "sponsor": "Example ISP"
+    },
+    "upMbps": 88.9,
+    "upPingMs": 118.7
+  },
+  "SpeedtestServer": {
+    "country": "Germany",
+    "distance": 12.5,
+    "host": "speedtest.example.de:8080",
+    "id": "1234",
+    "name": "Frankfurt",
+    "sponsor": "Example ISP"
+  },
+  "SpeedtestStatus": {
+    "bytes": 0,
+    "downMbps": 0,
+    "error": "",
+    "errorCode": "",
+    "mbps": 0,
+    "phase": "",
+    "pingMs": 0,
+    "progress": 0,
+    "queued": false,
+    "result": null,
+    "running": false,
+    "server": {
+      "country": "Germany",
+      "distance": 12.5,
+      "host": "speedtest.example.de:8080",
+      "id": "1234",
+      "name": "Frankfurt",
+      "sponsor": "Example ISP"
+    }
   },
   "Status": {
     "amneziawg": null,

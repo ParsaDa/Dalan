@@ -1,0 +1,119 @@
+/* Tunnel cards: a corridor of rings with the tunnel's light running through it. */
+.dl .lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+.dl .lane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-radius: 20px;
+}
+.dl .lane-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.3;
+}
+.dl .lane-top b {
+  display: block;
+  font-size: 15px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.dl .lane-top small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dl .lane-beam {
+  display: block;
+  width: 100%;
+  height: 44px;
+  overflow: visible;
+}
+.dl[dir='rtl'] .lane-beam {
+  transform: scaleX(-1);
+}
+.dl .lane-beam .acc-stop {
+  stop-color: var(--acc);
+}
+.dl .lane-beam .edge-stop {
+  stop-color: var(--acc);
+  stop-opacity: 0.15;
+}
+.dl .lane-beam .core-stop {
+  stop-color: color-mix(in srgb, var(--acc) 45%, #ffffff);
+}
+.dl .lane-glow {
+  fill: var(--acc);
+  opacity: 0.5;
+}
+.dl:not(.fx-full) .lane-glow {
+  display: none;
+}
+.dl .lane-ring {
+  fill: none;
+  stroke: var(--tx);
+  stroke-opacity: 0.2;
+  stroke-width: 1.4;
+}
+.dl .lane:not(.is-ok) .lane-ring {
+  stroke-opacity: 0.14;
+}
+.dl .lane-cut {
+  stroke: var(--tx);
+  stroke-opacity: 0.3;
+  stroke-width: 1.6;
+  stroke-dasharray: 2 7;
+}
+.dl .lane-flow {
+  fill: #ffffff;
+  opacity: 0.35;
+  animation: dl-flow 3s linear infinite;
+}
+.dl:not(.fx-full) .lane-flow {
+  display: none;
+}
+.dl.paused .lane-flow {
+  animation-play-state: paused;
+}
+@keyframes dl-flow {
+  from {
+    transform: translateX(-90px);
+  }
+  to {
+    transform: translateX(340px);
+  }
+}
+.dl .lane-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 650;
+}
+.dl .lane-foot > b {
+  color: var(--tx);
+  font-size: 19px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+}
+.dl .lane.is-bad .lane-foot > b {
+  color: var(--bad-t);
+}
+.dl .lane.is-off .lane-foot > b {
+  color: var(--mut);
+}
+.dl .lane-foot .dropchip {
+  align-self: center;
+}
+.dl .lane-foot .ib {
+  border-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+}

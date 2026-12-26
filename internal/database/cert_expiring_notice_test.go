@@ -7,13 +7,13 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
 
-func TestCertExpiringNoticeJoinsASavedChoiceOnce(t *testing.T) {
+func TestNewNoticesJoinASavedChoiceOnce(t *testing.T) {
 	t.Setenv("XUI_DB_FOLDER", t.TempDir())
 	if err := InitDB(config.GetDBPath()); err != nil {
 		t.Fatalf("init db: %v", err)
 	}
 	t.Cleanup(func() { _ = CloseDB() })
-	if err := db.Where("seeder_name = ?", "CertExpiringNotice").Delete(&model.HistoryOfSeeders{}).Error; err != nil {
+	if err := db.Where("seeder_name IN ?", []string{"CertExpiringNotice", "TunnelDownNotice"}).Delete(&model.HistoryOfSeeders{}).Error; err != nil {
 		t.Fatal(err)
 	}
 	for key, value := range map[string]string{"tgEnabledEvents": "node.down", "smtpEnabledEvents": ""} {
@@ -26,7 +26,7 @@ func TestCertExpiringNoticeJoinsASavedChoiceOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for key, want := range map[string]string{"tgEnabledEvents": "node.down,cert.expiring", "smtpEnabledEvents": ""} {
+	for key, want := range map[string]string{"tgEnabledEvents": "node.down,cert.expiring,tunnel.down,tunnel.up", "smtpEnabledEvents": ""} {
 		var got model.Setting
 		if err := db.Where("key = ?", key).First(&got).Error; err != nil {
 			t.Fatal(err)

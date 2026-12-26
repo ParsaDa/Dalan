@@ -19,7 +19,8 @@ const (
 	// Holder kinds besides the ones the caller names for its own owners.
 	KindProcess = "process"
 
-	stateListen = "0A"
+	NetworkTCP = "tcp"
+	NetworkUDP = "udp"
 )
 
 // cloudflarePorts are the ports Cloudflare proxies, plain HTTP first.
@@ -102,9 +103,16 @@ func Check(listeners map[int][]Listener, owners map[int][]Owner) []PortStatus {
 	return out
 }
 
+// waiting is the state of a socket that takes what arrives on its port; UDP has no LISTEN, only "unconnected".
+var waiting = map[string]string{NetworkTCP: "0A", NetworkUDP: "07"}
+
 // Listeners reads the TCP sockets in the LISTEN state from procRoot (/proc), by port, with the program that
 // holds each one. It fails when the socket tables cannot be read, so an unreadable /proc never looks like free ports.
 func Listeners(procRoot string) (map[int][]Listener, error) {
+	return listeners(procRoot, NetworkTCP)
+}
+
+func listeners(procRoot, network string) (map[int][]Listener, error) {
 	type socket struct {
 		port    int
 		address string
@@ -112,7 +120,7 @@ func Listeners(procRoot string) (map[int][]Listener, error) {
 	}
 	var sockets []socket
 	read := false
-	for _, table := range []string{"net/tcp", "net/tcp6"} {
+	for _, table := range []string{"net/" + network, "net/" + network + "6"} {
 		f, err := os.Open(filepath.Join(procRoot, table))
 		if err != nil {
 			continue
@@ -122,7 +130,7 @@ func Listeners(procRoot string) (map[int][]Listener, error) {
 		sc.Scan() // header
 		for sc.Scan() {
 			fields := strings.Fields(sc.Text())
-			if len(fields) < 10 || fields[3] != stateListen {
+			if len(fields) < 10 || fields[3] != waiting[network] {
 				continue
 			}
 			addr, port, err := decodeEndpoint(fields[1])

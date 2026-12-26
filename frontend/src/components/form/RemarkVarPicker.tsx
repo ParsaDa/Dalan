@@ -30,7 +30,7 @@ export default function RemarkVarPicker({
           <div key={group} style={{ marginBottom: 8 }}>
             <div
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: 600,
                 textTransform: 'uppercase',
                 opacity: 0.6,

@@ -181,6 +181,21 @@ func (s *Subscriber) formatMessage(e eventbus.Event) (subject, body string) {
 			body = wrap(title, content)
 		}
 
+	case eventbus.EventTunnelDown, eventbus.EventTunnelUp:
+		if data, ok := e.Data.(*eventbus.TunnelHealthData); ok {
+			title := i18n("tgbot.messages.eventTunnelUp", "Name=="+e.Source)
+			content := kv(i18n("email.labelStatus"), `<span style="color:green">`+i18n("email.statusUp")+`</span>`)
+			if e.Type == eventbus.EventTunnelDown {
+				title = i18n("tgbot.messages.eventTunnelDown", "Name=="+e.Source)
+				content = kv(i18n("email.labelStatus"), `<span style="color:red">`+i18n("email.statusDown")+`</span>`)
+				content += "<p>" + i18n(data.ReasonKey()) + "</p>"
+			} else if data.LatencyMs > 0 {
+				content += kv(i18n("email.labelDelay"), fmt.Sprintf("%dms", data.LatencyMs))
+			}
+			subject = host + " " + title
+			body = wrap(html.EscapeString(title), content)
+		}
+
 	case eventbus.EventCertExpiring:
 		if data, ok := e.Data.(*eventbus.CertificateData); ok {
 			title := i18n("tgbot.messages.certExpiring", "Name=="+data.Name, "Days=="+strconv.Itoa(max(data.DaysLeft, 0)))

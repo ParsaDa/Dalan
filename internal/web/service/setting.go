@@ -90,7 +90,7 @@ var defaultValueMap = map[string]string{
 	"realityWatch":                "{}",
 	"ipLimitAllowlist":            "",
 	"pageSize":                    "25",
-	"expireDiff":                  "0",
+	"expireDiff":                  "7",
 	"trafficDiff":                 "0",
 	"remarkTemplate":              DefaultRemarkTemplate,
 	"subShowIdentityOnAllLinks":   "false",
@@ -123,7 +123,7 @@ var defaultValueMap = map[string]string{
 	"wechatLang":                  "en-US",
 	"wechatReportEnable":          "false",
 	"wechatRunTime":               "@daily",
-	"wechatEnabledEvents":         "login.attempt,cpu.high,cert.expiring",
+	"wechatEnabledEvents":         "login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up",
 	"wechatCpu":                   "80",
 	"wechatMemory":                "80",
 	"twoFactorEnable":             "false",
@@ -142,6 +142,8 @@ var defaultValueMap = map[string]string{
 	"serverAddress":               "",
 	"accent":                      "",
 	"speedtestHistory":            "[]",
+	"siteCheckLast":               "",
+	"siteCheckCustom":             "[]",
 	"tunnelSpeedtestHistory":      "{}",
 	"setupDone":                   "false",
 	"subSupportUrl":               "",
@@ -277,8 +279,8 @@ var defaultValueMap = map[string]string{
 	"ldapDefaultLimitIP":     "0",
 
 	// Event bus — per-subscriber event filtering (empty = all disabled)
-	"tgEnabledEvents":   "login.attempt,cpu.high,cert.expiring",
-	"smtpEnabledEvents": "login.attempt,cpu.high,cert.expiring",
+	"tgEnabledEvents":   "login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up",
+	"smtpEnabledEvents": "login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up",
 	"smtpCpu":           "80",
 	"smtpMemory":        "80",
 
@@ -311,7 +313,7 @@ var defaultValueMap = map[string]string{
 	"discordCpu":           "80",
 	"discordMemory":        "80",
 	"discordLang":          "en-US",
-	"discordEnabledEvents": "login.attempt,cpu.high,cert.expiring",
+	"discordEnabledEvents": "login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up",
 }
 
 // SettingService provides business logic for application settings management.

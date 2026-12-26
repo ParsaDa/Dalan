@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { setSpeedUnit } from '@/hooks/useSpeedUnit';
@@ -37,10 +38,10 @@ describe('speed unit preference', () => {
 
   it('shows rates in bytes by default and switches from the Appearance settings', () => {
     renderWithProviders(
-      <>
+      <MemoryRouter>
         <AppearanceSettings />
         <NetworkSpeedValues up={125_000} down={250_000} />
-      </>,
+      </MemoryRouter>,
     );
     expect(screen.getByRole('img', { name: /122\.07 KB\/s/ })).toBeTruthy();
 

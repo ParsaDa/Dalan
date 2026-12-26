@@ -1,3 +1,4 @@
+import { timeAgo } from '@/components/speedtest/SpeedtestLast';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -5,7 +6,7 @@ import {
   EMPTY_TRACE,
   percentChange,
   overallProgress,
-} from '@/pages/index/dashboard/speedtestTrace';
+} from '@/components/speedtest/trace';
 
 describe('speed test trace', () => {
   it('records the rate of the download and the upload separately and ignores the other phases', () => {
@@ -48,5 +49,15 @@ describe('speed test trace', () => {
     expect(overallProgress('select', 0.5)).toBe(12.5);
     expect(overallProgress('download', 0.4)).toBe(60);
     expect(overallProgress('upload', 1)).toBe(100);
+  });
+});
+
+describe('time since the last test', () => {
+  it('uses the largest unit that fits', () => {
+    const now = 1795000000000;
+    expect(timeAgo(now - 20_000, now, 'en-US')).toBe('this minute');
+    expect(timeAgo(now - 59 * 60_000, now, 'en-US')).toBe('59 min. ago');
+    expect(timeAgo(now - 23 * 3_600_000, now, 'en-US')).toBe('23 hr. ago');
+    expect(timeAgo(now - 3 * 86_400_000, now, 'fa-IR')).toBe('۳ روز پیش');
   });
 });

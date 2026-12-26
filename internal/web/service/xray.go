@@ -672,6 +672,13 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 		return nil, err
 	}
 	xrayConfig.LogConfig = resolveXrayLogPaths(xrayConfig.LogConfig)
+	recorded, err := recordedClients(db)
+	if err != nil {
+		return nil, err
+	}
+	if len(recorded) > 0 {
+		xrayConfig.LogConfig = xray.ReadEveryLine(xrayConfig.LogConfig)
+	}
 	xrayConfig.API = ensureAPIServices(xrayConfig.API)
 	xrayConfig.Policy = ensureStatsPolicy(xrayConfig.Policy)
 	xrayConfig.RouterConfig = stripDisabledRules(xrayConfig.RouterConfig)
@@ -1075,6 +1082,9 @@ func injectTunnels(db *gorm.DB, cfg *xray.Config) error {
 		return err
 	}
 	if err := tunnelroute.Apply(cfg, tunnels); err != nil {
+		return err
+	}
+	if err := tunnelroute.ApplyReverseSpeedtest(cfg); err != nil {
 		return err
 	}
 	exits, err := listTorExits(db)
@@ -2346,6 +2356,7 @@ func (s *XrayService) restartXrayFromLockedWithStopSeq(isForce bool, origin, tri
 	if !xrayState.tryBeginRestart(isForce, startStopSeq) {
 		return nil
 	}
+	defer syncReverseResponder()
 	start := time.Now()
 	previous := currentXrayProcess()
 	oldPID, _ := previous.LifecycleState()

@@ -28,9 +28,10 @@ func startResponder(t *testing.T) string {
 	return ln.Addr().String()
 }
 
+// The exit end reports what it received once per tick, so a phase has to span several ticks.
 func linkConfig(addr string, dial func(context.Context, string, string) (net.Conn, error)) Config {
 	return Config{
-		LinkAddr: addr, Dial: dial, PingSamples: 4, Phase: 400 * time.Millisecond, Connections: 2,
+		LinkAddr: addr, Dial: dial, PingSamples: 4, Phase: 5 * tick, Connections: 2,
 	}
 }
 
@@ -53,8 +54,8 @@ func TestRunMeasuresTheLinkToTheExitEndInsteadOfSpeedtestNet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first.Phase != PhasePing || first.Server.Host != addr {
-		t.Fatalf("the link was reported as %+v, want the exit end %q named while pinging", first, addr)
+	if first.Phase != PhaseConnect || first.Server.Host != addr {
+		t.Fatalf("the link was reported as %+v, want the exit end %q named while connecting", first, addr)
 	}
 	if res.PingMs <= 0 || res.DownMbps <= 0 || res.UpMbps <= 0 {
 		t.Fatalf("ping, download and upload must all be measured, got %+v", res)

@@ -1,0 +1,135 @@
+/* The Themes page: one card per look, each with a small picture of the panel in it. */
+.dl .looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 18px;
+}
+.dl .looks .look {
+  padding: 10px 10px 16px;
+  border-radius: 22px;
+}
+.dl .look.on {
+  outline: 2.5px solid var(--acc-line);
+  outline-offset: -1px;
+}
+.dl .look:has(:focus-visible) {
+  outline: 2.5px solid var(--tx);
+  outline-offset: 2px;
+}
+.dl .look label {
+  display: block;
+  cursor: pointer;
+}
+.dl .look-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  margin: 12px 8px 0;
+  font-size: 16px;
+  font-weight: 750;
+}
+.dl .look-on {
+  margin-inline-start: auto;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  color: var(--on-acc);
+  background: var(--acc);
+}
+.dl .look-about {
+  display: block;
+  margin: 2px 8px 0;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dl .look .btn {
+  margin: 12px 8px 0;
+}
+.dl .look-mini {
+  position: relative;
+  display: grid;
+  grid-template: 1fr 1fr / 16% repeat(3, 1fr);
+  gap: 4%;
+  aspect-ratio: 16 / 9;
+  padding: 5%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: center / cover no-repeat;
+}
+.dl .look-mini i {
+  grid-row: span 2;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.dl .look-mini b {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: rgba(12, 12, 16, 0.5);
+}
+.dl .look-mini .wide {
+  grid-column: 2 / span 3;
+  border-bottom: 3px solid var(--acc);
+}
+.dl.t-light .look-mini :is(i, b) {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.66);
+}
+.dl.t-light .look-mini .wide {
+  border-bottom-color: var(--acc);
+}
+.dl .mini-original {
+  background: #0c0c0f;
+}
+.dl .mini-original b {
+  background: #1e1e24;
+}
+.dl.t-light .mini-original {
+  background: #e6e0d5;
+}
+.dl.t-light .mini-original b {
+  background: #ffffff;
+}
+.dl .mini-daynight {
+  background: linear-gradient(
+    100deg,
+    #f6d3c1,
+    #fff3d6 28%,
+    #ff9a4d 52%,
+    #a8486a 66%,
+    #24345c 84%,
+    #0a0d18
+  );
+}
+.dl .mini-glow {
+  background: radial-gradient(
+    140% 125% at 18% 112%,
+    oklch(from var(--acc) 0.74 max(c, 0.05) calc(h - 8)),
+    oklch(from var(--acc) 0.56 c calc(h - 40)) 40%,
+    oklch(from var(--acc) 0.28 calc(c * 0.5) calc(h - 60)) 90%
+  );
+}
+.dl.t-light .mini-glow {
+  background: radial-gradient(
+    140% 125% at 18% 112%,
+    oklch(from var(--acc) 0.74 max(c, 0.05) calc(h - 8)),
+    oklch(from var(--acc) 0.84 calc(c * 0.6) calc(h - 40)) 45%,
+    #fbf6f2 95%
+  );
+}
+.dl .mini-orosi {
+  background: repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      var(--acc) 0 45deg,
+      oklch(from var(--acc) 0.45 c calc(h - 26)) 0 90deg,
+      oklch(from var(--acc) 0.6 c calc(h + 26)) 0 135deg,
+      #efe9dd 0 180deg
+    )
+    0 0 / 34px 34px;
+}
+.dl .mini-photo {
+  background-image:
+    radial-gradient(60% 50% at 72% 34%, #ffe2b0, transparent),
+    linear-gradient(#5f86b3, #e7b48e 52%, #40566b 53%, #1d2b38);
+}

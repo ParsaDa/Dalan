@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PageActions } from '@/components/dl/PageActions';
 import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 
@@ -139,7 +140,7 @@ export function NodeCard({
         <FlagDot country={node.country} size={36} />
         <div className="f1">
           <div className="h3">{node.name}</div>
-          <div className="mut" style={{ fontSize: 12.5 }}>
+          <div className="mut" style={{ fontSize: 12 }}>
             {sub}
           </div>
         </div>
@@ -164,7 +165,7 @@ export function NodeCard({
         {node.xrayError && (
           <div
             className="row"
-            style={{ gap: 8, color: 'var(--bad-t)', fontSize: 12.5, fontWeight: 650 }}
+            style={{ gap: 8, color: 'var(--bad-t)', fontSize: 12, fontWeight: 650 }}
           >
             <Icon name="alertc" size={16} />
             <span className="f1">{node.xrayError}</span>
@@ -173,7 +174,7 @@ export function NodeCard({
         {node.routingError && (
           <div
             className="row"
-            style={{ gap: 8, color: 'var(--bad-t)', fontSize: 12.5, fontWeight: 650 }}
+            style={{ gap: 8, color: 'var(--bad-t)', fontSize: 12, fontWeight: 650 }}
           >
             <Icon name="routing" size={16} />
             <span className="f1">{routingRefusalText(node.routingError, t)}</span>
@@ -384,32 +385,48 @@ export default function NodesPage() {
           </h2>
           <p>{t('nodes.sub')}</p>
         </div>
-        <div className="row wrap">
-          <Btn icon="link" onClick={() => setJoin(true)}>
-            {t('pages.enrolments.joinTitle')}
-          </Btn>
-          {direct.length > 0 && (
-            <Btn icon="routing" onClick={() => setRouting(true)}>
-              {t('pages.nodes.routing.title')}
-            </Btn>
-          )}
-          <Btn icon="lock" onClick={() => setMtls(true)}>
-            {t('pages.nodes.mtls.title')}
-          </Btn>
-          <Btn
-            icon="down"
-            disabled={eligible.length === 0}
-            onClick={() => {
-              setDev(false);
-              setUpdating(eligible);
-            }}
-          >
-            {t('nodes.updateAll')}
-          </Btn>
-          <Btn kind="pri" icon="plus" onClick={() => setForm({ mode: 'add', node: null })}>
-            {t('pages.nodes.addNode')}
-          </Btn>
-        </div>
+        <PageActions
+          primary={{
+            key: 'add',
+            label: t('pages.nodes.addNode'),
+            icon: 'plus',
+            onSelect: () => setForm({ mode: 'add', node: null }),
+          }}
+          actions={[
+            {
+              key: 'join',
+              label: t('pages.enrolments.joinTitle'),
+              icon: 'link',
+              onSelect: () => setJoin(true),
+            },
+            ...(direct.length > 0
+              ? [
+                  {
+                    key: 'routing',
+                    label: t('pages.nodes.routing.title'),
+                    icon: 'routing' as const,
+                    onSelect: () => setRouting(true),
+                  },
+                ]
+              : []),
+            {
+              key: 'mtls',
+              label: t('pages.nodes.mtls.title'),
+              icon: 'lock',
+              onSelect: () => setMtls(true),
+            },
+            {
+              key: 'update',
+              label: t('nodes.updateAll'),
+              icon: 'down',
+              disabled: eligible.length === 0,
+              onSelect: () => {
+                setDev(false);
+                setUpdating(eligible);
+              },
+            },
+          ]}
+        />
       </div>
       <ReenrolNotices nodes={nodes} />
       {refreshError && (
@@ -649,7 +666,7 @@ export default function NodesPage() {
           <Btn icon="copy" onClick={copyCa}>
             {t('pages.nodes.mtls.copyCa')}
           </Btn>
-          <p className="mut" style={{ margin: '6px 0 0', fontSize: 12.5 }}>
+          <p className="mut" style={{ margin: '6px 0 0', fontSize: 12 }}>
             {t('pages.nodes.mtls.copyCaHint')}
           </p>
         </div>

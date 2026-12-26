@@ -96,16 +96,6 @@ test('restarts one engine only after a confirmation that names how many tunnels 
   );
 });
 
-test('offers start, stop and restart for C-Tunnel, Rakhsh and BackPack', async () => {
-  renderTools(new Status({ xray: { state: 'running', errorMsg: '', version: '25.1' } }));
-  for (const name of ['C-Tunnel', 'Rakhsh', 'BackPack']) {
-    const row = within((await screen.findByText(name)).closest('[data-engine]') as HTMLElement);
-    for (const action of ['Start', 'Stop', 'Restart']) {
-      expect(row.getByRole('button', { name: action })).toBeTruthy();
-    }
-  }
-});
-
 test('keeps the Xray core switch and its restart in System tools', async () => {
   renderTools(new Status({ xray: { state: 'running', errorMsg: '', version: '25.1' } }));
   const row = within(
@@ -144,7 +134,7 @@ test('shows CPU cores and threads, and memory and disk used out of their total, 
   expect(screen.queryByRole('switch', { name: 'Xray core' })).toBeNull();
 });
 
-test('says per engine whether its tunnels are running, stopped or the engine is missing', async () => {
+test('says per engine whether it runs, is stopped or is missing, and offers only what fits that state', async () => {
   const info: Record<string, object> = {
     rakhsh: {
       engine: 'rakhsh',
@@ -187,5 +177,18 @@ test('says per engine whether its tunnels are running, stopped or the engine is 
   expect(await (await row('BackPack')).findByText('Running')).toBeTruthy();
   const ctunnel = await row('C-Tunnel');
   expect(await ctunnel.findByText('Not installed')).toBeTruthy();
-  expect((ctunnel.getByRole('button', { name: 'Start' }) as HTMLButtonElement).disabled).toBe(true);
+  const buttons = (r: Awaited<ReturnType<typeof row>>) =>
+    r.getAllByRole('button').map((b) => b.textContent);
+  expect(buttons(await row('Rakhsh'))).toEqual(['Start']);
+  expect(buttons(await row('BackPack'))).toEqual(['Stop', 'Restart']);
+
+  expect(buttons(ctunnel)).toEqual(['Install']);
+  fireEvent.click(ctunnel.getByRole('button', { name: 'Install' }));
+  await waitFor(() =>
+    expect(HttpUtil.post).toHaveBeenCalledWith(
+      '/panel/api/tunnels/engine/install',
+      expect.objectContaining({ engine: 'ctunnel', route: { via: 'panel', value: '' } }),
+      expect.anything(),
+    ),
+  );
 });

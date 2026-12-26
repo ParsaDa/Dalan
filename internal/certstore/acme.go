@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -21,6 +22,7 @@ import (
 
 	"golang.org/x/crypto/acme"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/portcheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/network"
 )
 
@@ -134,7 +136,9 @@ func (a Authority) Issue(ctx context.Context, accountKey, email string, domains 
 	}
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", a.Listen)
 	if errors.Is(err, syscall.EADDRINUSE) {
-		return "", "", ErrPortBusy
+		_, port, _ := net.SplitHostPort(a.Listen)
+		number, _ := strconv.Atoi(port)
+		return "", "", fmt.Errorf("%w: %w", ErrPortBusy, portcheck.Explain(err, portcheck.NetworkTCP, number))
 	}
 	if err != nil {
 		return "", "", fmt.Errorf("listen for the domain check: %w", err)

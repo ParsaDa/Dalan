@@ -188,9 +188,9 @@ describe('audit hardening components — #39.2 SystemHistoryModal stale poll gua
   function startPolling() {
     const pending: Array<(msg: Msg) => void> = [];
     vi.spyOn(HttpUtil, 'get').mockImplementation(
-      () =>
+      (url) =>
         new Promise((resolve) => {
-          pending.push(resolve as (msg: Msg) => void);
+          if (url.includes('/history/')) pending.push(resolve as (msg: Msg) => void);
         }),
     );
 

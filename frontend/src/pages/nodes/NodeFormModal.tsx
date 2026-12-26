@@ -427,7 +427,7 @@ function NodeFormSession({
                 </span>
                 <div className="f1">
                   <b>{t('nodes.manageThrough')}</b>
-                  <div className="mut" style={{ fontSize: 12.5 }}>
+                  <div className="mut" style={{ fontSize: 12 }}>
                     {t('pages.nodes.outboundTagHint')}
                   </div>
                 </div>

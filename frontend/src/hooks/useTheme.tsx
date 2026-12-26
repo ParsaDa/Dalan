@@ -16,20 +16,35 @@ import { DEFAULT_ACCENT, parseAccentId } from '@/lib/theme/accents';
 import type { AccentId } from '@/lib/theme/accents';
 import { readEffectsEnv, resolveEffects } from '@/lib/theme/effects';
 import type { Effects, EffectsPref } from '@/lib/theme/effects';
+import { dayPart, isDarkPart, parseLook } from '@/lib/theme/look';
+import type { DayPart, Look } from '@/lib/theme/look';
 import { deriveAccent } from '@/lib/theme/deriveAccent';
 import type { ResolvedAccent } from '@/lib/theme/nodeAccent';
 
-const DL_ROOT_PREFIXES = ['t-', 'fx-', 'ac-'];
+const DL_ROOT_PREFIXES = ['t-', 'fx-', 'ac-', 'lk-', 'hr-'];
 const CUSTOM_VARS = ['--acc', '--acc-line', '--acc-text', '--on-acc'];
 
 // <body> is the design's .dl root, so portals (modals, toasts, popups) inherit theme and accent.
-function applyDlRoot(isDark: boolean, effects: Effects, accent: ResolvedAccent) {
+function applyDlRoot(
+  isDark: boolean,
+  effects: Effects,
+  accent: ResolvedAccent,
+  look: Look,
+  part: DayPart,
+) {
   const body = document.body;
   for (const cls of [...body.classList]) {
     if (DL_ROOT_PREFIXES.some((p) => cls.startsWith(p))) body.classList.remove(cls);
   }
   const id = accent.kind === 'preset' ? accent.id : 'saffron';
-  body.classList.add('dl', isDark ? 't-dark' : 't-light', `fx-${effects}`, `ac-${id}`);
+  body.classList.add(
+    'dl',
+    isDark ? 't-dark' : 't-light',
+    `fx-${effects}`,
+    `ac-${id}`,
+    `lk-${look}`,
+  );
+  if (look === 'daynight') body.classList.add(`hr-${part}`);
   for (const v of CUSTOM_VARS) body.style.removeProperty(v);
   if (accent.kind === 'custom') {
     const d = deriveAccent(accent.hex, isDark ? 'dark' : 'light');
@@ -49,6 +64,8 @@ const STORAGE_DARK = 'dark-mode';
 const STORAGE_ULTRA = 'isUltraDarkThemeEnabled';
 const STORAGE_EFFECTS = 'dalan-effects';
 const STORAGE_ACCENT = 'dalan-accent';
+const STORAGE_LOOK = 'dalan-look';
+const HOUR_CHECK_MS = 60_000;
 const EFFECTS_PREFS: readonly EffectsPref[] = ['auto', 'full', 'light', 'off'];
 
 function readEffectsPref(): EffectsPref {
@@ -99,6 +116,14 @@ function readUltra(): boolean {
   }
 }
 
+function readLook(): Look {
+  try {
+    return parseLook(localStorage.getItem(STORAGE_LOOK));
+  } catch {
+    return 'original';
+  }
+}
+
 function resolveDark(mode: ThemeMode, systemDark: boolean): boolean {
   return mode === 'system' ? systemDark : mode === 'dark';
 }
@@ -139,7 +164,10 @@ function applyDom(isDark: boolean, isUltra: boolean) {
 // module load so the document is in the right theme before React mounts.
 const initialMode = readMode();
 const initialUltra = readUltra();
-const initialDark = resolveDark(initialMode, systemPrefersDark());
+const initialDark =
+  readLook() === 'daynight'
+    ? isDarkPart(dayPart(new Date().getHours()))
+    : resolveDark(initialMode, systemPrefersDark());
 applyDom(initialDark, initialUltra && initialDark);
 
 const FONT_FAMILY = "'Manrope Variable', 'Vazirmatn Variable', system-ui, sans-serif";
@@ -166,6 +194,7 @@ const DARK_TOKENS = {
   colorBgElevated: '#222228',
   colorText: '#f4efe6',
   colorTextSecondary: '#afaaa0',
+  colorTextPlaceholder: '#afaaa0',
   colorBorder: '#8c877d',
   colorBorderSecondary: 'rgba(255, 255, 255, 0.13)',
   colorSuccess: '#34d399',
@@ -299,8 +328,22 @@ interface ThemeContextValue {
   setEffectsPref: (pref: EffectsPref) => void;
   accent: AccentId;
   setAccent: (accent: AccentId) => void;
+  /** The background and card style of the whole panel, kept on this device. */
+  look: Look;
+  setLook: (look: Look) => void;
+  /** In the day and night look the hour picks light or dark, so the switch rests. */
+  modeByHour: boolean;
   // The open node's accent replaces the panel accent in the whole frame; null restores it.
   setFrameAccent: (accent: ResolvedAccent | null) => void;
+}
+
+function useDayPart(): DayPart {
+  const [part, setPart] = useState(() => dayPart(new Date().getHours()));
+  useEffect(() => {
+    const timer = window.setInterval(() => setPart(dayPart(new Date().getHours())), HOUR_CHECK_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+  return part;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -313,15 +356,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // desktop appearance without a reload.
   const systemDark = useSyncExternalStore(subscribeSystemScheme, systemPrefersDark, () => false);
 
-  const isDark = resolveDark(mode, systemDark);
+  const [look, setLookState] = useState<Look>(readLook);
+  const setLook = useCallback((next: Look) => {
+    localStorage.setItem(STORAGE_LOOK, next);
+    setLookState(next);
+  }, []);
+  const modeByHour = look === 'daynight';
+  const part = useDayPart();
+
+  const chosenDark = resolveDark(mode, systemDark);
+  const isDark = modeByHour ? isDarkPart(part) : chosenDark;
   const isUltra = ultraRequested && isDark;
 
   useLayoutEffect(() => {
     applyDom(isDark, isUltra);
     localStorage.setItem(STORAGE_MODE, mode);
-    localStorage.setItem(STORAGE_DARK, String(isDark));
-    localStorage.setItem(STORAGE_ULTRA, String(isUltra));
-  }, [mode, isDark, isUltra]);
+    localStorage.setItem(STORAGE_DARK, String(chosenDark));
+    localStorage.setItem(STORAGE_ULTRA, String(ultraRequested && chosenDark));
+  }, [mode, isDark, isUltra, chosenDark, ultraRequested]);
 
   const [effectsPref, setEffectsPrefState] = useState<EffectsPref>(readEffectsPref);
   const [reducedMotion, setReducedMotion] = useState(() => readEffectsEnv().reducedMotion);
@@ -355,8 +407,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const [frameAccent, setFrameAccent] = useState<ResolvedAccent | null>(null);
   useLayoutEffect(() => {
-    applyDlRoot(isDark, effects, frameAccent ?? { kind: 'preset', id: accent });
-  }, [isDark, effects, accent, frameAccent]);
+    applyDlRoot(isDark, effects, frameAccent ?? { kind: 'preset', id: accent }, look, part);
+  }, [isDark, effects, accent, frameAccent, look, part]);
+
+  // Two frames on, the saved color has been painted, so from here a change may sweep.
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => document.body.classList.add('dl-live'));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   // Ambient motion and the 5 s refresh both stop while the tab is hidden.
   useEffect(() => {
@@ -374,14 +434,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const cycleTheme = useCallback(() => {
+    if (modeByHour) return;
     const next = nextTheme(mode, isUltra);
     setModeState(next.mode);
     setUltraRequested(next.ultra);
-  }, [mode, isUltra]);
+  }, [mode, isUltra, modeByHour]);
   // Dalan's own switch has two states, so following the OS ends at the first press.
   const toggleTheme = useCallback(() => {
+    if (modeByHour) return;
     setModeState(isDark ? 'light' : 'dark');
-  }, [isDark]);
+  }, [isDark, modeByHour]);
 
   const antdThemeConfig = useMemo(() => buildAntdThemeConfig(isDark, isUltra), [isDark, isUltra]);
 
@@ -399,6 +461,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       accent,
       setAccent,
       setFrameAccent,
+      look,
+      setLook,
+      modeByHour,
     }),
     [
       mode,
@@ -412,6 +477,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setEffectsPref,
       accent,
       setAccent,
+      look,
+      setLook,
+      modeByHour,
     ],
   );
 

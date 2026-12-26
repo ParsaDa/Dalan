@@ -63,7 +63,7 @@ export default function UpdatesSection() {
           </span>
           <div className="f1">
             <b>{t('settingsPage.updates.panel')}</b>
-            <div className="mut num" style={{ fontSize: 12.5 }}>
+            <div className="mut num" style={{ fontSize: 12 }}>
               <bdi>{formatPanelVersion(current)}</bdi>
               {info.updateAvailable ? (
                 <>
@@ -91,7 +91,7 @@ export default function UpdatesSection() {
           </span>
           <div className="f1">
             <b>{t('settingsPage.updates.xray')}</b>
-            <div className="mut num" style={{ fontSize: 12.5 }}>
+            <div className="mut num" style={{ fontSize: 12 }}>
               <bdi>{status.xray.version || '–'}</bdi>
             </div>
           </div>

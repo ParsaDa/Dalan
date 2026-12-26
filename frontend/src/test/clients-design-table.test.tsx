@@ -35,6 +35,8 @@ function renderTable(rows: ClientRecord[], over: Partial<ClientTableProps> = {})
     isOnline: () => false,
     onSelect: vi.fn(),
     onSelectAll: vi.fn(),
+    recorded: new Set(),
+    onRecord: vi.fn(),
     onEdit: vi.fn(),
     onClone: vi.fn(),
     onShowQr: vi.fn(),
@@ -81,14 +83,33 @@ describe('client table', () => {
   });
 
   it('shows a live speed with the online mark, not under the usage bar', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
     const busy = { sara: { up: 1024, down: 2048 } };
     renderTable([client({ email: 'sara' })], { clientSpeed: busy, isOnline: () => true });
+    vi.unstubAllGlobals();
     const row = screen.getByText('sara').closest('tr') as HTMLElement;
     const cells = within(row).getAllByRole('cell');
     const usage = cells[4];
     const online = cells[6];
     expect(within(online).getByText(/↑.*↓/)).toBeTruthy();
     expect(within(usage).queryByText(/↑/)).toBeNull();
+  });
+
+  it('moves protocol and online state under the name when the window is too narrow for every column', () => {
+    const busy = { sara: { up: 1024, down: 2048 } };
+    renderTable([client({ email: 'sara', inboundIds: [1] })], {
+      clientSpeed: busy,
+      isOnline: () => true,
+    });
+    const row = screen.getByText('sara').closest('tr') as HTMLElement;
+    const cells = within(row).getAllByRole('cell');
+    expect(cells).toHaveLength(6);
+    expect(within(cells[1]).getByText('vless')).toBeTruthy();
+    expect(within(cells[1]).getByText(/↑.*↓/)).toBeTruthy();
   });
 
   it('filters by a client group when the group name is clicked', () => {

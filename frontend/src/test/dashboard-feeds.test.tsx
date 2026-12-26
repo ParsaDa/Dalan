@@ -84,7 +84,7 @@ describe('dashboard alerts tile', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('Paris is offline')).toBeTruthy();
-    expect(screen.getByText('14 users expire this week')).toBeTruthy();
+    expect(screen.getByText('14 users are about to expire')).toBeTruthy();
     expect(screen.getByText('2 need attention')).toBeTruthy();
   });
 

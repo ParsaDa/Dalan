@@ -113,7 +113,9 @@
     "activity": "Activity",
     "logs": "Logs",
     "health": "Server health",
-    "certificates": "Certificates"
+    "certificates": "Certificates",
+    "themes": "Themes",
+    "services": "Services"
   },
   "pages": {
     "login": {
@@ -256,7 +258,9 @@
       "importKeepHostSettingsDesc": "Yüklenen dosyadan almak yerine bu panelin dinleme adreslerini, portlarını, temel yolunu, sertifikalarını ve düğüm kimliğini korur. Ağ trafiği arayüzü seçimi de korunur.",
       "logLines": "Satır sayısı",
       "timeRange": "Zaman aralığı",
-      "thisServer": "This server"
+      "thisServer": "This server",
+      "onlinePeakToday": "Peak today",
+      "onlinePeakYesterday": "Peak yesterday"
     },
     "inbounds": {
       "move": {
@@ -2102,7 +2106,10 @@
       "effects_light": "Light",
       "effects_off": "Off",
       "accentColour": "Panel colour",
-      "eventCertExpiring": "Certificate about to expire"
+      "eventCertExpiring": "Certificate about to expire",
+      "eventGroupTunnel": "Tunnels",
+      "eventTunnelDown": "Tunnel carries nothing",
+      "eventTunnelUp": "Tunnel works again"
     },
     "xray": {
       "openvpnImport": {
@@ -2872,42 +2879,104 @@
       "linktest": {
         "button": "Connection test",
         "title": "Connection test between two servers",
-        "intro": "Measures which C-Tunnel methods work between your entry server and your exit server, and how fast each one is. Start the responder on the entry server, then paste its link on the exit server.",
-        "notInstalled": "The C-Tunnel tool is not installed on this server. Create a C-Tunnel tunnel first, or install the C-Tunnel engine.",
+        "intro": "Finds which methods of an engine get through between your two servers and how fast each one is. Make a link on the entry server, then paste it on the exit server.",
         "entry": "Entry server",
         "exit": "Exit server",
         "host": "Public IPv4 address of this server",
-        "hostHint": "Leave empty to let the tool choose an address.",
-        "startResponder": "Start responder",
-        "stopResponder": "Stop responder",
-        "testLink": "Test link for the exit server",
+        "startResponder": "Make the test link",
+        "stopResponder": "Cancel the link",
         "copyLink": "Copy link",
         "linkCopied": "Test link copied",
-        "expires": "It stops by itself at {time}.",
-        "portsHint": "The panel must run as root, and the exit server must reach the ports named in the output (from 7711 up).",
+        "portsHint": "Ports {from} to {to} (TCP and UDP) must be open on both servers.",
         "pasteLink": "Link from the entry server",
         "methods": "Methods to test",
         "methodsHint": "Leave empty to test every method.",
         "run": "Run the test",
         "stop": "Stop the test",
         "status": {
-          "idle": "Not run yet",
           "running": "Running",
           "done": "Done",
           "failed": "Failed",
           "stopped": "Stopped"
         },
         "cols": {
-          "mode": "Mode",
           "method": "Method",
-          "latency": "Latency",
+          "latency": "Ping",
           "loss": "Loss",
           "download": "Download",
-          "upload": "Upload",
-          "max": "Max",
-          "total": "Total"
+          "upload": "Upload"
         },
-        "waitingFor": "Waiting for: {methods}"
+        "thisServer": "This server is the",
+        "whichEngine": "Which engine do you want to test?",
+        "about": {
+          "backpack": "Many disguises for a filtered path",
+          "rakhsh": "Lanes that heal themselves and raw carriers",
+          "ctunnel": "Low delay for games and calls"
+        },
+        "methodCount": "{n} methods",
+        "missing": "{engine} is not installed on this server. The test needs it on both servers.",
+        "hostInvalid": "Write the IPv4 address itself, not a domain.",
+        "linkFor": "{engine} test link for the exit server",
+        "linkHint": "Paste it on the exit server: Tunnels, Connection test, Exit server. It works until {time}.",
+        "waitingForExit": "Waiting for the exit server",
+        "peerTesting": "{ip} is testing now",
+        "pasteHint": "The engine is chosen on the entry server and comes with the link.",
+        "linkIs": "{engine} test with the entry server {ip}",
+        "linkInvalid": "This is not a whole test link. Copy it again from the entry server; both servers need Dalan 0.8.1 or newer.",
+        "bothModes": "Both directions",
+        "allMethods": "Every method",
+        "speed": "Measure speed too",
+        "speedHint": "Fills the line for about 10 seconds per method. Turn it off to see only what connects, with ping and loss.",
+        "estimate": "{n} methods, about {minutes} min",
+        "nothingChosen": "No method fits this choice.",
+        "resultOf": "{engine} with {ip}",
+        "progress": "{done} of {total} methods tested",
+        "best": "Best",
+        "percent": "%",
+        "unitsHint": "Speeds are in Mbps. A dash under loss means the method sends lost packets again by itself.",
+        "filter": {
+          "all": "All",
+          "ok": "Working",
+          "failed": "Failed"
+        },
+        "row": {
+          "waiting": "Waiting",
+          "stopped": "Not tested",
+          "failed": "Failed"
+        },
+        "step": {
+          "prepare": "preparing",
+          "connect": "connecting",
+          "ping": "ping",
+          "loss": "loss",
+          "download": "download",
+          "upload": "upload"
+        },
+        "reason": {
+          "noAnswer": "Does not get through between these servers",
+          "noData": "Connects, but no data gets through",
+          "start": "The engine could not start this method",
+          "helper": "Its helper program could not be downloaded",
+          "needsIPv6": "Works only between IPv6 addresses",
+          "portBusy": "A port it needs is in use on one of the servers"
+        },
+        "failure": {
+          "unreachable": "The entry server did not answer. Check that the link has not expired and that its port is open.",
+          "refused": "This link belongs to an earlier test. Make a new one on the entry server.",
+          "busy": "Another server is testing with this link. Wait for it to finish.",
+          "lost": "The connection between the two servers was lost. Results so far are kept.",
+          "version": "The two servers run different Dalan versions. Update both.",
+          "notInstalledThere": "The engine is not installed on the entry server.",
+          "unknown": "The test could not run."
+        },
+        "way": {
+          "picture": "Every method as a line from this server to the other one",
+          "here": "This server",
+          "trying": "Trying {method}",
+          "best": "Best way: {method}",
+          "none": "No tested {engine} method gets through",
+          "noneHint": "Another engine may still find a way. Make a link for it on the entry server and test again."
+        }
       },
       "toasts": {
         "list": "Load tunnels",
@@ -2935,8 +3004,6 @@
       "removeHereHint": "The node holding the other end did not answer. Remove only this end now? The node keeps its end until it is deleted there.",
       "testPorts": "Test ports",
       "traffic": "Traffic",
-      "engineVersion": "{engine} engine {version}",
-      "engineVersionUnknown": "(installed by hand)",
       "updateEngine": "Update engine",
       "mode": "Mode",
       "modeReverse": "Reverse",
@@ -3102,6 +3169,12 @@
       "groupTunnel": "Tüneller",
       "groupTor": "Tor çıkışları",
       "groupOutbound": "Diğer çıkışlar"
+    },
+    "services": {
+      "toasts": {
+        "check": "Service test",
+        "record": "Site report"
+      }
     }
   },
   "tgbot": {
@@ -3241,7 +3314,11 @@
       "guideWindows": "🪟 <b>Windows</b>\n1. <b>Hiddify</b> veya <b>v2rayN</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın.",
       "guideMacos": "💻 <b>macOS</b>\n1. <b>Hiddify</b> veya <b>V2Box</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın.",
       "guideLinux": "🐧 <b>Linux</b>\n1. <b>Hiddify</b> (AppImage) veya <b>Nekoray</b> kurun.\n2. Bu botta Abonelik bağlantıları sayfasını açıp abonelik adresinizi kopyalayın.\n3. Uygulamada bir abonelik ekleyip adresi yapıştırın.\n4. Aboneliği güncelleyin, bir sunucu seçip bağlanın.",
-      "certExpiring": "Certificate {{ .Name }} expires in {{ .Days }} days"
+      "certExpiring": "Certificate {{ .Name }} expires in {{ .Days }} days",
+      "eventTunnelDown": "Tunnel {{ .Name }} carries nothing",
+      "eventTunnelUp": "Tunnel {{ .Name }} works again",
+      "tunnelNoAnswer": "The other server does not answer",
+      "tunnelNoInternet": "The other server answers, but opens no site"
     },
     "buttons": {
       "closeKeyboard": "❌ Klavyeyi Kapat",
@@ -3621,7 +3698,9 @@
           "update": "<b>{who}</b> edited tunnel <b>{target}</b>",
           "delete": "<b>{who}</b> deleted tunnel <b>{target}</b>",
           "enable": "<b>{who}</b> started tunnel <b>{target}</b>",
-          "disable": "<b>{who}</b> paused tunnel <b>{target}</b>"
+          "disable": "<b>{who}</b> paused tunnel <b>{target}</b>",
+          "down": "Tunnel <b>{target}</b> stopped carrying traffic",
+          "up": "Tunnel <b>{target}</b> carries traffic again"
         },
         "node": {
           "add": "<b>{who}</b> added node <b>{target}</b>",
@@ -3664,6 +3743,12 @@
           "add": "<b>{who}</b> added certificate <b>{target}</b>",
           "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
           "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
+        },
+        "sites": {
+          "record": {
+            "enable": "<b>{who}</b> started recording the sites of <b>{target}</b>",
+            "disable": "<b>{who}</b> stopped recording the sites of <b>{target}</b>"
+          }
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -3681,15 +3766,16 @@
       "memory": "This server's memory at {pct}%",
       "xray": "Xray is not running",
       "xraySub": "Users cannot connect until it starts",
-      "expiring": "{n} users expire this week",
+      "expiring": "{n} users are about to expire",
       "expiringSub": "Renew or notify them from Clients",
       "review": "Review",
       "cert": "Certificate {name} expires in {n} days",
       "certExpired": "Certificate {name} has expired",
-      "certSub": "Sites and configs that use it stop working after that"
+      "certSub": "Sites and configs that use it stop working after that",
+      "tunnel": "Tunnel {name} carries nothing",
+      "tunnelSub": "Real requests do not get through it; first failed {since}"
     },
     "high": "High",
-    "live": "Live",
     "health": {
       "title": "Server health",
       "memory": "Memory",
@@ -3731,10 +3817,6 @@
       "paused": "{name} paused"
     },
     "usage": {
-      "title": "Usage and online users",
-      "onlineNow": "online now",
-      "throughput": "throughput",
-      "mbits": "Mbit/s",
       "clients": "Clients",
       "monthly": "Monthly traffic",
       "plan": "of {cap} GB plan · resets in {n} days"
@@ -3790,28 +3872,64 @@
       "engineIdle": "No tunnels"
     },
     "speedtest": {
-      "title": "Speed test",
-      "run": "Run speed test",
+      "run": "Start the test",
       "running": "Testing…",
       "download": "Download",
       "upload": "Upload",
       "ping": "Ping",
       "jitter": "Jitter",
       "server": "{sponsor} · {name}, {country}",
-      "empty": "Measure this server's real speed to speedtest.net.",
-      "history": "Last {n} tests · download and upload",
+      "empty": "How fast this server itself reaches the internet, measured against the closest speedtest.net server. No tunnel is involved.",
       "phase": {
         "servers": "Finding the closest server…",
         "select": "Choosing the best server…",
         "ping": "Testing ping…",
         "download": "Testing download…",
-        "upload": "Testing upload…"
+        "upload": "Testing upload…",
+        "connect": "Waiting for the exit server to answer…"
       },
       "serverLink": "Speed between this server and the exit server",
       "progress": "Test progress",
       "liveSpeed": "Live speed",
       "serverLabel": "Server",
-      "stages": "Test stages"
+      "stages": "Test stages",
+      "again": "Test again",
+      "stop": "Stop the test",
+      "linkLabel": "Route",
+      "loadedPing": "Ping under load {ms} ms",
+      "used": "Data used:",
+      "queuedHint": "Another test is running. This one starts by itself after it.",
+      "historyTitle": "Earlier tests",
+      "when": "When",
+      "showAll": "Show all {count}",
+      "failed": "The speed test did not finish",
+      "details": "Technical details",
+      "partial": "What was measured before that is shown below.",
+      "error": {
+        "serverList": "speedtest.net could not be reached",
+        "noServer": "No speedtest.net server answered",
+        "noAnswer": "The exit server did not answer the test",
+        "noData": "The connection opened, but no data came through",
+        "stopped": "The test was stopped",
+        "timeout": "The test took too long"
+      },
+      "fix": {
+        "serverList": "Your provider may block it. A tunnel speed test does not need it and still works.",
+        "noServer": "Check this server's internet connection and firewall, then test again.",
+        "noAnswer": "Check that the tunnel is connected and that the panel on the exit server is running and up to date (0.8.1 for reverse tunnels made with configs). A new tunnel can need up to a minute.",
+        "noData": "The route may be cut or limited. Try again, or try another method for this tunnel.",
+        "timeout": "The route is very slow or keeps dropping. Try again in a few minutes."
+      }
+    },
+    "hero": {
+      "title": "Right now",
+      "online": "clients online",
+      "ofClients": "of {n} clients online",
+      "speed": "Speed now",
+      "mbps": "Mbps",
+      "tunnels": "Tunnels up",
+      "upOf": "{up} of {n}",
+      "ping": "Ping to {name}"
     }
   },
   "activity": {
@@ -3873,7 +3991,7 @@
     "saving": "Testing and saving…"
   },
   "tunnels": {
-    "subtitle": "Links between this server and your nodes. Engines are listed first; each tunnel runs on one engine.",
+    "subtitle": "Links between this server and your other servers. Each one runs on one engine.",
     "testAll": "Test all",
     "test": "Test",
     "create": "Create tunnel",
@@ -3913,14 +4031,39 @@
     "speedtest": {
       "open": "Speed test",
       "title": "Speed test of {name}",
-      "hint": "The test goes through this tunnel and measures its own speed between this server and the exit server: ping, download and upload of the tunnel, not of the internet. Tests run one at a time."
+      "hint": "Measured through this tunnel, between this server and the exit server. The internet is not part of it.",
+      "server": "Server speed test",
+      "queued": "In line",
+      "last": "Last speed test",
+      "all": "Speed test of all tunnels",
+      "stopAll": "Stop all speed tests",
+      "block": {
+        "exit": "This is the exit end of the tunnel. Run the speed test in the panel of the entry server.",
+        "off": "This tunnel is off. Turn it on, then run the test.",
+        "noRelay": "This tunnel only carries forwarded ports, so there is no path for the test. If it was made before 0.8.0, import its setup link again on the other server.",
+        "node": "The entry of this tunnel is on a node. Run the speed test in the panel of that node.",
+        "waiting": "The other server is not connected yet. Check its config; the test is ready once this tunnel shows Connected."
+      }
     },
     "advancedEngines": "Advanced engines",
     "advancedEnginesHint": "Show engines that change the server network (kernel carriers; they need root).",
     "view": "View",
     "viewCards": "Cards",
     "viewTable": "Table",
-    "groupUp": "{up} of {n} working"
+    "engines": "Engines",
+    "lane": {
+      "mbps": "{n} Mbps",
+      "noAnswer": "not answering"
+    },
+    "real": {
+      "down": "Nothing passes",
+      "noAnswer": "No answer from the other server",
+      "noInternet": "The other server answers, but opens no site",
+      "since": "first failed {when}",
+      "passed": "site in {ms} ms, {when}",
+      "testing": "Sending a real request through {name}…",
+      "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -3934,7 +4077,8 @@
     "testing": "Testing",
     "notTested": "Not tested",
     "torExit": "Tor",
-    "unsaved": "You have changes that are not saved. Saving restarts Xray."
+    "unsaved": "You have changes that are not saved. Saving restarts Xray.",
+    "editTitle": "Edit outbound"
   },
   "routing": {
     "title": "Routing rules",
@@ -3943,7 +4087,9 @@
     "hint": "Checked from top to bottom. The first match wins.",
     "empty": "No rules yet. Without rules, traffic leaves through the first outbound.",
     "drag": "Drag to reorder",
-    "enabled": "Turn on"
+    "enabled": "Turn on",
+    "editTitle": "Edit rule",
+    "addTitle": "Add rule"
   },
   "hosts": {
     "subtitle": "The addresses and names that go into subscription links.",
@@ -4083,7 +4229,9 @@
     "notAdded": "Not in use",
     "use": "Use {name}",
     "piaHint": "PIA servers are added as outbounds. Sign in and pick servers in the PIA dialog, then save the Xray config.",
-    "flagsHint": "Flags are drawn as images, so they show on Windows too."
+    "flagsHint": "Flags are drawn as images, so they show on Windows too.",
+    "addCountry": "Add country",
+    "none": "No exit country yet. Add one to use it in routing."
   },
   "settingsPage": {
     "subtitle": "Everything about this panel. Each node has its own settings when you open it.",
@@ -4301,5 +4449,140 @@
       "issuing": "The certificate is being requested",
       "deleted": "Certificate deleted"
     }
+  },
+  "themes": {
+    "subtitle": "Pick a look for the whole panel. It applies right away.",
+    "inUse": "In use",
+    "choosePhoto": "Choose photo",
+    "changePhoto": "Change photo",
+    "photoSaved": "Your photo is on. It stays on this device.",
+    "photoUnreadable": "This file could not be read as a picture.",
+    "byHour": "In Day and night, the hour picks light or dark.",
+    "deviceNote": "The look and the photo are kept on this device only. The panel color is shared by every device.",
+    "look": {
+      "original": "Original",
+      "daynight": "Day and night",
+      "glow": "Color glow",
+      "orosi": "Orosi",
+      "photo": "Your photo"
+    },
+    "about": {
+      "original": "Calm, your panel color only where it matters",
+      "daynight": "The light follows the hour",
+      "glow": "Vivid light in your panel color",
+      "orosi": "Stained glass in your panel color",
+      "photo": "Any picture behind glass cards"
+    }
+  },
+  "services": {
+    "sub": "Which apps and games open from each server and through each tunnel, and their ping.",
+    "tab": {
+      "test": "Opening test",
+      "visits": "Site report"
+    },
+    "from": "Test from",
+    "fromHint": "{n} services over every path you pick.",
+    "lastRun": "Last test: {when}.",
+    "start": "Start test",
+    "stop": "Stop",
+    "addresses": "My addresses",
+    "addressesHint": "One site or game server per line, with a port if it needs one. They are tested with the rest.",
+    "byPath": "Results by path",
+    "best": "Best",
+    "openOf": "{open} of {total} open",
+    "progress": "{done} of {total} checks done",
+    "service": "Service",
+    "emptyTitle": "No test yet",
+    "emptyBody": "Pick the servers and tunnels above and start the test. It takes a minute or two.",
+    "pingLine": "Ping {ping} ms, varies by {jitter} ms ({host})",
+    "pingNote": "Ping is measured from that server or through that tunnel to the service. A user's own ping adds the way from their phone to your server.",
+    "gamePingNote": "This is the ping to the game's public servers. A match can run on a server in another place, so the ping inside a match can differ.",
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "problems": "Problems",
+      "games": "Games",
+      "ai": "AI",
+      "media": "Video and music",
+      "social": "Social and chat",
+      "tools": "Work and tools",
+      "custom": "My addresses"
+    },
+    "status": {
+      "open": "Opens",
+      "partial": "Opens partly",
+      "refused": "Refused",
+      "closed": "Does not open"
+    },
+    "reason": {
+      "country": "Country blocked",
+      "forbidden": "Address refused",
+      "filtered": "Filtered",
+      "dns": "Name not found",
+      "timeout": "No answer",
+      "reset": "Cut off",
+      "connRefused": "Connection refused",
+      "cert": "Wrong certificate",
+      "siteError": "Site error",
+      "unreachable": "Unreachable",
+      "unknown": "Failed"
+    },
+    "reasonLong": {
+      "country": "The service does not serve this path's country. Try an exit in another country.",
+      "forbidden": "The service refuses this server's IP address, which is common for data centres.",
+      "filtered": "The network here answers in place of the site, so it is filtered on this path.",
+      "dns": "The name of the service could not be looked up on this path.",
+      "timeout": "Nothing came back in time.",
+      "reset": "The connection was cut while it opened, which is a common sign of filtering.",
+      "connRefused": "The address answered, but does not take connections on this port.",
+      "cert": "Something else answered in place of the service, with a certificate that is not its own.",
+      "siteError": "The service was reached, but answered with an error of its own.",
+      "unknown": "The test did not get through."
+    },
+    "outcome": {
+      "opened": "opened",
+      "blocked": "blocked by rule",
+      "failed": "failed"
+    },
+    "visits": {
+      "sub": "Which sites each recorded user opened, when, through which path, and whether they opened.",
+      "recorded": "Recorded clients",
+      "scope": "Only site names are kept, never what was done there. Records are deleted after 7 days. Through a tunnel, a site that fails on the other server still shows as opened.",
+      "add": "Record a client",
+      "record": "Start recording",
+      "turnOn": "Record visited sites",
+      "turnOff": "Stop recording sites",
+      "stopAndDelete": "Stop and delete",
+      "turnedOn": "Recording is on",
+      "turnedOff": "Recording is off and its records are deleted",
+      "onHint": "From now on, the names of the sites this user opens are kept for 7 days and shown here. Let the user know they are recorded.",
+      "offHint": "Recording stops and everything recorded for this user is deleted. This cannot be undone.",
+      "restartHint": "Xray restarts once when the first client is switched on, so open connections drop for a moment.",
+      "findClient": "Find a client",
+      "noClient": "No client matches",
+      "managed": "Switched by the panel that manages this server",
+      "since": "Recording started {when}",
+      "nothingYet": "Nothing recorded yet",
+      "emptyTitle": "No client is recorded",
+      "emptyBody": "Recording is off for everyone until you switch it on for a client.",
+      "noneTitle": "No visits match",
+      "noneBody": "New visits show up here within a minute or so.",
+      "byService": "By service, last 7 days",
+      "otherSites": "Other sites",
+      "manySites": "Many other sites",
+      "findSite": "Find a site",
+      "site": "Site",
+      "client": "Client",
+      "when": "Last opened",
+      "path": "Path",
+      "result": "Result",
+      "count": "Times",
+      "times": "{n} times",
+      "direct": "Direct",
+      "nodeProblem": "{server} does not answer, or runs a version before 0.8.1. Its visits are not in this list."
+    },
+    "notTested": "Not tested",
+    "gamesPing": "Games ping: {n} ms",
+    "path": "Path"
   }
 }

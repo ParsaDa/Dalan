@@ -28,6 +28,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/sitecheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/crypto"
@@ -820,6 +821,8 @@ var remoteMethodsOutsideContract = map[string]string{
 	"DialPorts":                   "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"FetchEngineRelease":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"ListEngineReleases":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
+	"CheckSites":                  "needs admin or node-admin, covered by TestMasterNodeSitesContract",
+	"SyncSites":                   "needs admin or node-admin, covered by TestMasterNodeSitesContract",
 }
 
 // A Remote method with no cell is how activeInbounds and bulkResetTraffic
@@ -913,6 +916,57 @@ func TestMasterNodeTunnelContract(t *testing.T) {
 		}
 		if _, err := master.ListEngineReleases(context.Background(), "backpack"); err == nil {
 			t.Fatal("a node-sync token was allowed to make the node read an engine's release list")
+		}
+	})
+}
+
+// Sites clients opened are private, so a node-sync token neither reads them nor makes the node ask services.
+func TestMasterNodeSitesContract(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer site.Close()
+	address := strings.TrimPrefix(site.URL, "http://")
+	start := func(t *testing.T, scope string) (*nodeUnderContract, *runtime.Remote) {
+		t.Helper()
+		t.Setenv("XUI_DB_FOLDER", t.TempDir())
+		node := startContractNode(t)
+		sites := &service.SiteLogService{}
+		if err := sites.Open(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(sites.Close)
+		return node, node.masterWithToken(t, scope)
+	}
+	ctx := context.Background()
+	for _, scope := range []string{model.ApiScopeAdmin, model.ApiScopeNodeAdmin} {
+		t.Run(scope, func(t *testing.T) {
+			node, master := start(t, scope)
+			results, err := master.CheckSites(ctx, runtime.SiteCheckRequest{Custom: []string{address}})
+			if err != nil || len(results) != 1 || results[0].Id != "custom:"+address || results[0].Status != sitecheck.StatusOpen {
+				t.Fatalf("CheckSites = %+v (%v), want the address opened from the node", results, err)
+			}
+			if err := database.GetDB().Create(&model.ClientRecord{Email: "ali", SubID: "s1"}).Error; err != nil {
+				t.Fatal(err)
+			}
+			synced, err := master.SyncSites(ctx, runtime.SiteSyncRequest{Emails: []string{"ali"}})
+			if err != nil || synced.Epoch == "" {
+				t.Fatalf("SyncSites = %+v (%v), want the node's epoch", synced, err)
+			}
+			recorded, err := (&service.SiteLogService{}).Recorded()
+			if err != nil || len(recorded) != 1 || recorded[0].Email != "ali" || !recorded[0].Managed {
+				t.Fatalf("the node records %+v (%v), want ali on the manager's behalf", recorded, err)
+			}
+			if refused := node.takeRefused(); len(refused) != 0 {
+				t.Fatalf("node refused master requests: %v", refused)
+			}
+		})
+	}
+	t.Run(model.ApiScopeNodeSync, func(t *testing.T) {
+		_, master := start(t, model.ApiScopeNodeSync)
+		if _, err := master.CheckSites(ctx, runtime.SiteCheckRequest{Custom: []string{address}}); err == nil {
+			t.Error("a node-sync token made the node ask a service")
+		}
+		if _, err := master.SyncSites(ctx, runtime.SiteSyncRequest{Emails: []string{"ali"}}); err == nil {
+			t.Error("a node-sync token was given the sites clients opened")
 		}
 	})
 }

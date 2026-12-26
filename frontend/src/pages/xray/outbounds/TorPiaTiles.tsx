@@ -22,20 +22,22 @@ export default function TorPiaTiles({
     <>
       <section className="tile edge s7" aria-label="Tor">
         <TileHead icon="tor" title="Tor" />
-        <div className="row wrap" style={{ gap: 22, marginBottom: 12 }}>
-          <div>
-            <div className="kpi num" style={{ fontSize: 30 }}>
-              {num.int(exits.length)}
+        {exits.length > 0 && (
+          <div className="row wrap" style={{ gap: 22, marginBottom: 12 }}>
+            <div>
+              <div className="kpi num" style={{ fontSize: 30 }}>
+                {num.int(exits.length)}
+              </div>
+              <div className="lbl">{t('torPage.exitsOn')}</div>
             </div>
-            <div className="lbl">{t('torPage.exitsOn')}</div>
-          </div>
-          <div>
-            <div className="kpi num" style={{ fontSize: 30 }}>
-              {num.int(working)}
+            <div>
+              <div className="kpi num" style={{ fontSize: 30 }}>
+                {num.int(working)}
+              </div>
+              <div className="lbl">{t('torPage.exitsWorking')}</div>
             </div>
-            <div className="lbl">{t('torPage.exitsWorking')}</div>
           </div>
-        </div>
+        )}
         <TorPanel onChanged={onChanged} />
       </section>
       <section className="tile edge s5" aria-label="PIA" style={{ alignSelf: 'start' }}>

@@ -27,6 +27,10 @@ const (
 	// Client usage
 	EventClientTrafficHigh EventType = "client.traffic.high"
 
+	// Tunnels, judged by a real request through each
+	EventTunnelDown EventType = "tunnel.down"
+	EventTunnelUp   EventType = "tunnel.up"
+
 	// Certificates
 	EventCertExpiring EventType = "cert.expiring"
 )
@@ -53,6 +57,21 @@ type NodeHealthData struct {
 	MemPct    float64
 	XrayState string // "running", "stopped", etc.
 	XrayError string
+}
+
+// TunnelHealthData carries what the last real request through a tunnel showed.
+type TunnelHealthData struct {
+	Reason    string // noAnswer or noInternet when it failed
+	Error     string
+	LatencyMs int64
+}
+
+// ReasonKey names the message that explains why the request failed.
+func (d TunnelHealthData) ReasonKey() string {
+	if d.Reason == "noInternet" {
+		return "tgbot.messages.tunnelNoInternet"
+	}
+	return "tgbot.messages.tunnelNoAnswer"
 }
 
 // LoginEventData carries login attempt details.

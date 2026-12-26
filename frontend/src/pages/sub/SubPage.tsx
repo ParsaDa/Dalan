@@ -4,6 +4,7 @@ import { QRCode } from 'antd';
 
 import { ClipboardManager, IntlUtil, LanguageManager, SizeFormatter } from '@/utils';
 import { useTheme } from '@/hooks/useTheme';
+import Backdrop from '@/components/dl/Backdrop';
 import Icon from '@/components/dl/Icon';
 import Mark from '@/components/dl/Mark';
 import { DropChip } from '@/components/dl/DropChip';
@@ -102,10 +103,7 @@ export default function SubPage() {
         padding: '28px 16px 48px',
       }}
     >
-      <div className="bgfx" aria-hidden="true">
-        <div className="glow g1" />
-        <div className="glow g2" />
-      </div>
+      <Backdrop />
       <div
         className="stag"
         style={{
@@ -133,13 +131,8 @@ export default function SubPage() {
               >
                 <Mark size={26} />
               </span>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 800, overflowWrap: 'anywhere' }}>
-                  {subTitle || 'Dalan'}
-                </div>
-                <div className="mut mono" style={{ fontSize: 12 }}>
-                  {sId}
-                </div>
+              <div style={{ minWidth: 0, fontWeight: 800, overflowWrap: 'anywhere' }}>
+                {subTitle || 'Dalan'}
               </div>
             </div>
             <div className="row" style={{ gap: 6 }}>
@@ -204,7 +197,7 @@ export default function SubPage() {
                 large
                 tone={used >= 1 ? 'bad' : used >= 0.85 ? 'warn' : undefined}
               />
-              <div className="mut" style={{ fontSize: 12.5, fontWeight: 650 }}>
+              <div className="mut" style={{ fontSize: 12, fontWeight: 650 }}>
                 {expireMs > 0
                   ? t('subPage.until', { date: IntlUtil.formatDate(expireMs, heroData.datepicker) })
                   : t('subscription.noExpiry')}
@@ -244,7 +237,7 @@ export default function SubPage() {
             <div
               className="mut"
               role="status"
-              style={{ fontSize: 12.5, fontWeight: 650, textAlign: 'center' }}
+              style={{ fontSize: 12, fontWeight: 650, textAlign: 'center' }}
             >
               {t('subPage.copiedHint')}
             </div>
@@ -288,9 +281,9 @@ export default function SubPage() {
                           <img
                             src={APP_ICONS[app.name].src}
                             alt=""
-                            width={16}
-                            height={16}
-                            style={{ borderRadius: 4 }}
+                            width={20}
+                            height={20}
+                            style={{ borderRadius: 5, background: '#fff', padding: 2 }}
                           />
                         )}
                         {app.name}
@@ -358,7 +351,7 @@ export default function SubPage() {
               </div>
             </details>
           )}
-          <div className="mut" style={{ textAlign: 'center', fontSize: 12.5, fontWeight: 650 }}>
+          <div className="mut" style={{ textAlign: 'center', fontSize: 12, fontWeight: 650 }}>
             {updateHours > 0 && (
               <div>{t('subscription.updateInterval', { hours: updateHours })}</div>
             )}

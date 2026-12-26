@@ -3,6 +3,7 @@ export type BlockerCode = string;
 export type Category = string;
 export type Counts = InboundSummaryCounts;
 export type DeletePendingReason = string;
+export type DialFunc = unknown;
 export type GeoKind = string;
 export type MasterClientCertProvider = unknown;
 export type MasterGuidProvider = unknown;
@@ -11,6 +12,8 @@ export type ProcessState = string;
 export type Protocol = string;
 export type ReplicaRetireConflict = string;
 export type Row = InboundSummaryRow;
+export type SpeedtestCode = string;
+export type SpeedtestPhase = string;
 
 export interface Activity {
   action: string;
@@ -527,7 +530,6 @@ export interface AttachCandidatePage {
 }
 
 export interface AttachJobStatus {
-  ended: string;
   error?: string;
   result?: AttachSelectionResult | null;
   running: boolean;
@@ -1346,25 +1348,59 @@ export interface Invitation {
   name: string;
 }
 
+export interface LinkTestEngine {
+  id: string;
+  installed: boolean;
+  label: string;
+  methods: LinkTestMethod[];
+}
+
+export interface LinkTestMethod {
+  method: string;
+  mode: string;
+}
+
 export interface LinkTestResponder {
   active: boolean;
+  engine: string;
   expiresAt: number;
   host: string;
   link: string;
-  output: string;
+  peer: string;
+  port: number;
+  rows: LinkTestRow[];
+}
+
+export interface LinkTestRow {
+  bytes: number;
+  code: string;
+  detail: string;
+  downMbps: number;
+  jitterMs: number;
+  lossPct: number;
+  mbps: number;
+  method: string;
+  mode: string;
+  pingMs: number;
+  status: string;
+  step: string;
+  upMbps: number;
 }
 
 export interface LinkTestRun {
+  code: string;
+  engine: string;
   error: string;
   finishedAt: number;
-  methods: string[];
-  output: string;
+  host: string;
+  rows: LinkTestRow[];
+  speed: boolean;
   startedAt: number;
   status: string;
 }
 
 export interface LinkTestState {
-  installed: boolean;
+  engines: LinkTestEngine[];
   responder: LinkTestResponder;
   test: LinkTestRun;
 }
@@ -1700,6 +1736,16 @@ export interface NodeView {
   xrayVersion: string;
 }
 
+export interface OnlinePeak {
+  at: number;
+  count: number;
+}
+
+export interface OnlinePeaks {
+  today?: OnlinePeak | null;
+  yesterday?: OnlinePeak | null;
+}
+
 export interface OpenVPNFinding {
   capability: string;
   code?: string;
@@ -1938,6 +1984,164 @@ export interface SharedRouting {
   hash: string;
   nodeIds: number[];
   rules: unknown;
+}
+
+export interface Site {
+  category: string;
+  id: string;
+  name: string;
+}
+
+export interface SiteCheckColumn {
+  error: string;
+  key: string;
+  kind: string;
+  name: string;
+  results: SiteResult[];
+}
+
+export interface SiteCheckPath {
+  key: string;
+  kind: string;
+  name: string;
+}
+
+export interface SiteCheckState {
+  columns: SiteCheckColumn[];
+  custom: string[];
+  finishedAt: number;
+  paths: SiteCheckPath[];
+  running: boolean;
+  sites: Site[];
+  startedAt: number;
+}
+
+export interface SiteCounts {
+  blocked: number;
+  failed: number;
+  opened: number;
+}
+
+export interface SiteLogEntry {
+  blocked: number;
+  email: string;
+  failed: number;
+  managed: boolean;
+  opened: number;
+  since: number;
+}
+
+export interface SiteNodeProblem {
+  error: string;
+  server: string;
+}
+
+export interface SiteReport {
+  clients: SiteLogEntry[];
+  page: number;
+  pageSize: number;
+  problems: SiteNodeProblem[];
+  services: SiteServiceTotal[];
+  total: number;
+  visits: SiteVisitRow[];
+}
+
+export interface SiteResult {
+  detail: string;
+  host: string;
+  id: string;
+  jitterMs: number;
+  pingHost: string;
+  pingMs: number;
+  reason: string;
+  status: string;
+}
+
+export interface SiteServiceTotal {
+  blocked: number;
+  failed: number;
+  id: string;
+  opened: number;
+}
+
+export interface SiteSyncResult {
+  epoch: string;
+  rows: SiteVisit[];
+}
+
+export interface SiteVisit {
+  count: number;
+  email: string;
+  firstAt: number;
+  host: string;
+  hour: number;
+  id: number;
+  lastAt: number;
+  nodeId: number;
+  outcome: string;
+  path: string;
+  reason: string;
+  rev: number;
+}
+
+export interface SiteVisitRow {
+  count: number;
+  email: string;
+  firstAt: number;
+  host: string;
+  hour: number;
+  id: number;
+  lastAt: number;
+  nodeId: number;
+  outcome: string;
+  path: string;
+  reason: string;
+  rev: number;
+  server: string;
+  service: string;
+}
+
+export interface SpeedtestOverview {
+  last?: SpeedtestResult | null;
+  queued: boolean;
+  running: boolean;
+  target: string;
+}
+
+export interface SpeedtestResult {
+  at: number;
+  bytes: number;
+  downMbps: number;
+  downPingMs: number;
+  jitterMs: number;
+  pingMs: number;
+  server: SpeedtestServer;
+  upMbps: number;
+  upPingMs: number;
+}
+
+export interface SpeedtestServer {
+  country: string;
+  distance: number;
+  host: string;
+  id: string;
+  name: string;
+  sponsor: string;
+}
+
+export interface SpeedtestStatus {
+  bytes: number;
+  downMbps: number;
+  error: string;
+  errorCode: SpeedtestCode;
+  mbps: number;
+  phase: SpeedtestPhase;
+  pingMs: number;
+  progress: number;
+  queued: boolean;
+  result?: SpeedtestResult | null;
+  running: boolean;
+  server: SpeedtestServer;
 }
 
 export interface Status {

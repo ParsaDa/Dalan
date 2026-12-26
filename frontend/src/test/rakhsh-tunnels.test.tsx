@@ -393,7 +393,7 @@ test('updates the installed Rakhsh engine and says which release it is', async (
   listed = [rakhshPortal];
   openTunnels();
 
-  await screen.findByText('Rakhsh engine v0.1.0');
+  await screen.findByText('v0.1.0');
   fireEvent.click(screen.getByRole('button', { name: 'Rakhsh options' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Update engine' }));
 

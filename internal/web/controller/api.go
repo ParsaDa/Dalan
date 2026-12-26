@@ -167,6 +167,8 @@ var nodeAdminScopeAllow = map[string]map[string]struct{}{
 	"/tunnels/dial":            {http.MethodPost: {}},
 	"/tunnels/engine/release":  {http.MethodPost: {}},
 	"/tunnels/engine/releases": {http.MethodPost: {}},
+	"/sites/check/run":         {http.MethodPost: {}},
+	"/sites/sync":              {http.MethodPost: {}},
 }
 
 func scopeAllows(allow map[string]map[string]struct{}, path, method string) bool {
@@ -279,6 +281,8 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	// Tunnels API — reverse tunnels between this panel and other servers
 	NewTunnelController(api.Group("/tunnels"))
 	NewTorController(api.Group("/tor"))
+	// Sites API — which services open from where, and what recorded clients open
+	NewSitesController(api.Group("/sites"))
 	NewCertificateController(api.Group("/certificates"))
 	NewEnrolmentController(api.Group("/enrolments"), g)
 

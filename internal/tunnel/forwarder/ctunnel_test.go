@@ -213,7 +213,7 @@ func TestCTunnelAssetNamesTheOfflineBundleOfEachProcessor(t *testing.T) {
 		if a.Name != "ctunnel-offline-"+want+".zip" || a.Member != "ctunnel-engine-linux-"+want {
 			t.Errorf("%s: asset = %+v", arch, a)
 		}
-		wantExtras := map[string]string{ctunnelKernel: ctunnelKernel, ctunnelCLI: "ctunnel-linux-" + want}
+		wantExtras := map[string]string{ctunnelKernel: ctunnelKernel}
 		if !maps.Equal(a.Extras, wantExtras) {
 			t.Errorf("%s: extras = %v, want %v", arch, a.Extras, wantExtras)
 		}
@@ -224,10 +224,13 @@ func TestCTunnelAssetNamesTheOfflineBundleOfEachProcessor(t *testing.T) {
 	if _, err := ctunnelAsset("v2.2.0", "386"); err == nil {
 		t.Fatal("a processor C-Tunnel publishes no build for was accepted")
 	}
-	if !slices.Equal(ctunnelEngine.Companions, []string{ctunnelKernel, ctunnelCLI}) {
-		t.Errorf("companions = %v, want the kernel helper and the CLI", ctunnelEngine.Companions)
+	if !slices.Equal(ctunnelEngine.Companions, []string{ctunnelKernel}) {
+		t.Errorf("companions = %v, want the kernel helper", ctunnelEngine.Companions)
 	}
 }
+
+// ctunnelCLI stands for a second helper, to see that all of them move together.
+const ctunnelCLI = "ctunnel-cli"
 
 func ctunnelBundle(t *testing.T, engineBody, kernelBody, cliBody string) []byte {
 	t.Helper()

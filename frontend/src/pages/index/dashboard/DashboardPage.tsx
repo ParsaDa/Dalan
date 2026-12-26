@@ -14,7 +14,6 @@ import {
 } from '@/api/queries/useDashboard';
 import { useTunnelMutations, useTunnelsQuery, useTunnelStatus } from '@/api/queries/useTunnels';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
-import CountUp from '@/components/ui/CountUp';
 import Icon from '@/components/dl/Icon';
 import { IlloOffline } from '@/components/dl/Illustrations';
 import {
@@ -24,13 +23,12 @@ import {
   FlagDot,
   Meter,
   Pill,
-  Spark,
   TileHead,
   Toggle,
 } from '@/components/dl/primitives';
 import type { Status } from '@/components/dl/primitives';
 import { useToast } from '@/components/dl/overlays';
-import { useActiveNode } from '@/components/dl/shell/data';
+import { useActiveNode, useClientTotal } from '@/components/dl/shell/data';
 import { useThisServer } from '@/components/dl/shell/useThisServer';
 import { useShellPrefs } from '@/components/dl/shell/shellPrefs';
 import { nodeStatus } from '@/components/dl/shell/useFrameStatus';
@@ -38,10 +36,11 @@ import { fetchSlimInbounds } from '@/pages/inbounds/useInbounds';
 import { countryName } from '@/pages/xray/outbounds/outbounds-tab-helpers';
 import { SizeFormatter } from '@/utils';
 import { ActivityList } from './ActivityList';
+import { HeroTile } from './HeroTile';
 import { AlertsTile } from './AlertsTile';
 import { tunnelRow } from './tunnelRow';
 import type { NodeRef } from './tunnelRow';
-import { fmtInt, useNum } from '@/components/dl/numbers';
+import { fmtInt } from '@/components/dl/numbers';
 import { accentScope } from '@/components/dl/accentScope';
 import { useTheme } from '@/hooks/useTheme';
 import { RestartModal, useXrayRestart } from './xrayRestartUi';
@@ -74,13 +73,14 @@ export function HealthTile() {
   const running = status.xray.state === 'running';
   const st: Status = status.xray.state === 'error' ? 'bad' : running ? 'ok' : 'off';
   const highLabel = t('dashboard.high');
+  const traffic = useMonthlyTraffic();
   const ofTotal = (used: number, total: number) =>
     t('dashboard.health.ofTotal', {
       used: SizeFormatter.sizeFormat(used),
       total: SizeFormatter.sizeFormat(total),
     });
   return (
-    <section className="tile edge s4" aria-label={t('dashboard.health.title')}>
+    <section className="tile edge s6" aria-label={t('dashboard.health.title')}>
       <TileHead
         icon="server"
         title={t('dashboard.health.title')}
@@ -105,8 +105,8 @@ export function HealthTile() {
           note={
             status.cpuCores > 0
               ? t('dashboard.health.cores', {
-                  cores: status.cpuCores,
-                  threads: status.logicalPro || status.cpuCores,
+                  cores: fmtInt(status.cpuCores),
+                  threads: fmtInt(status.logicalPro || status.cpuCores),
                 })
               : undefined
           }
@@ -123,6 +123,18 @@ export function HealthTile() {
           highLabel={highLabel}
           note={ofTotal(status.disk.current, status.disk.total)}
         />
+        {traffic && traffic.capGB > 0 && (
+          <Meter
+            label={t('dashboard.usage.monthly')}
+            value={traffic.bytes / (traffic.capGB * 1024 ** 3)}
+            highLabel={highLabel}
+            shown={SizeFormatter.sizeFormat(traffic.bytes)}
+            note={t('dashboard.usage.plan', {
+              cap: fmtInt(traffic.capGB),
+              n: fmtInt(traffic.daysLeft),
+            })}
+          />
+        )}
       </div>
     </section>
   );
@@ -204,7 +216,7 @@ export function TunnelsTile({ nodes }: { nodes: NodeRef[] }) {
   const tunnels = all.filter((tu) => !tu.managePort);
   const on = tunnels.filter((x) => x.enable).length;
   return (
-    <section className="tile edge s4" aria-label={t('dashboard.tunnels.title')}>
+    <section className="tile edge s6" aria-label={t('dashboard.tunnels.title')}>
       <TileHead
         icon="tunnel"
         title={t('dashboard.tunnels.title')}
@@ -234,82 +246,7 @@ export function TunnelsTile({ nodes }: { nodes: NodeRef[] }) {
   );
 }
 
-function UsageTile({
-  online,
-  rate,
-  spark,
-  users,
-}: {
-  online: number | null;
-  rate: number | null;
-  spark: number[];
-  users?: number;
-}) {
-  const { t } = useTranslation();
-  const num = useNum();
-  const traffic = useMonthlyTraffic();
-  return (
-    <section className="tile edge s4" aria-label={t('dashboard.usage.title')}>
-      <TileHead
-        icon="users"
-        title={t('dashboard.usage.title')}
-        right={
-          <Pill tone="acc" icon="activity">
-            {t('dashboard.live')}
-          </Pill>
-        }
-      />
-      <div className="row" style={{ alignItems: 'flex-end', gap: 22 }}>
-        <div>
-          <div className="kpi">
-            {online === null ? '–' : <CountUp value={online} format={(v) => num.int(v)} />}
-          </div>
-          <div className="lbl" style={{ marginTop: 6 }}>
-            {t('dashboard.usage.onlineNow')}
-          </div>
-        </div>
-        {rate !== null ? (
-          <div>
-            <div className="kpi" style={{ fontSize: 28 }}>
-              <CountUp value={rate} format={(v) => num.dec(v)} />
-              <span className="u">{t('dashboard.usage.mbits')}</span>
-            </div>
-            <div className="lbl" style={{ marginTop: 6 }}>
-              {t('dashboard.usage.throughput')}
-            </div>
-          </div>
-        ) : users !== undefined ? (
-          <div>
-            <div className="kpi" style={{ fontSize: 28 }}>
-              {num.int(users)}
-            </div>
-            <div className="lbl" style={{ marginTop: 6 }}>
-              {t('dashboard.usage.clients')}
-            </div>
-          </div>
-        ) : null}
-      </div>
-      {spark.length > 1 && (
-        <div style={{ margin: '16px -4px 4px' }}>
-          <Spark values={spark} w={300} h={64} />
-        </div>
-      )}
-      {rate !== null && traffic && traffic.capGB > 0 && (
-        <Meter
-          label={t('dashboard.usage.monthly')}
-          value={traffic.bytes / (traffic.capGB * 1024 ** 3)}
-          shown={SizeFormatter.sizeFormat(traffic.bytes)}
-          note={t('dashboard.usage.plan', {
-            cap: fmtInt(traffic.capGB),
-            n: fmtInt(traffic.daysLeft),
-          })}
-        />
-      )}
-    </section>
-  );
-}
-
-function ActivityTile({ nodes, className = 's7' }: { nodes: NodeRef[]; className?: string }) {
+function ActivityTile({ nodes, className = 's12' }: { nodes: NodeRef[]; className?: string }) {
   const { t } = useTranslation();
   const { items, loaded } = useActivity({ page: 1, pageSize: 3 });
   return (
@@ -377,7 +314,7 @@ function NodeCard({
         <FlagDot country={node.country} size={34} />
         <div className="f1">
           <div className="h3">{node.name}</div>
-          <div className="mut num" style={{ fontSize: 12.5 }}>
+          <div className="mut num" style={{ fontSize: 12 }}>
             {offline
               ? t('dashboard.nodes.lastSeen', {
                   ago: node.lastHeartbeat ? relShort(t, node.lastHeartbeat) : '–',
@@ -400,7 +337,7 @@ function NodeCard({
           value={(node.memPct ?? 0) / 100}
           shown={offline ? '–' : undefined}
         />
-        <div className="row sp" style={{ fontSize: 12.5, fontWeight: 650 }}>
+        <div className="row sp" style={{ fontSize: 12, fontWeight: 650 }}>
           <span className="mut">
             {t('dashboard.nodes.traffic')}{' '}
             <b className="num" style={{ color: 'var(--tx)' }}>
@@ -455,7 +392,9 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
   const st = nodeStatus(node);
   const behind = nodes.filter((n) => n.transitive && n.parentGuid && n.parentGuid === node.guid);
   const link = tunnels.find((x) => x.nodeId === node.id);
-  const spark = useSparkHistory(`node:${node.id}`, node.onlineCount ?? 0);
+  const known = node.netUp !== undefined || node.netDown !== undefined;
+  const rate = (((node.netUp ?? 0) + (node.netDown ?? 0)) * 8) / 1e6;
+  const spark = useSparkHistory(`node:${node.id}`, rate);
   return (
     <div className="col" style={{ gap: 18 }}>
       <div className="crumb">
@@ -495,7 +434,15 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
         </section>
       ) : (
         <div className="grid">
-          <section className="tile edge s4" aria-label={t('dashboard.health.title')}>
+          <HeroTile
+            online={node.onlineCount ?? 0}
+            clients={node.clientCount ?? 0}
+            rate={known ? rate : null}
+            spark={spark}
+            tunnels={tunnels.filter((tu) => tu.nodeId === node.id)}
+            ping={node.latencyMs ? { ms: node.latencyMs, to: node.name ?? '' } : null}
+          />
+          <section className="tile edge s6" aria-label={t('dashboard.health.title')}>
             <TileHead
               icon="server"
               title={t('dashboard.health.title')}
@@ -520,7 +467,7 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
               <div className="row sp">
                 <div>
                   <div className="h3">{t('dashboard.xray.core')}</div>
-                  <div className="mut" style={{ fontSize: 12.5 }}>
+                  <div className="mut" style={{ fontSize: 12 }}>
                     {xrayWord(t, node.xrayState, false)}
                     {node.uptimeSecs
                       ? ` · ${t('dashboard.xray.uptime', { n: fmtInt(days(node.uptimeSecs)) })}`
@@ -534,13 +481,7 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
               </div>
             </div>
           </section>
-          <UsageTile
-            online={node.onlineCount ?? 0}
-            rate={null}
-            spark={spark}
-            users={node.clientCount ?? 0}
-          />
-          <section className="tile edge s4" aria-label={t('dashboard.nodes.thisNode')}>
+          <section className="tile edge s6" aria-label={t('dashboard.nodes.thisNode')}>
             <TileHead
               icon="nodes"
               title={t('dashboard.nodes.thisNode')}
@@ -580,7 +521,7 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
                 icon="nodes"
                 title={t('dashboard.nodes.behindTitle', { name: node.name })}
                 right={
-                  <span className="mut" style={{ fontSize: 12.5, fontWeight: 650 }}>
+                  <span className="mut" style={{ fontSize: 12, fontWeight: 650 }}>
                     {t('dashboard.nodes.behindSub', { name: node.name })}
                   </span>
                 }
@@ -594,7 +535,7 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
                         <FlagDot country={b.country} size={34} />
                         <div>
                           <div className="h3">{b.name}</div>
-                          <div className="mut num" style={{ fontSize: 12.5 }}>
+                          <div className="mut num" style={{ fontSize: 12 }}>
                             {t('dashboard.nodes.via', {
                               name: node.name,
                               n: fmtInt(b.latencyMs ?? 0),
@@ -643,6 +584,9 @@ export default function DashboardPage({ tools }: { tools?: ReactNode }) {
     () => nodes.map((n) => ({ id: n.id, name: n.name ?? `#${n.id}`, country: n.country })),
     [nodes],
   );
+  const { tunnels } = useTunnelsQuery();
+  const clients = useClientTotal();
+  const nearest = direct.find((n) => n.status === 'online' && (n.latencyMs ?? 0) > 0);
   const chained = nodes.filter((n) => n.transitive).length;
   const { simple } = useShellPrefs();
   return (
@@ -656,10 +600,22 @@ export default function DashboardPage({ tools }: { tools?: ReactNode }) {
           <NodeView node={active} nodes={nodes} />
         ) : (
           <div className="grid">
-            {!simple && tools}
+            <HeroTile
+              online={online}
+              clients={clients}
+              rate={rate}
+              spark={spark}
+              tunnels={tunnels}
+              ping={nearest?.latencyMs ? { ms: nearest.latencyMs, to: nearest.name ?? '' } : null}
+            />
+            <AlertsTile
+              alerts={alerts}
+              nodes={refs}
+              onOpenNode={select}
+              onRestartXray={xray.start}
+            />
             <HealthTile />
             <TunnelsTile nodes={refs} />
-            <UsageTile online={online} rate={rate} spark={spark} />
             {direct.length > 0 && (
               <section
                 className="s12"
@@ -696,12 +652,7 @@ export default function DashboardPage({ tools }: { tools?: ReactNode }) {
                 </div>
               </section>
             )}
-            <AlertsTile
-              alerts={alerts}
-              nodes={refs}
-              onOpenNode={select}
-              onRestartXray={xray.start}
-            />
+            {!simple && tools}
             <ActivityTile nodes={refs} />
           </div>
         )}

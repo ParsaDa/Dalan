@@ -167,6 +167,18 @@ func (s *Subscriber) format(event eventbus.Event) (string, bool) {
 		if data.More > 0 {
 			fields = append(fields, tr("tgbot.messages.clientTrafficMore", "Count=="+strconv.Itoa(data.More)))
 		}
+	case eventbus.EventTunnelDown, eventbus.EventTunnelUp:
+		data := eventData[eventbus.TunnelHealthData](event.Data)
+		if data == nil {
+			return "", false
+		}
+		title, fields = tr("tgbot.messages.eventTunnelUp", "Name=="+plain(event.Source)), fields[:0]
+		if event.Type == eventbus.EventTunnelDown {
+			title = tr("tgbot.messages.eventTunnelDown", "Name=="+plain(event.Source))
+			fields = append(fields, tr(data.ReasonKey()))
+		} else if data.LatencyMs > 0 {
+			fields = append(fields, fmt.Sprintf("%s: %d ms", tr("discord.fields.delay"), data.LatencyMs))
+		}
 	case eventbus.EventCertExpiring:
 		data := eventData[eventbus.CertificateData](event.Data)
 		if data == nil {

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { PageActions } from '@/components/dl/PageActions';
 
 import Icon from '@/components/dl/Icon';
 import { useSpeedFormatter } from '@/hooks/useSpeedUnit';
@@ -452,18 +453,30 @@ export default function InboundList({
           </h2>
           <p>{t('inbounds.subtitle')}</p>
         </div>
-        <div className="row wrap">
-          <MoreMenu label={t('pages.inbounds.generalActions')} actions={general} />
-          <Btn icon="server" onClick={onPortCheck}>
-            {t('inbounds.portCheck.button')}
-          </Btn>
-          <Btn icon="down" onClick={() => onGeneralAction('import')}>
-            {t('inbounds.import')}
-          </Btn>
-          <Btn kind="pri" icon="plus" onClick={onAddInbound}>
-            {t('pages.inbounds.addInbound')}
-          </Btn>
-        </div>
+        <PageActions
+          menuLabel={t('pages.inbounds.generalActions')}
+          menu={general}
+          actions={[
+            {
+              key: 'port',
+              label: t('inbounds.portCheck.button'),
+              icon: 'server',
+              onSelect: onPortCheck,
+            },
+            {
+              key: 'import',
+              label: t('inbounds.import'),
+              icon: 'down',
+              onSelect: () => onGeneralAction('import'),
+            },
+          ]}
+          primary={{
+            key: 'add',
+            label: t('pages.inbounds.addInbound'),
+            icon: 'plus',
+            onSelect: onAddInbound,
+          }}
+        />
       </div>
       <div className="row wrap sp">
         <div className="chips" role="group" aria-label={t('inbounds.filters')}>
@@ -567,7 +580,7 @@ export default function InboundList({
             </div>
           ) : (
             <div className="tblbox">
-              <table className="tbl" style={{ minWidth: 980 }}>
+              <table className="tbl acts" style={{ minWidth: 980 }}>
                 <thead>
                   <tr>
                     <th>

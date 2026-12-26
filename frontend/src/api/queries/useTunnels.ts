@@ -22,7 +22,7 @@ export type TunnelOptionValues = Record<string, unknown>;
 const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } };
 export const TUNNELS_KEY = ['tunnels'] as const;
 // A tunnel's entry outbound is named tunnel-<name> in the Xray config.
-const TUNNEL_OUTBOUND_PREFIX = 'tunnel-';
+export const TUNNEL_OUTBOUND_PREFIX = 'tunnel-';
 // The API sends null for an empty tag list; the table and form want an array.
 const stringList = z.array(z.string()).nullish();
 const TunnelListSchema = z.array(
@@ -233,6 +233,19 @@ export async function fetchSetupLink(id: number): Promise<string> {
   return msg.obj;
 }
 
+const RealCheckSchema = z.object({
+  ok: z.boolean(),
+  checkedAt: z.number(),
+  latencyMs: z.number(),
+  exitIp: z.string(),
+  exitLoc: z.string(),
+  reason: z.string(),
+  error: z.string(),
+  down: z.boolean(),
+  downSince: z.number(),
+});
+export type RealCheck = z.infer<typeof RealCheckSchema>;
+
 const TunnelStatusSchema = z.object({
   connected: z.boolean(),
   latencyMs: z.number(),
@@ -244,6 +257,8 @@ const TunnelStatusSchema = z.object({
   targetLanes: z.number().optional(),
   lossPct: z.number().optional(),
   history: z.array(z.number()).optional(),
+  // The last scheduled request through the tunnel; an exit end and an older server send none.
+  real: RealCheckSchema.nullish(),
 });
 export type TunnelStatus = z.infer<typeof TunnelStatusSchema>;
 
@@ -253,6 +268,22 @@ async function fetchTunnelStatus(id: number): Promise<TunnelStatus> {
   const validated = parseMsg(msg, TunnelStatusSchema, 'tunnels/status');
   if (!validated.obj) throw new Error('Failed to test tunnel');
   return validated.obj;
+}
+
+// Sends a request through the tunnel now and refreshes its status, so the card shows what came back.
+export function useRealCheck() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const msg = await HttpUtil.post(`/panel/api/tunnels/check/${id}`, undefined, {
+        silent: true,
+      });
+      if (!msg?.success) throw new Error(msg?.msg || 'Failed to test tunnel');
+      return parseMsg(msg, RealCheckSchema, 'tunnels/check').obj as RealCheck;
+    },
+    onSettled: (_result, _error, id) =>
+      qc.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status', id] }),
+  });
 }
 
 // Each test sends a real request through the tunnel, so it runs once a minute, not on every render.

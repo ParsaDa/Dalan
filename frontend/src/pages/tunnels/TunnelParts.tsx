@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Radio } from 'antd';
 
@@ -8,6 +9,7 @@ import { engineRouteReady, PANEL_ROUTE, type EngineRoute } from '@/schemas/engin
 import {
   TUNNELS_KEY,
   useEngineReleases,
+  useRealCheck,
   useTunnelEngine,
   useTunnelMutations,
   type EngineReleaseLookup,
@@ -15,14 +17,21 @@ import {
   type TunnelEngine,
   type TunnelStatus,
 } from '@/api/queries/useTunnels';
+import { useTunnelRate } from '@/api/tunnelRates';
+import { LaneBeam } from '@/pages/tunnels/LaneBeam';
 import { tunnelRow, type NodeRef } from '@/pages/index/dashboard/tunnelRow';
 import { FORWARDER_LABELS, isForwarder } from '@/pages/tunnels/forwardingEngines';
 import Icon from '@/components/dl/Icon';
 import { DropChip } from '@/components/dl/DropChip';
-import { MoreMenu } from '@/components/dl/MoreMenu';
-import { FormModal } from '@/components/dl/overlays';
+import { MoreMenu, type MenuAction } from '@/components/dl/MoreMenu';
+import { FormModal, useToast } from '@/components/dl/overlays';
 import { Badge, Btn, FlagDot, IconBtn, Pill, Spark, Toggle } from '@/components/dl/primitives';
 import { useNum } from '@/components/dl/numbers';
+import { SpeedtestButton } from '@/components/speedtest/SpeedtestButton';
+import { SpeedtestModal } from '@/components/speedtest/SpeedtestModal';
+import { SpeedtestLast, timeAgo } from '@/components/speedtest/SpeedtestLast';
+import { tunnelBlock } from '@/components/speedtest/target';
+import type { SpeedtestOverview } from '@/schemas/speedtest';
 import { SizeFormatter } from '@/utils';
 
 export type TunnelState = 'ok' | 'bad' | 'off' | 'none';
@@ -37,7 +46,12 @@ export interface RowProps {
   onEdit: () => void;
   onCopy: () => void;
   onDelete: () => void;
-  onSpeedtest: () => void;
+  speedtest?: SpeedtestOverview;
+}
+
+function engineLabel(t: TFunction, engine: string): string {
+  if (isForwarder(engine)) return FORWARDER_LABELS[engine];
+  return t(engine === 'rakhsh' ? 'pages.tunnels.engineRakhsh' : 'pages.tunnels.engineBackpack');
 }
 
 function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: TunnelStatus) {
@@ -64,14 +78,25 @@ function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: Tunnel
     traffic,
     routes,
     role: row.role === 'portal' ? t('pages.tunnels.rolePortal') : t('pages.tunnels.roleBridge'),
-    engine: isForwarder(row.engine)
-      ? FORWARDER_LABELS[row.engine]
-      : row.engine === 'rakhsh'
-        ? t('pages.tunnels.engineRakhsh')
-        : t('pages.tunnels.engineBackpack'),
+    engine: engineLabel(t, row.engine),
     mode: row.mode === 'direct' ? t('pages.tunnels.modeDirect') : t('pages.tunnels.modeReverse'),
     layer: row.transport || String(row.options?.carrier ?? '') || t('tunnels.layer3'),
   };
+}
+
+// Why a tunnel that looks connected still counts as down: two requests in a row did not get through it.
+function realProblem(t: TFunction, status?: TunnelStatus): string {
+  const real = status?.real;
+  return real?.down ? t(`tunnels.real.${real.reason}`) : '';
+}
+
+function realNote(t: TFunction, language: string, status?: TunnelStatus): string {
+  const real = status?.real;
+  if (!real) return '';
+  const ago = (at: number) => timeAgo(at * 1000, Date.now(), language);
+  if (real.down)
+    return `${realProblem(t, status)} · ${t('tunnels.real.since', { when: ago(real.downSince) })}`;
+  return real.ok ? t('tunnels.real.passed', { ms: real.latencyMs, when: ago(real.checkedAt) }) : '';
 }
 
 function StatePill({ state, status }: { state: TunnelState; status?: TunnelStatus }) {
@@ -83,32 +108,69 @@ function StatePill({ state, status }: { state: TunnelState; status?: TunnelStatu
     off: 'tunnels.filter.off',
   } as const;
   return (
-    <span title={state === 'bad' ? status?.error : undefined}>
+    <span title={state === 'bad' ? status?.real?.error || status?.error : undefined}>
       <Pill status={state}>
         {state === 'ok'
           ? t('pages.tunnels.statusConnected')
           : state === 'bad'
-            ? t('pages.tunnels.statusDown')
+            ? t(realProblem(t, status) ? 'tunnels.real.down' : 'pages.tunnels.statusDown')
             : t(map.off)}
       </Pill>
     </span>
   );
 }
 
-// Only an enabled entry tunnel with a relay can be tested, because the test goes through the relay.
-function canSpeedtest(row: ServerTunnel): boolean {
-  return row.role === 'portal' && row.enable && !row.managePort && row.relayPort > 0;
+type RowActions = Pick<RowProps, 'row' | 'onEdit' | 'onCopy' | 'onDelete'>;
+
+function useProbeAgain(row: ServerTunnel) {
+  const qc = useQueryClient();
+  const { t } = useTranslation();
+  const num = useNum();
+  const toast = useToast();
+  const { mutate, isPending } = useRealCheck();
+  return () => {
+    // Only the entry end can send through the tunnel; the exit end just reads its engine again.
+    if (row.role !== 'portal')
+      return void qc.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status', row.id] });
+    if (isPending) return;
+    toast(t('tunnels.real.testing', { name: row.name }));
+    mutate(row.id, {
+      onSuccess: (r) =>
+        r.ok
+          ? toast(
+              t('tunnels.real.result', {
+                name: row.name,
+                ms: num.int(r.latencyMs),
+                exit: [r.exitLoc, r.exitIp].filter(Boolean).join(' '),
+              }),
+            )
+          : toast(`${row.name}: ${t(`tunnels.real.${r.reason}`)}`, 'bad'),
+      onError: (e) => toast(e.message, 'bad'),
+    });
+  };
 }
 
-function Actions({
-  row,
-  onEdit,
-  onCopy,
-  onDelete,
-  onSpeedtest,
-}: Pick<RowProps, 'row' | 'onEdit' | 'onCopy' | 'onDelete' | 'onSpeedtest'>) {
+function baseMenu(t: TFunction, { row, onCopy, onDelete }: RowActions): MenuAction[] {
+  const copy: MenuAction = {
+    key: 'copy',
+    label: t('pages.tunnels.copyLink'),
+    icon: 'copy',
+    onSelect: onCopy,
+  };
+  const del: MenuAction = {
+    key: 'del',
+    label: `${t('delete')} ${row.name}`,
+    icon: 'trash',
+    danger: true,
+    onSelect: onDelete,
+  };
+  return row.role === 'portal' ? [copy, del] : [del];
+}
+
+function Actions(p: RowActions) {
+  const { row, onEdit } = p;
   const { t } = useTranslation();
-  const qc = useQueryClient();
+  const probeAgain = useProbeAgain(row);
   return (
     <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
       {!row.managePort && (
@@ -119,39 +181,17 @@ function Actions({
           small
           icon="refresh"
           label={`${t('tunnels.test')} ${row.name}`}
-          onClick={() => qc.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status', row.id] })}
+          onClick={probeAgain}
         />
       )}
-      {canSpeedtest(row) && (
-        <IconBtn
-          small
-          icon="bolt"
-          label={`${t('tunnels.speedtest.open')} ${row.name}`}
-          onClick={onSpeedtest}
+      {!row.managePort && (
+        <SpeedtestButton
+          target={{ kind: 'tunnel', id: row.id, name: row.name }}
+          name={row.name}
+          block={tunnelBlock(row)}
         />
       )}
-      <MoreMenu
-        label={`${t('pages.nodes.actions')} ${row.name}`}
-        actions={[
-          ...(row.role === 'portal'
-            ? [
-                {
-                  key: 'copy',
-                  label: t('pages.tunnels.copyLink'),
-                  icon: 'copy' as const,
-                  onSelect: onCopy,
-                },
-              ]
-            : []),
-          {
-            key: 'del',
-            label: `${t('delete')} ${row.name}`,
-            icon: 'trash' as const,
-            danger: true,
-            onSelect: onDelete,
-          },
-        ]}
-      />
+      <MoreMenu label={`${t('pages.nodes.actions')} ${row.name}`} actions={baseMenu(t, p)} />
     </div>
   );
 }
@@ -167,7 +207,7 @@ function LatencySpark({ status }: { status?: TunnelStatus }) {
 }
 
 export function TunnelRow(p: RowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const num = useNum();
   const x = useRowText(p.row, p.nodes, p.status);
   const latency = p.status?.connected && p.status.latencyMs > 0 ? p.status.latencyMs : 0;
@@ -205,6 +245,7 @@ export function TunnelRow(p: RowProps) {
             {x.detail}
           </div>
         )}
+        <SpeedtestLast entry={p.speedtest} />
       </td>
       <td>
         <LatencySpark status={p.status} />
@@ -216,10 +257,15 @@ export function TunnelRow(p: RowProps) {
             {x.exit}
           </div>
         )}
+        {realNote(t, i18n.language, p.status) && (
+          <div className="mut" style={{ fontSize: 12, marginTop: 4, whiteSpace: 'normal' }}>
+            {realNote(t, i18n.language, p.status)}
+          </div>
+        )}
       </td>
       <td>
         {x.traffic && (
-          <bdi className="num" style={{ fontSize: 12.5 }}>
+          <bdi className="num" style={{ fontSize: 12 }}>
             {x.traffic}
           </bdi>
         )}
@@ -234,21 +280,15 @@ export function TunnelRow(p: RowProps) {
         </div>
       </td>
       <td>
-        <Actions
-          row={p.row}
-          onEdit={p.onEdit}
-          onCopy={p.onCopy}
-          onDelete={p.onDelete}
-          onSpeedtest={p.onSpeedtest}
-        />
+        <Actions row={p.row} onEdit={p.onEdit} onCopy={p.onCopy} onDelete={p.onDelete} />
       </td>
     </tr>
   );
 }
 
-// The phone layout of one tunnel, and a row of a node's card: the same facts as a table row, stacked.
-export function TunnelCard(p: RowProps & { spark?: boolean }) {
-  const { t } = useTranslation();
+// The phone layout of one table row: the same facts, stacked.
+export function TunnelCard(p: RowProps) {
+  const { t, i18n } = useTranslation();
   const num = useNum();
   const x = useRowText(p.row, p.nodes, p.status);
   const latency = p.status?.connected && p.status.latencyMs > 0 ? p.status.latencyMs : 0;
@@ -281,9 +321,12 @@ export function TunnelCard(p: RowProps & { spark?: boolean }) {
         )}
       </div>
       <div className="mut" style={{ fontSize: 12 }}>
-        {[x.role, x.exit, x.detail].filter(Boolean).join(' · ')}
+        {[x.role, x.exit, x.detail, realNote(t, i18n.language, p.status)]
+          .filter(Boolean)
+          .join(' · ')}
       </div>
-      {p.spark && <LatencySpark status={p.status} />}
+      <SpeedtestLast entry={p.speedtest} />
+      <LatencySpark status={p.status} />
       <div className="row sp">
         {x.traffic ? (
           <bdi className="num mut" style={{ fontSize: 12 }}>
@@ -292,46 +335,97 @@ export function TunnelCard(p: RowProps & { spark?: boolean }) {
         ) : (
           <span />
         )}
-        <Actions
-          row={p.row}
-          onEdit={p.onEdit}
-          onCopy={p.onCopy}
-          onDelete={p.onDelete}
-          onSpeedtest={p.onSpeedtest}
-        />
+        <Actions row={p.row} onEdit={p.onEdit} onCopy={p.onCopy} onDelete={p.onDelete} />
       </div>
     </div>
   );
 }
 
-// TunnelGroup is one node's card: its flag and name, how many of its tunnels work, and each tunnel.
-export function TunnelGroup({
-  title,
-  country,
-  rows,
-}: {
-  title: string;
-  country?: string;
-  rows: RowProps[];
-}) {
-  const { t } = useTranslation();
-  const up = rows.filter((r) => r.state === 'ok').length;
+// A small card: the tunnel drawn as a corridor whose light is as thick as the traffic it carries now.
+export function TunnelLane(p: RowProps) {
+  const { row, state, status } = p;
+  const { t, i18n } = useTranslation();
+  const num = useNum();
+  const x = useRowText(row, p.nodes, status);
+  const rate = useTunnelRate(row.name);
+  const probeAgain = useProbeAgain(row);
+  const [speedtest, setSpeedtest] = useState(false);
+  // Xray counts traffic only where the tunnel is an Xray outbound, which is an entry with a relay.
+  const counted = row.role === 'portal' && !row.managePort && row.relayPort > 0;
+  const latency = status?.connected && status.latencyMs > 0 ? status.latencyMs : 0;
+  const ping = latency ? t('tunnels.ms', { n: num.int(latency) }) : '';
+  const live =
+    counted && rate !== null
+      ? t('tunnels.lane.mbps', { n: num.dec(rate, rate > 0 && rate < 10 ? 1 : 0) })
+      : '';
+  const [headline, note] =
+    state === 'ok'
+      ? live
+        ? [live, [ping, realNote(t, i18n.language, status)].filter(Boolean).join(' · ')]
+        : [ping || t('pages.tunnels.statusConnected'), realNote(t, i18n.language, status)]
+      : state === 'bad'
+        ? status?.real?.down
+          ? [t('tunnels.real.down'), realNote(t, i18n.language, status)]
+          : [t('pages.tunnels.statusDown'), t('tunnels.lane.noAnswer')]
+        : [state === 'off' ? t('tunnels.filter.off') : '–', ''];
+  const testing = p.speedtest?.running || p.speedtest?.queued;
+  const own = !row.managePort;
+  const menu: MenuAction[] = [
+    ...(own ? [{ key: 'edit', label: t('edit'), icon: 'edit' as const, onSelect: p.onEdit }] : []),
+    ...(own && row.enable
+      ? [
+          {
+            key: 'test',
+            label: t('tunnels.test'),
+            icon: 'refresh' as const,
+            onSelect: probeAgain,
+          },
+        ]
+      : []),
+    ...(own
+      ? [
+          {
+            key: 'speed',
+            label: t('tunnels.speedtest.open'),
+            icon: 'bolt' as const,
+            onSelect: () => setSpeedtest(true),
+          },
+        ]
+      : []),
+    ...baseMenu(t, p),
+  ];
   return (
-    <section className="tile" data-group={title} aria-label={title}>
-      <div className="row" style={{ gap: 10, marginBottom: 10 }}>
-        <FlagDot country={country} size={30} />
-        <b className="f1" style={{ fontSize: 16 }}>
-          {title}
+    <section className={`tile lane is-${state}`} data-tunnel={row.name} aria-label={row.name}>
+      <div className="lane-top">
+        <FlagDot country={x.info.country} size={32} />
+        <div className="f1">
+          <b>{x.info.to}</b>
+          <small>
+            {[x.info.to === row.name ? '' : row.name, x.engine].filter(Boolean).join(' · ')}
+          </small>
+        </div>
+        <Toggle
+          on={row.enable}
+          label={`${t('tunnels.enable')} ${row.name}`}
+          onChange={p.onToggle}
+        />
+      </div>
+      <LaneBeam state={state} rate={counted ? rate : null} />
+      <div className="lane-foot">
+        <b
+          className="num"
+          title={state === 'bad' ? status?.real?.error || status?.error : undefined}
+        >
+          <bdi>{headline}</bdi>
         </b>
-        <Pill status={up === rows.length ? 'ok' : up === 0 ? 'bad' : 'warn'}>
-          {t('tunnels.groupUp', { up, n: rows.length })}
-        </Pill>
+        <span className="num f1">{testing ? <SpeedtestLast entry={p.speedtest} /> : note}</span>
+        <MoreMenu label={`${t('pages.nodes.actions')} ${row.name}`} actions={menu} />
       </div>
-      <div className="list">
-        {rows.map((r) => (
-          <TunnelCard key={r.row.id} {...r} spark />
-        ))}
-      </div>
+      <SpeedtestModal
+        target={speedtest ? { kind: 'tunnel', id: row.id, name: row.name } : null}
+        block={tunnelBlock(row)}
+        onClose={() => setSpeedtest(false)}
+      />
     </section>
   );
 }
@@ -346,8 +440,27 @@ function releaseLookup(
   return { engine, nodeId, route: nodeId ? PANEL_ROUTE : route };
 }
 
+// A stopped engine row at the page end is easy to miss, so tunnels without their engine say so on top.
+export function MissingEngines({ tunnels }: { tunnels: readonly ServerTunnel[] }) {
+  const used = new Set(tunnels.filter((tu) => tu.enable).map((tu) => tu.engine as TunnelEngine));
+  return [...used].map((engine) => <MissingEngine key={engine} engine={engine} />);
+}
+
+function MissingEngine({ engine }: { engine: TunnelEngine }) {
+  const { t } = useTranslation();
+  const { data: info } = useTunnelEngine(engine);
+  if (info?.installed !== false) return null;
+  const label = engineLabel(t, engine);
+  return (
+    <div className="tile edge st-warn row" role="alert" style={{ padding: '10px 14px' }}>
+      <Icon name="alert" size={16} />
+      <span className="f1">{t('pages.tunnels.engineMissing', { engine: label })}</span>
+    </div>
+  );
+}
+
 // One engine: its release and tunnel count, with install, update and the download route in Options.
-export function EngineCard({
+export function EngineRow({
   engine,
   label,
   blurb,
@@ -413,50 +526,41 @@ export function EngineCard({
     if (report(msg)) setOpen(false);
   };
   return (
-    <section className={`tile edge s4${info && !installed ? ' st-warn' : ''}`}>
-      <div className="row sp" style={{ marginBottom: 10 }}>
-        <div className="row">
-          <span className="ico acc">
-            <Icon name="engine" />
-          </span>
-          <div>
-            <div className="h3">{label}</div>
-            <div className="mut num" style={{ fontSize: 12 }}>
-              {info
-                ? installed
-                  ? t('pages.tunnels.engineVersion', {
-                      engine: label,
-                      version: info.version || t('pages.tunnels.engineVersionUnknown'),
-                    })
-                  : t('pages.tunnels.engineMissing', { engine: label })
-                : '…'}
-            </div>
-          </div>
+    <div className="li engine-row">
+      <span className="ico acc">
+        <Icon name="engine" />
+      </span>
+      <div className="f1" style={{ minWidth: 0 }}>
+        <div className="row wrap" style={{ gap: 8 }}>
+          <span className="h3">{label}</span>
+          {info && (
+            <Pill status={installed ? 'ok' : count > 0 ? 'warn' : 'off'}>
+              {installed ? t('tunnels.installed') : t('tunnels.notInstalled')}
+            </Pill>
+          )}
+          {info?.version && (
+            <bdi className="mut num" style={{ fontSize: 12 }}>
+              {info.version}
+            </bdi>
+          )}
+          {count > 0 && <span className="badge">{t('tunnels.count', { n: num.int(count) })}</span>}
         </div>
-        {info && (
-          <Pill status={installed ? 'ok' : 'warn'}>
-            {installed ? t('tunnels.installed') : t('tunnels.notInstalled')}
-          </Pill>
-        )}
+        <div className="mut" style={{ fontSize: 12 }}>
+          {info && !installed && count > 0
+            ? t('pages.tunnels.engineMissingHint', { engine: label })
+            : blurb}
+        </div>
       </div>
-      <p className="mut" style={{ margin: '0 0 12px', fontSize: 13 }}>
-        {info && !installed && count > 0
-          ? t('pages.tunnels.engineMissingHint', { engine: label })
-          : blurb}
-      </p>
-      <div className="row sp">
-        <span className="badge">{t('tunnels.count', { n: num.int(count) })}</span>
-        {!builtIn && (
-          <Btn
-            size="sm"
-            icon="settings"
-            aria-label={t('tunnels.engineOptions', { engine: label })}
-            onClick={openOptions}
-          >
-            {t('tunnels.options')}
-          </Btn>
-        )}
-      </div>
+      {!builtIn && (
+        <Btn
+          size="sm"
+          icon={installed ? 'settings' : 'down'}
+          aria-label={t('tunnels.engineOptions', { engine: label })}
+          onClick={openOptions}
+        >
+          {installed || !info ? t('tunnels.options') : t('health.install')}
+        </Btn>
+      )}
       <FormModal
         open={open}
         onClose={() => setOpen(false)}
@@ -554,6 +658,6 @@ export function EngineCard({
           </div>
         </div>
       </FormModal>
-    </section>
+    </div>
   );
 }

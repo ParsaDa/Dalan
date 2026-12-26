@@ -238,11 +238,11 @@ test('a carrier row names its engine and the Other engines filter lists only tho
 test('kernel carriers show up only once the advanced engines are switched on, and have nothing to install', async () => {
   openTunnels();
 
-  expect(await screen.findByText(/BackPack engine/)).toBeTruthy();
-  expect(screen.queryByText(/Kernel carriers engine/)).toBeNull();
+  expect(await screen.findByRole('button', { name: 'BackPack options' })).toBeTruthy();
+  expect(screen.queryByText('Kernel carriers')).toBeNull();
   fireEvent.click(screen.getByRole('switch', { name: 'Advanced engines' }));
 
-  expect(await screen.findByText(/Kernel carriers engine v1.0.0/)).toBeTruthy();
+  expect(await screen.findAllByText('Kernel carriers')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Kernel carriers options' })).toBeNull();
 });
 
@@ -250,7 +250,7 @@ test('a tunnel already on a kernel carrier keeps the advanced engines in view', 
   listed = [{ ...carrierPortal, id: 21, name: 'kc9' }];
   openTunnels();
 
-  expect(await screen.findByText(/Kernel carriers engine v1.0.0/)).toBeTruthy();
+  expect(await screen.findAllByText('Kernel carriers')).toBeTruthy();
   expect(
     screen.getByRole('switch', { name: 'Advanced engines' }).getAttribute('aria-checked'),
   ).toBe('true');
@@ -301,5 +301,6 @@ test('a C-Tunnel entry with a relay offers a speed test through the tunnel', asy
   openTunnels();
 
   expect(await screen.findByRole('button', { name: 'Speed test gm2' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Speed test gm3' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Speed test gm3' }));
+  expect(await screen.findByText(/only carries forwarded ports/)).toBeTruthy();
 });

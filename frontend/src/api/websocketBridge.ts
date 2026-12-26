@@ -5,6 +5,7 @@ import { isLegacyInboundQuery } from './inboundInvalidation';
 import { getSharedWebSocketClient } from '@/api/websocket';
 import { keys } from '@/api/queryKeys';
 import { isRecentLocalInvalidate } from '@/api/invalidationTracker';
+import { feedTunnelRates } from '@/api/tunnelRates';
 import { TUNNELS_KEY, withLiveTraffic, type ServerTunnel } from '@/api/queries/useTunnels';
 
 type Handler = (payload: unknown) => void;
@@ -39,6 +40,7 @@ export function useWebSocketBridge() {
     const onOutbounds: Handler = (payload) => {
       if (!Array.isArray(payload)) return;
       queryClient.setQueryData(keys.xray.outboundsTraffic(), payload);
+      feedTunnelRates(payload, Date.now());
       queryClient.setQueryData<ServerTunnel[]>(TUNNELS_KEY, (tunnels) =>
         tunnels ? withLiveTraffic(tunnels, payload) : tunnels,
       );

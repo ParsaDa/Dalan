@@ -82,7 +82,7 @@ func TestRunMeasuresPingDownloadAndUploadAgainstTheFastestServer(t *testing.T) {
 	fast := newFakeServer(t, 0)
 	list := listServer(t, http.StatusOK, slow.entry("1"), fast.entry("2"))
 
-	var phases []Phase
+	var phases []SpeedtestPhase
 	res, err := Run(context.Background(), fastConfig(list), func(u Update) {
 		if len(phases) == 0 || phases[len(phases)-1] != u.Phase {
 			phases = append(phases, u.Phase)
@@ -103,7 +103,7 @@ func TestRunMeasuresPingDownloadAndUploadAgainstTheFastestServer(t *testing.T) {
 	if slow.uploaded.Load() != 0 {
 		t.Fatal("the slower server was used for the speed phases")
 	}
-	want := []Phase{PhaseServers, PhaseSelect, PhasePing, PhaseDownload, PhaseUpload}
+	want := []SpeedtestPhase{PhaseServers, PhaseSelect, PhasePing, PhaseDownload, PhaseUpload}
 	if fmt.Sprint(phases) != fmt.Sprint(want) {
 		t.Fatalf("phases = %v, want %v", phases, want)
 	}

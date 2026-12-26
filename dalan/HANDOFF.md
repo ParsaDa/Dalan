@@ -30,7 +30,20 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 
 ## State of the repository
 
-**0.8.0** (3x-ui 3.13.0) is the newest version; its list is in `dalan/RELEASE_NOTES_0.8.0.md`. What a maintainer needs beyond that:
+**0.8.1** is the newest version; its list is in `dalan/RELEASE_NOTES_0.8.1.md`. What a maintainer needs beyond that:
+
+- Connection test: `internal/tunnel/linktest/`. The exit server dials the entry server over TLS pinned to the link's token, and each method is a real tunnel made with the panel's own `tunnel.NewPortal` and `tunnel.SetupLink`, so a new engine method is covered without extra code. The picture above the results is `frontend/src/pages/tunnels/WayOut.tsx`; it is drawn from the same rows as the table, on both servers. Carriers that move only datagrams are measured over QUIC. `pck` and `faketcp` run on the third port because they cannot take one in TIME_WAIT.
+- Speed test: `internal/speedtest/` (`link.go` is the protocol between two servers; `U` is the counted upload, `u` the one older servers know). Reverse-tag tunnels are reached through `internal/tunnel/tunnelroute/reverse_speedtest.go`.
+- Look: `<body>` carries `lk-<look>` and, in Day and night, `hr-<part>`; `hooks/useTheme.tsx` sets them and `styles/dalan/looks.css` redefines the tokens for each. A new look needs an id in `lib/theme/look.ts`, a token block for dark and light, and a preview in `themes-page.css`. The look is kept in localStorage and the photo in IndexedDB (`lib/theme/photo.ts`), never on the server.
+- Tunnel card speed: `api/tunnelRates.ts` turns two websocket `outbounds` pushes into Mbit/s, so only an entry with a relay has one.
+- **Owner's rule: color follows the server being viewed**, so tunnel cards never take the color of the server at the other end.
+- Real tunnel test: `internal/tunnel/watch.go` and `service/tunnel_watch.go`, every 30 s from the entry server. Two misses in a row raise the alert. **Owner's rule: it never changes a route by itself.**
+- Services page: `internal/sitecheck/` holds the list (`catalog.go`) and the ping. Connect time through a tunnel is not a ping, because the relay answers before the exit dials; the ping is an HTTP/2 PING, or the time to the refusal of a request without a host name.
+- Site report: `internal/sitelog/`. **Owner's rules: off for every client until switched on, seven days at most, nothing kept for anyone else.** Switching off deletes the client's records. The core's log lines are its only source, so check `tracker.go` against the new wording on every Xray update. A failure behind a tunnel's exit cannot be seen from the entry server.
+- A busy port is explained by `internal/portcheck/inuse.go`; use `portcheck.Explain` for any new listener.
+- Not verified: either test across a real filtered link, and the service list against the real sites (the build machine cannot reach them; stand-ins were used).
+
+**0.8.0** (3x-ui 3.13.0) came before it; its list is in `dalan/RELEASE_NOTES_0.8.0.md`. What a maintainer needs beyond that:
 
 - Certificates: `internal/certstore/` (check, store, serve, ACME over port 80), `internal/web/service/certificate.go`, page `frontend/src/pages/certificates/`. The database holds the PEM, `<db folder>/certs/` the files. **Owner's rule: a certificate or private key never goes to a node**; `refuseStoredCertificate` enforces it.
 - Tunnel pools and the dashboard's traffic map are gone. A balancer over `tunnel-<name>` outbounds replaces a pool.

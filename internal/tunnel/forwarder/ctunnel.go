@@ -22,7 +22,6 @@ import (
 
 const (
 	ctunnelKernel = "ctunnel-kernel.sh"
-	ctunnelCLI    = "ctunnel-cli"
 	ctunnelMTU    = 1280
 	ctunnelPad    = 16
 )
@@ -31,7 +30,7 @@ const (
 // that ctunnel-kernel.sh makes and points the entry's ports at, or for the port methods by itself.
 var ctunnelEngine = Engine{
 	ID: model.TunnelEngineCTunnel, Label: "C-Tunnel gaming", Repo: "CIAUB/C-Tunnel", Pinned: "v2.2.0",
-	Companions: []string{ctunnelKernel, ctunnelCLI},
+	Companions: []string{ctunnelKernel},
 	Transports: []ForwardingTransport{
 		{ID: "game-udp", Label: "Game UDP (lowest delay)", Reverse: true, Direct: true},
 		{ID: "game-fec", Label: "Game FEC (rebuilds a lost packet)", Reverse: true, Direct: true},
@@ -189,8 +188,8 @@ var ctunnelOptions = []ForwardingSetting{
 	},
 	{
 		Key: "mtu", Choices: []string{"1200", "1280", "1320", "1360", "1400", "1420", "1440"}, Default: "1280", Methods: ctunnelInterfaces,
-		Label:   "Tunnel MTU for the interface methods. Raise it to what the connection test recommends; lower it if big transfers stall",
-		LabelFa: "MTU تانل برای روش\u200cهای کارت شبکه\u200cدار. تا عدد پیشنهادی تست اتصال بالا ببرید؛ اگر انتقال\u200cهای بزرگ گیر می\u200cکنند کمش کنید",
+		Label:   "Tunnel MTU for the interface methods. A higher one carries a little more per packet; lower it if big transfers stall",
+		LabelFa: "MTU تانل برای روش\u200cهای کارت شبکه\u200cدار. عدد بزرگ\u200cتر در هر بسته کمی بیشتر جا می\u200cدهد؛ اگر انتقال\u200cهای بزرگ گیر می\u200cکنند کمش کنید",
 	},
 }
 
@@ -226,7 +225,7 @@ func ctunnelAsset(_, arch string) (Asset, error) {
 	}
 	return Asset{
 		Name: "ctunnel-offline-" + cpu + ".zip", Member: "ctunnel-engine-linux-" + cpu,
-		Extras: map[string]string{ctunnelKernel: ctunnelKernel, ctunnelCLI: "ctunnel-linux-" + cpu},
+		Extras: map[string]string{ctunnelKernel: ctunnelKernel},
 	}, nil
 }
 

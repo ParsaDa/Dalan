@@ -122,9 +122,7 @@ export default function OutboundFormModal({
 
   const isEdit = outboundProp != null;
   const editingOpenVPN = String(outboundProp?.protocol ?? '').toLowerCase() === 'openvpn';
-  const title = isEdit
-    ? `${t('edit')} ${t('pages.xray.Outbounds')}`
-    : `+ ${t('pages.xray.Outbounds')}`;
+  const title = isEdit ? t('outbounds.editTitle') : t('outbounds.add');
   const okText = isEdit ? t('pages.clients.submitEdit') : t('create');
 
   const tag = (useWatch({ control: methods.control, name: 'tag' }) ?? '') as string;

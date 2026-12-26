@@ -6,17 +6,30 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 import Icon from '@/components/dl/Icon';
+import { PageActions } from '@/components/dl/PageActions';
 import { IlloEmpty, IlloOffline } from '@/components/dl/Illustrations';
 import { FormModal, Modal as DlModal } from '@/components/dl/overlays';
 import { Btn, Chip, Empty as DlEmpty, Seg, Sk, Toggle } from '@/components/dl/primitives';
 import { fmtInt } from '@/components/dl/numbers';
-import { SpeedtestTile } from '@/pages/index/dashboard/SpeedtestTile';
-import { EngineCard, TunnelCard, TunnelGroup, TunnelRow, type RowProps } from './TunnelParts';
-import { tunnelRow } from '@/pages/index/dashboard/tunnelRow';
+import {
+  EngineRow,
+  MissingEngines,
+  TunnelCard,
+  TunnelLane,
+  TunnelRow,
+  type RowProps,
+} from './TunnelParts';
 import ConfigReverse from './ConfigReverse';
 import LinkTestModal from './LinkTestModal';
 import PortTest from './PortTest';
-import { TunnelSpeedtest } from './TunnelSpeedtest';
+import { useSpeedtestOverview } from '@/api/queries/useSpeedtest';
+import { SpeedtestModal } from '@/components/speedtest/SpeedtestModal';
+import {
+  reverseBlock,
+  targetOf,
+  tunnelBlock,
+  type SpeedtestTarget,
+} from '@/components/speedtest/target';
 import TunnelEditModal from './TunnelEditModal';
 import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
 import MethodSelect from './MethodSelect';
@@ -49,6 +62,7 @@ import {
   useTunnelMutations,
   useTunnelOptions,
   TUNNELS_KEY,
+  useRealCheck,
   useTunnelStatuses,
   useTunnelsQuery,
   type NewPortalValues,
@@ -90,7 +104,7 @@ export default function TunnelsPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { isMobile: narrow } = useMediaQuery(700);
-  // Cards group the tunnels by node; the table stays for a dense look. The choice is remembered.
+  // Cards show the traffic of each tunnel at a glance; the table stays for a dense look. The choice is remembered.
   const [view, setView] = useState<'cards' | 'table'>(() =>
     localStorage.getItem(TUNNELS_VIEW_KEY) === 'table' ? 'table' : 'cards',
   );
@@ -294,7 +308,7 @@ export default function TunnelsPage() {
       ? 'off'
       : tu.managePort
         ? 'none'
-        : statusOf(tu.id)?.connected
+        : statusOf(tu.id)?.connected && !statusOf(tu.id)?.real?.down
           ? 'ok'
           : statusOf(tu.id)
             ? 'bad'
@@ -311,6 +325,20 @@ export default function TunnelsPage() {
           ? tu.engine === filter
           : stateOf(tu) === filter,
   );
+  const speeds = useSpeedtestOverview();
+  const testable: SpeedtestTarget[] = [
+    ...tunnels
+      .filter((tu) => !tu.managePort && !tunnelBlock(tu))
+      .map((tu) => ({ kind: 'tunnel' as const, id: tu.id, name: tu.name })),
+    ...configReverse
+      .filter((tu) => !reverseBlock(tu))
+      .map((tu) => ({ kind: 'reverse' as const, tag: tu.tag })),
+  ];
+  const activeTargets = speeds.list
+    .filter((o) => o.running || o.queued)
+    .sort((a, b) => Number(a.running) - Number(b.running))
+    .map((o) => targetOf(o.target));
+  const speedsActive = activeTargets.length > 0;
   const rowProps = (row: ServerTunnel): RowProps => ({
     row,
     nodes: nodeRefs,
@@ -322,13 +350,19 @@ export default function TunnelsPage() {
     onEdit: () => setEditing(row),
     onCopy: () => copyLink(row.id),
     onDelete: () => setDeleting(row),
-    onSpeedtest: () => setSpeedtesting(row),
+    speedtest: speeds.of(String(row.id)),
   });
   const [deleting, setDeleting] = useState<ServerTunnel | null>(null);
-  const [speedtesting, setSpeedtesting] = useState<ServerTunnel | null>(null);
+  const [serverSpeedOpen, setServerSpeedOpen] = useState(false);
   const [linkTestOpen, setLinkTestOpen] = useState(false);
   const [removeHere, setRemoveHere] = useState<{ row: ServerTunnel; reason: string } | null>(null);
-  const testAll = () => queryClient.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status'] });
+  const engineCount = (id: TunnelEngine) => tunnels.filter((tu) => tu.engine === id).length;
+  const { mutate: checkReal } = useRealCheck();
+  const testAll = () => {
+    const entries = tunnels.filter((tu) => tu.enable && !tu.managePort && tu.role === 'portal');
+    for (const tu of entries) checkReal(tu.id);
+    void queryClient.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status'] });
+  };
   const count = (f: typeof filter) =>
     tunnels.filter((tu) =>
       f === 'forwarding'
@@ -348,20 +382,52 @@ export default function TunnelsPage() {
           </h2>
           <p>{t('tunnels.subtitle')}</p>
         </div>
-        <div className="row wrap">
-          <Btn icon="refresh" onClick={testAll}>
-            {t('tunnels.testAll')}
-          </Btn>
-          <Btn icon="activity" onClick={() => setLinkTestOpen(true)}>
-            {t('pages.tunnels.linktest.button')}
-          </Btn>
-          <Btn icon="down" onClick={() => setImportOpen(true)}>
-            {t('pages.tunnels.importLink')}
-          </Btn>
-          <Btn kind="pri" icon="plus" onClick={() => setPortalOpen(true)}>
-            {t('pages.tunnels.newPortal')}
-          </Btn>
-        </div>
+        <PageActions
+          primary={{
+            key: 'new',
+            label: t('pages.tunnels.newPortal'),
+            icon: 'plus',
+            onSelect: () => setPortalOpen(true),
+          }}
+          actions={[
+            {
+              key: 'link',
+              label: t('pages.tunnels.linktest.button'),
+              icon: 'activity',
+              onSelect: () => setLinkTestOpen(true),
+            },
+            {
+              key: 'speed',
+              label: t('tunnels.speedtest.server'),
+              icon: 'bolt',
+              onSelect: () => setServerSpeedOpen(true),
+            },
+            {
+              key: 'import',
+              label: t('pages.tunnels.importLink'),
+              icon: 'down',
+              onSelect: () => setImportOpen(true),
+            },
+          ]}
+          menu={[
+            { key: 'test', label: t('tunnels.testAll'), icon: 'refresh', onSelect: testAll },
+            speedsActive
+              ? {
+                  key: 'speeds-stop',
+                  label: t('tunnels.speedtest.stopAll'),
+                  icon: 'x',
+                  // The waiting ones go first, or each stop would start the next one in line.
+                  onSelect: () => speeds.all.mutate({ action: 'stop', targets: activeTargets }),
+                }
+              : {
+                  key: 'speeds',
+                  label: t('tunnels.speedtest.all'),
+                  icon: 'bolt',
+                  disabled: testable.length === 0,
+                  onSelect: () => speeds.all.mutate({ action: 'start', targets: testable }),
+                },
+          ]}
+        />
       </div>
       {!fetched ? (
         <section className="tile">
@@ -383,76 +449,33 @@ export default function TunnelsPage() {
         </section>
       ) : (
         <>
-          <div className="row" style={{ gap: 8 }}>
-            <Toggle
-              on={showAdvanced}
-              label={t('tunnels.advancedEngines')}
-              disabled={tunnels.some((tu) => isBuiltIn(tu.engine))}
-              onChange={setAdvancedEngines}
-            />
-            <span className="mut" style={{ fontSize: 13 }}>
-              {t('tunnels.advancedEnginesHint')}
-            </span>
-          </div>
-          <div className="grid">
-            <EngineCard
-              engine="backpack"
-              label={t('pages.tunnels.engineBackpack')}
-              blurb={t('tunnels.backpackBlurb')}
-              count={tunnels.filter((tu) => tu.engine === 'backpack').length}
-              nodes={nodeRefs}
-              report={report}
-            />
-            <EngineCard
-              engine="rakhsh"
-              label={t('pages.tunnels.engineRakhsh')}
-              blurb={t('tunnels.rakhshBlurb')}
-              count={tunnels.filter((tu) => tu.engine === 'rakhsh').length}
-              nodes={nodeRefs}
-              report={report}
-            />
-            {visibleForwarders.map((id) => (
-              <EngineCard
-                key={id}
-                engine={id}
-                builtIn={isBuiltIn(id)}
-                label={FORWARDER_LABELS[id]}
-                blurb={t(`tunnels.blurb.${id}`)}
-                count={tunnels.filter((tu) => tu.engine === id).length}
-                nodes={nodeRefs}
-                report={report}
+          <MissingEngines tunnels={tunnels} />
+          {tunnels.length > 0 && (
+            <div className="row wrap sp">
+              <div className="chips" role="group" aria-label={t('tunnels.filters')}>
+                {(['all', 'ok', 'bad', 'off', 'backpack', 'rakhsh', 'forwarding'] as const).map(
+                  (f) => (
+                    <Chip
+                      key={f}
+                      on={filter === f}
+                      count={fmtInt(f === 'all' ? tunnels.length : count(f))}
+                      onClick={() => setFilter(f)}
+                    >
+                      {t(`tunnels.filter.${f}`)}
+                    </Chip>
+                  ),
+                )}
+              </div>
+              <Seg
+                label={t('tunnels.view')}
+                value={view}
+                onChange={chooseView}
+                options={[
+                  { value: 'cards', label: t('tunnels.viewCards') },
+                  { value: 'table', label: t('tunnels.viewTable') },
+                ]}
               />
-            ))}
-            <SpeedtestTile />
-          </div>
-          {tunnels.some((tunnel) => tunnel.role === 'portal') && (
-            <div className="row mut" style={{ gap: 8, fontSize: 13, fontWeight: 650 }}>
-              <Icon name="info" size={16} />
-              <span className="f1">{t('pages.tunnels.linkHint')}</span>
             </div>
-          )}
-          <div className="chips" role="group" aria-label={t('tunnels.filters')}>
-            {(['all', 'ok', 'bad', 'off', 'backpack', 'rakhsh', 'forwarding'] as const).map((f) => (
-              <Chip
-                key={f}
-                on={filter === f}
-                count={fmtInt(f === 'all' ? tunnels.length : count(f))}
-                onClick={() => setFilter(f)}
-              >
-                {t(`tunnels.filter.${f}`)}
-              </Chip>
-            ))}
-          </div>
-          {!narrow && tunnels.length > 0 && (
-            <Seg
-              label={t('tunnels.view')}
-              value={view}
-              onChange={chooseView}
-              options={[
-                { value: 'cards', label: t('tunnels.viewCards') },
-                { value: 'table', label: t('tunnels.viewTable') },
-              ]}
-            />
           )}
           {tunnels.length === 0 ? (
             <section className="tile">
@@ -466,16 +489,10 @@ export default function TunnelsPage() {
                 }
               />
             </section>
-          ) : !narrow && view === 'cards' ? (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
-                gap: 16,
-              }}
-            >
-              {groupByNode(shown.map(rowProps), nodeRefs).map((g) => (
-                <TunnelGroup key={g.key} title={g.title} country={g.country} rows={g.rows} />
+          ) : view === 'cards' ? (
+            <div className="lanes">
+              {byNode(shown).map((row) => (
+                <TunnelLane key={row.id} {...rowProps(row)} />
               ))}
             </div>
           ) : (
@@ -483,23 +500,12 @@ export default function TunnelsPage() {
               {narrow ? (
                 <div className="list">
                   {shown.map((row) => (
-                    <TunnelCard
-                      key={row.id}
-                      row={row}
-                      nodes={nodeRefs}
-                      status={statusOf(row.id)}
-                      state={stateOf(row)}
-                      onToggle={async (on) => report(await setEnable({ id: row.id, enable: on }))}
-                      onEdit={() => setEditing(row)}
-                      onCopy={() => copyLink(row.id)}
-                      onDelete={() => setDeleting(row)}
-                      onSpeedtest={() => setSpeedtesting(row)}
-                    />
+                    <TunnelCard key={row.id} {...rowProps(row)} />
                   ))}
                 </div>
               ) : (
                 <div className="tblbox">
-                  <table className="tbl" style={{ minWidth: 1040 }}>
+                  <table className="tbl acts" style={{ minWidth: 1040 }}>
                     <thead>
                       <tr>
                         <th>{t('tunnels.colTunnel')}</th>
@@ -526,20 +532,7 @@ export default function TunnelsPage() {
                     </thead>
                     <tbody>
                       {shown.map((row) => (
-                        <TunnelRow
-                          key={row.id}
-                          row={row}
-                          nodes={nodeRefs}
-                          status={statusOf(row.id)}
-                          state={stateOf(row)}
-                          onToggle={async (on) =>
-                            report(await setEnable({ id: row.id, enable: on }))
-                          }
-                          onEdit={() => setEditing(row)}
-                          onCopy={() => copyLink(row.id)}
-                          onDelete={() => setDeleting(row)}
-                          onSpeedtest={() => setSpeedtesting(row)}
-                        />
+                        <TunnelRow key={row.id} {...rowProps(row)} />
                       ))}
                     </tbody>
                   </table>
@@ -547,11 +540,66 @@ export default function TunnelsPage() {
               )}
             </section>
           )}
-          <ConfigReverse tunnels={configReverse} nodes={nodeRefs} />
+          {tunnels.some((tunnel) => tunnel.role === 'portal') && (
+            <div className="row mut note" style={{ gap: 8, fontSize: 13, fontWeight: 650 }}>
+              <Icon name="info" size={16} />
+              <span className="f1">{t('pages.tunnels.linkHint')}</span>
+            </div>
+          )}
+          <ConfigReverse tunnels={configReverse} nodes={nodeRefs} speeds={speeds.list} />
+          <section className="tile dense" aria-label={t('tunnels.engines')}>
+            <h3 className="h3" style={{ marginBottom: 6 }}>
+              {t('tunnels.engines')}
+            </h3>
+            <div className="list">
+              <EngineRow
+                engine="backpack"
+                label={t('pages.tunnels.engineBackpack')}
+                blurb={t('tunnels.backpackBlurb')}
+                count={engineCount('backpack')}
+                nodes={nodeRefs}
+                report={report}
+              />
+              <EngineRow
+                engine="rakhsh"
+                label={t('pages.tunnels.engineRakhsh')}
+                blurb={t('tunnels.rakhshBlurb')}
+                count={engineCount('rakhsh')}
+                nodes={nodeRefs}
+                report={report}
+              />
+              {visibleForwarders.map((id) => (
+                <EngineRow
+                  key={id}
+                  engine={id}
+                  builtIn={isBuiltIn(id)}
+                  label={FORWARDER_LABELS[id]}
+                  blurb={t(`tunnels.blurb.${id}`)}
+                  count={engineCount(id)}
+                  nodes={nodeRefs}
+                  report={report}
+                />
+              ))}
+            </div>
+            <div className="row" style={{ gap: 10, marginTop: 12 }}>
+              <Toggle
+                on={showAdvanced}
+                label={t('tunnels.advancedEngines')}
+                disabled={tunnels.some((tu) => isBuiltIn(tu.engine))}
+                onChange={setAdvancedEngines}
+              />
+              <span className="mut" style={{ fontSize: 13 }}>
+                {t('tunnels.advancedEnginesHint')}
+              </span>
+            </div>
+          </section>
         </>
       )}
 
-      <TunnelSpeedtest tunnel={speedtesting} onClose={() => setSpeedtesting(null)} />
+      <SpeedtestModal
+        target={serverSpeedOpen ? { kind: 'server' } : null}
+        onClose={() => setServerSpeedOpen(false)}
+      />
       <LinkTestModal open={linkTestOpen} onClose={() => setLinkTestOpen(false)} />
       <DlModal
         open={deleting !== null}
@@ -931,15 +979,10 @@ export default function TunnelsPage() {
   );
 }
 
-// groupByNode puts each tunnel under the node at its other end; a tunnel made by hand is its own group.
-function groupByNode(rows: RowProps[], nodes: RowProps['nodes']) {
-  const groups: { key: string; title: string; country?: string; rows: RowProps[] }[] = [];
-  for (const r of rows) {
-    const info = tunnelRow(r.row, nodes);
-    const key = r.row.nodeId ? `n${r.row.nodeId}` : `t${r.row.id}`;
-    const group = groups.find((g) => g.key === key);
-    if (group) group.rows.push(r);
-    else groups.push({ key, title: info.to, country: info.country, rows: [r] });
-  }
-  return groups;
+// Tunnels to the same node stand side by side; one made by hand keeps its place in the list.
+function byNode(rows: ServerTunnel[]): ServerTunnel[] {
+  const key = (row: ServerTunnel) => (row.nodeId ? `n${row.nodeId}` : `t${row.id}`);
+  const groups = new Map<string, ServerTunnel[]>();
+  for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) ?? []), row]);
+  return [...groups.values()].flat();
 }

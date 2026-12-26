@@ -109,6 +109,7 @@ func allModels() []any {
 		&model.XrayTrafficReceipt{},
 		&model.ClientTrafficWindow{},
 		&model.ClientChangeLog{},
+		&model.SiteLogClient{},
 		&model.InboundMoveJob{},
 		&model.InboundMoveCheckpoint{},
 		&model.InboundMoveParticipant{},
@@ -1841,7 +1842,7 @@ func runSeeders(isUsersEmpty bool) error {
 	}
 
 	if empty && isUsersEmpty {
-		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "ClientGroupNameTrim", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill", "OutboundFlatServerFix", "OutboundMultiplexFix", "RefusedStreamValuesFix", "CertExpiringNotice"}
+		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "ClientGroupNameTrim", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill", "OutboundFlatServerFix", "OutboundMultiplexFix", "RefusedStreamValuesFix", "CertExpiringNotice", "TunnelDownNotice", "ExpireWarningDefault"}
 		for _, name := range seeders {
 			if err := db.Create(&model.HistoryOfSeeders{SeederName: name}).Error; err != nil {
 				return err
@@ -2049,7 +2050,19 @@ func runSeeders(isUsersEmpty bool) error {
 	}
 
 	if !slices.Contains(seedersHistory, "CertExpiringNotice") {
-		if err := seedCertExpiringNotice(); err != nil {
+		if err := seedNotice("CertExpiringNotice", "cert.expiring"); err != nil {
+			return err
+		}
+	}
+
+	if !slices.Contains(seedersHistory, "TunnelDownNotice") {
+		if err := seedNotice("TunnelDownNotice", "tunnel.down,tunnel.up"); err != nil {
+			return err
+		}
+	}
+
+	if !slices.Contains(seedersHistory, "ExpireWarningDefault") {
+		if err := seedExpireWarningDefault(); err != nil {
 			return err
 		}
 	}
@@ -2128,9 +2141,9 @@ func seedNodeInboundsAdopted() error {
 	return db.Create(&model.HistoryOfSeeders{SeederName: "NodeInboundsAdopted"}).Error
 }
 
-// seedCertExpiringNotice turns the new certificate notice on where the admin already saved a choice
+// seedNotice turns a new notice on where the admin already saved a choice
 // of events; a channel with every event switched off stays silent.
-func seedCertExpiringNotice() error {
+func seedNotice(seeder, events string) error {
 	return db.Transaction(func(tx *gorm.DB) error {
 		keys := []string{"tgEnabledEvents", "smtpEnabledEvents", "discordEnabledEvents", "wechatEnabledEvents"}
 		var rows []model.Setting
@@ -2138,11 +2151,22 @@ func seedCertExpiringNotice() error {
 			return err
 		}
 		for _, row := range rows {
-			if err := tx.Model(&row).Update("value", row.Value+",cert.expiring").Error; err != nil {
+			if err := tx.Model(&row).Update("value", row.Value+","+events).Error; err != nil {
 				return err
 			}
 		}
-		return tx.Create(&model.HistoryOfSeeders{SeederName: "CertExpiringNotice"}).Error
+		return tx.Create(&model.HistoryOfSeeders{SeederName: seeder}).Error
+	})
+}
+
+// seedExpireWarningDefault drops a stored 0, the former default that every settings save wrote,
+// so the new default of a week applies; a 0 chosen later stays.
+func seedExpireWarningDefault() error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("key = ? AND value = ?", "expireDiff", "0").Delete(&model.Setting{}).Error; err != nil {
+			return err
+		}
+		return tx.Create(&model.HistoryOfSeeders{SeederName: "ExpireWarningDefault"}).Error
 	})
 }
 

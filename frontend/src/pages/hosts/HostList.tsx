@@ -100,7 +100,7 @@ function useHostCells({ host: h, index, count, inbound, onHandle, dragDisabled, 
       ) : (
         <div className="col" style={{ gap: 2 }}>
           {addrs.map((a) => (
-            <bdi key={a} className="num mono" style={{ fontSize: 12.5 }}>
+            <bdi key={a} className="num mono" style={{ fontSize: 12 }}>
               {h.port ? `${a}:${h.port}` : a}
             </bdi>
           ))}
@@ -333,7 +333,7 @@ export default function HostList(props: HostListProps) {
           </div>
         ) : (
           <div className="tblbox">
-            <table className="tbl" style={{ minWidth: 900 }}>
+            <table className="tbl acts" style={{ minWidth: 900 }}>
               <thead>
                 <tr>
                   <th>

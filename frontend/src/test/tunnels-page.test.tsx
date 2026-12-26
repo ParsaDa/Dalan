@@ -1,7 +1,8 @@
-import { fireEvent, within, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, within, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { feedTunnelRates } from '@/api/tunnelRates';
 import TunnelsPage from '@/pages/tunnels/TunnelsPage';
 import { ClipboardManager, HttpUtil, Msg } from '@/utils';
 import { renderWithProviders } from './test-utils';
@@ -419,7 +420,10 @@ test('will not install through a link until an address is typed', async () => {
 test('shows the installed BackPack engine release and updates it from this server', async () => {
   listed = [backpackPortal];
   openTunnels();
-  expect(await screen.findByText('BackPack engine v1.8.5')).toBeTruthy();
+  const engine = (await screen.findByRole('button', { name: 'BackPack options' })).closest(
+    '.engine-row',
+  ) as HTMLElement;
+  expect(within(engine).getByText('v1.8.5')).toBeTruthy();
 
   fireEvent.click(screen.getByRole('button', { name: 'BackPack options' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Update engine' }));
@@ -800,7 +804,8 @@ test('test all probes every tunnel again', async () => {
       .length;
   const before = probes();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Test all' }));
+  fireEvent.click(screen.getByRole('button', { name: /^more$/i }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Test all' }));
   await waitFor(() => expect(probes()).toBe(before + 1));
 });
 
@@ -812,18 +817,23 @@ test('draws the last hour of probe latency for a tunnel', async () => {
   expect(row.querySelector('svg.spark')).not.toBeNull();
 });
 
-test('offers a speed test only on an entry tunnel with a relay and starts it for that tunnel', async () => {
+test('starts a speed test for an entry tunnel, and says why an exit end or a tunnel without a relay has none', async () => {
   listed = [{ ...portal, relayPort: 63500 }, { ...bridge, relayPort: 63500 }, backpackPortal];
   openTunnels();
   await screen.findByText('de1');
 
-  expect(screen.getByRole('button', { name: 'Speed test de1' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Speed test ir1' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Speed test bp1' })).toBeNull();
+  for (const [name, why] of [
+    ['ir1', /This is the exit end/],
+    ['bp1', /only carries forwarded ports/],
+  ] as const) {
+    fireEvent.click(screen.getByRole('button', { name: `Speed test ${name}` }));
+    expect(await screen.findByText(why)).toBeTruthy();
+    fireEvent.click(screen.getByText('Close'));
+  }
 
   fireEvent.click(screen.getByRole('button', { name: 'Speed test de1' }));
   fireEvent.click(
-    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Run speed test' }),
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Start the test' }),
   );
 
   await waitFor(() =>
@@ -831,29 +841,103 @@ test('offers a speed test only on an entry tunnel with a relay and starts it for
   );
 });
 
-test('carries the server speed test card and no longer the install-another-engine or traffic-flow cards', async () => {
+test('starts the speed test of every tunnel that can have one, and stops the waiting ones first', async () => {
+  listed = [
+    { ...portal, relayPort: 63500 },
+    { ...bridge, relayPort: 63500 },
+  ];
+  const get = vi.mocked(HttpUtil.get);
+  const plain = get.getMockImplementation()!;
+  let overview: object[] = [];
+  get.mockImplementation(async (url: string, ...rest) => {
+    if (url === '/panel/api/tunnels/speedtest/overview') return new Msg(true, '', overview);
+    return plain(url, ...rest);
+  });
   openTunnels();
   await screen.findByText('de1');
 
-  expect(screen.getByLabelText('Speed test')).toBeTruthy();
-  expect(screen.queryByText('Install another engine')).toBeNull();
-  expect(screen.queryByLabelText('How traffic flows')).toBeNull();
+  overview = [
+    { target: '1', running: true, queued: false, last: null },
+    { target: 'reverse:r-de', running: false, queued: true, last: null },
+  ];
+  fireEvent.click(screen.getByRole('button', { name: 'more' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Speed test of all tunnels' }));
+  expect(await screen.findByText('Testing…')).toBeTruthy();
+  const posts = () => vi.mocked(HttpUtil.post).mock.calls.map((c) => c[0]);
+  expect(posts().filter((u) => u.includes('speedtest'))).toEqual([
+    '/panel/api/tunnels/speedtest/start/1',
+  ]);
+
+  fireEvent.click(screen.getByRole('button', { name: 'more' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop all speed tests' }));
+  await waitFor(() =>
+    expect(posts().slice(-2)).toEqual([
+      '/panel/api/tunnels/reverse/speedtest/stop?tag=r-de',
+      '/panel/api/tunnels/speedtest/stop/1',
+    ]),
+  );
 });
 
-test('the cards view puts each node’s tunnels on one card with how many of them work', async () => {
+test('opens the server speed test from its button, not as a card above the tunnels', async () => {
+  openTunnels();
+  await screen.findByText('de1');
+
+  expect(screen.queryByRole('button', { name: 'Start the test' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Server speed test' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(dialog.getByRole('button', { name: 'Start the test' })).toBeTruthy();
+});
+
+test('the cards view gives every tunnel a small card that says its name once', async () => {
   localStorage.setItem('dalan.tunnelsView', 'cards');
   openTunnels();
 
-  await screen.findAllByText('de1');
-  const row = document.querySelector('[data-tunnel="de1"]') as HTMLElement;
-  const card = row.closest('[data-group]') as HTMLElement;
-  expect(card).toBeTruthy();
-  expect(await within(card).findByText(/of 1 working/)).toBeTruthy();
+  const card = await screen.findByRole('region', { name: 'de1' });
+  expect(within(card).getAllByText('de1')).toHaveLength(1);
+  expect(await within(card).findByText('182 ms')).toBeTruthy();
+  expect(screen.getByRole('region', { name: 'ir1' })).toBeTruthy();
   expect(screen.queryByRole('table')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Table' }));
   expect(await screen.findByRole('table')).toBeTruthy();
   expect(localStorage.getItem('dalan.tunnelsView')).toBe('table');
+});
+
+test('a card leads with the live speed of an entry and an exit that nothing counts just says it is connected', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  listed = [
+    { ...portal, relayPort: 41001 },
+    { ...bridge, relayPort: 41002, id: 3 },
+  ];
+  openTunnels();
+  const entry = await screen.findByRole('region', { name: 'de1' });
+  const exit = screen.getByRole('region', { name: 'ir1' });
+  await within(entry).findByText('182 ms');
+
+  const now = Date.now();
+  const rows = (bytes: number) => ['de1', 'ir1'].map((n) => ({ tag: `tunnel-${n}`, up: bytes }));
+  act(() => {
+    feedTunnelRates(rows(0), now);
+    feedTunnelRates(rows(25_000_000), now + 5000);
+  });
+
+  expect(within(entry).getByText('40 Mbps')).toBeTruthy();
+  expect(within(entry).getByText('182 ms')).toBeTruthy();
+  expect(within(exit).queryByText('40 Mbps')).toBeNull();
+  expect(within(exit).getByText('Connected')).toBeTruthy();
+});
+
+test('a card of a dead tunnel says so and its menu can test it again', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  statusOfPortal = { ...statusOfPortal, connected: false, latencyMs: 0, error: 'timeout' };
+  openTunnels();
+  const card = await screen.findByRole('region', { name: 'de1' });
+  expect(await within(card).findByText('Down')).toBeTruthy();
+
+  statusOfPortal = { ...statusOfPortal, connected: true, latencyMs: 77 };
+  fireEvent.click(within(card).getByRole('button', { name: 'Actions de1' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Test' }));
+  expect(await within(card).findByText('77 ms')).toBeTruthy();
 });
 
 test('shows the reverse tunnels made with configs, with a way to the config and no way to change them', async () => {
@@ -889,4 +973,53 @@ test('shows the reverse tunnels made with configs, with a way to the config and 
     screen.getByRole('link', { name: `Open the config of ${tag}` }).getAttribute('href');
   expect([link('rev-ir'), link('back-de')]).toEqual(['/clients?search=ir', '/outbound']);
   expect(screen.queryByRole('button', { name: 'Edit rev-ir' })).toBeNull();
+});
+
+test('a tunnel whose engine is connected still counts as down when no request gets through it', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  listed = [portal];
+  statusOfPortal = {
+    ...statusOfPortal,
+    connected: true,
+    real: {
+      ok: false,
+      checkedAt: 2,
+      latencyMs: 0,
+      exitIp: '',
+      exitLoc: '',
+      reason: 'noInternet',
+      error: 'timeout',
+      down: true,
+      downSince: 1,
+    },
+  };
+  openTunnels();
+  const card = await screen.findByRole('region', { name: 'de1' });
+  expect(await within(card).findByText('Nothing passes')).toBeTruthy();
+  expect(within(card).getByText(/The other server answers, but opens no site/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Down/ }).textContent).toContain('1');
+});
+
+test('Test on a card sends a request through that tunnel and says what came back', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  const post = vi.spyOn(HttpUtil, 'post').mockResolvedValue(
+    new Msg(true, '', {
+      ok: true,
+      checkedAt: 2,
+      latencyMs: 88,
+      exitIp: '198.51.100.7',
+      exitLoc: 'DE',
+      reason: '',
+      error: '',
+      down: false,
+      downSince: 0,
+    }),
+  );
+  openTunnels();
+  const card = await screen.findByRole('region', { name: 'de1' });
+  fireEvent.click(within(card).getByRole('button', { name: 'Actions de1' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Test' }));
+  await waitFor(() =>
+    expect(post.mock.calls.map((c) => c[0])).toContain('/panel/api/tunnels/check/1'),
+  );
 });

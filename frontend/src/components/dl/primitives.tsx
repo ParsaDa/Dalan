@@ -81,7 +81,7 @@ export function Meter({
   const num = useNum();
   return (
     <div className="meter">
-      <div className="row" style={small ? { fontSize: 12.5 } : undefined}>
+      <div className="row" style={small ? { fontSize: 12 } : undefined}>
         <span>{label}</span>
         {high && highLabel && (
           <Pill status="warn" style={{ height: 20, padding: '0 7px' }}>

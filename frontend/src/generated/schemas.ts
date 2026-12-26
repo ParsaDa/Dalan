@@ -2209,10 +2209,6 @@ export const SCHEMAS: Record<string, unknown> = {
   },
   "AttachJobStatus": {
     "properties": {
-      "ended": {
-        "format": "date-time",
-        "type": "string"
-      },
       "error": {
         "type": "string"
       },
@@ -2236,7 +2232,6 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
-      "ended",
       "running"
     ],
     "type": "object"
@@ -5837,12 +5832,64 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "LinkTestEngine": {
+    "description": "LinkTestEngine is an engine the test can measure and the methods it would go through.",
+    "properties": {
+      "id": {
+        "example": "backpack",
+        "type": "string"
+      },
+      "installed": {
+        "example": true,
+        "type": "boolean"
+      },
+      "label": {
+        "example": "BackPack",
+        "type": "string"
+      },
+      "methods": {
+        "items": {
+          "$ref": "#/components/schemas/LinkTestMethod"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "id",
+      "installed",
+      "label",
+      "methods"
+    ],
+    "type": "object"
+  },
+  "LinkTestMethod": {
+    "description": "LinkTestMethod is one way to connect two servers: reverse is dialled by the exit server, direct by the entry.",
+    "properties": {
+      "method": {
+        "example": "wss",
+        "type": "string"
+      },
+      "mode": {
+        "example": "reverse",
+        "type": "string"
+      }
+    },
+    "required": [
+      "method",
+      "mode"
+    ],
+    "type": "object"
+  },
   "LinkTestResponder": {
-    "description": "LinkTestResponder is the entry end: the server that answers the probes and the link the exit server needs.",
+    "description": "LinkTestResponder is the entry end. Rows are those of the test an exit server runs against it, and Peer is\nthat server's address while the test runs.",
     "properties": {
       "active": {
         "example": true,
         "type": "boolean"
+      },
+      "engine": {
+        "example": "backpack",
+        "type": "string"
       },
       "expiresAt": {
         "example": 1795000000000,
@@ -5854,26 +5901,120 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "link": {
-        "example": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+        "example": "dalan-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
         "type": "string"
       },
-      "output": {
-        "example": "responder ready: UDP 7712, TCP 7711",
+      "peer": {
+        "example": "198.51.100.7",
         "type": "string"
+      },
+      "port": {
+        "example": 7711,
+        "type": "integer"
+      },
+      "rows": {
+        "items": {
+          "$ref": "#/components/schemas/LinkTestRow"
+        },
+        "type": "array"
       }
     },
     "required": [
       "active",
+      "engine",
       "expiresAt",
       "host",
       "link",
-      "output"
+      "peer",
+      "port",
+      "rows"
+    ],
+    "type": "object"
+  },
+  "LinkTestRow": {
+    "description": "LinkTestRow is one method of a test. LossPct is -1 where the method sends lost packets again by itself, so\nno loss can be seen through it. Mbps is the live speed of a running row.",
+    "properties": {
+      "bytes": {
+        "example": 150700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "code": {
+        "example": "noAnswer",
+        "type": "string"
+      },
+      "detail": {
+        "type": "string"
+      },
+      "downMbps": {
+        "example": 212.6,
+        "type": "number"
+      },
+      "jitterMs": {
+        "example": 1.2,
+        "type": "number"
+      },
+      "lossPct": {
+        "example": 0.5,
+        "type": "number"
+      },
+      "mbps": {
+        "example": 190.3,
+        "type": "number"
+      },
+      "method": {
+        "example": "wss",
+        "type": "string"
+      },
+      "mode": {
+        "example": "reverse",
+        "type": "string"
+      },
+      "pingMs": {
+        "example": 86.4,
+        "type": "number"
+      },
+      "status": {
+        "example": "ok",
+        "type": "string"
+      },
+      "step": {
+        "example": "download",
+        "type": "string"
+      },
+      "upMbps": {
+        "example": 88.9,
+        "type": "number"
+      }
+    },
+    "required": [
+      "bytes",
+      "code",
+      "detail",
+      "downMbps",
+      "jitterMs",
+      "lossPct",
+      "mbps",
+      "method",
+      "mode",
+      "pingMs",
+      "status",
+      "step",
+      "upMbps"
     ],
     "type": "object"
   },
   "LinkTestRun": {
-    "description": "LinkTestRun is the exit end: the run that measures every method against the entry server.",
+    "description": "LinkTestRun is the exit end: the test this server runs, or its last one.",
     "properties": {
+      "code": {
+        "example": "unreachable",
+        "type": "string"
+      },
+      "engine": {
+        "example": "backpack",
+        "type": "string"
+      },
       "error": {
         "type": "string"
       },
@@ -5882,19 +6023,19 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
-      "methods": {
-        "example": [
-          "tcp",
-          "udp"
-        ],
+      "host": {
+        "example": "203.0.113.10",
+        "type": "string"
+      },
+      "rows": {
         "items": {
-          "type": "string"
+          "$ref": "#/components/schemas/LinkTestRow"
         },
         "type": "array"
       },
-      "output": {
-        "example": "CONNECTION TEST — 203.0.113.10",
-        "type": "string"
+      "speed": {
+        "example": true,
+        "type": "boolean"
       },
       "startedAt": {
         "example": 1795000000000,
@@ -5907,21 +6048,26 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "code",
+      "engine",
       "error",
       "finishedAt",
-      "methods",
-      "output",
+      "host",
+      "rows",
+      "speed",
       "startedAt",
       "status"
     ],
     "type": "object"
   },
   "LinkTestState": {
-    "description": "State is everything the panel shows of the test on this server.",
+    "description": "LinkTestState is everything the panel shows of the connection test on this server.",
     "properties": {
-      "installed": {
-        "example": true,
-        "type": "boolean"
+      "engines": {
+        "items": {
+          "$ref": "#/components/schemas/LinkTestEngine"
+        },
+        "type": "array"
       },
       "responder": {
         "$ref": "#/components/schemas/LinkTestResponder"
@@ -5931,7 +6077,7 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
-      "installed",
+      "engines",
       "responder",
       "test"
     ],
@@ -7478,6 +7624,59 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "OnlinePeak": {
+    "description": "OnlinePeak is the most clients that were online at once within a day, and when.",
+    "properties": {
+      "at": {
+        "example": 1763600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "count": {
+        "example": 18,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "at",
+      "count"
+    ],
+    "type": "object"
+  },
+  "OnlinePeaks": {
+    "description": "OnlinePeaks compares today with yesterday; a day without any measurement is null.",
+    "properties": {
+      "today": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/OnlinePeak"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      },
+      "yesterday": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/OnlinePeak"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "type": "object"
+  },
   "OpenVPNFinding": {
     "description": "OpenVPNFinding is the redacted subset of the library's diagnostic metadata.",
     "properties": {
@@ -8558,6 +8757,745 @@ export const SCHEMAS: Record<string, unknown> = {
       "hash",
       "nodeIds",
       "rules"
+    ],
+    "type": "object"
+  },
+  "Site": {
+    "description": "Site is one service of the list.",
+    "properties": {
+      "category": {
+        "example": "ai",
+        "type": "string"
+      },
+      "id": {
+        "example": "chatgpt",
+        "type": "string"
+      },
+      "name": {
+        "example": "ChatGPT",
+        "type": "string"
+      }
+    },
+    "required": [
+      "category",
+      "id",
+      "name"
+    ],
+    "type": "object"
+  },
+  "SiteCheckColumn": {
+    "description": "SiteCheckColumn is one path of a run with what each service answered over it.",
+    "properties": {
+      "error": {
+        "description": "Error says why the whole path could not be tested.",
+        "type": "string"
+      },
+      "key": {
+        "example": "tunnel:3",
+        "type": "string"
+      },
+      "kind": {
+        "example": "tunnel",
+        "type": "string"
+      },
+      "name": {
+        "description": "Name is the tunnel or node; it is empty for this server's own internet.",
+        "example": "de-main",
+        "type": "string"
+      },
+      "results": {
+        "items": {
+          "$ref": "#/components/schemas/SiteResult"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "error",
+      "key",
+      "kind",
+      "name",
+      "results"
+    ],
+    "type": "object"
+  },
+  "SiteCheckPath": {
+    "description": "SiteCheckPath is one way out of this server, or another server, that services are tested over.",
+    "properties": {
+      "key": {
+        "example": "tunnel:3",
+        "type": "string"
+      },
+      "kind": {
+        "example": "tunnel",
+        "type": "string"
+      },
+      "name": {
+        "description": "Name is the tunnel or node; it is empty for this server's own internet.",
+        "example": "de-main",
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "kind",
+      "name"
+    ],
+    "type": "object"
+  },
+  "SiteCheckState": {
+    "description": "SiteCheckState is the last run, live while Running, with what a new one can test.",
+    "properties": {
+      "columns": {
+        "items": {
+          "$ref": "#/components/schemas/SiteCheckColumn"
+        },
+        "type": "array"
+      },
+      "custom": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "finishedAt": {
+        "example": 1763600024,
+        "format": "int64",
+        "type": "integer"
+      },
+      "paths": {
+        "items": {
+          "$ref": "#/components/schemas/SiteCheckPath"
+        },
+        "type": "array"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "sites": {
+        "items": {
+          "$ref": "#/components/schemas/Site"
+        },
+        "type": "array"
+      },
+      "startedAt": {
+        "example": 1763600000,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "columns",
+      "custom",
+      "finishedAt",
+      "paths",
+      "running",
+      "sites",
+      "startedAt"
+    ],
+    "type": "object"
+  },
+  "SiteCounts": {
+    "description": "SiteCounts is how many connections opened, were blocked by a rule, or failed.",
+    "properties": {
+      "blocked": {
+        "example": 9,
+        "format": "int64",
+        "type": "integer"
+      },
+      "failed": {
+        "example": 3,
+        "format": "int64",
+        "type": "integer"
+      },
+      "opened": {
+        "example": 412,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "blocked",
+      "failed",
+      "opened"
+    ],
+    "type": "object"
+  },
+  "SiteLogEntry": {
+    "description": "SiteLogEntry is a recorded client with their totals of the last seven days.",
+    "properties": {
+      "blocked": {
+        "example": 9,
+        "format": "int64",
+        "type": "integer"
+      },
+      "email": {
+        "example": "ali",
+        "type": "string"
+      },
+      "failed": {
+        "example": 3,
+        "format": "int64",
+        "type": "integer"
+      },
+      "managed": {
+        "description": "Managed means the panel that manages this server asked for it, so it is switched there.",
+        "example": false,
+        "type": "boolean"
+      },
+      "opened": {
+        "example": 412,
+        "format": "int64",
+        "type": "integer"
+      },
+      "since": {
+        "example": 1763600000,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "blocked",
+      "email",
+      "failed",
+      "managed",
+      "opened",
+      "since"
+    ],
+    "type": "object"
+  },
+  "SiteNodeProblem": {
+    "description": "SiteNodeProblem is a server whose visits could not be collected.",
+    "properties": {
+      "error": {
+        "example": "this server needs Dalan 0.8.1 or newer",
+        "type": "string"
+      },
+      "server": {
+        "example": "Germany",
+        "type": "string"
+      }
+    },
+    "required": [
+      "error",
+      "server"
+    ],
+    "type": "object"
+  },
+  "SiteReport": {
+    "description": "SiteReport is what recorded clients opened in the last seven days.",
+    "properties": {
+      "clients": {
+        "items": {
+          "$ref": "#/components/schemas/SiteLogEntry"
+        },
+        "type": "array"
+      },
+      "page": {
+        "example": 1,
+        "type": "integer"
+      },
+      "pageSize": {
+        "example": 50,
+        "type": "integer"
+      },
+      "problems": {
+        "items": {
+          "$ref": "#/components/schemas/SiteNodeProblem"
+        },
+        "type": "array"
+      },
+      "services": {
+        "items": {
+          "$ref": "#/components/schemas/SiteServiceTotal"
+        },
+        "type": "array"
+      },
+      "total": {
+        "example": 128,
+        "format": "int64",
+        "type": "integer"
+      },
+      "visits": {
+        "items": {
+          "$ref": "#/components/schemas/SiteVisitRow"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "clients",
+      "page",
+      "pageSize",
+      "problems",
+      "services",
+      "total",
+      "visits"
+    ],
+    "type": "object"
+  },
+  "SiteResult": {
+    "description": "SiteResult is what one service answered over one path.",
+    "properties": {
+      "detail": {
+        "example": "HTTP 403",
+        "type": "string"
+      },
+      "host": {
+        "example": "api.openai.com",
+        "type": "string"
+      },
+      "id": {
+        "example": "chatgpt",
+        "type": "string"
+      },
+      "jitterMs": {
+        "example": 2.1,
+        "type": "number"
+      },
+      "pingHost": {
+        "example": "api.openai.com",
+        "type": "string"
+      },
+      "pingMs": {
+        "description": "PingMs is the round trip to PingHost over this path and JitterMs how much it varied; 0 is not measured.",
+        "example": 96.4,
+        "type": "number"
+      },
+      "reason": {
+        "example": "country",
+        "type": "string"
+      },
+      "status": {
+        "example": "refused",
+        "type": "string"
+      }
+    },
+    "required": [
+      "detail",
+      "host",
+      "id",
+      "jitterMs",
+      "pingHost",
+      "pingMs",
+      "reason",
+      "status"
+    ],
+    "type": "object"
+  },
+  "SiteServiceTotal": {
+    "description": "SiteServiceTotal is one service of the list, or \"other\", with its totals.",
+    "properties": {
+      "blocked": {
+        "example": 9,
+        "format": "int64",
+        "type": "integer"
+      },
+      "failed": {
+        "example": 3,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": "youtube",
+        "type": "string"
+      },
+      "opened": {
+        "example": 412,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "blocked",
+      "failed",
+      "id",
+      "opened"
+    ],
+    "type": "object"
+  },
+  "SiteSyncResult": {
+    "description": "SiteSyncResult carries the visits that changed since; Epoch tells one installation of a node from the next.",
+    "properties": {
+      "epoch": {
+        "example": "9f0c1b2a3d4e5f60",
+        "type": "string"
+      },
+      "rows": {
+        "items": {
+          "$ref": "#/components/schemas/SiteVisit"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "epoch",
+      "rows"
+    ],
+    "type": "object"
+  },
+  "SiteVisit": {
+    "description": "SiteVisit is what one client did at one site within one hour, over one path and with one outcome.",
+    "properties": {
+      "count": {
+        "example": 12,
+        "format": "int64",
+        "type": "integer"
+      },
+      "email": {
+        "example": "ali",
+        "type": "string"
+      },
+      "firstAt": {
+        "example": 1763600460,
+        "format": "int64",
+        "type": "integer"
+      },
+      "host": {
+        "example": "www.youtube.com",
+        "type": "string"
+      },
+      "hour": {
+        "example": 1763600400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": 18,
+        "format": "int64",
+        "type": "integer"
+      },
+      "lastAt": {
+        "example": 1763602920,
+        "format": "int64",
+        "type": "integer"
+      },
+      "nodeId": {
+        "description": "NodeId is the server it happened on; 0 is this one.",
+        "example": 0,
+        "type": "integer"
+      },
+      "outcome": {
+        "example": "opened",
+        "type": "string"
+      },
+      "path": {
+        "example": "tunnel-de-main",
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "rev": {
+        "description": "Rev grows with every change, so a managing panel can ask for what changed since it last asked.",
+        "example": 4021,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "count",
+      "email",
+      "firstAt",
+      "host",
+      "hour",
+      "id",
+      "lastAt",
+      "nodeId",
+      "outcome",
+      "path",
+      "reason",
+      "rev"
+    ],
+    "type": "object"
+  },
+  "SiteVisitRow": {
+    "description": "SiteVisitRow is a visit with the service it belongs to and the server it happened on.",
+    "properties": {
+      "count": {
+        "example": 12,
+        "format": "int64",
+        "type": "integer"
+      },
+      "email": {
+        "example": "ali",
+        "type": "string"
+      },
+      "firstAt": {
+        "example": 1763600460,
+        "format": "int64",
+        "type": "integer"
+      },
+      "host": {
+        "example": "www.youtube.com",
+        "type": "string"
+      },
+      "hour": {
+        "example": 1763600400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": 18,
+        "format": "int64",
+        "type": "integer"
+      },
+      "lastAt": {
+        "example": 1763602920,
+        "format": "int64",
+        "type": "integer"
+      },
+      "nodeId": {
+        "description": "NodeId is the server it happened on; 0 is this one.",
+        "example": 0,
+        "type": "integer"
+      },
+      "outcome": {
+        "example": "opened",
+        "type": "string"
+      },
+      "path": {
+        "example": "tunnel-de-main",
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "rev": {
+        "description": "Rev grows with every change, so a managing panel can ask for what changed since it last asked.",
+        "example": 4021,
+        "format": "int64",
+        "type": "integer"
+      },
+      "server": {
+        "description": "Server is empty for this server.",
+        "example": "Germany",
+        "type": "string"
+      },
+      "service": {
+        "example": "youtube",
+        "type": "string"
+      }
+    },
+    "required": [
+      "count",
+      "email",
+      "firstAt",
+      "host",
+      "hour",
+      "id",
+      "lastAt",
+      "nodeId",
+      "outcome",
+      "path",
+      "reason",
+      "rev",
+      "server",
+      "service"
+    ],
+    "type": "object"
+  },
+  "SpeedtestOverview": {
+    "description": "SpeedtestOverview is one target as a list shows it: its last result and whether a test of it is under way.",
+    "properties": {
+      "last": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SpeedtestResult"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      },
+      "queued": {
+        "example": false,
+        "type": "boolean"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "target": {
+        "example": "7",
+        "type": "string"
+      }
+    },
+    "required": [
+      "queued",
+      "running",
+      "target"
+    ],
+    "type": "object"
+  },
+  "SpeedtestResult": {
+    "description": "SpeedtestResult is one run. DownPingMs and UpPingMs are the ping while the line was full; Bytes is the data it used.",
+    "properties": {
+      "at": {
+        "example": 1795000000000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "bytes": {
+        "example": 376800000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "downMbps": {
+        "example": 212.6,
+        "type": "number"
+      },
+      "downPingMs": {
+        "example": 121.4,
+        "type": "number"
+      },
+      "jitterMs": {
+        "example": 2.1,
+        "type": "number"
+      },
+      "pingMs": {
+        "example": 96.2,
+        "type": "number"
+      },
+      "server": {
+        "$ref": "#/components/schemas/SpeedtestServer"
+      },
+      "upMbps": {
+        "example": 88.9,
+        "type": "number"
+      },
+      "upPingMs": {
+        "example": 118.7,
+        "type": "number"
+      }
+    },
+    "required": [
+      "at",
+      "bytes",
+      "downMbps",
+      "downPingMs",
+      "jitterMs",
+      "pingMs",
+      "server",
+      "upMbps",
+      "upPingMs"
+    ],
+    "type": "object"
+  },
+  "SpeedtestServer": {
+    "description": "SpeedtestServer is the speedtest.net host a run measured against.",
+    "properties": {
+      "country": {
+        "example": "Germany",
+        "type": "string"
+      },
+      "distance": {
+        "example": 12.5,
+        "type": "number"
+      },
+      "host": {
+        "example": "speedtest.example.de:8080",
+        "type": "string"
+      },
+      "id": {
+        "example": "1234",
+        "type": "string"
+      },
+      "name": {
+        "example": "Frankfurt",
+        "type": "string"
+      },
+      "sponsor": {
+        "example": "Example ISP",
+        "type": "string"
+      }
+    },
+    "required": [
+      "country",
+      "distance",
+      "host",
+      "id",
+      "name",
+      "sponsor"
+    ],
+    "type": "object"
+  },
+  "SpeedtestStatus": {
+    "description": "SpeedtestStatus is what the panel polls: a place in the queue, live progress while Running, then the\nResult, the Error, or both when a later phase failed.",
+    "properties": {
+      "bytes": {
+        "example": 0,
+        "format": "int64",
+        "type": "integer"
+      },
+      "downMbps": {
+        "example": 0,
+        "type": "number"
+      },
+      "error": {
+        "type": "string"
+      },
+      "errorCode": {
+        "type": "string"
+      },
+      "mbps": {
+        "example": 0,
+        "type": "number"
+      },
+      "phase": {
+        "type": "string"
+      },
+      "pingMs": {
+        "example": 0,
+        "type": "number"
+      },
+      "progress": {
+        "example": 0,
+        "type": "number"
+      },
+      "queued": {
+        "example": false,
+        "type": "boolean"
+      },
+      "result": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SpeedtestResult"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "server": {
+        "$ref": "#/components/schemas/SpeedtestServer"
+      }
+    },
+    "required": [
+      "bytes",
+      "downMbps",
+      "error",
+      "errorCode",
+      "mbps",
+      "phase",
+      "pingMs",
+      "progress",
+      "queued",
+      "running",
+      "server"
     ],
     "type": "object"
   },

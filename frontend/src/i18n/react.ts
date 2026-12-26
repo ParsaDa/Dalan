@@ -13,7 +13,13 @@ const FALLBACK = 'en-US';
 // No locale uses $t(...) nesting, and untrusted text (node-reported names, remarks) must not
 // reach it; i18next 27 has no off switch, so the prefix is a NUL that no text contains.
 export const INTERPOLATION: InterpolationOptions = {
-  escapeValue: false,
+  // React escapes text itself, so this hook only gives numbers the digits of a Persian page.
+  escapeValue: true,
+  useRawValueToEscape: true,
+  escape: (value: unknown) =>
+    typeof value === 'number' && i18next.language?.startsWith('fa')
+      ? new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 }).format(value)
+      : String(value),
   prefix: '{',
   suffix: '}',
   nestingPrefix: '\u0000',

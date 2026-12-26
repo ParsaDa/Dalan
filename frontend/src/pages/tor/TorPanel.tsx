@@ -17,7 +17,7 @@ interface RowResult {
 
 // Tor exits, the engine and bridges; the Tor and PIA page shows it, and so does the Tor dialog.
 export default function TorPanel({ onChanged }: { onChanged?: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { exits } = useTorExits();
   const engine = useTorEngine(true).data;
   const bridgesQuery = useTorBridges(true);
@@ -33,15 +33,25 @@ export default function TorPanel({ onChanged }: { onChanged?: () => void }) {
   const [route, setRoute] = useState<EngineRoute>(PANEL_ROUTE);
 
   const added = useMemo(() => new Map(exits.map((e) => [e.country, e])), [exits]);
+  const [adding, setAdding] = useState(false);
+  const ready = engine?.installed === true || exits.length > 0;
   const countries = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return TOR_COUNTRIES.map((code) => ({ code, name: countryName(code, 'en') }))
-      .filter((c) => !needle || c.name.toLowerCase().includes(needle) || c.code.includes(needle))
+    return TOR_COUNTRIES.filter((code) => adding || added.has(code))
+      .map((code) => ({ code, name: countryName(code, i18n.language) }))
+      .filter(
+        (c) =>
+          !needle ||
+          c.name.toLowerCase().includes(needle) ||
+          countryName(c.code, 'en').toLowerCase().includes(needle) ||
+          c.code.includes(needle),
+      )
       .sort(
         (a, b) =>
-          Number(added.has(b.code)) - Number(added.has(a.code)) || a.name.localeCompare(b.name),
+          Number(added.has(b.code)) - Number(added.has(a.code)) ||
+          a.name.localeCompare(b.name, i18n.language),
       );
-  }, [search, added]);
+  }, [search, added, adding, i18n.language]);
 
   async function change(run: () => Promise<{ success?: boolean; msg?: string }>) {
     setError('');
@@ -114,7 +124,7 @@ export default function TorPanel({ onChanged }: { onChanged?: () => void }) {
                 ? t('pages.tor.engine.installed')
                 : t('pages.tor.engine.notInstalled')}
             </Pill>
-            <span className="mut" style={{ fontSize: 12.5 }}>
+            <span className="mut" style={{ fontSize: 12 }}>
               {engine.installed
                 ? engine.version && t('pages.tor.engine.version', { version: engine.version })
                 : t('pages.tor.engine.installHint')}
@@ -159,86 +169,106 @@ export default function TorPanel({ onChanged }: { onChanged?: () => void }) {
         </div>
       )}
 
-      <label className="search" style={{ cursor: 'text' }}>
-        <Icon name="search" />
-        <input
-          aria-label={t('pages.tor.search')}
-          placeholder={t('pages.tor.search')}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{
-            border: 0,
-            background: 'none',
-            outline: 'none',
-            color: 'var(--tx)',
-            font: 'inherit',
-            flex: 1,
-            minWidth: 0,
-          }}
-        />
-      </label>
-      <div className="list tor-country-list" style={{ maxHeight: 420, overflowY: 'auto' }}>
-        {countries.length === 0 && <div className="li mut">{t('pages.tor.empty')}</div>}
-        {countries.map(({ code, name }) => {
-          const exit = added.get(code);
-          const result = results[code];
-          return (
-            <div key={code} className="li" data-country={code}>
-              <FlagDot country={code.toUpperCase()} size={28} />
-              <div className="f1" style={{ minWidth: 0 }}>
-                <b>{name}</b>{' '}
-                <span className="mut mono" style={{ fontSize: 11.5 }}>
-                  {code}
-                </span>
-                <div className="mut num" style={{ fontSize: 12.5 }}>
-                  {result ? (
-                    <span style={{ color: result.ok ? 'var(--ok)' : 'var(--bad)' }}>
-                      {result.text}
-                    </span>
-                  ) : exit ? (
-                    <>
-                      {statusText(
-                        exit.status?.state,
-                        exit.status?.latencyMs,
-                        exit.status?.progress,
-                      )}
-                      {exit.status &&
-                      !['connected', 'starting'].includes(exit.status.state) &&
-                      exit.status.error
-                        ? ` · ${exit.status.error}`
-                        : ''}
-                      {exit.status?.state === 'not_installed'
-                        ? ` · ${t('pages.tor.reason.notInstalled')}`
-                        : ''}
-                    </>
-                  ) : (
-                    t('torPage.notAdded')
-                  )}
-                </div>
-              </div>
-              <Btn
-                size="sm"
-                icon="refresh"
-                aria-busy={testing === code}
-                disabled={testing !== null && testing !== code}
-                onClick={() => testCountry(code)}
-              >
-                {t('pages.tor.test')}
-              </Btn>
-              <Toggle
-                on={!!exit}
-                label={t('torPage.use', { name })}
-                onChange={(on) => change(() => (on ? add(code) : remove(exit!.id)))}
+      {ready && (
+        <>
+          {adding && (
+            <label className="search" style={{ cursor: 'text' }}>
+              <Icon name="search" />
+              <input
+                aria-label={t('pages.tor.search')}
+                placeholder={t('pages.tor.search')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                style={{
+                  border: 0,
+                  background: 'none',
+                  outline: 'none',
+                  color: 'var(--tx)',
+                  font: 'inherit',
+                  flex: 1,
+                  minWidth: 0,
+                }}
               />
-            </div>
-          );
-        })}
-      </div>
+            </label>
+          )}
+          <div className="list tor-country-list" style={{ maxHeight: 420, overflowY: 'auto' }}>
+            {countries.length === 0 && (
+              <div className="li mut">{t(adding ? 'pages.tor.empty' : 'torPage.none')}</div>
+            )}
+            {countries.map(({ code, name }) => {
+              const exit = added.get(code);
+              const result = results[code];
+              return (
+                <div key={code} className="li" data-country={code}>
+                  <FlagDot country={code.toUpperCase()} size={28} />
+                  <div className="f1" style={{ minWidth: 0 }}>
+                    <b>{name}</b>{' '}
+                    <span className="mut mono" style={{ fontSize: 12 }}>
+                      {code}
+                    </span>
+                    <div className="mut num" style={{ fontSize: 12 }}>
+                      {result ? (
+                        <span style={{ color: result.ok ? 'var(--ok)' : 'var(--bad)' }}>
+                          {result.text}
+                        </span>
+                      ) : exit ? (
+                        <>
+                          {statusText(
+                            exit.status?.state,
+                            exit.status?.latencyMs,
+                            exit.status?.progress,
+                          )}
+                          {exit.status &&
+                          !['connected', 'starting'].includes(exit.status.state) &&
+                          exit.status.error
+                            ? ` · ${exit.status.error}`
+                            : ''}
+                          {exit.status?.state === 'not_installed'
+                            ? ` · ${t('pages.tor.reason.notInstalled')}`
+                            : ''}
+                        </>
+                      ) : (
+                        t('torPage.notAdded')
+                      )}
+                    </div>
+                  </div>
+                  <Btn
+                    size="sm"
+                    icon="refresh"
+                    aria-busy={testing === code}
+                    disabled={testing !== null && testing !== code}
+                    onClick={() => testCountry(code)}
+                  >
+                    {t('pages.tor.test')}
+                  </Btn>
+                  <Toggle
+                    on={!!exit}
+                    label={t('torPage.use', { name })}
+                    onChange={(on) => change(() => (on ? add(code) : remove(exit!.id)))}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <div>
+            <Btn
+              size="sm"
+              icon={adding ? 'check' : 'plus'}
+              onClick={() => {
+                setAdding(!adding);
+                setSearch('');
+              }}
+            >
+              {t(adding ? 'done' : 'torPage.addCountry')}
+            </Btn>
+          </div>
+        </>
+      )}
 
       <details className="more-opts">
         <summary>{t('pages.tor.advanced')}</summary>
         <div className="col" style={{ gap: 8, marginTop: 8 }}>
-          <div className="mut" style={{ fontSize: 12.5 }}>
+          <div className="mut" style={{ fontSize: 12 }}>
             {t('pages.tor.bridges.help')}
           </div>
           <textarea

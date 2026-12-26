@@ -18,6 +18,7 @@ type HappLinkGenerator interface {
 
 type HappLinkResult struct {
 	EncryptedLink string
+	signingKey    string
 }
 `
 	if err := os.WriteFile(filepath.Join(dir, "service.go"), []byte(source), 0o644); err != nil {
@@ -38,6 +39,9 @@ type HappLinkResult struct {
 	apiSurface := generated.String()
 	if !strings.Contains(apiSurface, "export interface HappLinkResult") {
 		t.Fatalf("generated types omit allowed response schema:\n%s", apiSurface)
+	}
+	if strings.Contains(apiSurface, "signingKey") {
+		t.Fatalf("generated types carry a field that encoding/json leaves out:\n%s", apiSurface)
 	}
 	if strings.Contains(apiSurface, "HappLinkGenerator") {
 		t.Fatalf("generated types expose DI interface:\n%s", apiSurface)

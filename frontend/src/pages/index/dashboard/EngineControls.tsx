@@ -2,9 +2,17 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { TUNNELS_KEY, useTunnelEngine, useTunnelsQuery } from '@/api/queries/useTunnels';
+import { PANEL_ROUTE } from '@/schemas/engineRoute';
+import {
+  TUNNELS_KEY,
+  useTunnelEngine,
+  useTunnelMutations,
+  useTunnelsQuery,
+} from '@/api/queries/useTunnels';
 import { Btn, Pill } from '@/components/dl/primitives';
 import { Modal, useToast } from '@/components/dl/overlays';
+import { fmtInt } from '@/components/dl/numbers';
+import type { IconName } from '@/components/dl/Icon';
 import { HttpUtil } from '@/utils';
 
 const ENGINES = [
@@ -12,13 +20,17 @@ const ENGINES = [
   { id: 'rakhsh', label: 'Rakhsh' },
   { id: 'backpack', label: 'BackPack' },
 ] as const;
-const ACTIONS = ['start', 'stop', 'restart'] as const;
-type Action = (typeof ACTIONS)[number];
+type Action = 'start' | 'stop' | 'restart';
 
 const ACTION_LABEL: Record<Action, string> = {
   start: 'dashboard.tools.engineStart',
   stop: 'dashboard.tools.engineStop',
   restart: 'dashboard.tools.engineRestart',
+};
+const ACTION_ICON: Record<Action, IconName> = {
+  start: 'play',
+  stop: 'power',
+  restart: 'refresh',
 };
 const CONFIRM_TITLE: Record<Action, string> = {
   start: 'dashboard.tools.engineConfirmStart',
@@ -80,7 +92,7 @@ export function EngineControls() {
           <>
             <h2 className="h2">{t(CONFIRM_TITLE[pending.action], { engine: pending.label })}</h2>
             <p className="mut" style={{ margin: 0 }}>
-              {t('dashboard.tools.engineTunnels', { n: affected(pending.id) })}
+              {t('dashboard.tools.engineTunnels', { n: fmtInt(affected(pending.id)) })}
             </p>
             {pending.action === 'stop' && (
               <p className="mut" style={{ margin: 0 }}>
@@ -114,40 +126,48 @@ function EngineRow({
 }) {
   const { t } = useTranslation();
   const info = useTunnelEngine(engine.id).data;
+  const { installEngine, installingEngine } = useTunnelMutations();
   const missing = info?.installed === false;
-  const running = info ? info.running > 0 : false;
+  // Before the state is known, stop and restart are the safe pair: both work on a running engine.
+  const running = info?.running !== 0;
   return (
-    <div className="row sp" data-engine={engine.id}>
+    <div className="row wrap sp enginectl" data-engine={engine.id}>
       <div className="f1">
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row wrap" style={{ gap: 8 }}>
           <span className="h3">{engine.label}</span>
           {info &&
             (missing ? (
               <Pill status="warn">{t('dashboard.tools.engineNotInstalled')}</Pill>
             ) : info.tunnels === 0 ? (
               <Pill tone="neutral">{t('dashboard.tools.engineIdle')}</Pill>
-            ) : running ? (
+            ) : info.running > 0 ? (
               <Pill status="ok">{t('dashboard.tools.engineRunning')}</Pill>
             ) : (
               <Pill status="off">{t('dashboard.tools.engineStoppedState')}</Pill>
             ))}
         </div>
-        <div className="mut" style={{ fontSize: 12.5 }}>
-          {t('dashboard.tools.engineTunnels', { n: affected })}
+        <div className="mut" style={{ fontSize: 12 }}>
+          {t('dashboard.tools.engineTunnels', { n: fmtInt(affected) })}
         </div>
       </div>
       <div className="row" style={{ gap: 8 }}>
-        {ACTIONS.map((action) => (
+        {missing ? (
           <Btn
-            key={action}
             size="sm"
-            icon={action === 'stop' ? 'power' : 'refresh'}
-            disabled={missing}
-            onClick={() => onAction(action)}
+            kind={affected > 0 ? 'pri' : undefined}
+            icon="down"
+            disabled={installingEngine}
+            onClick={() => installEngine({ engine: engine.id, route: PANEL_ROUTE })}
           >
-            {t(ACTION_LABEL[action])}
+            {t('health.install')}
           </Btn>
-        ))}
+        ) : (
+          (running ? (['stop', 'restart'] as const) : (['start'] as const)).map((action) => (
+            <Btn key={action} size="sm" icon={ACTION_ICON[action]} onClick={() => onAction(action)}>
+              {t(ACTION_LABEL[action])}
+            </Btn>
+          ))
+        )}
       </div>
     </div>
   );
