@@ -262,7 +262,7 @@ func run(root, outDir string) error {
 		},
 		{
 			Path:        resolveRel(root, "internal/tunnel/linktest"),
-			StructAllow: setOf("LinkTestState", "LinkTestResponder", "LinkTestRun"),
+			StructAllow: setOf("LinkTestState", "LinkTestEngine", "LinkTestMethod", "LinkTestRow", "LinkTestResponder", "LinkTestRun"),
 			AliasAllow:  setOf(),
 		},
 		{

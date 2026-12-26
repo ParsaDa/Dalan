@@ -111,7 +111,7 @@ It is behind the **Advanced engines** switch on the Tunnels page, because it cha
 
 ## C-Tunnel
 
-The **C-Tunnel** engine runs the official, unmodified release of [C-Tunnel](https://github.com/CIAUB/C-TUNNEL) as a managed process, one per tunnel end, and adds nothing to it. Dalan installs the pinned release (checked against a fixed SHA-256) next to the panel; no C-Tunnel code is part of Dalan. Credit for the methods, the gaming tunnel and the connection test belongs to its authors.
+The **C-Tunnel** engine runs the official, unmodified release of [C-Tunnel](https://github.com/CIAUB/C-TUNNEL) as a managed process, one per tunnel end, and adds nothing to it. Dalan installs the pinned release (checked against a fixed SHA-256) next to the panel; no C-Tunnel code is part of Dalan. Credit for the methods and the gaming tunnel belongs to its authors.
 
 Methods (every one works in reverse and direct mode):
 
@@ -125,16 +125,23 @@ Settings: **Public IPv4 address of the end that dials**, **Profile** (`eco`, `tu
 
 - The panel must run as **root** on Linux. Before a tunnel is made or its link imported, the panel checks root, the `ip` command and `/dev/net/tun` for the chosen method and refuses with that reason.
 - Open the ports of the method in the firewall of both servers. From 0.8.0 a C-Tunnel tunnel is an Xray outbound like the others, with the speed test between the two servers. Both servers need Dalan 0.8.0; for a tunnel made with an older version, copy the setup link again and import it on the exit server. Its own status is only whether its process is running.
-- The methods that need only the kernel (`6to4`, `ipip`, `gre`, `vxlan`, `eoip`, `xgre` and similar) are not offered as C-Tunnel tunnels, because Dalan needs a long-running process to supervise; the **Kernel carriers** engine already covers GRE, IPIP and VXLAN. They are covered by the connection test below.
+- The methods that need only the kernel (`6to4`, `ipip`, `gre`, `vxlan`, `eoip`, `xgre` and similar) are not offered as C-Tunnel tunnels, because Dalan needs a long-running process to supervise; the **Kernel carriers** engine already covers GRE, IPIP and VXLAN.
 
-### Connection test
+## Connection test
 
-The **Connection test** button on the Tunnels page runs C-Tunnel's own two-server test: it measures which methods work between the entry server and the exit server and how fast each one is, then prints C-Tunnel's verdict table and best settings. The tool is installed with the C-Tunnel engine.
+**Connection test** on the Tunnels page finds which methods get through between two servers, and how good each one is, before you make a tunnel. It asks which engine to test: **BackPack**, **Rakhsh** or **C-Tunnel** (before 0.8.1 it tested C-Tunnel only). For every method it builds a real tunnel with that engine, measures through it, removes it and goes on to the next. It changes none of your tunnels.
 
-1. On the **entry server**, open **Connection test**, type this server's public IPv4 address (empty lets the tool choose), and press **Start responder**. Copy the link it shows (`ctunnel-test://…`). The responder stops by itself after 30 minutes.
-2. On the **exit server**, open **Connection test**, paste the link, optionally name the methods to test (empty tests all of them), and press **Run the test**. The result opens in a wide dialog as a table that fills in method by method while the test runs (from 0.7.8); it takes a few minutes.
+1. On the **entry server** open **Connection test**, choose the engine, type this server's public IPv4 address and press **Make the test link**. The link works for 30 minutes.
+2. On the **exit server** open **Connection test → Exit server** and paste the link. Choose one direction or both, and some methods or all of them, then press **Run the test**.
 
-Both ends need root. The exit server must reach the ports the responder prints (from 7711 up) over TCP and UDP, and the entry server's firewall must allow them. One responder and one test run per panel at a time. The test is the tool's own and only reports; it changes no tunnel.
+Both servers show the same table, filled in method by method: ping and jitter, packet loss, download and upload. The fastest method is marked **Best**; a method that failed says why, with the engine's own words under **Technical details**.
+
+- Both servers need Dalan 0.8.1 and the chosen engine installed. The panel must run as root for the methods that use raw packets or a TUN interface.
+- Three ports, the one in the form (7711 unless you change it) and the two after it, must be open over TCP and UDP. Between networks with a strict firewall, protocols without ports (ICMP, GRE and the like) must be allowed too for their methods to pass.
+- Measuring speed fills the line for about 10 seconds per method, so a full test takes around ten minutes and uses a lot of data; the form shows the estimate. Turn **Measure speed too** off to see only what connects, with ping and loss.
+- A dash under loss means the method sends lost packets again by itself, so there is no loss to show.
+- Methods that work only between IPv6 addresses are skipped.
+- One link and one test at a time per panel, and a panel cannot be both ends.
 
 ## Status
 
@@ -142,14 +149,16 @@ The Tunnels page shows the state each engine reports for every enabled tunnel, o
 
 ## Speed test
 
-The speed test button (the lightning bolt) on an entry tunnel's row measures the tunnel itself: ping, jitter, download and upload between this server and the exit server, through the tunnel. Nothing goes to speedtest.net and the exit server needs no internet access for it. Run it whenever you like; the last 20 results of each tunnel are kept.
+The speed test button (the lightning bolt) on a tunnel's row measures the tunnel itself: ping, jitter, ping under load, download and upload between this server and the exit server, through the tunnel. Nothing goes to speedtest.net and the exit server needs no internet access for it. The window says what the test is doing, can stop it, and lists the last 20 results of that tunnel. **Test all** measures every tunnel that can be tested, one after another. The same button is in Outbounds.
 
-How it works: every exit end of a tunnel answers speed tests on a loopback port of its own (the tunnel's relay port plus 1000, in 64400-65399). The entry end sends and receives bytes there through the relay, so the numbers are what the tunnel carries.
+How it works: every exit end of a tunnel answers speed tests on a loopback port of its own (the tunnel's relay port plus 1000, in 64400-65399). The entry end sends and receives bytes there through the relay, so the numbers are what the tunnel carries. The upload is what the exit server says it received, not what this server managed to send into a buffer; an exit server older than 0.8.1 cannot say that, and is measured the old way.
 
-- Only an enabled entry tunnel that is an Xray outbound can be tested. An exit end, a management tunnel and a Rakhsh `shabdiz` tunnel (one UDP port and nothing else) are refused.
-- The exit server must run a Dalan version that has this test (0.7.0 or newer). An older one is reported as not answering the speed test, and the message says whether nothing listens there or nothing replied. A tunnel that was just made is not ready on the exit end at once (the exit's Xray picks up the relay on its next restart pass, up to 30 seconds), so the test keeps trying for 45 seconds before it reports that.
-- One speed test runs at a time on a panel. Starting the same tunnel again joins the running test; starting another tunnel waits until it ends.
-- The **Run speed test** card on the Tunnels page (it was on the dashboard before 0.7.8) measures this server itself against speedtest.net and does not go through any tunnel.
+- **Tunnels made with a reverse tag** (VLESS reverse configs) have the same test from 0.8.1, on the server that holds the portal. Both servers need Dalan 0.8.1, because the exit server's panel is what answers.
+- An exit end, a paused tunnel, a management tunnel and a Rakhsh `shabdiz` tunnel (one UDP port and nothing else) cannot be tested; the window says which of these it is.
+- A tunnel that was just made is not ready on the exit end at once (its Xray picks up the relay on its next restart pass, up to 30 seconds), so the test keeps trying for 45 seconds before it reports that nothing answers.
+- One test runs at a time on a panel. Others wait in line.
+- When a test fails halfway, what was already measured is kept, and the window says what went wrong and what to do.
+- **Server speed test** on the Tunnels page measures this server against speedtest.net and does not go through any tunnel.
 
 ## Nodes that dial in
 
@@ -276,3 +285,7 @@ Version 0.7.8 changes where things are: the Speed test card is on the Tunnels pa
 ## Upgrading to 0.8.0
 
 Update **both** servers. Version 0.8.0 removes tunnel pools and the dashboard's traffic map, and moves balancers from the Xray settings to **Routing**. Existing tunnels keep working. To use a C-Tunnel or direct tunnel that an older version made as an outbound, copy its setup link again on the entry server and import it on the exit server.
+
+## Upgrading to 0.8.1
+
+Update **both** servers: the new connection test and the speed test of reverse-tag tunnels need 0.8.1 on both, and the upload figure is exact only then. No tunnel changes and nothing has to be made again. A connection test link from an older version does not work any more; make a new one.

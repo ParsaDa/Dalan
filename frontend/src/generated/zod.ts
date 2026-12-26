@@ -1464,27 +1464,64 @@ export const InvitationSchema = z.object({
 });
 export type Invitation = z.infer<typeof InvitationSchema>;
 
+export const LinkTestEngineSchema = z.object({
+  id: z.string(),
+  installed: z.boolean(),
+  label: z.string(),
+  methods: z.array(z.lazy(() => LinkTestMethodSchema)),
+});
+export type LinkTestEngine = z.infer<typeof LinkTestEngineSchema>;
+
+export const LinkTestMethodSchema = z.object({
+  method: z.string(),
+  mode: z.string(),
+});
+export type LinkTestMethod = z.infer<typeof LinkTestMethodSchema>;
+
 export const LinkTestResponderSchema = z.object({
   active: z.boolean(),
+  engine: z.string(),
   expiresAt: z.number().int(),
   host: z.string(),
   link: z.string(),
-  output: z.string(),
+  peer: z.string(),
+  port: z.number().int(),
+  rows: z.array(z.lazy(() => LinkTestRowSchema)),
 });
 export type LinkTestResponder = z.infer<typeof LinkTestResponderSchema>;
 
+export const LinkTestRowSchema = z.object({
+  bytes: z.number().int(),
+  code: z.string(),
+  detail: z.string(),
+  downMbps: z.number(),
+  jitterMs: z.number(),
+  lossPct: z.number(),
+  mbps: z.number(),
+  method: z.string(),
+  mode: z.string(),
+  pingMs: z.number(),
+  status: z.string(),
+  step: z.string(),
+  upMbps: z.number(),
+});
+export type LinkTestRow = z.infer<typeof LinkTestRowSchema>;
+
 export const LinkTestRunSchema = z.object({
+  code: z.string(),
+  engine: z.string(),
   error: z.string(),
   finishedAt: z.number().int(),
-  methods: z.array(z.string()),
-  output: z.string(),
+  host: z.string(),
+  rows: z.array(z.lazy(() => LinkTestRowSchema)),
+  speed: z.boolean(),
   startedAt: z.number().int(),
   status: z.string(),
 });
 export type LinkTestRun = z.infer<typeof LinkTestRunSchema>;
 
 export const LinkTestStateSchema = z.object({
-  installed: z.boolean(),
+  engines: z.array(z.lazy(() => LinkTestEngineSchema)),
   responder: z.lazy(() => LinkTestResponderSchema),
   test: z.lazy(() => LinkTestRunSchema),
 });

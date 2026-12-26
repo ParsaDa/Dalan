@@ -30,7 +30,13 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 
 ## State of the repository
 
-**0.8.0** (3x-ui 3.13.0) is the newest version; its list is in `dalan/RELEASE_NOTES_0.8.0.md`. What a maintainer needs beyond that:
+**0.8.1** is the newest version; its list is in `dalan/RELEASE_NOTES_0.8.1.md`. What a maintainer needs beyond that:
+
+- Connection test: `internal/tunnel/linktest/`. The exit server dials the entry server over TLS pinned to the link's token, and each method is a real tunnel made with the panel's own `tunnel.NewPortal` and `tunnel.SetupLink`, so a new engine method is covered without extra code. Carriers that move only datagrams are measured over QUIC. `pck` and `faketcp` run on the third port because they cannot take one in TIME_WAIT.
+- Speed test: `internal/speedtest/` (`link.go` is the protocol between two servers; `U` is the counted upload, `u` the one older servers know). Reverse-tag tunnels are reached through `internal/tunnel/tunnelroute/reverse_speedtest.go`.
+- Not verified: either test across a real filtered link.
+
+**0.8.0** (3x-ui 3.13.0) came before it; its list is in `dalan/RELEASE_NOTES_0.8.0.md`. What a maintainer needs beyond that:
 
 - Certificates: `internal/certstore/` (check, store, serve, ACME over port 80), `internal/web/service/certificate.go`, page `frontend/src/pages/certificates/`. The database holds the PEM, `<db folder>/certs/` the files. **Owner's rule: a certificate or private key never goes to a node**; `refuseStoredCertificate` enforces it.
 - Tunnel pools and the dashboard's traffic map are gone. A balancer over `tunnel-<name>` outbounds replaces a pool.

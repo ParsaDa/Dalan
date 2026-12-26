@@ -26,9 +26,9 @@ type TunnelController struct {
 // linkTester is the two-server connection test as the controller sees it.
 type linkTester interface {
 	State() linktest.LinkTestState
-	StartResponder(host string) error
+	StartResponder(engine, host string, port int) error
 	StopResponder()
-	StartTest(link string, methods []string) error
+	StartTest(link string, methods []linktest.LinkTestMethod, speed bool) error
 	StopTest()
 }
 

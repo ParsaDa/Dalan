@@ -37,55 +37,82 @@ _openapi:
         restart.'
       url: '#send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart'
     - depth: 2
-      title: 'Start a speed test of an entry tunnel: ping, download and upload are
-        measured through the tunnel to the exit server, which answers on a
-        loopback port next to the relay port, so the result is the speed of the
-        tunnel itself and speedtest.net is not used (the exit server needs a
-        Dalan version with this test). Only one speed test runs at a time on a
-        panel. Starting a test of the same tunnel while it runs joins it;
-        starting another tunnel meanwhile fails. Only an enabled entry tunnel
-        with a relay (BackPack, Rakhsh or a forwarding engine) can be tested; an
-        exit end, a direct tunnel and a management tunnel are refused.'
-      url: '#start-a-speed-test-of-an-entry-tunnel-ping-download-and-upload-are-measured-through-the-tunnel-to-the-exit-server-which-answers-on-a-loopback-port-next-to-the-relay-port-so-the-result-is-the-speed-of-the-tunnel-itself-and-speedtestnet-is-not-used-the-exit-server-needs-a-dalan-version-with-this-test-only-one-speed-test-runs-at-a-time-on-a-panel-starting-a-test-of-the-same-tunnel-while-it-runs-joins-it-starting-another-tunnel-meanwhile-fails-only-an-enabled-entry-tunnel-with-a-relay-backpack-rakhsh-or-a-forwarding-engine-can-be-tested-an-exit-end-a-direct-tunnel-and-a-management-tunnel-are-refused'
+      title: 'Start a speed test of an entry tunnel: ping, download, upload and the
+        ping under load are measured through the tunnel to the exit server,
+        which answers on a loopback port next to the relay port, so
+        speedtest.net is not used. One test runs at a time on a panel; the
+        others wait in line. Only an enabled entry tunnel with a relay can be
+        tested; an exit end, a disabled tunnel and a management tunnel are
+        refused.'
+      url: '#start-a-speed-test-of-an-entry-tunnel-ping-download-upload-and-the-ping-under-load-are-measured-through-the-tunnel-to-the-exit-server-which-answers-on-a-loopback-port-next-to-the-relay-port-so-speedtestnet-is-not-used-one-test-runs-at-a-time-on-a-panel-the-others-wait-in-line-only-an-enabled-entry-tunnel-with-a-relay-can-be-tested-an-exit-end-a-disabled-tunnel-and-a-management-tunnel-are-refused'
     - depth: 2
-      title: 'Live state of the speed test of one tunnel: phase (ping, download,
-        upload), progress 0-1 and the current rate in Mbps, plus the exit end
-        once it is known and the finished download rate while the upload runs;
-        result holds the finished measurement (its server.id is "link", not a
-        speedtest.net host) and error says why a run failed.'
-      url: '#live-state-of-the-speed-test-of-one-tunnel-phase-ping-download-upload-progress-0-1-and-the-current-rate-in-mbps-plus-the-exit-end-once-it-is-known-and-the-finished-download-rate-while-the-upload-runs-result-holds-the-finished-measurement-its-serverid-is-link-not-a-speedtestnet-host-and-error-says-why-a-run-failed'
+      title: Stop the speed test of one tunnel, or take it out of the queue.
+      url: '#stop-the-speed-test-of-one-tunnel-or-take-it-out-of-the-queue'
+    - depth: 2
+      title: 'Live state of the speed test of one tunnel: queued while other tests run
+        first, then running with the phase, progress 0-1, the current rate in
+        Mbps and the data used so far. After a run, result holds the
+        measurement, or error and errorCode (serverList, noServer, noAnswer,
+        noData, stopped, timeout, other) say why it failed; result is then what
+        was measured before the failure.'
+      url: '#live-state-of-the-speed-test-of-one-tunnel-queued-while-other-tests-run-first-then-running-with-the-phase-progress-0-1-the-current-rate-in-mbps-and-the-data-used-so-far-after-a-run-result-holds-the-measurement-or-error-and-errorcode-serverlist-noserver-noanswer-nodata-stopped-timeout-other-say-why-it-failed-result-is-then-what-was-measured-before-the-failure'
     - depth: 2
       title: The last 20 finished speed tests of one tunnel, newest first.
       url: '#the-last-20-finished-speed-tests-of-one-tunnel-newest-first'
     - depth: 2
-      title: "State of the two-server connection test on this server: whether the
-        C-Tunnel tool is installed, the responder of an entry server (active,
-        its test link, what it printed, when it stops) and the test of an exit
-        server (status idle, running, done, failed or stopped, the methods asked
-        for, the tool output with the verdict, the error). The test is
-        C-Tunnel's own, run unmodified; one responder and one test exist per
-        panel."
-      url: '#state-of-the-two-server-connection-test-on-this-server-whether-the-c-tunnel-tool-is-installed-the-responder-of-an-entry-server-active-its-test-link-what-it-printed-when-it-stops-and-the-test-of-an-exit-server-status-idle-running-done-failed-or-stopped-the-methods-asked-for-the-tool-output-with-the-verdict-the-error-the-test-is-c-tunnels-own-run-unmodified-one-responder-and-one-test-exist-per-panel'
+      title: Every tunnel that has a speed test result, is being tested or waits in
+        line. target is the tunnel ID, or reverse:<tag> for a reverse tunnel
+        made with a config.
+      url: '#every-tunnel-that-has-a-speed-test-result-is-being-tested-or-waits-in-line-target-is-the-tunnel-id-or-reversetag-for-a-reverse-tunnel-made-with-a-config'
     - depth: 2
-      title: "Entry server: start answering the connection test and return the state
-        with the test link to paste on the exit server. host is this server's
-        public IPv4 address; empty lets the tool pick one. The responder stops
-        by itself after 30 minutes. The tool needs root and the ports it prints
-        (from 7711 up) open to the exit server."
-      url: '#entry-server-start-answering-the-connection-test-and-return-the-state-with-the-test-link-to-paste-on-the-exit-server-host-is-this-servers-public-ipv4-address-empty-lets-the-tool-pick-one-the-responder-stops-by-itself-after-30-minutes-the-tool-needs-root-and-the-ports-it-prints-from-7711-up-open-to-the-exit-server'
+      title: Start a speed test of a reverse tunnel made with a VLESS config, from the
+        server its bridge connects to (role portal in /tunnels/reverse). It is
+        measured through the tunnel to the bridge, whose panel must run Dalan
+        0.8.1 or later.
+      url: '#start-a-speed-test-of-a-reverse-tunnel-made-with-a-vless-config-from-the-server-its-bridge-connects-to-role-portal-in-tunnelsreverse-it-is-measured-through-the-tunnel-to-the-bridge-whose-panel-must-run-dalan-081-or-later'
     - depth: 2
-      title: 'Entry server: stop the responder. The output of the last run stays in
-        the state.'
-      url: '#entry-server-stop-the-responder-the-output-of-the-last-run-stays-in-the-state'
+      title: Stop the speed test of one reverse tunnel, or take it out of the queue.
+      url: '#stop-the-speed-test-of-one-reverse-tunnel-or-take-it-out-of-the-queue'
     - depth: 2
-      title: 'Exit server: measure every method against the entry server of a test
-        link; the result takes a few minutes and is read from /linktest. methods
-        names the methods to test (C-Tunnel method names such as tcp, wss,
-        game-udp, gre); empty tests all of them. Only one test runs at a time.'
-      url: '#exit-server-measure-every-method-against-the-entry-server-of-a-test-link-the-result-takes-a-few-minutes-and-is-read-from-linktest-methods-names-the-methods-to-test-c-tunnel-method-names-such-as-tcp-wss-game-udp-gre-empty-tests-all-of-them-only-one-test-runs-at-a-time'
+      title: 'Live state of the speed test of one reverse tunnel: queued while other
+        tests run first, then running with the phase, progress 0-1, the current
+        rate in Mbps and the data used so far. After a run, result holds the
+        measurement, or error and errorCode (serverList, noServer, noAnswer,
+        noData, stopped, timeout, other) say why it failed; result is then what
+        was measured before the failure.'
+      url: '#live-state-of-the-speed-test-of-one-reverse-tunnel-queued-while-other-tests-run-first-then-running-with-the-phase-progress-0-1-the-current-rate-in-mbps-and-the-data-used-so-far-after-a-run-result-holds-the-measurement-or-error-and-errorcode-serverlist-noserver-noanswer-nodata-stopped-timeout-other-say-why-it-failed-result-is-then-what-was-measured-before-the-failure'
     - depth: 2
-      title: 'Exit server: stop the running test.'
-      url: '#exit-server-stop-the-running-test'
+      title: The last 20 finished speed tests of one reverse tunnel, newest first.
+      url: '#the-last-20-finished-speed-tests-of-one-reverse-tunnel-newest-first'
+    - depth: 2
+      title: "State of the two-server connection test on this server: the engines it
+        can test (BackPack, Rakhsh, C-Tunnel) with their methods and whether
+        each is installed here, the entry end (its link, when it expires, the
+        exit server testing against it and that test's rows) and the test this
+        server runs as the exit end (status idle, running, done, failed or
+        stopped, and one row per method with its step, ping, jitter, loss,
+        speeds or the reason it failed)."
+      url: '#state-of-the-two-server-connection-test-on-this-server-the-engines-it-can-test-backpack-rakhsh-c-tunnel-with-their-methods-and-whether-each-is-installed-here-the-entry-end-its-link-when-it-expires-the-exit-server-testing-against-it-and-that-tests-rows-and-the-test-this-server-runs-as-the-exit-end-status-idle-running-done-failed-or-stopped-and-one-row-per-method-with-its-step-ping-jitter-loss-speeds-or-the-reason-it-failed'
+    - depth: 2
+      title: "Entry server: make a link for a connection test of one engine (backpack,
+        rakhsh or ctunnel) and return the state with it. host is this server's
+        public IPv4 address. port (7711 when left out) is the TCP port the exit
+        server connects to; the test tunnels use the two ports after it, over
+        TCP and UDP. The link works for 30 minutes and any number of tests."
+      url: '#entry-server-make-a-link-for-a-connection-test-of-one-engine-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-the-link-works-for-30-minutes-and-any-number-of-tests'
+    - depth: 2
+      title: 'Entry server: take the link back and end a test that runs against it.'
+      url: '#entry-server-take-the-link-back-and-end-a-test-that-runs-against-it'
+    - depth: 2
+      title: "Exit server: bring up a short-lived tunnel to the entry server of a test
+        link for each method and measure it. methods lists mode and method pairs
+        of the link's engine; empty tests all of them. speed false measures only
+        the connection, ping and loss, which uses almost no data. The rows fill
+        up in the state while the test runs. Only one test runs at a time."
+      url: '#exit-server-bring-up-a-short-lived-tunnel-to-the-entry-server-of-a-test-link-for-each-method-and-measure-it-methods-lists-mode-and-method-pairs-of-the-links-engine-empty-tests-all-of-them-speed-false-measures-only-the-connection-ping-and-loss-which-uses-almost-no-data-the-rows-fill-up-in-the-state-while-the-test-runs-only-one-test-runs-at-a-time'
+    - depth: 2
+      title: 'Exit server: stop the running test and keep what it has measured.'
+      url: '#exit-server-stop-the-running-test-and-keep-what-it-has-measured'
     - depth: 2
       title: Whether an engine binary (BackPack, Rakhsh or one of the forwarding
         engines) is on this server, which release is installed (empty when it
@@ -253,49 +280,71 @@ _openapi:
           oldest first, with 0 for a failed probe; it lives in memory and starts
           empty after a restart.'
         id: send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart
-      - content: 'Start a speed test of an entry tunnel: ping, download and upload are
-          measured through the tunnel to the exit server, which answers on a
-          loopback port next to the relay port, so the result is the speed of
-          the tunnel itself and speedtest.net is not used (the exit server needs
-          a Dalan version with this test). Only one speed test runs at a time on
-          a panel. Starting a test of the same tunnel while it runs joins it;
-          starting another tunnel meanwhile fails. Only an enabled entry tunnel
-          with a relay (BackPack, Rakhsh or a forwarding engine) can be tested;
-          an exit end, a direct tunnel and a management tunnel are refused.'
-        id: start-a-speed-test-of-an-entry-tunnel-ping-download-and-upload-are-measured-through-the-tunnel-to-the-exit-server-which-answers-on-a-loopback-port-next-to-the-relay-port-so-the-result-is-the-speed-of-the-tunnel-itself-and-speedtestnet-is-not-used-the-exit-server-needs-a-dalan-version-with-this-test-only-one-speed-test-runs-at-a-time-on-a-panel-starting-a-test-of-the-same-tunnel-while-it-runs-joins-it-starting-another-tunnel-meanwhile-fails-only-an-enabled-entry-tunnel-with-a-relay-backpack-rakhsh-or-a-forwarding-engine-can-be-tested-an-exit-end-a-direct-tunnel-and-a-management-tunnel-are-refused
-      - content: 'Live state of the speed test of one tunnel: phase (ping, download,
-          upload), progress 0-1 and the current rate in Mbps, plus the exit end
-          once it is known and the finished download rate while the upload runs;
-          result holds the finished measurement (its server.id is "link", not a
-          speedtest.net host) and error says why a run failed.'
-        id: live-state-of-the-speed-test-of-one-tunnel-phase-ping-download-upload-progress-0-1-and-the-current-rate-in-mbps-plus-the-exit-end-once-it-is-known-and-the-finished-download-rate-while-the-upload-runs-result-holds-the-finished-measurement-its-serverid-is-link-not-a-speedtestnet-host-and-error-says-why-a-run-failed
+      - content: 'Start a speed test of an entry tunnel: ping, download, upload and the
+          ping under load are measured through the tunnel to the exit server,
+          which answers on a loopback port next to the relay port, so
+          speedtest.net is not used. One test runs at a time on a panel; the
+          others wait in line. Only an enabled entry tunnel with a relay can be
+          tested; an exit end, a disabled tunnel and a management tunnel are
+          refused.'
+        id: start-a-speed-test-of-an-entry-tunnel-ping-download-upload-and-the-ping-under-load-are-measured-through-the-tunnel-to-the-exit-server-which-answers-on-a-loopback-port-next-to-the-relay-port-so-speedtestnet-is-not-used-one-test-runs-at-a-time-on-a-panel-the-others-wait-in-line-only-an-enabled-entry-tunnel-with-a-relay-can-be-tested-an-exit-end-a-disabled-tunnel-and-a-management-tunnel-are-refused
+      - content: Stop the speed test of one tunnel, or take it out of the queue.
+        id: stop-the-speed-test-of-one-tunnel-or-take-it-out-of-the-queue
+      - content: 'Live state of the speed test of one tunnel: queued while other tests
+          run first, then running with the phase, progress 0-1, the current rate
+          in Mbps and the data used so far. After a run, result holds the
+          measurement, or error and errorCode (serverList, noServer, noAnswer,
+          noData, stopped, timeout, other) say why it failed; result is then
+          what was measured before the failure.'
+        id: live-state-of-the-speed-test-of-one-tunnel-queued-while-other-tests-run-first-then-running-with-the-phase-progress-0-1-the-current-rate-in-mbps-and-the-data-used-so-far-after-a-run-result-holds-the-measurement-or-error-and-errorcode-serverlist-noserver-noanswer-nodata-stopped-timeout-other-say-why-it-failed-result-is-then-what-was-measured-before-the-failure
       - content: The last 20 finished speed tests of one tunnel, newest first.
         id: the-last-20-finished-speed-tests-of-one-tunnel-newest-first
-      - content: "State of the two-server connection test on this server: whether the
-          C-Tunnel tool is installed, the responder of an entry server (active,
-          its test link, what it printed, when it stops) and the test of an exit
-          server (status idle, running, done, failed or stopped, the methods
-          asked for, the tool output with the verdict, the error). The test is
-          C-Tunnel's own, run unmodified; one responder and one test exist per
-          panel."
-        id: state-of-the-two-server-connection-test-on-this-server-whether-the-c-tunnel-tool-is-installed-the-responder-of-an-entry-server-active-its-test-link-what-it-printed-when-it-stops-and-the-test-of-an-exit-server-status-idle-running-done-failed-or-stopped-the-methods-asked-for-the-tool-output-with-the-verdict-the-error-the-test-is-c-tunnels-own-run-unmodified-one-responder-and-one-test-exist-per-panel
-      - content: "Entry server: start answering the connection test and return the state
-          with the test link to paste on the exit server. host is this server's
-          public IPv4 address; empty lets the tool pick one. The responder stops
-          by itself after 30 minutes. The tool needs root and the ports it
-          prints (from 7711 up) open to the exit server."
-        id: entry-server-start-answering-the-connection-test-and-return-the-state-with-the-test-link-to-paste-on-the-exit-server-host-is-this-servers-public-ipv4-address-empty-lets-the-tool-pick-one-the-responder-stops-by-itself-after-30-minutes-the-tool-needs-root-and-the-ports-it-prints-from-7711-up-open-to-the-exit-server
-      - content: 'Entry server: stop the responder. The output of the last run stays in
-          the state.'
-        id: entry-server-stop-the-responder-the-output-of-the-last-run-stays-in-the-state
-      - content: 'Exit server: measure every method against the entry server of a test
-          link; the result takes a few minutes and is read from /linktest.
-          methods names the methods to test (C-Tunnel method names such as tcp,
-          wss, game-udp, gre); empty tests all of them. Only one test runs at a
-          time.'
-        id: exit-server-measure-every-method-against-the-entry-server-of-a-test-link-the-result-takes-a-few-minutes-and-is-read-from-linktest-methods-names-the-methods-to-test-c-tunnel-method-names-such-as-tcp-wss-game-udp-gre-empty-tests-all-of-them-only-one-test-runs-at-a-time
-      - content: 'Exit server: stop the running test.'
-        id: exit-server-stop-the-running-test
+      - content: Every tunnel that has a speed test result, is being tested or waits in
+          line. target is the tunnel ID, or reverse:<tag> for a reverse tunnel
+          made with a config.
+        id: every-tunnel-that-has-a-speed-test-result-is-being-tested-or-waits-in-line-target-is-the-tunnel-id-or-reversetag-for-a-reverse-tunnel-made-with-a-config
+      - content: Start a speed test of a reverse tunnel made with a VLESS config, from
+          the server its bridge connects to (role portal in /tunnels/reverse).
+          It is measured through the tunnel to the bridge, whose panel must run
+          Dalan 0.8.1 or later.
+        id: start-a-speed-test-of-a-reverse-tunnel-made-with-a-vless-config-from-the-server-its-bridge-connects-to-role-portal-in-tunnelsreverse-it-is-measured-through-the-tunnel-to-the-bridge-whose-panel-must-run-dalan-081-or-later
+      - content: Stop the speed test of one reverse tunnel, or take it out of the queue.
+        id: stop-the-speed-test-of-one-reverse-tunnel-or-take-it-out-of-the-queue
+      - content: 'Live state of the speed test of one reverse tunnel: queued while other
+          tests run first, then running with the phase, progress 0-1, the
+          current rate in Mbps and the data used so far. After a run, result
+          holds the measurement, or error and errorCode (serverList, noServer,
+          noAnswer, noData, stopped, timeout, other) say why it failed; result
+          is then what was measured before the failure.'
+        id: live-state-of-the-speed-test-of-one-reverse-tunnel-queued-while-other-tests-run-first-then-running-with-the-phase-progress-0-1-the-current-rate-in-mbps-and-the-data-used-so-far-after-a-run-result-holds-the-measurement-or-error-and-errorcode-serverlist-noserver-noanswer-nodata-stopped-timeout-other-say-why-it-failed-result-is-then-what-was-measured-before-the-failure
+      - content: The last 20 finished speed tests of one reverse tunnel, newest first.
+        id: the-last-20-finished-speed-tests-of-one-reverse-tunnel-newest-first
+      - content: "State of the two-server connection test on this server: the engines it
+          can test (BackPack, Rakhsh, C-Tunnel) with their methods and whether
+          each is installed here, the entry end (its link, when it expires, the
+          exit server testing against it and that test's rows) and the test this
+          server runs as the exit end (status idle, running, done, failed or
+          stopped, and one row per method with its step, ping, jitter, loss,
+          speeds or the reason it failed)."
+        id: state-of-the-two-server-connection-test-on-this-server-the-engines-it-can-test-backpack-rakhsh-c-tunnel-with-their-methods-and-whether-each-is-installed-here-the-entry-end-its-link-when-it-expires-the-exit-server-testing-against-it-and-that-tests-rows-and-the-test-this-server-runs-as-the-exit-end-status-idle-running-done-failed-or-stopped-and-one-row-per-method-with-its-step-ping-jitter-loss-speeds-or-the-reason-it-failed
+      - content: "Entry server: make a link for a connection test of one engine
+          (backpack, rakhsh or ctunnel) and return the state with it. host is
+          this server's public IPv4 address. port (7711 when left out) is the
+          TCP port the exit server connects to; the test tunnels use the two
+          ports after it, over TCP and UDP. The link works for 30 minutes and
+          any number of tests."
+        id: entry-server-make-a-link-for-a-connection-test-of-one-engine-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-the-link-works-for-30-minutes-and-any-number-of-tests
+      - content: 'Entry server: take the link back and end a test that runs against it.'
+        id: entry-server-take-the-link-back-and-end-a-test-that-runs-against-it
+      - content: "Exit server: bring up a short-lived tunnel to the entry server of a
+          test link for each method and measure it. methods lists mode and
+          method pairs of the link's engine; empty tests all of them. speed
+          false measures only the connection, ping and loss, which uses almost
+          no data. The rows fill up in the state while the test runs. Only one
+          test runs at a time."
+        id: exit-server-bring-up-a-short-lived-tunnel-to-the-entry-server-of-a-test-link-for-each-method-and-measure-it-methods-lists-mode-and-method-pairs-of-the-links-engine-empty-tests-all-of-them-speed-false-measures-only-the-connection-ping-and-loss-which-uses-almost-no-data-the-rows-fill-up-in-the-state-while-the-test-runs-only-one-test-runs-at-a-time
+      - content: 'Exit server: stop the running test and keep what it has measured.'
+        id: exit-server-stop-the-running-test-and-keep-what-it-has-measured
       - content: Whether an engine binary (BackPack, Rakhsh or one of the forwarding
           engines) is on this server, which release is installed (empty when it
           was placed by hand), and the release this Dalan version installs by
@@ -436,7 +485,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/reverse","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/reverse","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/stop/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/overview","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/start","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/stop","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/status","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/history","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
     </>
   );
 }

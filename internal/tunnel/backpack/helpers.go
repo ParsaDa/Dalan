@@ -128,6 +128,9 @@ func helperTool(t model.ServerTunnel) string {
 	return ""
 }
 
+// ErrHelperDownloading marks the time between the first need of a helper and its arrival.
+var ErrHelperDownloading = errors.New("downloading")
+
 // Ensure returns nil once the helper of t is installed. Until then it says what it is waiting for, while the
 // download runs in the background.
 func (h *Helpers) Ensure(t model.ServerTunnel) error {
@@ -156,7 +159,7 @@ func (h *Helpers) Ensure(t model.ServerTunnel) error {
 		st.running = true
 		go h.run(tool, st)
 	}
-	return fmt.Errorf("downloading %s, which the %s method runs through; the tunnel starts when it is here", tool, t.Transport)
+	return fmt.Errorf("%w %s, which the %s method runs through; the tunnel starts when it is here", ErrHelperDownloading, tool, t.Transport)
 }
 
 func (h *Helpers) run(tool string, st *helperState) {

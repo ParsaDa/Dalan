@@ -5837,12 +5837,64 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "LinkTestEngine": {
+    "description": "LinkTestEngine is an engine the test can measure and the methods it would go through.",
+    "properties": {
+      "id": {
+        "example": "backpack",
+        "type": "string"
+      },
+      "installed": {
+        "example": true,
+        "type": "boolean"
+      },
+      "label": {
+        "example": "BackPack",
+        "type": "string"
+      },
+      "methods": {
+        "items": {
+          "$ref": "#/components/schemas/LinkTestMethod"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "id",
+      "installed",
+      "label",
+      "methods"
+    ],
+    "type": "object"
+  },
+  "LinkTestMethod": {
+    "description": "LinkTestMethod is one way to connect two servers: reverse is dialled by the exit server, direct by the entry.",
+    "properties": {
+      "method": {
+        "example": "wss",
+        "type": "string"
+      },
+      "mode": {
+        "example": "reverse",
+        "type": "string"
+      }
+    },
+    "required": [
+      "method",
+      "mode"
+    ],
+    "type": "object"
+  },
   "LinkTestResponder": {
-    "description": "LinkTestResponder is the entry end: the server that answers the probes and the link the exit server needs.",
+    "description": "LinkTestResponder is the entry end. Rows are those of the test an exit server runs against it, and Peer is\nthat server's address while the test runs.",
     "properties": {
       "active": {
         "example": true,
         "type": "boolean"
+      },
+      "engine": {
+        "example": "backpack",
+        "type": "string"
       },
       "expiresAt": {
         "example": 1795000000000,
@@ -5854,26 +5906,120 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "string"
       },
       "link": {
-        "example": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+        "example": "dalan-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
         "type": "string"
       },
-      "output": {
-        "example": "responder ready: UDP 7712, TCP 7711",
+      "peer": {
+        "example": "198.51.100.7",
         "type": "string"
+      },
+      "port": {
+        "example": 7711,
+        "type": "integer"
+      },
+      "rows": {
+        "items": {
+          "$ref": "#/components/schemas/LinkTestRow"
+        },
+        "type": "array"
       }
     },
     "required": [
       "active",
+      "engine",
       "expiresAt",
       "host",
       "link",
-      "output"
+      "peer",
+      "port",
+      "rows"
+    ],
+    "type": "object"
+  },
+  "LinkTestRow": {
+    "description": "LinkTestRow is one method of a test. LossPct is -1 where the method sends lost packets again by itself, so\nno loss can be seen through it. Mbps is the live speed of a running row.",
+    "properties": {
+      "bytes": {
+        "example": 150700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "code": {
+        "example": "noAnswer",
+        "type": "string"
+      },
+      "detail": {
+        "type": "string"
+      },
+      "downMbps": {
+        "example": 212.6,
+        "type": "number"
+      },
+      "jitterMs": {
+        "example": 1.2,
+        "type": "number"
+      },
+      "lossPct": {
+        "example": 0.5,
+        "type": "number"
+      },
+      "mbps": {
+        "example": 190.3,
+        "type": "number"
+      },
+      "method": {
+        "example": "wss",
+        "type": "string"
+      },
+      "mode": {
+        "example": "reverse",
+        "type": "string"
+      },
+      "pingMs": {
+        "example": 86.4,
+        "type": "number"
+      },
+      "status": {
+        "example": "ok",
+        "type": "string"
+      },
+      "step": {
+        "example": "download",
+        "type": "string"
+      },
+      "upMbps": {
+        "example": 88.9,
+        "type": "number"
+      }
+    },
+    "required": [
+      "bytes",
+      "code",
+      "detail",
+      "downMbps",
+      "jitterMs",
+      "lossPct",
+      "mbps",
+      "method",
+      "mode",
+      "pingMs",
+      "status",
+      "step",
+      "upMbps"
     ],
     "type": "object"
   },
   "LinkTestRun": {
-    "description": "LinkTestRun is the exit end: the run that measures every method against the entry server.",
+    "description": "LinkTestRun is the exit end: the test this server runs, or its last one.",
     "properties": {
+      "code": {
+        "example": "unreachable",
+        "type": "string"
+      },
+      "engine": {
+        "example": "backpack",
+        "type": "string"
+      },
       "error": {
         "type": "string"
       },
@@ -5882,19 +6028,19 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
-      "methods": {
-        "example": [
-          "tcp",
-          "udp"
-        ],
+      "host": {
+        "example": "203.0.113.10",
+        "type": "string"
+      },
+      "rows": {
         "items": {
-          "type": "string"
+          "$ref": "#/components/schemas/LinkTestRow"
         },
         "type": "array"
       },
-      "output": {
-        "example": "CONNECTION TEST — 203.0.113.10",
-        "type": "string"
+      "speed": {
+        "example": true,
+        "type": "boolean"
       },
       "startedAt": {
         "example": 1795000000000,
@@ -5907,21 +6053,26 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "code",
+      "engine",
       "error",
       "finishedAt",
-      "methods",
-      "output",
+      "host",
+      "rows",
+      "speed",
       "startedAt",
       "status"
     ],
     "type": "object"
   },
   "LinkTestState": {
-    "description": "State is everything the panel shows of the test on this server.",
+    "description": "LinkTestState is everything the panel shows of the connection test on this server.",
     "properties": {
-      "installed": {
-        "example": true,
-        "type": "boolean"
+      "engines": {
+        "items": {
+          "$ref": "#/components/schemas/LinkTestEngine"
+        },
+        "type": "array"
       },
       "responder": {
         "$ref": "#/components/schemas/LinkTestResponder"
@@ -5931,7 +6082,7 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
-      "installed",
+      "engines",
       "responder",
       "test"
     ],

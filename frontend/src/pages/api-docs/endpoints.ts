@@ -3219,35 +3219,35 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/linktest',
         summary:
-          "State of the two-server connection test on this server: whether the C-Tunnel tool is installed, the responder of an entry server (active, its test link, what it printed, when it stops) and the test of an exit server (status idle, running, done, failed or stopped, the methods asked for, the tool output with the verdict, the error). The test is C-Tunnel's own, run unmodified; one responder and one test exist per panel.",
+          "State of the two-server connection test on this server: the engines it can test (BackPack, Rakhsh, C-Tunnel) with their methods and whether each is installed here, the entry end (its link, when it expires, the exit server testing against it and that test's rows) and the test this server runs as the exit end (status idle, running, done, failed or stopped, and one row per method with its step, ping, jitter, loss, speeds or the reason it failed).",
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/responder/start',
         summary:
-          "Entry server: start answering the connection test and return the state with the test link to paste on the exit server. host is this server's public IPv4 address; empty lets the tool pick one. The responder stops by itself after 30 minutes. The tool needs root and the ports it prints (from 7711 up) open to the exit server.",
-        body: '{\n  "host": "203.0.113.10"\n}',
+          "Entry server: make a link for a connection test of one engine (backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP. The link works for 30 minutes and any number of tests.",
+        body: '{\n  "engine": "backpack",\n  "host": "203.0.113.10",\n  "port": 7711\n}',
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/responder/stop',
-        summary: 'Entry server: stop the responder. The output of the last run stays in the state.',
+        summary: 'Entry server: take the link back and end a test that runs against it.',
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/run',
         summary:
-          'Exit server: measure every method against the entry server of a test link; the result takes a few minutes and is read from /linktest. methods names the methods to test (C-Tunnel method names such as tcp, wss, game-udp, gre); empty tests all of them. Only one test runs at a time.',
-        body: '{\n  "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",\n  "methods": ["tcp", "wss"]\n}',
+          "Exit server: bring up a short-lived tunnel to the entry server of a test link for each method and measure it. methods lists mode and method pairs of the link's engine; empty tests all of them. speed false measures only the connection, ping and loss, which uses almost no data. The rows fill up in the state while the test runs. Only one test runs at a time.",
+        body: '{\n  "link": "dalan-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",\n  "methods": [{ "mode": "reverse", "method": "wss" }],\n  "speed": true\n}',
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/stop',
-        summary: 'Exit server: stop the running test.',
+        summary: 'Exit server: stop the running test and keep what it has measured.',
         responseSchema: 'LinkTestState',
       },
       {

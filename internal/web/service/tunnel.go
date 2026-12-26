@@ -551,8 +551,9 @@ func (s *TunnelService) ReconcileEngines() error {
 	return firstErr
 }
 
-// StopEngines stops every engine process this panel started.
+// StopEngines stops every engine process this panel started, those of a connection test included.
 func (s *TunnelService) StopEngines() {
+	NewLinkTestService().Close()
 	for _, kind := range allExternalEngines() {
 		kind.supervisor().StopAll()
 	}

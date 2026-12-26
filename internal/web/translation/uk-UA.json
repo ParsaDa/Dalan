@@ -2872,42 +2872,95 @@
       "linktest": {
         "button": "Connection test",
         "title": "Connection test between two servers",
-        "intro": "Measures which C-Tunnel methods work between your entry server and your exit server, and how fast each one is. Start the responder on the entry server, then paste its link on the exit server.",
-        "notInstalled": "The C-Tunnel tool is not installed on this server. Create a C-Tunnel tunnel first, or install the C-Tunnel engine.",
+        "intro": "Finds which methods of an engine get through between your two servers and how fast each one is. Make a link on the entry server, then paste it on the exit server.",
         "entry": "Entry server",
         "exit": "Exit server",
         "host": "Public IPv4 address of this server",
-        "hostHint": "Leave empty to let the tool choose an address.",
-        "startResponder": "Start responder",
-        "stopResponder": "Stop responder",
-        "testLink": "Test link for the exit server",
+        "startResponder": "Make the test link",
+        "stopResponder": "Cancel the link",
         "copyLink": "Copy link",
         "linkCopied": "Test link copied",
-        "expires": "It stops by itself at {time}.",
-        "portsHint": "The panel must run as root, and the exit server must reach the ports named in the output (from 7711 up).",
+        "portsHint": "Ports {from} to {to} (TCP and UDP) must be open on both servers.",
         "pasteLink": "Link from the entry server",
         "methods": "Methods to test",
         "methodsHint": "Leave empty to test every method.",
         "run": "Run the test",
         "stop": "Stop the test",
         "status": {
-          "idle": "Not run yet",
           "running": "Running",
           "done": "Done",
           "failed": "Failed",
           "stopped": "Stopped"
         },
         "cols": {
-          "mode": "Mode",
           "method": "Method",
-          "latency": "Latency",
+          "latency": "Ping",
           "loss": "Loss",
           "download": "Download",
-          "upload": "Upload",
-          "max": "Max",
-          "total": "Total"
+          "upload": "Upload"
         },
-        "waitingFor": "Waiting for: {methods}"
+        "thisServer": "This server is the",
+        "whichEngine": "Which engine do you want to test?",
+        "about": {
+          "backpack": "Many disguises for a filtered path",
+          "rakhsh": "Lanes that heal themselves and raw carriers",
+          "ctunnel": "Low delay for games and calls"
+        },
+        "methodCount": "{n} methods",
+        "missing": "{engine} is not installed on this server. The test needs it on both servers.",
+        "hostInvalid": "Write the IPv4 address itself, not a domain.",
+        "linkFor": "{engine} test link for the exit server",
+        "linkHint": "Paste it on the exit server: Tunnels, Connection test, Exit server. It works until {time}.",
+        "waitingForExit": "Waiting for the exit server",
+        "peerTesting": "{ip} is testing now",
+        "pasteHint": "The engine is chosen on the entry server and comes with the link.",
+        "linkIs": "{engine} test with the entry server {ip}",
+        "linkInvalid": "This is not a whole test link. Copy it again from the entry server; both servers need Dalan 0.8.1 or newer.",
+        "bothModes": "Both directions",
+        "allMethods": "Every method",
+        "speed": "Measure speed too",
+        "speedHint": "Fills the line for about 10 seconds per method. Turn it off to see only what connects, with ping and loss.",
+        "estimate": "{n} methods, about {minutes} min",
+        "nothingChosen": "No method fits this choice.",
+        "resultOf": "{engine} with {ip}",
+        "progress": "{done} of {total} methods tested",
+        "best": "Best",
+        "percent": "%",
+        "unitsHint": "Speeds are in Mbps. A dash under loss means the method sends lost packets again by itself.",
+        "filter": {
+          "all": "All",
+          "ok": "Working",
+          "failed": "Failed"
+        },
+        "row": {
+          "waiting": "Waiting",
+          "stopped": "Not tested",
+          "failed": "Failed"
+        },
+        "step": {
+          "prepare": "preparing",
+          "connect": "connecting",
+          "ping": "ping",
+          "loss": "loss",
+          "download": "download",
+          "upload": "upload"
+        },
+        "reason": {
+          "noAnswer": "Does not get through between these servers",
+          "noData": "Connects, but no data gets through",
+          "start": "The engine could not start this method",
+          "helper": "Its helper program could not be downloaded",
+          "needsIPv6": "Works only between IPv6 addresses"
+        },
+        "failure": {
+          "unreachable": "The entry server did not answer. Check that the link has not expired and that its port is open.",
+          "refused": "This link belongs to an earlier test. Make a new one on the entry server.",
+          "busy": "Another server is testing with this link. Wait for it to finish.",
+          "lost": "The connection between the two servers was lost. Results so far are kept.",
+          "version": "The two servers run different Dalan versions. Update both.",
+          "notInstalledThere": "The engine is not installed on the entry server.",
+          "unknown": "The test could not run."
+        }
       },
       "toasts": {
         "list": "Load tunnels",

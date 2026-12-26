@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { LinkTestStateSchema, type LinkTestState } from '@/generated/zod';
+import { LinkTestStateSchema, type LinkTestMethod, type LinkTestState } from '@/generated/zod';
 import { HttpUtil } from '@/utils';
 import { parseMsg } from '@/utils/zodValidate';
 
@@ -46,7 +46,7 @@ export function useLinkTest(enabled: boolean) {
   };
 
   const startResponder = useMutation({
-    mutationFn: (host: string) => call('/responder/start', { host }),
+    mutationFn: (v: { engine: string; host: string; port: number }) => call('/responder/start', v),
     onSuccess,
   });
   const stopResponder = useMutation({
@@ -54,10 +54,12 @@ export function useLinkTest(enabled: boolean) {
     onSuccess,
   });
   const run = useMutation({
-    mutationFn: (v: { link: string; methods: string[] }) => call('/run', v),
+    mutationFn: (v: { link: string; methods: LinkTestMethod[]; speed: boolean }) => call('/run', v),
     onSuccess,
   });
   const stop = useMutation({ mutationFn: () => call('/stop'), onSuccess });
 
-  return { state: state.data, startResponder, stopResponder, run, stop };
+  const refresh = () => qc.invalidateQueries({ queryKey: LINKTEST_KEY });
+
+  return { state: state.data, refresh, startResponder, stopResponder, run, stop };
 }

@@ -39,16 +39,21 @@ _openapi:
       url: '#checks-this-server-for-what-the-tunnel-engines-need-root-raw-packet-sockets-af_packet-devnettun-the-ip-and-iptables-commands-a-writable-bin-folder-and-whether-backpack-rakhsh-c-tunnel-and-tor-are-installed-each-check-is-ok-warn-or-bad-with-the-reason-and-fix-names-what-the-panel-can-do-about-it-installengine'
     - depth: 2
       title: Start a speed test of this server against speedtest.net. Runs in the
-        background; poll /speedtest/status. Calling it while a run is active
-        joins that run.
-      url: '#start-a-speed-test-of-this-server-against-speedtestnet-runs-in-the-background-poll-speedteststatus-calling-it-while-a-run-is-active-joins-that-run'
+        background; poll /speedtest/status. One test runs at a time on a panel,
+        so it waits its turn while a tunnel is being tested. Calling it again
+        before it ends joins that run.
+      url: '#start-a-speed-test-of-this-server-against-speedtestnet-runs-in-the-background-poll-speedteststatus-one-test-runs-at-a-time-on-a-panel-so-it-waits-its-turn-while-a-tunnel-is-being-tested-calling-it-again-before-it-ends-joins-that-run'
     - depth: 2
-      title: 'Live state of the speed test: phase (servers, select, ping, download,
-        upload), progress 0-1 and the current rate in Mbps, plus the server
-        chosen once it is known and the finished download rate while the upload
-        runs. After a run, result holds the finished measurement or error says
-        why it failed.'
-      url: '#live-state-of-the-speed-test-phase-servers-select-ping-download-upload-progress-0-1-and-the-current-rate-in-mbps-plus-the-server-chosen-once-it-is-known-and-the-finished-download-rate-while-the-upload-runs-after-a-run-result-holds-the-finished-measurement-or-error-says-why-it-failed'
+      title: Stop the speed test of this server, or take it out of the queue.
+      url: '#stop-the-speed-test-of-this-server-or-take-it-out-of-the-queue'
+    - depth: 2
+      title: 'Live state of the speed test of this server: queued while other tests
+        run first, then running with the phase, progress 0-1, the current rate
+        in Mbps and the data used so far. After a run, result holds the
+        measurement, or error and errorCode (serverList, noServer, noAnswer,
+        noData, stopped, timeout, other) say why it failed; result is then what
+        was measured before the failure.'
+      url: '#live-state-of-the-speed-test-of-this-server-queued-while-other-tests-run-first-then-running-with-the-phase-progress-0-1-the-current-rate-in-mbps-and-the-data-used-so-far-after-a-run-result-holds-the-measurement-or-error-and-errorcode-serverlist-noserver-noanswer-nodata-stopped-timeout-other-say-why-it-failed-result-is-then-what-was-measured-before-the-failure'
     - depth: 2
       title: The last 20 finished speed tests of this server, newest first.
       url: '#the-last-20-finished-speed-tests-of-this-server-newest-first'
@@ -251,15 +256,19 @@ _openapi:
           names what the panel can do about it (install:<engine>).'
         id: checks-this-server-for-what-the-tunnel-engines-need-root-raw-packet-sockets-af_packet-devnettun-the-ip-and-iptables-commands-a-writable-bin-folder-and-whether-backpack-rakhsh-c-tunnel-and-tor-are-installed-each-check-is-ok-warn-or-bad-with-the-reason-and-fix-names-what-the-panel-can-do-about-it-installengine
       - content: Start a speed test of this server against speedtest.net. Runs in the
-          background; poll /speedtest/status. Calling it while a run is active
-          joins that run.
-        id: start-a-speed-test-of-this-server-against-speedtestnet-runs-in-the-background-poll-speedteststatus-calling-it-while-a-run-is-active-joins-that-run
-      - content: 'Live state of the speed test: phase (servers, select, ping, download,
-          upload), progress 0-1 and the current rate in Mbps, plus the server
-          chosen once it is known and the finished download rate while the
-          upload runs. After a run, result holds the finished measurement or
-          error says why it failed.'
-        id: live-state-of-the-speed-test-phase-servers-select-ping-download-upload-progress-0-1-and-the-current-rate-in-mbps-plus-the-server-chosen-once-it-is-known-and-the-finished-download-rate-while-the-upload-runs-after-a-run-result-holds-the-finished-measurement-or-error-says-why-it-failed
+          background; poll /speedtest/status. One test runs at a time on a
+          panel, so it waits its turn while a tunnel is being tested. Calling it
+          again before it ends joins that run.
+        id: start-a-speed-test-of-this-server-against-speedtestnet-runs-in-the-background-poll-speedteststatus-one-test-runs-at-a-time-on-a-panel-so-it-waits-its-turn-while-a-tunnel-is-being-tested-calling-it-again-before-it-ends-joins-that-run
+      - content: Stop the speed test of this server, or take it out of the queue.
+        id: stop-the-speed-test-of-this-server-or-take-it-out-of-the-queue
+      - content: 'Live state of the speed test of this server: queued while other tests
+          run first, then running with the phase, progress 0-1, the current rate
+          in Mbps and the data used so far. After a run, result holds the
+          measurement, or error and errorCode (serverList, noServer, noAnswer,
+          noData, stopped, timeout, other) say why it failed; result is then
+          what was measured before the failure.'
+        id: live-state-of-the-speed-test-of-this-server-queued-while-other-tests-run-first-then-running-with-the-phase-progress-0-1-the-current-rate-in-mbps-and-the-data-used-so-far-after-a-run-result-holds-the-measurement-or-error-and-errorcode-serverlist-noserver-noanswer-nodata-stopped-timeout-other-say-why-it-failed-result-is-then-what-was-measured-before-the-failure
       - content: The last 20 finished speed tests of this server, newest first.
         id: the-last-20-finished-speed-tests-of-this-server-newest-first
       - content: List network interface names and resolve the primary default-route
@@ -409,7 +418,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/openapi.json","method":"get"},{"path":"/panel/api/server/status","method":"get"},{"path":"/panel/api/server/fail2banStatus","method":"get"},{"path":"/panel/api/server/portCheck","method":"get"},{"path":"/panel/api/server/doctor","method":"get"},{"path":"/panel/api/server/speedtest/start","method":"post"},{"path":"/panel/api/server/speedtest/status","method":"get"},{"path":"/panel/api/server/speedtest/history","method":"get"},{"path":"/panel/api/server/networkInterfaces","method":"get"},{"path":"/panel/api/server/cpuHistory/{bucket}","method":"get"},{"path":"/panel/api/server/history/{metric}/{bucket}","method":"get"},{"path":"/panel/api/server/overviewHistory/{bucket}","method":"get"},{"path":"/panel/api/server/xrayMetricsState","method":"get"},{"path":"/panel/api/server/xrayMetricsHistory/{metric}/{bucket}","method":"get"},{"path":"/panel/api/server/xrayObservatory","method":"get"},{"path":"/panel/api/server/xrayObservatoryHistory/{tag}/{bucket}","method":"get"},{"path":"/panel/api/server/getXrayVersion","method":"get"},{"path":"/panel/api/server/getPanelUpdateInfo","method":"get"},{"path":"/panel/api/server/getUpdateStatus","method":"get"},{"path":"/panel/api/server/getConfigJson","method":"get"},{"path":"/panel/api/server/getDb","method":"get"},{"path":"/panel/api/server/getMigration","method":"get"},{"path":"/panel/api/server/getNewUUID","method":"get"},{"path":"/panel/api/server/getWebCertFiles","method":"get"},{"path":"/panel/api/server/descendants","method":"get"},{"path":"/panel/api/server/getNewX25519Cert","method":"get"},{"path":"/panel/api/server/getNewmldsa65","method":"get"},{"path":"/panel/api/server/getNewmlkem768","method":"get"},{"path":"/panel/api/server/getNewVlessEnc","method":"get"},{"path":"/panel/api/server/stopXrayService","method":"post"},{"path":"/panel/api/server/restartXrayService","method":"post"},{"path":"/panel/api/server/dropDepletedSessions","method":"post"},{"path":"/panel/api/server/installXray/{version}","method":"post"},{"path":"/panel/api/server/updatePanel","method":"post"},{"path":"/panel/api/server/setUpdateChannel","method":"post"},{"path":"/panel/api/server/updateGeofile","method":"post"},{"path":"/panel/api/server/updateGeofile/{fileName}","method":"post"},{"path":"/panel/api/server/logs/{count}","method":"post"},{"path":"/panel/api/server/xraylogs/{count}","method":"post"},{"path":"/panel/api/server/amneziawglogs/{count}","method":"post"},{"path":"/panel/api/server/importDB","method":"post"},{"path":"/panel/api/server/getNewEchCert","method":"post"},{"path":"/panel/api/server/getCertHash","method":"post"},{"path":"/panel/api/server/getRemoteCertHash","method":"post"},{"path":"/panel/api/server/scanRealityTarget","method":"post"},{"path":"/panel/api/server/scanRealityTargets","method":"post"},{"path":"/panel/api/server/clientIps","method":"get"},{"path":"/panel/api/server/clientIps","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/openapi.json","method":"get"},{"path":"/panel/api/server/status","method":"get"},{"path":"/panel/api/server/fail2banStatus","method":"get"},{"path":"/panel/api/server/portCheck","method":"get"},{"path":"/panel/api/server/doctor","method":"get"},{"path":"/panel/api/server/speedtest/start","method":"post"},{"path":"/panel/api/server/speedtest/stop","method":"post"},{"path":"/panel/api/server/speedtest/status","method":"get"},{"path":"/panel/api/server/speedtest/history","method":"get"},{"path":"/panel/api/server/networkInterfaces","method":"get"},{"path":"/panel/api/server/cpuHistory/{bucket}","method":"get"},{"path":"/panel/api/server/history/{metric}/{bucket}","method":"get"},{"path":"/panel/api/server/overviewHistory/{bucket}","method":"get"},{"path":"/panel/api/server/xrayMetricsState","method":"get"},{"path":"/panel/api/server/xrayMetricsHistory/{metric}/{bucket}","method":"get"},{"path":"/panel/api/server/xrayObservatory","method":"get"},{"path":"/panel/api/server/xrayObservatoryHistory/{tag}/{bucket}","method":"get"},{"path":"/panel/api/server/getXrayVersion","method":"get"},{"path":"/panel/api/server/getPanelUpdateInfo","method":"get"},{"path":"/panel/api/server/getUpdateStatus","method":"get"},{"path":"/panel/api/server/getConfigJson","method":"get"},{"path":"/panel/api/server/getDb","method":"get"},{"path":"/panel/api/server/getMigration","method":"get"},{"path":"/panel/api/server/getNewUUID","method":"get"},{"path":"/panel/api/server/getWebCertFiles","method":"get"},{"path":"/panel/api/server/descendants","method":"get"},{"path":"/panel/api/server/getNewX25519Cert","method":"get"},{"path":"/panel/api/server/getNewmldsa65","method":"get"},{"path":"/panel/api/server/getNewmlkem768","method":"get"},{"path":"/panel/api/server/getNewVlessEnc","method":"get"},{"path":"/panel/api/server/stopXrayService","method":"post"},{"path":"/panel/api/server/restartXrayService","method":"post"},{"path":"/panel/api/server/dropDepletedSessions","method":"post"},{"path":"/panel/api/server/installXray/{version}","method":"post"},{"path":"/panel/api/server/updatePanel","method":"post"},{"path":"/panel/api/server/setUpdateChannel","method":"post"},{"path":"/panel/api/server/updateGeofile","method":"post"},{"path":"/panel/api/server/updateGeofile/{fileName}","method":"post"},{"path":"/panel/api/server/logs/{count}","method":"post"},{"path":"/panel/api/server/xraylogs/{count}","method":"post"},{"path":"/panel/api/server/amneziawglogs/{count}","method":"post"},{"path":"/panel/api/server/importDB","method":"post"},{"path":"/panel/api/server/getNewEchCert","method":"post"},{"path":"/panel/api/server/getCertHash","method":"post"},{"path":"/panel/api/server/getRemoteCertHash","method":"post"},{"path":"/panel/api/server/scanRealityTarget","method":"post"},{"path":"/panel/api/server/scanRealityTargets","method":"post"},{"path":"/panel/api/server/clientIps","method":"get"},{"path":"/panel/api/server/clientIps","method":"post"}]} showTitle />
     </>
   );
 }

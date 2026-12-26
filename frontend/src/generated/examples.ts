@@ -1598,41 +1598,153 @@ export const EXAMPLES: Record<string, unknown> = {
     "link": "dalan://enrol/eyJ2IjoxfQ",
     "name": "de1"
   },
+  "LinkTestEngine": {
+    "id": "backpack",
+    "installed": true,
+    "label": "BackPack",
+    "methods": [
+      {
+        "method": "wss",
+        "mode": "reverse"
+      }
+    ]
+  },
+  "LinkTestMethod": {
+    "method": "wss",
+    "mode": "reverse"
+  },
   "LinkTestResponder": {
     "active": true,
+    "engine": "backpack",
     "expiresAt": 1795000000000,
     "host": "203.0.113.10",
-    "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
-    "output": "responder ready: UDP 7712, TCP 7711"
+    "link": "dalan-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+    "peer": "198.51.100.7",
+    "port": 7711,
+    "rows": [
+      {
+        "bytes": 150700000,
+        "code": "noAnswer",
+        "detail": "",
+        "downMbps": 212.6,
+        "jitterMs": 1.2,
+        "lossPct": 0.5,
+        "mbps": 190.3,
+        "method": "wss",
+        "mode": "reverse",
+        "pingMs": 86.4,
+        "status": "ok",
+        "step": "download",
+        "upMbps": 88.9
+      }
+    ]
+  },
+  "LinkTestRow": {
+    "bytes": 150700000,
+    "code": "noAnswer",
+    "detail": "",
+    "downMbps": 212.6,
+    "jitterMs": 1.2,
+    "lossPct": 0.5,
+    "mbps": 190.3,
+    "method": "wss",
+    "mode": "reverse",
+    "pingMs": 86.4,
+    "status": "ok",
+    "step": "download",
+    "upMbps": 88.9
   },
   "LinkTestRun": {
+    "code": "unreachable",
+    "engine": "backpack",
     "error": "",
     "finishedAt": 1795000060000,
-    "methods": [
-      "tcp",
-      "udp"
+    "host": "203.0.113.10",
+    "rows": [
+      {
+        "bytes": 150700000,
+        "code": "noAnswer",
+        "detail": "",
+        "downMbps": 212.6,
+        "jitterMs": 1.2,
+        "lossPct": 0.5,
+        "mbps": 190.3,
+        "method": "wss",
+        "mode": "reverse",
+        "pingMs": 86.4,
+        "status": "ok",
+        "step": "download",
+        "upMbps": 88.9
+      }
     ],
-    "output": "CONNECTION TEST — 203.0.113.10",
+    "speed": true,
     "startedAt": 1795000000000,
     "status": "done"
   },
   "LinkTestState": {
-    "installed": true,
+    "engines": [
+      {
+        "id": "backpack",
+        "installed": true,
+        "label": "BackPack",
+        "methods": [
+          {
+            "method": "wss",
+            "mode": "reverse"
+          }
+        ]
+      }
+    ],
     "responder": {
       "active": true,
+      "engine": "backpack",
       "expiresAt": 1795000000000,
       "host": "203.0.113.10",
-      "link": "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
-      "output": "responder ready: UDP 7712, TCP 7711"
+      "link": "dalan-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0",
+      "peer": "198.51.100.7",
+      "port": 7711,
+      "rows": [
+        {
+          "bytes": 150700000,
+          "code": "noAnswer",
+          "detail": "",
+          "downMbps": 212.6,
+          "jitterMs": 1.2,
+          "lossPct": 0.5,
+          "mbps": 190.3,
+          "method": "wss",
+          "mode": "reverse",
+          "pingMs": 86.4,
+          "status": "ok",
+          "step": "download",
+          "upMbps": 88.9
+        }
+      ]
     },
     "test": {
+      "code": "unreachable",
+      "engine": "backpack",
       "error": "",
       "finishedAt": 1795000060000,
-      "methods": [
-        "tcp",
-        "udp"
+      "host": "203.0.113.10",
+      "rows": [
+        {
+          "bytes": 150700000,
+          "code": "noAnswer",
+          "detail": "",
+          "downMbps": 212.6,
+          "jitterMs": 1.2,
+          "lossPct": 0.5,
+          "mbps": 190.3,
+          "method": "wss",
+          "mode": "reverse",
+          "pingMs": 86.4,
+          "status": "ok",
+          "step": "download",
+          "upMbps": 88.9
+        }
       ],
-      "output": "CONNECTION TEST — 203.0.113.10",
+      "speed": true,
       "startedAt": 1795000000000,
       "status": "done"
     }

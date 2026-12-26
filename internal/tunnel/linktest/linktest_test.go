@@ -1,252 +1,298 @@
 package linktest
 
 import (
+	"context"
+	"encoding/binary"
+	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 )
 
-const testLink = "ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0"
+const host = "127.0.0.1"
 
-func fakeCLI(t *testing.T, script string) string {
+func TestMain(m *testing.M) {
+	readyWait, speedPhase, speedWarm = 1500*time.Millisecond, 400*time.Millisecond, 100*time.Millisecond
+	os.Exit(m.Run())
+}
+
+// idleEngine is a binary that only says one line and stays up. Both ends of these tests share one loopback, so
+// what a real engine would carry between two servers is already there.
+func idleEngine(t *testing.T, says string) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "ctunnel-cli")
-	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+	path := filepath.Join(t.TempDir(), "engine")
+	script := "#!/bin/sh\necho \"" + says + "\"\necho $$ >> \"$0.pids\"\nexec sleep 300\n"
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return path
 }
 
-const responderScript = `
-case "$1" in
-conntest-server)
-  echo "responder ready: UDP 7712, TCP 7711"
-  echo "on the kharej server run:"
-  echo "  sudo ctunnel conntest 'ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0'"
-  echo "host=$2"
-  exec sleep 30;;
-conntest)
-  echo "args: $*"
-  echo "CONNECTION TEST"
-  [ "$2" = "-only" ] && [ "$3" = "fail" ] && { echo "the Iran server did not answer"; exit 1; }
-  exit 0;;
-esac
-`
-
-func waitFor(t *testing.T, what string, ok func() bool) {
+func freePort(t *testing.T) int {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
+	l, err := net.Listen("tcp", host+":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	return l.Addr().(*net.TCPAddr).Port
+}
+
+func servers(t *testing.T, engines ...Engine) (entry, exit *Session) {
+	t.Helper()
+	entry, exit = New(engines...), New(engines...)
+	t.Cleanup(entry.Close)
+	t.Cleanup(exit.Close)
+	return entry, exit
+}
+
+func invited(t *testing.T, entry *Session, engineID string) string {
+	t.Helper()
+	if err := entry.StartResponder(engineID, host, freePort(t)); err != nil {
+		t.Fatalf("StartResponder: %v", err)
+	}
+	return entry.State().Responder.Link
+}
+
+func waitFor(t *testing.T, what string, within time.Duration, ok func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(within); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		if ok() {
 			return
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("timed out waiting for %s", what)
+	t.Fatalf("%s did not happen within %s", what, within)
 }
 
-func TestStartResponderReturnsTheLinkTheCLIPrintsAndPassesTheHost(t *testing.T) {
-	s := New(fakeCLI(t, responderScript))
-	t.Cleanup(s.StopResponder)
-	if err := s.StartResponder("203.0.113.10"); err != nil {
+func finishedRun(t *testing.T, exit *Session) LinkTestRun {
+	t.Helper()
+	waitFor(t, "the end of the test", 40*time.Second, func() bool { return exit.State().Test.Status != StatusRunning })
+	return exit.State().Test
+}
+
+func reverse(method string) LinkTestMethod { return LinkTestMethod{model.TunnelModeReverse, method} }
+func direct(method string) LinkTestMethod  { return LinkTestMethod{model.TunnelModeDirect, method} }
+
+func TestEachMethodIsMeasuredThroughItsTunnelAndBothServersShowIt(t *testing.T) {
+	entry, exit := servers(t, Rakhsh(idleEngine(t, "up")))
+	link := invited(t, entry, model.TunnelEngineRakhsh)
+	if err := exit.StartTest(link, []LinkTestMethod{direct("shabdiz-udp"), reverse("tcp"), reverse("shabdiz-gre6")}, true); err != nil {
 		t.Fatal(err)
 	}
-	st := s.State()
-	if !st.Installed || !st.Responder.Active || st.Responder.Link != testLink || st.Responder.Host != "203.0.113.10" {
-		t.Fatalf("state = %+v", st.Responder)
+	run := finishedRun(t, exit)
+	if run.Status != StatusDone || len(run.Rows) != 3 {
+		t.Fatalf("test ended as %s (%s) with %d rows, want done with 3", run.Status, run.Error, len(run.Rows))
 	}
-	waitFor(t, "the host argument in the output", func() bool { return strings.Contains(s.State().Responder.Output, "host=203.0.113.10") })
-	if err := s.StartResponder("203.0.113.10"); err == nil || !strings.Contains(err.Error(), "already running") {
-		t.Fatalf("a second responder: err = %v, want one saying it is already running", err)
-	}
-	s.StopResponder()
-	if st := s.State(); st.Responder.Active || st.Responder.Link != "" {
-		t.Fatalf("after stop the responder is %+v, want none", st.Responder)
-	}
-	if err := s.StartResponder(""); err != nil {
-		t.Fatalf("a responder can start again after a stop: %v", err)
-	}
-	waitFor(t, "an empty host argument", func() bool { return strings.Contains(s.State().Responder.Output, "host=\n") })
-}
-
-func TestStartResponderRefusesWhatCouldNotWork(t *testing.T) {
-	cases := []struct {
-		name, binary, host, want string
-	}{
-		{"not an address", fakeCLI(t, responderScript), "example.com", "IPv4"},
-		{"an address of the wrong family", fakeCLI(t, responderScript), "2001:db8::1", "IPv4"},
-		{"no CLI installed", filepath.Join(t.TempDir(), "missing"), "203.0.113.10", "not installed"},
-		{"the CLI stops at once", fakeCLI(t, "echo 'listen udp :7712: address already in use'; exit 3"), "203.0.113.10", "address already in use"},
-	}
-	for _, c := range cases {
-		s := New(c.binary)
-		err := s.StartResponder(c.host)
-		if err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("%s: err = %v, want one naming %q", c.name, err, c.want)
-		}
-		if s.State().Responder.Active {
-			t.Errorf("%s: a responder is active after the refusal", c.name)
+	stream, ipv6, datagram := run.Rows[0], run.Rows[1], run.Rows[2]
+	for _, row := range []LinkTestRow{stream, datagram} {
+		if row.Status != RowOK || row.PingMs <= 0 || row.DownMbps <= 0 || row.UpMbps <= 0 || row.Bytes == 0 {
+			t.Errorf("%s %s = %+v, want a ping and both speeds", row.Mode, row.Method, row)
 		}
 	}
-}
-
-func TestTheResponderStopsOnItsOwnWhenItsTimeIsUp(t *testing.T) {
-	s := New(fakeCLI(t, responderScript))
-	s.ResponderTTL = 300 * time.Millisecond
-	if err := s.StartResponder("203.0.113.10"); err != nil {
-		t.Fatal(err)
+	if stream.Method != "tcp" || stream.LossPct != -1 {
+		t.Errorf("tcp row = %+v; a stream hides its loss, so it must not claim one", stream)
 	}
-	waitFor(t, "the responder to expire", func() bool { return !s.State().Responder.Active })
-}
-
-func TestRunTestPassesTheLinkAndTheMethodsAndKeepsTheOutput(t *testing.T) {
-	s := New(fakeCLI(t, responderScript))
-	if err := s.StartTest(testLink, []string{"tcp", "udp", "tcp"}); err != nil {
-		t.Fatal(err)
+	if datagram.Method != "shabdiz-udp" || datagram.Mode != model.TunnelModeDirect || datagram.LossPct < 0 || datagram.LossPct > 5 {
+		t.Errorf("shabdiz-udp row = %+v, want a loss near 0 on loopback", datagram)
 	}
-	waitFor(t, "the test to finish", func() bool { return s.State().Test.Status == StatusDone })
-	st := s.State().Test
-	if want := "args: conntest -only tcp,udp " + testLink; !strings.Contains(st.Output, want) {
-		t.Fatalf("output = %q, want a line %q", st.Output, want)
+	if ipv6.Status != RowSkipped || ipv6.Code != CodeNeedsIPv6 {
+		t.Errorf("shabdiz-gre6 row = %+v, want it skipped on IPv4", ipv6)
 	}
-	if st.Error != "" || st.FinishedAt < st.StartedAt || st.StartedAt == 0 {
-		t.Fatalf("test = %+v", st)
-	}
-	if got := strings.Join(st.Methods, ","); got != "tcp,udp" {
-		t.Fatalf("methods = %q, want each once", got)
-	}
-}
-
-func TestRunTestWithNoMethodsTestsEverything(t *testing.T) {
-	s := New(fakeCLI(t, responderScript))
-	if err := s.StartTest(testLink, nil); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, "the test to finish", func() bool { return s.State().Test.Status == StatusDone })
-	if out := s.State().Test.Output; !strings.Contains(out, "args: conntest "+testLink) || strings.Contains(out, "-only") {
-		t.Fatalf("output = %q, want no -only", out)
-	}
-}
-
-func TestAFailedTestSaysWhyInItsLastLine(t *testing.T) {
-	s := New(fakeCLI(t, responderScript))
-	if err := s.StartTest(testLink, []string{"fail"}); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, "the test to fail", func() bool { return s.State().Test.Status == StatusFailed })
-	if got := s.State().Test.Error; got != "the Iran server did not answer" {
-		t.Fatalf("error = %q", got)
-	}
-}
-
-func TestRunTestRefusesALinkOrMethodItCannotPassOn(t *testing.T) {
-	s := New(fakeCLI(t, responderScript))
-	cases := []struct {
-		name    string
-		link    string
-		methods []string
-	}{
-		{"a link of another kind", "https://example.com/x", nil},
-		{"a link with a space", "ctunnel-test://abc def", nil},
-		{"a link that is only the prefix", "ctunnel-test://", nil},
-		{"a method that looks like a flag", testLink, []string{"-new"}},
-		{"a method with a comma", testLink, []string{"tcp,udp"}},
-		{"a method in capitals", testLink, []string{"TCP"}},
-	}
-	for _, c := range cases {
-		if err := s.StartTest(c.link, c.methods); err == nil {
-			t.Errorf("%s was accepted", c.name)
+	seen := entry.State().Responder
+	for i, row := range run.Rows {
+		if seen.Rows[i] != row {
+			t.Errorf("the entry shows %+v, the exit %+v", seen.Rows[i], row)
 		}
-		if s.State().Test.Status != StatusIdle {
-			t.Errorf("%s: a test started anyway (%s)", c.name, s.State().Test.Status)
+	}
+	if !seen.Active || seen.Link != link {
+		t.Error("the link stopped working after one test; it should serve until it expires")
+	}
+}
+
+func TestAMethodThatDoesNotConnectSaysSoAndTheNextOneStillRuns(t *testing.T) {
+	entry, exit := servers(t, BackPack(idleEngine(t, "error: handshake refused")))
+	link := invited(t, entry, model.TunnelEngineBackpack)
+	// sni needs the network interface a real engine makes, so here nothing answers behind it.
+	if err := exit.StartTest(link, []LinkTestMethod{direct("sni"), direct("pck")}, false); err != nil {
+		t.Fatal(err)
+	}
+	run := finishedRun(t, exit)
+	if run.Status != StatusDone {
+		t.Fatalf("status = %s (%s), want done", run.Status, run.Error)
+	}
+	pck, sni := run.Rows[0], run.Rows[1]
+	if sni.Status != StatusFailed || sni.Code != CodeNoAnswer || sni.Detail != "error: handshake refused" {
+		t.Errorf("sni row = %+v, want noAnswer with what the engine said", sni)
+	}
+	if pck.Status != RowOK || pck.PingMs <= 0 || pck.DownMbps != 0 {
+		t.Errorf("pck row = %+v, want its ping and, with speed off, no speed", pck)
+	}
+}
+
+func TestStoppingATestKeepsItsResultsAndFreesTheEntryForTheNextOne(t *testing.T) {
+	binary := idleEngine(t, "up")
+	entry, exit := servers(t, Rakhsh(binary))
+	link := invited(t, entry, model.TunnelEngineRakhsh)
+	if err := exit.StartTest(link, []LinkTestMethod{reverse("tcp"), reverse("tls"), reverse("ws"), reverse("wss")}, true); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the first result", 20*time.Second, func() bool { return exit.State().Test.Rows[0].Status == RowOK })
+	exit.StopTest()
+	run := finishedRun(t, exit)
+	if run.Status != StatusStopped || run.Rows[0].Status != RowOK || run.Rows[3].Status != StatusStopped {
+		t.Fatalf("after Stop: %s, rows %+v", run.Status, run.Rows)
+	}
+	waitFor(t, "the entry noticing", 10*time.Second, func() bool { return entry.State().Responder.Peer == "" })
+	if err := exit.StartTest(link, []LinkTestMethod{reverse("tcp")}, false); err != nil {
+		t.Fatal(err)
+	}
+	if run := finishedRun(t, exit); run.Status != StatusDone {
+		t.Fatalf("a second test with the same link ended as %s: %s", run.Status, run.Error)
+	}
+
+	entry.Close()
+	pids, err := os.ReadFile(binary + ".pids")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pid := range strings.Fields(string(pids)) {
+		if _, err := os.Stat("/proc/" + pid); err == nil {
+			t.Errorf("engine process %s still runs after the test", pid)
 		}
 	}
 }
 
-func TestOnlyOneTestRunsAtATimeAndItCanBeStopped(t *testing.T) {
-	s := New(fakeCLI(t, "sleep 30\n"))
-	if err := s.StartTest(testLink, nil); err != nil {
+func TestATestThatCannotReachItsEntryServerSaysWhy(t *testing.T) {
+	entry, exit := servers(t, Rakhsh(idleEngine(t, "up")))
+	link := invited(t, entry, model.TunnelEngineRakhsh)
+	i, err := parseLink(link)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.StartTest(testLink, nil); err == nil || !strings.Contains(err.Error(), "already running") {
-		t.Fatalf("a second test: err = %v, want one saying it is already running", err)
-	}
-	s.StopTest()
-	waitFor(t, "the test to stop", func() bool { return s.State().Test.Status == StatusStopped })
-}
-
-func TestTheOutputKeepsItsTailAndLosesTerminalCodes(t *testing.T) {
-	s := New(fakeCLI(t, `i=0; while [ $i -lt 4000 ]; do echo "line $i padding padding padding padding"; i=$((i+1)); done; printf '\033[31mred\033[0m\n'; echo THE-END`))
-	if err := s.StartTest(testLink, nil); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, "the test to finish", func() bool { return s.State().Test.Status == StatusDone })
-	out := s.State().Test.Output
-	if len(out) > maxOutput {
-		t.Fatalf("output is %d bytes, want at most %d", len(out), maxOutput)
-	}
-	if !strings.HasSuffix(strings.TrimSpace(out), "red\nTHE-END") || strings.Contains(out, "\033") {
-		t.Fatalf("output tail = %q", out[max(0, len(out)-60):])
-	}
-}
-
-func TestTheTestShowsWhatACLIPrintsOnlyToATerminalWhileItIsStillRunning(t *testing.T) {
-	s := New(fakeCLI(t, `if [ -t 1 ]; then echo "rev+tcp 12 ms"; fi; sleep 30`))
-	if err := s.StartTest(testLink, nil); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(s.StopTest)
-	waitFor(t, "the first row while the test runs", func() bool {
-		st := s.State().Test
-		return st.Status == StatusRunning && strings.Contains(st.Output, "rev+tcp 12 ms")
-	})
-}
-
-func TestTheStopEndsTheCLIRunningUnderTheTerminalToo(t *testing.T) {
-	marker := filepath.Join(t.TempDir(), "alive")
-	s := New(fakeCLI(t, `while true; do date +%s%N > '`+marker+`'; sleep 0.1; done`))
-	if err := s.StartTest(testLink, nil); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, "the CLI to run", func() bool { _, err := os.Stat(marker); return err == nil })
-	s.StopTest()
-	waitFor(t, "the test to stop", func() bool { return s.State().Test.Status == StatusStopped })
-	before, _ := os.ReadFile(marker)
-	time.Sleep(400 * time.Millisecond)
-	after, _ := os.ReadFile(marker)
-	if string(before) != string(after) {
-		t.Fatal("the CLI kept running after the stop")
+	other, closed := i, i
+	other.Token = "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10"
+	closed.Port = freePort(t)
+	for _, tc := range []struct {
+		name, code string
+		invite     invite
+	}{{"a link of another test", CodeRefused, other}, {"a closed port", CodeUnreachable, closed}} {
+		t.Run(tc.name, func(t *testing.T) {
+			link, err := tc.invite.link()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := exit.StartTest(link, []LinkTestMethod{reverse("tcp")}, false); err != nil {
+				t.Fatal(err)
+			}
+			if run := finishedRun(t, exit); run.Status != StatusFailed || run.Code != tc.code {
+				t.Errorf("ended as %s with code %q (%s), want failed with %q", run.Status, run.Code, run.Error, tc.code)
+			}
+		})
 	}
 }
 
-func TestTerminalLineEndingsAndRewrittenLinesReadAsPlainLines(t *testing.T) {
-	var out tail
-	if _, err := out.Write([]byte("a\r\nprogress 10%\rprogress 90%\r\nlast")); err != nil {
-		t.Fatal(err)
-	}
-	if got, want := out.String(), "a\nprogress 90%\nlast"; got != want {
-		t.Fatalf("output = %q, want %q", got, want)
-	}
-}
-
-func TestTheLiveTableRewritesItsRowsInPlaceLikeATerminal(t *testing.T) {
-	var out tail
-	write := func(s string) {
-		if _, err := out.Write([]byte(s)); err != nil {
-			t.Fatal(err)
+func TestWhatCannotWorkIsRefusedBeforeAnythingRuns(t *testing.T) {
+	entry, exit := servers(t, Rakhsh(idleEngine(t, "up")), CTunnel(filepath.Join(t.TempDir(), "missing")))
+	for name, err := range map[string]error{
+		"only plain IPv4":   entry.StartResponder(model.TunnelEngineRakhsh, "vpn.example.com", 0),
+		"not installed":     entry.StartResponder(model.TunnelEngineCTunnel, host, 0),
+		"unknown engine":    entry.StartResponder("wireguard", host, 0),
+		"no ports after it": entry.StartResponder(model.TunnelEngineRakhsh, host, 65534),
+		"not a test link":   exit.StartTest("dalan://tunnel/abc", nil, true),
+		"an old test link":  exit.StartTest("ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0", nil, true),
+		"half a test link":  exit.StartTest("dalan-test://eyJ2Ijox", nil, true),
+		"no engine to test": exit.StartTest("dalan-test://", nil, true),
+	} {
+		if err == nil {
+			t.Errorf("%s: no error", name)
 		}
 	}
-	write("CONNECTION TEST\nMODE METHOD\n🟡 DIRECT game-udp TESTING 0/15\n🟡 DIRECT tcp TESTING 0/15\n")
-	write("\x1b[2F\x1b[2K🟢 DIRECT game-udp OK 15/15\x1b[2E")
-	write("\x1b[1F\x1b[2K🟢 DIRECT tcp OK 15/15\x1b[1E")
-	want := "CONNECTION TEST\nMODE METHOD\n🟢 DIRECT game-udp OK 15/15\n🟢 DIRECT tcp OK 15/15\n"
-	if got := out.String(); got != want {
-		t.Fatalf("live table = %q\nwant %q: each redraw used to be appended, so rows repeated", got, want)
+	link := invited(t, entry, model.TunnelEngineRakhsh)
+	if err := exit.StartTest(link, []LinkTestMethod{reverse("game-udp")}, true); err == nil || !strings.Contains(err.Error(), "game-udp") {
+		t.Errorf("a method of another engine gave %v, want an error naming it", err)
 	}
-	write("\x1b[4F\x1b[JVERDICT\nbest: game-udp\n")
-	if got, want := out.String(), "VERDICT\nbest: game-udp\n"; got != want {
-		t.Fatalf("after the table is cleared = %q, want only the verdict %q", got, want)
+	if err := entry.StartTest(link, nil, true); !errors.Is(err, errBothEnds) {
+		t.Errorf("testing against itself gave %v, want errBothEnds", err)
+	}
+	if err := entry.StartResponder(model.TunnelEngineRakhsh, host, freePort(t)); err == nil {
+		t.Error("a second link was handed out while the first one waits")
+	}
+}
+
+func TestALinkStopsWorkingWhenItsTimeIsUp(t *testing.T) {
+	entry, exit := servers(t, Rakhsh(idleEngine(t, "up")))
+	entry.ttl = 200 * time.Millisecond
+	link := invited(t, entry, model.TunnelEngineRakhsh)
+	waitFor(t, "the link expiring", 3*time.Second, func() bool { return !entry.State().Responder.Active })
+	if err := exit.StartTest(link, []LinkTestMethod{reverse("tcp")}, false); err != nil {
+		t.Fatal(err)
+	}
+	if run := finishedRun(t, exit); run.Code != CodeUnreachable {
+		t.Errorf("an expired link ended as %s %q, want unreachable", run.Status, run.Code)
+	}
+}
+
+// lossy echoes datagrams but swallows one in four.
+type lossy struct{ back chan []byte }
+
+func (l lossy) send(b []byte) error {
+	if binary.BigEndian.Uint32(b)%4 != 0 {
+		l.back <- b
+	}
+	return nil
+}
+
+func (l lossy) receive(ctx context.Context) ([]byte, error) {
+	select {
+	case b := <-l.back:
+		return b, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func TestLossIsTheShareOfProbesThatNeverCameBack(t *testing.T) {
+	got, err := measureLoss(t.Context(), lossy{make(chan []byte, lossProbes)})
+	if err != nil || got != 25 {
+		t.Fatalf("loss = %v%% (%v), want 25%%", got, err)
+	}
+}
+
+func TestEveryMethodOffersATunnelThatBothEndsAccept(t *testing.T) {
+	probe := forwarder.CTunnelProbe
+	forwarder.CTunnelProbe = func(bool) error { return nil }
+	t.Cleanup(func() { forwarder.CTunnelProbe = probe })
+	for _, e := range []Engine{BackPack(""), Rakhsh(""), CTunnel("")} {
+		for _, m := range e.Methods {
+			if m.Method == needsIPv6 {
+				continue
+			}
+			t.Run(e.ID+"/"+m.Mode+"/"+m.Method, func(t *testing.T) {
+				entry, err := newTunnel(e.ID, m, "192.0.2.1", "192.0.2.2", 7712)
+				if err != nil {
+					t.Fatalf("entry end: %v", err)
+				}
+				link, err := tunnel.SetupLink(entry)
+				if err != nil {
+					t.Fatalf("link: %v", err)
+				}
+				exit, err := exitTunnel(link, e.ID, m)
+				if err != nil {
+					t.Fatalf("exit end: %v", err)
+				}
+				mine, _ := endpoints(entry)
+				theirs, door := endpoints(exit)
+				if door != "" && mine != door || door == "" && mine != theirs {
+					t.Errorf("the entry asks at %s and the exit answers at %s %s", mine, theirs, door)
+				}
+			})
+		}
 	}
 }

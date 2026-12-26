@@ -3,26 +3,78 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import TunnelsPage from '@/pages/tunnels/TunnelsPage';
-import type { LinkTestState } from '@/generated/zod';
+import type { LinkTestRow, LinkTestState } from '@/generated/zod';
 import { ClipboardManager, HttpUtil, Msg } from '@/utils';
 import { renderWithProviders } from './test-utils';
 
 const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } };
-const LINK = 'ctunnel-test://eyJoIjoiMjAzLjAuMTEzLjEwIn0';
+const LINK = `dalan-test://${btoa(JSON.stringify({ v: 1, engine: 'rakhsh', host: '203.0.113.10' }))}`;
 
 const idle: LinkTestState = {
-  installed: true,
-  responder: { active: false, host: '', link: '', output: '', expiresAt: 0 },
+  engines: [
+    {
+      id: 'backpack',
+      label: 'BackPack',
+      installed: true,
+      methods: [{ mode: 'reverse', method: 'stealth' }],
+    },
+    {
+      id: 'rakhsh',
+      label: 'Rakhsh',
+      installed: true,
+      methods: [
+        { mode: 'reverse', method: 'tcp' },
+        { mode: 'reverse', method: 'wss' },
+        { mode: 'direct', method: 'wss' },
+      ],
+    },
+    {
+      id: 'ctunnel',
+      label: 'C-Tunnel',
+      installed: false,
+      methods: [{ mode: 'reverse', method: 'game-udp' }],
+    },
+  ],
+  responder: {
+    active: false,
+    engine: '',
+    host: '',
+    port: 0,
+    link: '',
+    expiresAt: 0,
+    peer: '',
+    rows: [],
+  },
   test: {
     status: 'idle',
-    methods: [],
-    output: '',
+    engine: '',
+    host: '',
+    speed: false,
+    rows: [],
+    code: '',
     error: '',
     startedAt: 0,
     finishedAt: 0,
   },
 };
 let state: LinkTestState;
+
+const row = (method: string, over: Partial<LinkTestRow>): LinkTestRow => ({
+  mode: 'reverse',
+  method,
+  status: 'waiting',
+  step: '',
+  pingMs: 0,
+  jitterMs: 0,
+  lossPct: -1,
+  downMbps: 0,
+  upMbps: 0,
+  mbps: 0,
+  bytes: 0,
+  code: '',
+  detail: '',
+  ...over,
+});
 
 function openModal() {
   renderWithProviders(
@@ -49,157 +101,151 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('asks to install C-Tunnel first and offers no action while the tool is missing', async () => {
-  state.installed = false;
-  const dialog = within(await openModal());
-
-  expect(await dialog.findByText(/C-Tunnel tool is not installed/)).toBeTruthy();
-  expect(dialog.getByRole('button', { name: 'Start responder' })).toHaveProperty('disabled', true);
-  expect(dialog.getByRole('button', { name: 'Run the test' })).toHaveProperty('disabled', true);
-});
-
-test('starts the responder for the typed address and shows the link to paste on the exit server', async () => {
+test('asks which of the three engines to test and sends the choice with the address', async () => {
   vi.spyOn(ClipboardManager, 'copyText').mockResolvedValue(true);
   const dialog = within(await openModal());
+  const make = await dialog.findByRole('button', { name: 'Make the test link' });
+  expect(dialog.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
+    'BackPack',
+    'Rakhsh',
+    'C-Tunnel',
+  ]);
+  const address = dialog.getByLabelText('Public IPv4 address of this server');
+  fireEvent.change(address, { target: { value: 'vpn.example.com' } });
+  fireEvent.click(dialog.getByRole('radio', { name: 'Rakhsh' }));
+  expect(make).toHaveProperty('disabled', true);
+  expect(dialog.getByText('Write the IPv4 address itself, not a domain.')).toBeTruthy();
 
-  fireEvent.change(await dialog.findByLabelText('Public IPv4 address of this server'), {
-    target: { value: ' 203.0.113.10 ' },
-  });
+  fireEvent.change(address, { target: { value: ' 203.0.113.10 ' } });
   state = {
     ...state,
     responder: {
+      ...state.responder,
       active: true,
+      engine: 'rakhsh',
       host: '203.0.113.10',
+      port: 7711,
       link: LINK,
-      output: 'listening',
-      expiresAt: 0,
     },
   };
-  fireEvent.click(dialog.getByRole('button', { name: 'Start responder' }));
-
+  fireEvent.click(make);
   await waitFor(() =>
     expect(HttpUtil.post).toHaveBeenCalledWith(
       '/panel/api/tunnels/linktest/responder/start',
-      { host: '203.0.113.10' },
+      { engine: 'rakhsh', host: '203.0.113.10', port: 7711 },
       JSON_HEADERS,
     ),
   );
-  expect(await dialog.findByDisplayValue(LINK)).toBeTruthy();
-  expect(dialog.getByText('listening')).toBeTruthy();
-  expect(dialog.queryByRole('button', { name: 'Start responder' })).toBeNull();
-
+  expect(await dialog.findByLabelText('Rakhsh test link for the exit server')).toHaveProperty(
+    'value',
+    LINK,
+  );
   fireEvent.click(dialog.getByRole('button', { name: 'Copy link' }));
   await waitFor(() => expect(ClipboardManager.copyText).toHaveBeenCalledWith(LINK));
-
-  fireEvent.click(dialog.getByRole('button', { name: 'Stop responder' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Cancel the link' }));
   await waitFor(() =>
     expect(HttpUtil.post).toHaveBeenCalledWith('/panel/api/tunnels/linktest/responder/stop'),
   );
 });
 
-test('runs the test for the pasted link and the chosen methods only', async () => {
+test('an engine that is missing here can be installed from the test', async () => {
   const dialog = within(await openModal());
-
-  fireEvent.change(await dialog.findByLabelText('Link from the entry server'), {
-    target: { value: `  ${LINK}\n` },
-  });
-  const methods = dialog.getByRole('combobox', { name: 'Methods to test' });
-  fireEvent.change(methods, { target: { value: 'wss, gre ' } });
-  await dialog.findByText('gre');
-  fireEvent.click(dialog.getByRole('button', { name: 'Run the test' }));
-
+  fireEvent.click(await dialog.findByRole('radio', { name: 'C-Tunnel' }));
+  expect(dialog.getByRole('button', { name: 'Make the test link' })).toHaveProperty(
+    'disabled',
+    true,
+  );
+  fireEvent.click(dialog.getByRole('button', { name: 'Install C-Tunnel' }));
   await waitFor(() =>
     expect(HttpUtil.post).toHaveBeenCalledWith(
-      '/panel/api/tunnels/linktest/run',
-      { link: LINK, methods: ['wss', 'gre'] },
+      '/panel/api/tunnels/engine/install',
+      { engine: 'ctunnel', route: { via: 'panel', value: '' } },
       JSON_HEADERS,
     ),
   );
 });
 
-test('keeps Run disabled until a link is pasted and sends an empty list to test every method', async () => {
+test('the exit server learns the engine from the link and tests only the chosen direction', async () => {
   const dialog = within(await openModal());
-  const run = await dialog.findByRole('button', { name: 'Run the test' });
+  fireEvent.click(await dialog.findByRole('button', { name: 'Exit server' }));
+  const run = dialog.getByRole('button', { name: 'Run the test' });
+  const paste = dialog.getByLabelText('Link from the entry server');
+  fireEvent.change(paste, { target: { value: 'dalan-test://abc' } });
   expect(run).toHaveProperty('disabled', true);
+  expect(dialog.getByText(/not a whole test link/)).toBeTruthy();
 
-  fireEvent.change(dialog.getByLabelText('Link from the entry server'), {
-    target: { value: LINK },
-  });
-  expect(run).toHaveProperty('disabled', false);
+  fireEvent.change(paste, { target: { value: `  ${LINK}\n` } });
+  expect(dialog.getByText('Rakhsh test with the entry server 203.0.113.10')).toBeTruthy();
+  fireEvent.click(dialog.getByRole('button', { name: 'Direct' }));
+  fireEvent.click(dialog.getByRole('switch', { name: 'Measure speed too' }));
   fireEvent.click(run);
-
   await waitFor(() =>
     expect(HttpUtil.post).toHaveBeenCalledWith(
       '/panel/api/tunnels/linktest/run',
-      { link: LINK, methods: [] },
+      { link: LINK, methods: [{ mode: 'direct', method: 'wss' }], speed: false },
       JSON_HEADERS,
     ),
   );
 });
 
-test('shows a running test with its output and lets it be stopped, then shows the failure', async () => {
+test('a running test shows its live row and can be stopped', async () => {
   state.test = {
+    ...state.test,
     status: 'running',
-    methods: ['tcp'],
-    output: 'tcp ... 41 Mbit/s',
-    error: '',
-    startedAt: 1,
-    finishedAt: 0,
+    engine: 'rakhsh',
+    host: '203.0.113.10',
+    rows: [
+      row('tcp', { status: 'ok', pingMs: 86.4, downMbps: 95.5, upMbps: 61.2, bytes: 1000 }),
+      row('wss', { status: 'running', step: 'download', pingMs: 90, mbps: 41.7 }),
+      row('kcp', {}),
+    ],
   };
   const dialog = within(await openModal());
-
-  expect(await dialog.findByText('Running')).toBeTruthy();
-  expect(dialog.getByText('tcp ... 41 Mbit/s')).toBeTruthy();
+  expect(await dialog.findByText('1 of 3 methods tested')).toBeTruthy();
+  const live = dialog.getByRole('row', { name: /wss/ });
+  expect(live.textContent).toContain('download');
+  expect(within(live).getByText('41.7')).toBeTruthy();
   expect(dialog.queryByRole('button', { name: 'Run the test' })).toBeNull();
-
   fireEvent.click(dialog.getByRole('button', { name: 'Stop the test' }));
   await waitFor(() =>
     expect(HttpUtil.post).toHaveBeenCalledWith('/panel/api/tunnels/linktest/stop'),
   );
 });
 
-test('shows why a finished test failed', async () => {
+test('a finished test puts the best method first and says in words why the others failed', async () => {
   state.test = {
-    status: 'failed',
-    methods: [],
-    output: '',
-    error: 'connection refused',
-    startedAt: 1,
-    finishedAt: 2,
+    ...state.test,
+    status: 'done',
+    engine: 'rakhsh',
+    host: '203.0.113.10',
+    rows: [
+      row('kcp', { status: 'failed', code: 'noAnswer', detail: 'handshake refused' }),
+      row('tcp', { status: 'ok', pingMs: 80, downMbps: 20, upMbps: 20 }),
+      row('icmp', { status: 'ok', pingMs: 90, downMbps: 70, upMbps: 60, lossPct: 2 }),
+    ],
   };
   const dialog = within(await openModal());
-
-  expect(await dialog.findByText('Failed')).toBeTruthy();
-  expect(dialog.getByText('connection refused')).toBeTruthy();
+  const names = async () =>
+    (await dialog.findAllByRole('rowheader')).map((h) => h.querySelector('bdi')?.textContent);
+  expect(await names()).toEqual(['icmp', 'tcp', 'kcp']);
+  expect(within(dialog.getByRole('row', { name: /icmp/ })).getByText('Best')).toBeTruthy();
+  expect(dialog.getByText('Does not get through between these servers')).toBeTruthy();
+  expect(dialog.getByText('handshake refused')).toBeTruthy();
+  fireEvent.click(dialog.getByRole('button', { name: /^Failed/ }));
+  expect(await names()).toEqual(['kcp']);
 });
 
-test('shows a running test as a table of the methods done so far and lists the ones still waiting', async () => {
+test('a test that never reached the entry server says what to check', async () => {
   state.test = {
-    status: 'running',
-    methods: ['wg-stealth', 'tcp'],
-    output: [
-      'CONNECTION TEST — 193.3.231.117',
-      '🟢 REVERSE  rev+wg-stealth  85.6 ms ±0.9  0%  29.6 Mbps  36.4 Mbps  47.3 Mbps  66.0 Mbps',
-      'probing tcp...',
-    ].join('\n'),
-    error: '',
-    startedAt: 1,
-    finishedAt: 0,
+    ...state.test,
+    status: 'failed',
+    engine: 'rakhsh',
+    host: '203.0.113.10',
+    rows: [row('tcp', { status: 'stopped' })],
+    code: 'unreachable',
+    error: 'dial tcp 203.0.113.10:7711: i/o timeout',
   };
   const dialog = within(await openModal());
-
-  const table = await dialog.findByRole('table');
-  const cells = within(table)
-    .getAllByRole('cell')
-    .map((cell) => cell.textContent);
-  expect(cells).toContain('wg-stealth');
-  expect(cells).toContain('29.6 Mbps');
-  expect(cells).toContain('85.6 ms');
-  expect(
-    within(table)
-      .getAllByRole('columnheader')
-      .map((h) => h.textContent),
-  ).toContain('Download');
-  expect(dialog.getByText('Waiting for: tcp')).toBeTruthy();
-  expect(dialog.getByText('probing tcp...')).toBeTruthy();
+  expect(await dialog.findByText(/entry server did not answer/)).toBeTruthy();
+  expect(dialog.getByText('dial tcp 203.0.113.10:7711: i/o timeout')).toBeTruthy();
 });

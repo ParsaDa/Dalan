@@ -1348,25 +1348,59 @@ export interface Invitation {
   name: string;
 }
 
+export interface LinkTestEngine {
+  id: string;
+  installed: boolean;
+  label: string;
+  methods: LinkTestMethod[];
+}
+
+export interface LinkTestMethod {
+  method: string;
+  mode: string;
+}
+
 export interface LinkTestResponder {
   active: boolean;
+  engine: string;
   expiresAt: number;
   host: string;
   link: string;
-  output: string;
+  peer: string;
+  port: number;
+  rows: LinkTestRow[];
+}
+
+export interface LinkTestRow {
+  bytes: number;
+  code: string;
+  detail: string;
+  downMbps: number;
+  jitterMs: number;
+  lossPct: number;
+  mbps: number;
+  method: string;
+  mode: string;
+  pingMs: number;
+  status: string;
+  step: string;
+  upMbps: number;
 }
 
 export interface LinkTestRun {
+  code: string;
+  engine: string;
   error: string;
   finishedAt: number;
-  methods: string[];
-  output: string;
+  host: string;
+  rows: LinkTestRow[];
+  speed: boolean;
   startedAt: number;
   status: string;
 }
 
 export interface LinkTestState {
-  installed: boolean;
+  engines: LinkTestEngine[];
   responder: LinkTestResponder;
   test: LinkTestRun;
 }
