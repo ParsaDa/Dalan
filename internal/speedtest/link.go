@@ -95,6 +95,12 @@ func serveLinkConn(ctx context.Context, conn net.Conn) {
 			}
 		}
 	case linkDownload:
+		// Some tunnels pass a hang-up on as the end of the client's side alone, which a writer never sees.
+		go func() {
+			_, _ = io.Copy(io.Discard, conn)
+			dropQueued(conn)
+			_ = conn.Close()
+		}()
 		chunk := randomChunk()
 		for {
 			if _, err := conn.Write(chunk); err != nil {
@@ -105,6 +111,14 @@ func serveLinkConn(ctx context.Context, conn net.Conn) {
 		_, _ = io.Copy(io.Discard, conn)
 	case linkCounted:
 		serveCounted(conn)
+	}
+}
+
+// dropQueued makes the next Close throw away what the kernel still holds, which can be megabytes per connection
+// that would fill the tunnel after the test has moved on.
+func dropQueued(conn net.Conn) {
+	if c, ok := conn.(*net.TCPConn); ok {
+		_ = c.SetLinger(0)
 	}
 }
 
@@ -189,19 +203,19 @@ func exitCounts(ctx context.Context, cfg Config) bool {
 	return binary.Read(conn, binary.BigEndian, &total) == nil
 }
 
-// pingsWhenReady retries the first ping session while the exit end gives no answer, up to linkReadyWait.
+// pingsWhenReady retries the first ping session while the exit end gives no answer, up to cfg.ReadyWait.
 func pingsWhenReady(ctx context.Context, cfg Config, emit func(Update)) ([]float64, error) {
 	started := time.Now()
 	for {
 		samples, err := linkPings(ctx, cfg, func(ms float64) { emit(Update{Phase: PhasePing, PingMs: ms}) })
 		waited := time.Since(started)
-		if err == nil || !errors.Is(err, ErrNoAnswer) || waited+linkRetryEvery >= linkReadyWait {
+		if err == nil || !errors.Is(err, ErrNoAnswer) || waited+linkRetryEvery >= cfg.ReadyWait {
 			if err != nil && errors.Is(err, ErrNoAnswer) {
-				err = noAnswer{fmt.Sprintf("%v; kept trying for %s", err, linkReadyWait)}
+				err = noAnswer{fmt.Sprintf("%v; kept trying for %s", err, cfg.ReadyWait)}
 			}
 			return samples, err
 		}
-		emit(Update{Phase: PhaseConnect, Progress: waited.Seconds() / linkReadyWait.Seconds()})
+		emit(Update{Phase: PhaseConnect, Progress: waited.Seconds() / cfg.ReadyWait.Seconds()})
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
@@ -219,6 +233,10 @@ func linkPings(ctx context.Context, cfg Config, each func(float64)) ([]float64, 
 		return nil, err
 	}
 	defer release()
+	// The first echo also pays for the connection a tunnel opens behind this one, so it is not a ping.
+	if _, err := echo(conn); err != nil {
+		return nil, linkErr(ctx, err)
+	}
 	samples := make([]float64, 0, cfg.PingSamples)
 	for len(samples) < cfg.PingSamples {
 		ms, err := echo(conn)

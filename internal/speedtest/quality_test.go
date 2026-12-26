@@ -2,6 +2,7 @@ package speedtest
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -202,5 +203,85 @@ func TestWhyARunFailedHasACode(t *testing.T) {
 		if _, err := Run(tc.ctx, tc.cfg, nil); CodeOf(err) != tc.want {
 			t.Errorf("%s: code = %q (%v), want %q", name, CodeOf(err), err, tc.want)
 		}
+	}
+}
+
+// Rakhsh passes a client's hang-up on as the end of its sending side only, so a responder that never reads would
+// fill the tunnel for its whole session and starve the upload that follows.
+func TestTheResponderStopsSendingWhenOnlyTheClientsSideOfTheConnectionEnds(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go ServeLink(t.Context(), ln)
+	conn, err := net.Dial("tcp", ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.Write([]byte{linkDownload}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.ReadFull(conn, make([]byte, 1<<20)); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.(*net.TCPConn).CloseWrite(); err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	_, err = io.Copy(io.Discard, conn)
+	var late net.Error
+	if errors.As(err, &late) && late.Timeout() {
+		t.Fatal("the responder kept sending after the client ended its side")
+	}
+}
+
+func TestTheUploadWaitsUntilWhatTheDownloadLeftInTheTunnelHasDrained(t *testing.T) {
+	drained := time.Now().Add(400 * time.Millisecond)
+	ping := func(context.Context) (float64, error) {
+		if left := time.Until(drained); left > 0 {
+			return 900, nil
+		}
+		return 12, nil
+	}
+	settle(t.Context(), ping, 10, 5*time.Second)
+	if early := time.Until(drained); early > 0 {
+		t.Errorf("went on %s before the tunnel was quiet", early)
+	}
+
+	busy := func(context.Context) (float64, error) { return 900, nil }
+	start := time.Now()
+	settle(t.Context(), busy, 10, 300*time.Millisecond)
+	if took := time.Since(start); took < 300*time.Millisecond || took > 2*time.Second {
+		t.Errorf("a tunnel that never gets quiet held the test for %s, want about its 300ms limit", took)
+	}
+}
+
+// slowOpen delays the first answer of each connection, as a tunnel that dials the far side on demand does.
+type slowOpen struct {
+	net.Conn
+	opened bool
+}
+
+func (c *slowOpen) Read(p []byte) (int, error) {
+	if !c.opened {
+		c.opened = true
+		time.Sleep(200 * time.Millisecond)
+	}
+	return c.Conn.Read(p)
+}
+
+func TestTheTimeATunnelTakesToOpenAConnectionIsNotCountedAsJitter(t *testing.T) {
+	cfg := linkConfig(startResponder(t), func(ctx context.Context, network, addr string) (net.Conn, error) {
+		conn, err := (&net.Dialer{}).DialContext(ctx, network, addr)
+		return &slowOpen{Conn: conn}, err
+	})
+	cfg.PingOnly = true
+	res, err := Run(t.Context(), cfg, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.JitterMs > 20 || res.PingMs > 100 {
+		t.Errorf("ping %.1f ms with jitter %.1f ms on loopback; the 200 ms of opening got in", res.PingMs, res.JitterMs)
 	}
 }

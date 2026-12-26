@@ -59,6 +59,10 @@ type Config struct {
 	// LinkAddr, when set, measures the link to the responder at this address (dialed through Dial) and
 	// leaves speedtest.net out, so the result is the speed of the path to that end.
 	LinkAddr string
+	// ReadyWait is how long a link may take to answer for the first time; 0 is the time a new tunnel needs.
+	ReadyWait time.Duration
+	// PingOnly ends the run after the ping, so it uses next to no data.
+	PingOnly bool
 }
 
 // DefaultConfig is what the panel runs with.
@@ -181,12 +185,16 @@ func Run(ctx context.Context, cfg Config, onUpdate func(Update)) (SpeedtestResul
 	defer to.releasePingers()
 
 	res := SpeedtestResult{Server: to.server, PingMs: slices.Min(to.idlePings), JitterMs: jitter(to.idlePings), At: time.Now().UnixMilli()}
+	if cfg.PingOnly {
+		return res, nil
+	}
 	emit(Update{Phase: PhaseDownload})
 	down, err := measure(ctx, cfg, PhaseDownload, to.download, to.ping, emit, 0)
 	res.DownMbps, res.DownPingMs, res.Bytes = down.mbps, down.pingMs, down.bytes
 	if err != nil {
 		return res, err
 	}
+	settle(ctx, to.ping, res.PingMs, settleLimit)
 	emit(Update{Phase: PhaseUpload, DownMbps: res.DownMbps})
 	up, err := measure(ctx, cfg, PhaseUpload, to.upload, to.ping, emit, res.Bytes)
 	res.UpMbps, res.UpPingMs = up.mbps, up.pingMs
@@ -249,6 +257,9 @@ func normalize(cfg Config) Config {
 	}
 	if cfg.Warmup < 0 || cfg.Warmup >= cfg.Phase {
 		cfg.Warmup = cfg.Phase / 4
+	}
+	if cfg.ReadyWait <= 0 {
+		cfg.ReadyWait = linkReadyWait
 	}
 	return cfg
 }
@@ -575,6 +586,21 @@ loop:
 	}
 	out.mbps = mbps(total-warm.bytes, end.Sub(warm.at))
 	return out, nil
+}
+
+const settleLimit = 5 * time.Second
+
+// settle waits until the ping is near its idle value again: a tunnel can hold seconds of the download in its
+// buffers, and an upload that starts behind them measures nothing.
+func settle(ctx context.Context, ping func(context.Context) (float64, error), idle float64, limit time.Duration) {
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	for ctx.Err() == nil {
+		if ms, err := ping(ctx); err == nil && ms <= 2*idle+20 {
+			return
+		}
+		pause(ctx)
+	}
 }
 
 type reading struct {

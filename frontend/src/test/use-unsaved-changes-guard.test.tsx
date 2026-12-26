@@ -402,7 +402,8 @@ describe('XrayPage unsaved changes guard', () => {
         url.includes('getOutboundsTraffic') ||
         url.includes('/options') ||
         url.endsWith('/tor/list') ||
-        url.endsWith('/routes')
+        url.endsWith('/routes') ||
+        url.endsWith('/speedtest/overview')
       ) {
         return new Msg(true, '', []);
       }
@@ -499,7 +500,8 @@ describe('XrayPage unsaved changes guard', () => {
         url.includes('getOutboundsTraffic') ||
         url.includes('/options') ||
         url.endsWith('/tor/list') ||
-        url.endsWith('/routes')
+        url.endsWith('/routes') ||
+        url.endsWith('/speedtest/overview')
       ) {
         return new Msg(true, '', []);
       }
@@ -623,7 +625,8 @@ describe('XrayPage unsaved changes guard', () => {
         url.includes('getOutboundsTraffic') ||
         url.includes('/options') ||
         url.endsWith('/tor/list') ||
-        url.endsWith('/routes')
+        url.endsWith('/routes') ||
+        url.endsWith('/speedtest/overview')
       ) {
         return new Msg(true, '', []);
       }

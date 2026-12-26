@@ -28,9 +28,10 @@ func startResponder(t *testing.T) string {
 	return ln.Addr().String()
 }
 
+// The exit end reports what it received once per tick, so a phase has to span several ticks.
 func linkConfig(addr string, dial func(context.Context, string, string) (net.Conn, error)) Config {
 	return Config{
-		LinkAddr: addr, Dial: dial, PingSamples: 4, Phase: 400 * time.Millisecond, Connections: 2,
+		LinkAddr: addr, Dial: dial, PingSamples: 4, Phase: 5 * tick, Connections: 2,
 	}
 }
 
