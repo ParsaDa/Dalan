@@ -34,7 +34,7 @@ function useChartStart(figureCount: number) {
     const place = () => {
       const outer = box.getBoundingClientRect();
       const rtl = getComputedStyle(box).direction === 'rtl';
-      const ends = [row.lastElementChild?.querySelector('bdi'), big.current].map((el) => {
+      const ends = [...(row.lastElementChild?.children ?? []), big.current].map((el) => {
         const r = el?.getBoundingClientRect();
         return r ? (rtl ? outer.right - r.left : r.right - outer.left) : 0;
       });
