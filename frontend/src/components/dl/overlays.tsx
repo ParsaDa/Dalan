@@ -206,7 +206,8 @@ export function FormModal({
           maxHeight: 'calc(100vh - 240px)',
           overflowY: 'auto',
           overflowX: 'hidden',
-          paddingInlineEnd: 4,
+          marginInline: -4,
+          paddingInline: 4,
         }}
       >
         {children}
