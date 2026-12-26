@@ -37,7 +37,11 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 - Look: `<body>` carries `lk-<look>` and, in Day and night, `hr-<part>`; `hooks/useTheme.tsx` sets them and `styles/dalan/looks.css` redefines the tokens for each. A new look needs an id in `lib/theme/look.ts`, a token block for dark and light, and a preview in `themes-page.css`. The look is kept in localStorage and the photo in IndexedDB (`lib/theme/photo.ts`), never on the server.
 - Tunnel card speed: `api/tunnelRates.ts` turns two websocket `outbounds` pushes into Mbit/s, so only an entry with a relay has one.
 - **Owner's rule: color follows the server being viewed**, so tunnel cards never take the color of the server at the other end.
-- Not verified: either test across a real filtered link.
+- Real tunnel test: `internal/tunnel/watch.go` and `service/tunnel_watch.go`, every 30 s from the entry server. Two misses in a row raise the alert. **Owner's rule: it never changes a route by itself.**
+- Services page: `internal/sitecheck/` holds the list (`catalog.go`) and the ping. Connect time through a tunnel is not a ping, because the relay answers before the exit dials; the ping is an HTTP/2 PING, or the time to the refusal of a request without a host name.
+- Site report: `internal/sitelog/`. **Owner's rules: off for every client until switched on, seven days at most, nothing kept for anyone else.** Switching off deletes the client's records. The core's log lines are its only source, so check `tracker.go` against the new wording on every Xray update. A failure behind a tunnel's exit cannot be seen from the entry server.
+- A busy port is explained by `internal/portcheck/inuse.go`; use `portcheck.Explain` for any new listener.
+- Not verified: either test across a real filtered link, and the service list against the real sites (the build machine cannot reach them; stand-ins were used).
 
 **0.8.0** (3x-ui 3.13.0) came before it; its list is in `dalan/RELEASE_NOTES_0.8.0.md`. What a maintainer needs beyond that:
 
