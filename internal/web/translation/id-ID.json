@@ -2961,6 +2961,14 @@
           "version": "The two servers run different Dalan versions. Update both.",
           "notInstalledThere": "The engine is not installed on the entry server.",
           "unknown": "The test could not run."
+        },
+        "way": {
+          "picture": "Every method as a line from this server to the other one",
+          "here": "This server",
+          "trying": "Trying {method}",
+          "best": "Best way: {method}",
+          "none": "No tested {engine} method gets through",
+          "noneHint": "Another engine may still find a way. Make a link for it on the entry server and test again."
         }
       },
       "toasts": {

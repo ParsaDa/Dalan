@@ -249,3 +249,70 @@ test('a test that never reached the entry server says what to check', async () =
   expect(await dialog.findByText(/entry server did not answer/)).toBeTruthy();
   expect(dialog.getByText('dial tcp 203.0.113.10:7711: i/o timeout')).toBeTruthy();
 });
+
+const lines = () =>
+  [...document.querySelectorAll('.way-line')].map((l) => l.getAttribute('class')?.slice(9));
+const farArch = () => document.querySelector('.way-far')?.classList.contains('lit');
+
+test('the picture follows each method while the test runs and lights the far server at the first that works', async () => {
+  state.test = {
+    ...state.test,
+    status: 'running',
+    engine: 'rakhsh',
+    host: '203.0.113.10',
+    rows: [
+      row('tcp', { status: 'failed', code: 'noAnswer' }),
+      row('wss', { status: 'running', step: 'connect' }),
+      row('kcp', {}),
+    ],
+  };
+  const dialog = within(await openModal());
+  expect(await dialog.findByText('Trying wss')).toBeTruthy();
+  expect(lines()).toEqual(['is-failed', 'is-running at-connect', 'is-waiting']);
+  expect(farArch()).toBe(false);
+
+  state = structuredClone(state);
+  state.test.rows[1] = row('wss', { status: 'ok', pingMs: 40 });
+  state.test.rows[2] = row('kcp', { status: 'running', step: 'ping' });
+  expect(await dialog.findByText('Trying kcp', undefined, { timeout: 5000 })).toBeTruthy();
+  expect(lines()).toEqual(['is-failed', 'is-ok', 'is-running at-ping']);
+  expect(farArch()).toBe(true);
+});
+
+test('the picture names the best way with its direction when both were tested', async () => {
+  state.test = {
+    ...state.test,
+    status: 'done',
+    engine: 'rakhsh',
+    host: '203.0.113.10',
+    rows: [
+      row('wss', { status: 'ok', pingMs: 80, downMbps: 20, upMbps: 20 }),
+      row('wss', { mode: 'direct', status: 'ok', pingMs: 90, downMbps: 70, upMbps: 60 }),
+      row('icmp', { status: 'skipped', code: 'needsIPv6' }),
+    ],
+  };
+  const dialog = within(await openModal());
+  expect(await dialog.findByText('Best way: wss (Direct)')).toBeTruthy();
+  expect(lines()).toEqual(['is-ok', 'is-ok best', 'is-skipped']);
+  expect(dialog.getByText('Entry server 203.0.113.10')).toBeTruthy();
+});
+
+test('the picture says when no method gets through, but not after a test that was stopped', async () => {
+  state.test = {
+    ...state.test,
+    status: 'stopped',
+    engine: 'rakhsh',
+    host: '203.0.113.10',
+    rows: [row('tcp', { status: 'failed' }), row('wss', { status: 'stopped' })],
+  };
+  state.responder.engine = 'rakhsh';
+  state.responder.rows = [row('tcp', { status: 'failed' }), row('kcp', { status: 'failed' })];
+  const dialog = within(await openModal());
+  await waitFor(() => expect(lines()).toEqual(['is-failed', 'is-stopped']));
+  expect(dialog.queryByText('No tested Rakhsh method gets through')).toBeNull();
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Entry server' }));
+  expect(await dialog.findByText('No tested Rakhsh method gets through')).toBeTruthy();
+  expect(dialog.getByText(/Another engine may still find a way/)).toBeTruthy();
+  expect(farArch()).toBe(false);
+});

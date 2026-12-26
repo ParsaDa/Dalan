@@ -7,6 +7,7 @@ import type { LinkTestRow } from '@/generated/zod';
 import { PHONE_MAX_PX, useMediaQuery } from '@/hooks/useMediaQuery';
 import { SizeFormatter } from '@/utils';
 
+import WayOut from './WayOut';
 import { isSettled, methodKey, rankRows } from './linkTest';
 
 type Filter = 'all' | 'ok' | 'failed';
@@ -106,9 +107,14 @@ function Row({ row, best, phone }: { row: LinkTestRow; best: boolean; phone: boo
 export default function LinkTestResults({
   rows,
   running,
+  engine,
+  far,
 }: {
   rows: readonly LinkTestRow[];
   running: boolean;
+  engine: string;
+  /** The server at the other end, as the picture names it. */
+  far: string;
 }) {
   const { t } = useTranslation();
   const { int } = useNum();
@@ -131,6 +137,7 @@ export default function LinkTestResults({
 
   return (
     <section className="col" style={{ gap: 10, minWidth: 0 }}>
+      <WayOut rows={rows} running={running} engine={engine} far={far} />
       {running && (
         <>
           <Bar value={done / rows.length} />

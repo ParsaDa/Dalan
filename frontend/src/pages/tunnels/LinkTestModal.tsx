@@ -137,6 +137,19 @@ function InstallNotice({ engine, link }: { engine: LinkTestEngine; link: Link })
   );
 }
 
+function ResponderResults({ state }: { state: LinkTestState }) {
+  const { t } = useTranslation();
+  const { responder } = state;
+  return (
+    <LinkTestResults
+      rows={responder.rows}
+      running={Boolean(responder.peer)}
+      engine={state.engines.find((e) => e.id === responder.engine)?.label ?? ''}
+      far={[t('pages.tunnels.linktest.exit'), responder.peer].filter(Boolean).join(' ')}
+    />
+  );
+}
+
 function EntryWaiting({ state }: { state: LinkTestState }) {
   const { t } = useTranslation();
   const { datepicker } = useDatepicker();
@@ -178,7 +191,7 @@ function EntryWaiting({ state }: { state: LinkTestState }) {
       <span className="mut" style={{ fontSize: 12 }}>
         {t('pages.tunnels.linktest.portsHint', portRange(responder.port))}
       </span>
-      <LinkTestResults rows={responder.rows} running={Boolean(responder.peer)} />
+      <ResponderResults state={state} />
     </>
   );
 }
@@ -405,7 +418,12 @@ function ExitResult({ state }: { state: LinkTestState }) {
           }
         />
       )}
-      <LinkTestResults rows={test.rows} running={test.status === 'running'} />
+      <LinkTestResults
+        rows={test.rows}
+        running={test.status === 'running'}
+        engine={engine?.label ?? ''}
+        far={`${t('pages.tunnels.linktest.entry')} ${test.host}`}
+      />
     </>
   );
 }
@@ -519,7 +537,7 @@ function Test({ state, link, onClose }: { state: LinkTestState; link: Link; onCl
         {side === 'entry' && !waiting && (
           <>
             <EntryForm state={state} link={link} draft={{ ...entry, host }} onDraft={setEntry} />
-            <LinkTestResults rows={state.responder.rows} running={false} />
+            <ResponderResults state={state} />
           </>
         )}
         {side === 'exit' && (

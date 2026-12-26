@@ -13,6 +13,7 @@ A new look with themes, a speed test you can rely on, and a connection test for 
 ## New
 
 - **The connection test covers BackPack, Rakhsh and C-Tunnel.** It asks which engine to test, builds a real tunnel for every method between your two servers, and shows ping, jitter, loss, download and upload for each, with the best one marked. Before, it tested C-Tunnel only.
+- **The connection test draws the ways between your two servers.** Every method is a line from one server to the other: it moves while it is tested, turns red halfway when it is blocked, and turns green when it arrives. The best one ends up thick, and the full table stays below.
 - **Speed test between the two servers for reverse-tag tunnels** (VLESS reverse configs), on the Tunnels page and in Outbounds.
 - **One speed test window everywhere.** It says what the test is doing, can stop it, explains a failure and what to do about it, and lists earlier tests with their dates. Each tunnel's row shows its last result, and **Test all** measures every tunnel in turn.
 
