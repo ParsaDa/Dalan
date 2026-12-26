@@ -136,6 +136,47 @@ func TestAMethodThatDoesNotConnectSaysSoAndTheNextOneStillRuns(t *testing.T) {
 	}
 }
 
+func TestAMethodMovesToAnotherRelayPortWhenTheExitAlreadyUsesTheFirst(t *testing.T) {
+	entry, exit := servers(t, Rakhsh(idleEngine(t, "up")))
+	taken, err := net.Listen("tcp", host+":63777")
+	if err != nil {
+		t.Skipf("the port this test takes is in use: %v", err)
+	}
+	defer taken.Close()
+	// Both ends share this machine, so only the exit's own listen can find the port taken.
+	ports := []int{63777, 63778, 63779, 63780, 63781}
+	var drawn int
+	entry.relayPort = func() (int, error) {
+		drawn++
+		return ports[drawn-1], nil
+	}
+	if err := exit.StartTest(invited(t, entry, model.TunnelEngineRakhsh), []LinkTestMethod{reverse("tcp")}, false); err != nil {
+		t.Fatal(err)
+	}
+	if row := finishedRun(t, exit).Rows[0]; row.Status != RowOK || drawn != 2 {
+		t.Errorf("row = %+v after %d ports, want it to work on the second", row, drawn)
+	}
+}
+
+func TestARelayPortThatAnotherProgramHoldsHereIsNotOffered(t *testing.T) {
+	tcp, err := net.Listen("tcp", host+":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tcp.Close()
+	udp, err := net.ListenPacket("udp", host+":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer udp.Close()
+	draws := []int{tcp.Addr().(*net.TCPAddr).Port, udp.LocalAddr().(*net.UDPAddr).Port, freePort(t)}
+	next := 0
+	got, err := freeRelayPort(func() (int, error) { next++; return draws[next-1], nil })
+	if err != nil || got != draws[2] {
+		t.Errorf("port = %d, %v; want %d, past the two that are held", got, err, draws[2])
+	}
+}
+
 func TestStoppingATestKeepsItsResultsAndFreesTheEntryForTheNextOne(t *testing.T) {
 	binary := idleEngine(t, "up")
 	entry, exit := servers(t, Rakhsh(binary))
@@ -275,7 +316,7 @@ func TestEveryMethodOffersATunnelThatBothEndsAccept(t *testing.T) {
 				continue
 			}
 			t.Run(e.ID+"/"+m.Mode+"/"+m.Method, func(t *testing.T) {
-				entry, err := newTunnel(e.ID, m, "192.0.2.1", "192.0.2.2", 7712)
+				entry, err := newTunnel(e.ID, m, "192.0.2.1", "192.0.2.2", 7712, 63500)
 				if err != nil {
 					t.Fatalf("entry end: %v", err)
 				}

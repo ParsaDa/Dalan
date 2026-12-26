@@ -9,11 +9,14 @@ import (
 	"slices"
 	"strconv"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
 )
 
 // DefaultPort is the control port of a test; the test tunnels use the two after it.
@@ -34,6 +37,8 @@ const (
 type Session struct {
 	engines []Engine
 	ttl     time.Duration
+	// relayPort offers the loopback port a method runs over.
+	relayPort func() (int, error)
 
 	mu        sync.Mutex
 	resp      LinkTestResponder
@@ -44,7 +49,11 @@ type Session struct {
 }
 
 // New is a session that can test the given engines.
-func New(engines ...Engine) *Session { return &Session{engines: engines, ttl: defaultTTL} }
+func New(engines ...Engine) *Session {
+	return &Session{engines: engines, ttl: defaultTTL, relayPort: func() (int, error) {
+		return freeRelayPort(backpack.NewRelayPort)
+	}}
+}
 
 func (s *Session) engine(id string) (Engine, error) {
 	for _, e := range s.engines {
@@ -225,30 +234,22 @@ var errGivenUp = errors.New("the exit server could not start its end")
 func (s *Session) entryEnd(peer *session, e Engine, i invite, exitIP string, speed bool, row LinkTestRow, report func(LinkTestRow)) (LinkTestRow, error) {
 	row.Step = StepPrepare
 	report(row)
-	method := LinkTestMethod{row.Mode, row.Method}
-	t, err := newTunnel(e.ID, method, i.Host, exitIP, tunnelPort(method, i.Port))
-	if err != nil {
-		return row, asStart(err)
+	var run *end
+	var t model.ServerTunnel
+	var err error
+	// A tunnel of the user's can hold the port at the exit, which only the exit can see.
+	for range relayTries {
+		if t, run, err = s.openEnds(peer, e, i, exitIP, LinkTestMethod{row.Mode, row.Method}, func() { report(row) }); codeOf(err) != codePortTaken {
+			break
+		}
 	}
-	link, err := tunnel.SetupLink(t)
 	if err != nil {
-		return row, asStart(err)
-	}
-	run, err := startEnd(peer.ctx, e, t, func() { report(row) })
-	if err != nil {
+		if codeOf(err) == codePortTaken {
+			err = failure{CodeStart, err}
+		}
 		return row, err
 	}
 	defer run.close()
-	if err := peer.send(message{Op: opTunnel, Index: 0, Tunnel: link}); err != nil {
-		return row, err
-	}
-	answer, err := peer.receive(readyLimit)
-	if err != nil {
-		return row, err
-	}
-	if answer.Op != opReady {
-		return row, failure{answer.Code, fmt.Errorf("%w: %s", errGivenUp, answer.Error)}
-	}
 	row.Step = StepConnect
 	report(row)
 	row, err = measure(peer.ctx, t, speed, row, report)
@@ -256,6 +257,46 @@ func (s *Session) entryEnd(peer *session, e Engine, i invite, exitIP string, spe
 		row.Detail = run.log.String()
 	}
 	return row, err
+}
+
+// openEnds makes the tunnel of one method and starts it here and at the exit.
+func (s *Session) openEnds(peer *session, e Engine, i invite, exitIP string, m LinkTestMethod, waiting func()) (model.ServerTunnel, *end, error) {
+	relay, err := s.relayPort()
+	if err != nil {
+		return model.ServerTunnel{}, nil, asStart(err)
+	}
+	t, err := newTunnel(e.ID, m, i.Host, exitIP, tunnelPort(m, i.Port), relay)
+	if err != nil {
+		return t, nil, asStart(err)
+	}
+	link, err := tunnel.SetupLink(t)
+	if err != nil {
+		return t, nil, asStart(err)
+	}
+	run, err := startEnd(peer.ctx, e, t, waiting)
+	if err != nil {
+		return t, nil, err
+	}
+	if err := askExit(peer, link); err != nil {
+		run.close()
+		return t, nil, err
+	}
+	return t, run, nil
+}
+
+// askExit has the exit start its end of the tunnel in link.
+func askExit(peer *session, link string) error {
+	if err := peer.send(message{Op: opTunnel, Index: 0, Tunnel: link}); err != nil {
+		return err
+	}
+	answer, err := peer.receive(readyLimit)
+	if err != nil {
+		return err
+	}
+	if answer.Op != opReady {
+		return failure{answer.Code, fmt.Errorf("%w: %s", errGivenUp, answer.Error)}
+	}
+	return nil
 }
 
 // asStart marks an error without a code of its own as one from before the engine ran.
@@ -477,6 +518,9 @@ func (s *Session) joinTunnel(ctx context.Context, link string, e Engine, m LinkT
 	}
 	if err := run.answer(ctx, t); err != nil {
 		run.close()
+		if errors.Is(err, syscall.EADDRINUSE) {
+			return nil, failure{codePortTaken, err}
+		}
 		return nil, asStart(err)
 	}
 	return run, nil

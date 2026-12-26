@@ -103,7 +103,7 @@ func tunnelPort(m LinkTestMethod, control int) int {
 }
 
 // newTunnel makes the entry end the way the panel's own form does, so the test runs what a real tunnel would.
-func newTunnel(engineID string, m LinkTestMethod, entryIP, exitIP string, port int) (model.ServerTunnel, error) {
+func newTunnel(engineID string, m LinkTestMethod, entryIP, exitIP string, port, relay int) (model.ServerTunnel, error) {
 	spec := tunnel.PortalSpec{
 		Name: tunnelName, Engine: engineID, Mode: m.Mode, Transport: m.Method, Port: port,
 		Address: entryIP, Options: map[string]any{},
@@ -129,10 +129,6 @@ func newTunnel(engineID string, m LinkTestMethod, entryIP, exitIP string, port i
 			spec.Options["peer_ip"] = dialer
 		}
 		if rakhsh.IsDatagram(m.Method) {
-			relay, err := backpack.NewRelayPort()
-			if err != nil {
-				return model.ServerTunnel{}, err
-			}
 			endpoint := "127.0.0.1:" + strconv.Itoa(relay)
 			spec.ForwardPorts = []string{endpoint + "=" + endpoint + "/udp"}
 		}
@@ -141,7 +137,46 @@ func newTunnel(engineID string, m LinkTestMethod, entryIP, exitIP string, port i
 	}
 	t, err := tunnel.NewPortal(spec)
 	t.Id = tunnelID
+	if t.RelayPort > 0 {
+		t.RelayPort = relay
+	}
 	return t, err
+}
+
+const (
+	relayTries = 5
+	// codePortTaken stays between the two servers: it asks the entry for another relay port.
+	codePortTaken = "portTaken"
+)
+
+// freeRelayPort draws until it has a loopback port that no program here holds.
+func freeRelayPort(draw func() (int, error)) (int, error) {
+	for range 100 {
+		port, err := draw()
+		if err != nil {
+			return 0, err
+		}
+		if loopbackFree(port) {
+			return port, nil
+		}
+	}
+	return 0, errors.New("no loopback port is free for the test tunnel")
+}
+
+func loopbackFree(port int) bool {
+	var listen net.ListenConfig
+	ctx := context.Background()
+	at := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	ln, err := listen.Listen(ctx, "tcp", at)
+	if err != nil {
+		return false
+	}
+	defer ln.Close()
+	pc, err := listen.ListenPacket(ctx, "udp", at)
+	if err != nil {
+		return false
+	}
+	return pc.Close() == nil
 }
 
 // exitTunnel reads the other end of the test tunnel and refuses one that is not the method this server asked for.
