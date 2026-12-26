@@ -974,3 +974,52 @@ test('shows the reverse tunnels made with configs, with a way to the config and 
   expect([link('rev-ir'), link('back-de')]).toEqual(['/clients?search=ir', '/outbound']);
   expect(screen.queryByRole('button', { name: 'Edit rev-ir' })).toBeNull();
 });
+
+test('a tunnel whose engine is connected still counts as down when no request gets through it', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  listed = [portal];
+  statusOfPortal = {
+    ...statusOfPortal,
+    connected: true,
+    real: {
+      ok: false,
+      checkedAt: 2,
+      latencyMs: 0,
+      exitIp: '',
+      exitLoc: '',
+      reason: 'noInternet',
+      error: 'timeout',
+      down: true,
+      downSince: 1,
+    },
+  };
+  openTunnels();
+  const card = await screen.findByRole('region', { name: 'de1' });
+  expect(await within(card).findByText('Nothing passes')).toBeTruthy();
+  expect(within(card).getByText(/The other server answers, but opens no site/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Down/ }).textContent).toContain('1');
+});
+
+test('Test on a card sends a request through that tunnel and says what came back', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  const post = vi.spyOn(HttpUtil, 'post').mockResolvedValue(
+    new Msg(true, '', {
+      ok: true,
+      checkedAt: 2,
+      latencyMs: 88,
+      exitIp: '198.51.100.7',
+      exitLoc: 'DE',
+      reason: '',
+      error: '',
+      down: false,
+      downSince: 0,
+    }),
+  );
+  openTunnels();
+  const card = await screen.findByRole('region', { name: 'de1' });
+  fireEvent.click(within(card).getByRole('button', { name: 'Actions de1' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Test' }));
+  await waitFor(() =>
+    expect(post.mock.calls.map((c) => c[0])).toContain('/panel/api/tunnels/check/1'),
+  );
+});

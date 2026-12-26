@@ -4,6 +4,7 @@ import {
   ThunderboltOutlined,
   DesktopOutlined,
   DashboardOutlined,
+  NodeIndexOutlined,
   SafetyOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
@@ -65,6 +66,14 @@ const GROUPS: NotificationGroupConfig[] = [
         ),
       },
       { key: 'node.up', label: 'eventNodeUp', settingKey: '' },
+    ],
+  },
+  {
+    icon: <NodeIndexOutlined aria-hidden />,
+    title: 'eventGroupTunnel',
+    events: [
+      { key: 'tunnel.down', label: 'eventTunnelDown', settingKey: '' },
+      { key: 'tunnel.up', label: 'eventTunnelUp', settingKey: '' },
     ],
   },
   {

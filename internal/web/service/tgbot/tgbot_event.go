@@ -171,6 +171,21 @@ func (t *Tgbot) formatEventMessage(e eventbus.Event) string {
 		}
 		return msg
 
+	case eventbus.EventTunnelDown, eventbus.EventTunnelUp:
+		data, ok := e.Data.(*eventbus.TunnelHealthData)
+		if !ok {
+			return ""
+		}
+		if e.Type == eventbus.EventTunnelDown {
+			return header + "🔴 " + t.I18nBot("tgbot.messages.eventTunnelDown", "Name=="+e.Source) +
+				"\n" + t.I18nBot(data.ReasonKey())
+		}
+		msg := header + "🟢 " + t.I18nBot("tgbot.messages.eventTunnelUp", "Name=="+e.Source)
+		if data.LatencyMs > 0 {
+			msg += "\n" + t.I18nBot("tgbot.messages.eventDelayDetail", "Delay=="+strconv.FormatInt(data.LatencyMs, 10))
+		}
+		return msg
+
 	case eventbus.EventCertExpiring:
 		data, ok := e.Data.(*eventbus.CertificateData)
 		if !ok {

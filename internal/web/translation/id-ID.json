@@ -114,7 +114,8 @@
     "logs": "Logs",
     "health": "Server health",
     "certificates": "Certificates",
-    "themes": "Themes"
+    "themes": "Themes",
+    "services": "Services"
   },
   "pages": {
     "login": {
@@ -257,7 +258,9 @@
       "importKeepHostSettingsDesc": "Mempertahankan alamat dengar, port, path dasar, sertifikat, dan identitas node panel ini alih-alih mengambilnya dari berkas yang diunggah. Pilihan antarmuka lalu lintas jaringan juga dipertahankan.",
       "logLines": "Jumlah baris",
       "timeRange": "Rentang waktu",
-      "thisServer": "This server"
+      "thisServer": "This server",
+      "onlinePeakToday": "Peak today",
+      "onlinePeakYesterday": "Peak yesterday"
     },
     "inbounds": {
       "move": {
@@ -2103,7 +2106,10 @@
       "effects_light": "Light",
       "effects_off": "Off",
       "accentColour": "Panel colour",
-      "eventCertExpiring": "Certificate about to expire"
+      "eventCertExpiring": "Certificate about to expire",
+      "eventGroupTunnel": "Tunnels",
+      "eventTunnelDown": "Tunnel carries nothing",
+      "eventTunnelUp": "Tunnel works again"
     },
     "xray": {
       "openvpnImport": {
@@ -2951,7 +2957,8 @@
           "noData": "Connects, but no data gets through",
           "start": "The engine could not start this method",
           "helper": "Its helper program could not be downloaded",
-          "needsIPv6": "Works only between IPv6 addresses"
+          "needsIPv6": "Works only between IPv6 addresses",
+          "portBusy": "A port it needs is in use on one of the servers"
         },
         "failure": {
           "unreachable": "The entry server did not answer. Check that the link has not expired and that its port is open.",
@@ -3162,6 +3169,12 @@
       "groupTunnel": "Tunnel",
       "groupTor": "Exit Tor",
       "groupOutbound": "Outbound lain"
+    },
+    "services": {
+      "toasts": {
+        "check": "Service test",
+        "record": "Site report"
+      }
     }
   },
   "tgbot": {
@@ -3301,7 +3314,11 @@
       "guideWindows": "🪟 <b>Windows</b>\n1. Pasang <b>Hiddify</b> atau <b>v2rayN</b>.\n2. Buka halaman tautan langganan di bot ini dan salin URL langganan Anda.\n3. Di aplikasi, tambahkan langganan dan tempel URL-nya.\n4. Perbarui langganan, pilih server, lalu sambungkan.",
       "guideMacos": "💻 <b>macOS</b>\n1. Pasang <b>Hiddify</b> atau <b>V2Box</b>.\n2. Buka halaman tautan langganan di bot ini dan salin URL langganan Anda.\n3. Di aplikasi, tambahkan langganan dan tempel URL-nya.\n4. Perbarui langganan, pilih server, lalu sambungkan.",
       "guideLinux": "🐧 <b>Linux</b>\n1. Pasang <b>Hiddify</b> (AppImage) atau <b>Nekoray</b>.\n2. Buka halaman tautan langganan di bot ini dan salin URL langganan Anda.\n3. Di aplikasi, tambahkan langganan dan tempel URL-nya.\n4. Perbarui langganan, pilih server, lalu sambungkan.",
-      "certExpiring": "Certificate {{ .Name }} expires in {{ .Days }} days"
+      "certExpiring": "Certificate {{ .Name }} expires in {{ .Days }} days",
+      "eventTunnelDown": "Tunnel {{ .Name }} carries nothing",
+      "eventTunnelUp": "Tunnel {{ .Name }} works again",
+      "tunnelNoAnswer": "The other server does not answer",
+      "tunnelNoInternet": "The other server answers, but opens no site"
     },
     "buttons": {
       "closeKeyboard": "❌ Tutup Papan Ketik",
@@ -3681,7 +3698,9 @@
           "update": "<b>{who}</b> edited tunnel <b>{target}</b>",
           "delete": "<b>{who}</b> deleted tunnel <b>{target}</b>",
           "enable": "<b>{who}</b> started tunnel <b>{target}</b>",
-          "disable": "<b>{who}</b> paused tunnel <b>{target}</b>"
+          "disable": "<b>{who}</b> paused tunnel <b>{target}</b>",
+          "down": "Tunnel <b>{target}</b> stopped carrying traffic",
+          "up": "Tunnel <b>{target}</b> carries traffic again"
         },
         "node": {
           "add": "<b>{who}</b> added node <b>{target}</b>",
@@ -3724,6 +3743,12 @@
           "add": "<b>{who}</b> added certificate <b>{target}</b>",
           "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
           "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
+        },
+        "sites": {
+          "record": {
+            "enable": "<b>{who}</b> started recording the sites of <b>{target}</b>",
+            "disable": "<b>{who}</b> stopped recording the sites of <b>{target}</b>"
+          }
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -3746,7 +3771,9 @@
       "review": "Review",
       "cert": "Certificate {name} expires in {n} days",
       "certExpired": "Certificate {name} has expired",
-      "certSub": "Sites and configs that use it stop working after that"
+      "certSub": "Sites and configs that use it stop working after that",
+      "tunnel": "Tunnel {name} carries nothing",
+      "tunnelSub": "Real requests do not get through it; first failed {since}"
     },
     "high": "High",
     "health": {
@@ -4027,6 +4054,15 @@
     "lane": {
       "mbps": "{n} Mbps",
       "noAnswer": "not answering"
+    },
+    "real": {
+      "down": "Nothing passes",
+      "noAnswer": "No answer from the other server",
+      "noInternet": "The other server answers, but opens no site",
+      "since": "first failed {when}",
+      "passed": "site in {ms} ms, {when}",
+      "testing": "Sending a real request through {name}…",
+      "result": "{name} works: a site opened in {ms} ms, exit {exit}"
     }
   },
   "outbounds": {
@@ -4437,5 +4473,116 @@
       "orosi": "Stained glass in your panel color",
       "photo": "Any picture behind glass cards"
     }
+  },
+  "services": {
+    "sub": "Which apps and games open from each server and through each tunnel, and their ping.",
+    "tab": {
+      "test": "Opening test",
+      "visits": "Site report"
+    },
+    "from": "Test from",
+    "fromHint": "{n} services over every path you pick.",
+    "lastRun": "Last test: {when}.",
+    "start": "Start test",
+    "stop": "Stop",
+    "addresses": "My addresses",
+    "addressesHint": "One site or game server per line, with a port if it needs one. They are tested with the rest.",
+    "byPath": "Results by path",
+    "best": "Best",
+    "openOf": "{open} of {total} open",
+    "progress": "{done} of {total} checks done",
+    "service": "Service",
+    "emptyTitle": "No test yet",
+    "emptyBody": "Pick the servers and tunnels above and start the test. It takes a minute or two.",
+    "pingLine": "Ping {ping} ms, varies by {jitter} ms ({host})",
+    "pingNote": "Ping is measured from that server or through that tunnel to the service. A user's own ping adds the way from their phone to your server.",
+    "gamePingNote": "This is the ping to the game's public servers. A match can run on a server in another place, so the ping inside a match can differ.",
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "problems": "Problems",
+      "games": "Games",
+      "ai": "AI",
+      "media": "Video and music",
+      "social": "Social and chat",
+      "tools": "Work and tools",
+      "custom": "My addresses"
+    },
+    "status": {
+      "open": "Opens",
+      "partial": "Opens partly",
+      "refused": "Refused",
+      "closed": "Does not open"
+    },
+    "reason": {
+      "country": "Country blocked",
+      "forbidden": "Address refused",
+      "filtered": "Filtered",
+      "dns": "Name not found",
+      "timeout": "No answer",
+      "reset": "Cut off",
+      "connRefused": "Connection refused",
+      "cert": "Wrong certificate",
+      "siteError": "Site error",
+      "unreachable": "Unreachable",
+      "unknown": "Failed"
+    },
+    "reasonLong": {
+      "country": "The service does not serve this path's country. Try an exit in another country.",
+      "forbidden": "The service refuses this server's IP address, which is common for data centres.",
+      "filtered": "The network here answers in place of the site, so it is filtered on this path.",
+      "dns": "The name of the service could not be looked up on this path.",
+      "timeout": "Nothing came back in time.",
+      "reset": "The connection was cut while it opened, which is a common sign of filtering.",
+      "connRefused": "The address answered, but does not take connections on this port.",
+      "cert": "Something else answered in place of the service, with a certificate that is not its own.",
+      "siteError": "The service was reached, but answered with an error of its own.",
+      "unknown": "The test did not get through."
+    },
+    "outcome": {
+      "opened": "opened",
+      "blocked": "blocked by rule",
+      "failed": "failed"
+    },
+    "visits": {
+      "sub": "Which sites each recorded user opened, when, through which path, and whether they opened.",
+      "recorded": "Recorded clients",
+      "scope": "Only site names are kept, never what was done there. Records are deleted after 7 days. Through a tunnel, a site that fails on the other server still shows as opened.",
+      "add": "Record a client",
+      "record": "Start recording",
+      "turnOn": "Record visited sites",
+      "turnOff": "Stop recording sites",
+      "stopAndDelete": "Stop and delete",
+      "turnedOn": "Recording is on",
+      "turnedOff": "Recording is off and its records are deleted",
+      "onHint": "From now on, the names of the sites this user opens are kept for 7 days and shown here. Let the user know they are recorded.",
+      "offHint": "Recording stops and everything recorded for this user is deleted. This cannot be undone.",
+      "restartHint": "Xray restarts once when the first client is switched on, so open connections drop for a moment.",
+      "findClient": "Find a client",
+      "noClient": "No client matches",
+      "managed": "Switched by the panel that manages this server",
+      "since": "Recording started {when}",
+      "nothingYet": "Nothing recorded yet",
+      "emptyTitle": "No client is recorded",
+      "emptyBody": "Recording is off for everyone until you switch it on for a client.",
+      "noneTitle": "No visits match",
+      "noneBody": "New visits show up here within a minute or so.",
+      "byService": "By service, last 7 days",
+      "otherSites": "Other sites",
+      "manySites": "Many other sites",
+      "findSite": "Find a site",
+      "site": "Site",
+      "client": "Client",
+      "when": "Last opened",
+      "path": "Path",
+      "result": "Result",
+      "count": "Times",
+      "times": "{n} times",
+      "direct": "Direct",
+      "nodeProblem": "{server} does not answer, or runs a version before 0.8.1. Its visits are not in this list."
+    },
+    "notTested": "Not tested",
+    "gamesPing": "Games ping: {n} ms",
+    "path": "Path"
   }
 }

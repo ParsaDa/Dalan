@@ -34,6 +34,7 @@ const (
 	CodeNoData      = "noData"
 	CodeStart       = "start"
 	CodeHelper      = "helper"
+	CodePortBusy    = "portBusy"
 	CodeNeedsIPv6   = "needsIPv6"
 	CodeUnreachable = "unreachable"
 	CodeRefused     = "refused"

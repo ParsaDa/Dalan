@@ -1,0 +1,120 @@
+---
+title: Services and sites
+description: Which well-known services open from this server, from each node and
+  through each tunnel, and which sites the clients chosen by the admin opened.
+  All endpoints under /panel/api/sites.
+full: true
+_openapi:
+  preload:
+    - ./public/openapi.json
+  toc:
+    - depth: 2
+      title: 'The last opening test, live while running is true, with the services and
+        paths a new one can use. columns holds one path each (direct,
+        tunnel:<id>, reverse:<tag> or node:<id>) with a result per service:
+        status is open, partial (some of its addresses do not open), refused
+        (the service turns this country or address away) or closed; reason is
+        country, forbidden, filtered, dns, timeout, reset, connRefused, cert,
+        siteError or other. pingMs is the median round trip to pingHost over
+        that path (3 samples, 7 for games) and jitterMs how much it varied; 0
+        means it could not be measured.'
+      url: '#the-last-opening-test-live-while-running-is-true-with-the-services-and-paths-a-new-one-can-use-columns-holds-one-path-each-direct-tunnelid-reversetag-or-nodeid-with-a-result-per-service-status-is-open-partial-some-of-its-addresses-do-not-open-refused-the-service-turns-this-country-or-address-away-or-closed-reason-is-country-forbidden-filtered-dns-timeout-reset-connrefused-cert-siteerror-or-other-pingms-is-the-median-round-trip-to-pinghost-over-that-path-3-samples-7-for-games-and-jitterms-how-much-it-varied-0-means-it-could-not-be-measured'
+    - depth: 2
+      title: Test every service over the given paths, or over all of them when paths
+        is empty. One test runs at a time. Returns the state; poll GET
+        /panel/api/sites/check for results.
+      url: '#test-every-service-over-the-given-paths-or-over-all-of-them-when-paths-is-empty-one-test-runs-at-a-time-returns-the-state-poll-get-panelapisitescheck-for-results'
+    - depth: 2
+      title: Stop the running test and keep what it found so far.
+      url: '#stop-the-running-test-and-keep-what-it-found-so-far'
+    - depth: 2
+      title: Replace the addresses added to the built-in list, at most 30. An address
+        is a domain, a URL or host:port.
+      url: '#replace-the-addresses-added-to-the-built-in-list-at-most-30-an-address-is-a-domain-a-url-or-hostport'
+    - depth: 2
+      title: 'Node side of the opening test: test up to 18 services from this server
+        and return their results. Needs an admin or node-admin token.'
+      url: '#node-side-of-the-opening-test-test-up-to-18-services-from-this-server-and-return-their-results-needs-an-admin-or-node-admin-token'
+    - depth: 2
+      title: 'What the recorded clients opened in the last seven days, on this server
+        and its nodes: clients with their totals, totals per service, and one
+        page of visits, newest first. A visit is one site within one hour over
+        one path (an outbound tag), with outcome opened, blocked (by a routing
+        rule) or failed. Only the name of a site is known, never what was done
+        there. problems lists nodes whose visits could not be collected.'
+      url: '#what-the-recorded-clients-opened-in-the-last-seven-days-on-this-server-and-its-nodes-clients-with-their-totals-totals-per-service-and-one-page-of-visits-newest-first-a-visit-is-one-site-within-one-hour-over-one-path-an-outbound-tag-with-outcome-opened-blocked-by-a-routing-rule-or-failed-only-the-name-of-a-site-is-known-never-what-was-done-there-problems-lists-nodes-whose-visits-could-not-be-collected'
+    - depth: 2
+      title: The clients whose sites are recorded. managed is true when the panel that
+        manages this server asked for it.
+      url: '#the-clients-whose-sites-are-recorded-managed-is-true-when-the-panel-that-manages-this-server-asked-for-it'
+    - depth: 2
+      title: Start or stop recording the sites of clients, here and on every node.
+        Nothing from before the start is known. Stopping deletes what was
+        recorded about them. Xray restarts when the first client is switched on
+        and when the last one is switched off. Returns the recorded clients.
+      url: '#start-or-stop-recording-the-sites-of-clients-here-and-on-every-node-nothing-from-before-the-start-is-known-stopping-deletes-what-was-recorded-about-them-xray-restarts-when-the-first-client-is-switched-on-and-when-the-last-one-is-switched-off-returns-the-recorded-clients'
+    - depth: 2
+      title: 'Node side of the record: takes the whole list of clients to record for
+        the managing panel and returns the visits that changed after rev. A list
+        not renewed for a day runs out. Needs an admin or node-admin token.'
+      url: '#node-side-of-the-record-takes-the-whole-list-of-clients-to-record-for-the-managing-panel-and-returns-the-visits-that-changed-after-rev-a-list-not-renewed-for-a-day-runs-out-needs-an-admin-or-node-admin-token'
+  structuredData:
+    headings:
+      - content: 'The last opening test, live while running is true, with the services
+          and paths a new one can use. columns holds one path each (direct,
+          tunnel:<id>, reverse:<tag> or node:<id>) with a result per service:
+          status is open, partial (some of its addresses do not open), refused
+          (the service turns this country or address away) or closed; reason is
+          country, forbidden, filtered, dns, timeout, reset, connRefused, cert,
+          siteError or other. pingMs is the median round trip to pingHost over
+          that path (3 samples, 7 for games) and jitterMs how much it varied; 0
+          means it could not be measured.'
+        id: the-last-opening-test-live-while-running-is-true-with-the-services-and-paths-a-new-one-can-use-columns-holds-one-path-each-direct-tunnelid-reversetag-or-nodeid-with-a-result-per-service-status-is-open-partial-some-of-its-addresses-do-not-open-refused-the-service-turns-this-country-or-address-away-or-closed-reason-is-country-forbidden-filtered-dns-timeout-reset-connrefused-cert-siteerror-or-other-pingms-is-the-median-round-trip-to-pinghost-over-that-path-3-samples-7-for-games-and-jitterms-how-much-it-varied-0-means-it-could-not-be-measured
+      - content: Test every service over the given paths, or over all of them when paths
+          is empty. One test runs at a time. Returns the state; poll GET
+          /panel/api/sites/check for results.
+        id: test-every-service-over-the-given-paths-or-over-all-of-them-when-paths-is-empty-one-test-runs-at-a-time-returns-the-state-poll-get-panelapisitescheck-for-results
+      - content: Stop the running test and keep what it found so far.
+        id: stop-the-running-test-and-keep-what-it-found-so-far
+      - content: Replace the addresses added to the built-in list, at most 30. An
+          address is a domain, a URL or host:port.
+        id: replace-the-addresses-added-to-the-built-in-list-at-most-30-an-address-is-a-domain-a-url-or-hostport
+      - content: 'Node side of the opening test: test up to 18 services from this server
+          and return their results. Needs an admin or node-admin token.'
+        id: node-side-of-the-opening-test-test-up-to-18-services-from-this-server-and-return-their-results-needs-an-admin-or-node-admin-token
+      - content: 'What the recorded clients opened in the last seven days, on this
+          server and its nodes: clients with their totals, totals per service,
+          and one page of visits, newest first. A visit is one site within one
+          hour over one path (an outbound tag), with outcome opened, blocked (by
+          a routing rule) or failed. Only the name of a site is known, never
+          what was done there. problems lists nodes whose visits could not be
+          collected.'
+        id: what-the-recorded-clients-opened-in-the-last-seven-days-on-this-server-and-its-nodes-clients-with-their-totals-totals-per-service-and-one-page-of-visits-newest-first-a-visit-is-one-site-within-one-hour-over-one-path-an-outbound-tag-with-outcome-opened-blocked-by-a-routing-rule-or-failed-only-the-name-of-a-site-is-known-never-what-was-done-there-problems-lists-nodes-whose-visits-could-not-be-collected
+      - content: The clients whose sites are recorded. managed is true when the panel
+          that manages this server asked for it.
+        id: the-clients-whose-sites-are-recorded-managed-is-true-when-the-panel-that-manages-this-server-asked-for-it
+      - content: Start or stop recording the sites of clients, here and on every node.
+          Nothing from before the start is known. Stopping deletes what was
+          recorded about them. Xray restarts when the first client is switched
+          on and when the last one is switched off. Returns the recorded
+          clients.
+        id: start-or-stop-recording-the-sites-of-clients-here-and-on-every-node-nothing-from-before-the-start-is-known-stopping-deletes-what-was-recorded-about-them-xray-restarts-when-the-first-client-is-switched-on-and-when-the-last-one-is-switched-off-returns-the-recorded-clients
+      - content: 'Node side of the record: takes the whole list of clients to record for
+          the managing panel and returns the visits that changed after rev. A
+          list not renewed for a day runs out. Needs an admin or node-admin
+          token.'
+        id: node-side-of-the-record-takes-the-whole-list-of-clients-to-record-for-the-managing-panel-and-returns-the-visits-that-changed-after-rev-a-list-not-renewed-for-a-day-runs-out-needs-an-admin-or-node-admin-token
+    contents: []
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { OpenAPIPage } = props.components ?? {};
+  return (
+    <>
+      {props.children}
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/sites/check","method":"get"},{"path":"/panel/api/sites/check/start","method":"post"},{"path":"/panel/api/sites/check/stop","method":"post"},{"path":"/panel/api/sites/check/custom","method":"post"},{"path":"/panel/api/sites/check/run","method":"post"},{"path":"/panel/api/sites/visits","method":"get"},{"path":"/panel/api/sites/recorded","method":"get"},{"path":"/panel/api/sites/record","method":"post"},{"path":"/panel/api/sites/sync","method":"post"}]} showTitle />
+    </>
+  );
+}

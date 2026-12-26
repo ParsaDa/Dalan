@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/portcheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
 )
@@ -118,7 +119,7 @@ func (s *Session) StartResponder(engineID, host string, port int) error {
 	}
 	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp4", ":"+strconv.Itoa(port))
 	if err != nil {
-		return fmt.Errorf("port %d cannot be used for the test; pick another one: %w", port, err)
+		return fmt.Errorf("port %d cannot be used for the test; pick another one: %w", port, portcheck.Explain(err, portcheck.NetworkTCP, port))
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	expires := time.Now().Add(s.ttl)

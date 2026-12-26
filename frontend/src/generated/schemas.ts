@@ -2209,10 +2209,6 @@ export const SCHEMAS: Record<string, unknown> = {
   },
   "AttachJobStatus": {
     "properties": {
-      "ended": {
-        "format": "date-time",
-        "type": "string"
-      },
       "error": {
         "type": "string"
       },
@@ -2236,7 +2232,6 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
-      "ended",
       "running"
     ],
     "type": "object"
@@ -7629,6 +7624,59 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "OnlinePeak": {
+    "description": "OnlinePeak is the most clients that were online at once within a day, and when.",
+    "properties": {
+      "at": {
+        "example": 1763600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "count": {
+        "example": 18,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "at",
+      "count"
+    ],
+    "type": "object"
+  },
+  "OnlinePeaks": {
+    "description": "OnlinePeaks compares today with yesterday; a day without any measurement is null.",
+    "properties": {
+      "today": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/OnlinePeak"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      },
+      "yesterday": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/OnlinePeak"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "type": "object"
+  },
   "OpenVPNFinding": {
     "description": "OpenVPNFinding is the redacted subset of the library's diagnostic metadata.",
     "properties": {
@@ -8712,6 +8760,542 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "Site": {
+    "description": "Site is one service of the list.",
+    "properties": {
+      "category": {
+        "example": "ai",
+        "type": "string"
+      },
+      "id": {
+        "example": "chatgpt",
+        "type": "string"
+      },
+      "name": {
+        "example": "ChatGPT",
+        "type": "string"
+      }
+    },
+    "required": [
+      "category",
+      "id",
+      "name"
+    ],
+    "type": "object"
+  },
+  "SiteCheckColumn": {
+    "description": "SiteCheckColumn is one path of a run with what each service answered over it.",
+    "properties": {
+      "error": {
+        "description": "Error says why the whole path could not be tested.",
+        "type": "string"
+      },
+      "key": {
+        "example": "tunnel:3",
+        "type": "string"
+      },
+      "kind": {
+        "example": "tunnel",
+        "type": "string"
+      },
+      "name": {
+        "description": "Name is the tunnel or node; it is empty for this server's own internet.",
+        "example": "de-main",
+        "type": "string"
+      },
+      "results": {
+        "items": {
+          "$ref": "#/components/schemas/SiteResult"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "error",
+      "key",
+      "kind",
+      "name",
+      "results"
+    ],
+    "type": "object"
+  },
+  "SiteCheckPath": {
+    "description": "SiteCheckPath is one way out of this server, or another server, that services are tested over.",
+    "properties": {
+      "key": {
+        "example": "tunnel:3",
+        "type": "string"
+      },
+      "kind": {
+        "example": "tunnel",
+        "type": "string"
+      },
+      "name": {
+        "description": "Name is the tunnel or node; it is empty for this server's own internet.",
+        "example": "de-main",
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "kind",
+      "name"
+    ],
+    "type": "object"
+  },
+  "SiteCheckState": {
+    "description": "SiteCheckState is the last run, live while Running, with what a new one can test.",
+    "properties": {
+      "columns": {
+        "items": {
+          "$ref": "#/components/schemas/SiteCheckColumn"
+        },
+        "type": "array"
+      },
+      "custom": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "finishedAt": {
+        "example": 1763600024,
+        "format": "int64",
+        "type": "integer"
+      },
+      "paths": {
+        "items": {
+          "$ref": "#/components/schemas/SiteCheckPath"
+        },
+        "type": "array"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "sites": {
+        "items": {
+          "$ref": "#/components/schemas/Site"
+        },
+        "type": "array"
+      },
+      "startedAt": {
+        "example": 1763600000,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "columns",
+      "custom",
+      "finishedAt",
+      "paths",
+      "running",
+      "sites",
+      "startedAt"
+    ],
+    "type": "object"
+  },
+  "SiteCounts": {
+    "description": "SiteCounts is how many connections opened, were blocked by a rule, or failed.",
+    "properties": {
+      "blocked": {
+        "example": 9,
+        "format": "int64",
+        "type": "integer"
+      },
+      "failed": {
+        "example": 3,
+        "format": "int64",
+        "type": "integer"
+      },
+      "opened": {
+        "example": 412,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "blocked",
+      "failed",
+      "opened"
+    ],
+    "type": "object"
+  },
+  "SiteLogEntry": {
+    "description": "SiteLogEntry is a recorded client with their totals of the last seven days.",
+    "properties": {
+      "blocked": {
+        "example": 9,
+        "format": "int64",
+        "type": "integer"
+      },
+      "email": {
+        "example": "ali",
+        "type": "string"
+      },
+      "failed": {
+        "example": 3,
+        "format": "int64",
+        "type": "integer"
+      },
+      "managed": {
+        "description": "Managed means the panel that manages this server asked for it, so it is switched there.",
+        "example": false,
+        "type": "boolean"
+      },
+      "opened": {
+        "example": 412,
+        "format": "int64",
+        "type": "integer"
+      },
+      "since": {
+        "example": 1763600000,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "blocked",
+      "email",
+      "failed",
+      "managed",
+      "opened",
+      "since"
+    ],
+    "type": "object"
+  },
+  "SiteNodeProblem": {
+    "description": "SiteNodeProblem is a server whose visits could not be collected.",
+    "properties": {
+      "error": {
+        "example": "this server needs Dalan 0.8.1 or newer",
+        "type": "string"
+      },
+      "server": {
+        "example": "Germany",
+        "type": "string"
+      }
+    },
+    "required": [
+      "error",
+      "server"
+    ],
+    "type": "object"
+  },
+  "SiteReport": {
+    "description": "SiteReport is what recorded clients opened in the last seven days.",
+    "properties": {
+      "clients": {
+        "items": {
+          "$ref": "#/components/schemas/SiteLogEntry"
+        },
+        "type": "array"
+      },
+      "page": {
+        "example": 1,
+        "type": "integer"
+      },
+      "pageSize": {
+        "example": 50,
+        "type": "integer"
+      },
+      "problems": {
+        "items": {
+          "$ref": "#/components/schemas/SiteNodeProblem"
+        },
+        "type": "array"
+      },
+      "services": {
+        "items": {
+          "$ref": "#/components/schemas/SiteServiceTotal"
+        },
+        "type": "array"
+      },
+      "total": {
+        "example": 128,
+        "format": "int64",
+        "type": "integer"
+      },
+      "visits": {
+        "items": {
+          "$ref": "#/components/schemas/SiteVisitRow"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "clients",
+      "page",
+      "pageSize",
+      "problems",
+      "services",
+      "total",
+      "visits"
+    ],
+    "type": "object"
+  },
+  "SiteResult": {
+    "description": "SiteResult is what one service answered over one path.",
+    "properties": {
+      "detail": {
+        "example": "HTTP 403",
+        "type": "string"
+      },
+      "host": {
+        "example": "api.openai.com",
+        "type": "string"
+      },
+      "id": {
+        "example": "chatgpt",
+        "type": "string"
+      },
+      "jitterMs": {
+        "example": 2.1,
+        "type": "number"
+      },
+      "pingHost": {
+        "example": "api.openai.com",
+        "type": "string"
+      },
+      "pingMs": {
+        "description": "PingMs is the round trip to PingHost over this path and JitterMs how much it varied; 0 is not measured.",
+        "example": 96.4,
+        "type": "number"
+      },
+      "reason": {
+        "example": "country",
+        "type": "string"
+      },
+      "status": {
+        "example": "refused",
+        "type": "string"
+      }
+    },
+    "required": [
+      "detail",
+      "host",
+      "id",
+      "jitterMs",
+      "pingHost",
+      "pingMs",
+      "reason",
+      "status"
+    ],
+    "type": "object"
+  },
+  "SiteServiceTotal": {
+    "description": "SiteServiceTotal is one service of the list, or \"other\", with its totals.",
+    "properties": {
+      "blocked": {
+        "example": 9,
+        "format": "int64",
+        "type": "integer"
+      },
+      "failed": {
+        "example": 3,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": "youtube",
+        "type": "string"
+      },
+      "opened": {
+        "example": 412,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "blocked",
+      "failed",
+      "id",
+      "opened"
+    ],
+    "type": "object"
+  },
+  "SiteSyncResult": {
+    "description": "SiteSyncResult carries the visits that changed since; Epoch tells one installation of a node from the next.",
+    "properties": {
+      "epoch": {
+        "example": "9f0c1b2a3d4e5f60",
+        "type": "string"
+      },
+      "rows": {
+        "items": {
+          "$ref": "#/components/schemas/SiteVisit"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "epoch",
+      "rows"
+    ],
+    "type": "object"
+  },
+  "SiteVisit": {
+    "description": "SiteVisit is what one client did at one site within one hour, over one path and with one outcome.",
+    "properties": {
+      "count": {
+        "example": 12,
+        "format": "int64",
+        "type": "integer"
+      },
+      "email": {
+        "example": "ali",
+        "type": "string"
+      },
+      "firstAt": {
+        "example": 1763600460,
+        "format": "int64",
+        "type": "integer"
+      },
+      "host": {
+        "example": "www.youtube.com",
+        "type": "string"
+      },
+      "hour": {
+        "example": 1763600400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": 18,
+        "format": "int64",
+        "type": "integer"
+      },
+      "lastAt": {
+        "example": 1763602920,
+        "format": "int64",
+        "type": "integer"
+      },
+      "nodeId": {
+        "description": "NodeId is the server it happened on; 0 is this one.",
+        "example": 0,
+        "type": "integer"
+      },
+      "outcome": {
+        "example": "opened",
+        "type": "string"
+      },
+      "path": {
+        "example": "tunnel-de-main",
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "rev": {
+        "description": "Rev grows with every change, so a managing panel can ask for what changed since it last asked.",
+        "example": 4021,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "count",
+      "email",
+      "firstAt",
+      "host",
+      "hour",
+      "id",
+      "lastAt",
+      "nodeId",
+      "outcome",
+      "path",
+      "reason",
+      "rev"
+    ],
+    "type": "object"
+  },
+  "SiteVisitRow": {
+    "description": "SiteVisitRow is a visit with the service it belongs to and the server it happened on.",
+    "properties": {
+      "count": {
+        "example": 12,
+        "format": "int64",
+        "type": "integer"
+      },
+      "email": {
+        "example": "ali",
+        "type": "string"
+      },
+      "firstAt": {
+        "example": 1763600460,
+        "format": "int64",
+        "type": "integer"
+      },
+      "host": {
+        "example": "www.youtube.com",
+        "type": "string"
+      },
+      "hour": {
+        "example": 1763600400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": 18,
+        "format": "int64",
+        "type": "integer"
+      },
+      "lastAt": {
+        "example": 1763602920,
+        "format": "int64",
+        "type": "integer"
+      },
+      "nodeId": {
+        "description": "NodeId is the server it happened on; 0 is this one.",
+        "example": 0,
+        "type": "integer"
+      },
+      "outcome": {
+        "example": "opened",
+        "type": "string"
+      },
+      "path": {
+        "example": "tunnel-de-main",
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "rev": {
+        "description": "Rev grows with every change, so a managing panel can ask for what changed since it last asked.",
+        "example": 4021,
+        "format": "int64",
+        "type": "integer"
+      },
+      "server": {
+        "description": "Server is empty for this server.",
+        "example": "Germany",
+        "type": "string"
+      },
+      "service": {
+        "example": "youtube",
+        "type": "string"
+      }
+    },
+    "required": [
+      "count",
+      "email",
+      "firstAt",
+      "host",
+      "hour",
+      "id",
+      "lastAt",
+      "nodeId",
+      "outcome",
+      "path",
+      "reason",
+      "rev",
+      "server",
+      "service"
+    ],
+    "type": "object"
+  },
   "SpeedtestOverview": {
     "description": "SpeedtestOverview is one target as a list shows it: its last result and whether a test of it is under way.",
     "properties": {
@@ -8829,9 +9413,6 @@ export const SCHEMAS: Record<string, unknown> = {
       "sponsor": {
         "example": "Example ISP",
         "type": "string"
-      },
-      "url": {
-        "type": "string"
       }
     },
     "required": [
@@ -8840,8 +9421,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "host",
       "id",
       "name",
-      "sponsor",
-      "url"
+      "sponsor"
     ],
     "type": "object"
   },

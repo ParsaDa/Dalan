@@ -112,7 +112,7 @@ func run(root, outDir string) error {
 		},
 		{
 			Path:        resolveRel(root, "internal/web/runtime"),
-			StructAllow: setOf("NodeSnapshotInboundRef", "NodeSnapshotAttachment", "NodeSnapshotStructure", "NodeInboundTraffic", "NodeClientTraffic", "NodeTrafficSnapshotV1", "RemoteInboundOption"),
+			StructAllow: setOf("NodeSnapshotInboundRef", "NodeSnapshotAttachment", "NodeSnapshotStructure", "NodeInboundTraffic", "NodeClientTraffic", "NodeTrafficSnapshotV1", "RemoteInboundOption", "SiteSyncResult"),
 			Overrides: map[string][]walkOverride{
 				"NodeSnapshotStructure": {
 					{
@@ -221,6 +221,9 @@ func run(root, outDir string) error {
 				"ClientNodeUsage",
 				"SubBalancerWithProblems",
 				"SubBalancerProblem",
+				"OnlinePeak", "OnlinePeaks",
+				"SiteCheckPath", "SiteCheckColumn", "SiteCheckState",
+				"SiteCounts", "SiteLogEntry", "SiteServiceTotal", "SiteVisitRow", "SiteNodeProblem", "SiteReport",
 			),
 			AliasAllow: setOf("ProcessState"),
 		},
@@ -264,6 +267,14 @@ func run(root, outDir string) error {
 			Path:        resolveRel(root, "internal/tunnel/linktest"),
 			StructAllow: setOf("LinkTestState", "LinkTestEngine", "LinkTestMethod", "LinkTestRow", "LinkTestResponder", "LinkTestRun"),
 			AliasAllow:  setOf(),
+		},
+		{
+			Path:        resolveRel(root, "internal/sitecheck"),
+			StructAllow: setOf("Site", "SiteResult"),
+		},
+		{
+			Path:        resolveRel(root, "internal/sitelog"),
+			StructAllow: setOf("SiteVisit"),
 		},
 		{
 			Path:        resolveRel(root, "internal/portcheck"),

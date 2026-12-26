@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import {
   ApiOutlined,
   BgColorsOutlined,
+  AppstoreOutlined,
   ClusterOutlined,
   MedicineBoxOutlined,
   NodeIndexOutlined,
@@ -27,6 +28,7 @@ const ClientsPage = lazy(() => import('@/pages/clients/ClientsPage'));
 const GroupsPage = lazy(() => import('@/pages/groups/GroupsPage'));
 const NodesPage = lazy(() => import('@/pages/nodes/NodesPage'));
 const TunnelsPage = lazy(() => import('@/pages/tunnels/TunnelsPage'));
+const ServicesPage = lazy(() => import('@/pages/services/ServicesPage'));
 const HostsPage = lazy(() => import('@/pages/hosts/HostsPage'));
 const ThemesPage = lazy(() => import('@/pages/themes/ThemesPage'));
 const CertificatesPage = lazy(() => import('@/pages/certificates/CertificatesPage'));
@@ -55,6 +57,7 @@ export const PANEL_ROUTES: PanelRoute[] = [
   { path: '/groups', titleKey: 'menu.groups', icon: TagsOutlined, component: GroupsPage },
   { path: '/nodes', titleKey: 'menu.nodes', icon: ClusterOutlined, component: NodesPage },
   { path: '/tunnels', titleKey: 'menu.tunnels', icon: NodeIndexOutlined, component: TunnelsPage },
+  { path: '/services', titleKey: 'menu.services', icon: AppstoreOutlined, component: ServicesPage },
   { path: '/hosts', titleKey: 'menu.hosts', icon: GlobalOutlined, component: HostsPage },
   { path: '/outbound', titleKey: 'menu.outbounds', icon: ExportOutlined, component: XrayPage },
   { path: '/routing', titleKey: 'menu.routing', icon: SwapOutlined, component: XrayPage },

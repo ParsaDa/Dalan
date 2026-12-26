@@ -329,6 +329,9 @@ func renameClientHistoryTx(tx *gorm.DB, oldEmail, newEmail, source string, inclu
 	if err := tx.Model(&model.ClientTrafficWindow{}).Where("email = ?", oldEmail).Update("email", newEmail).Error; err != nil {
 		return err
 	}
+	if err := renameSiteLogTx(tx, oldEmail, newEmail); err != nil {
+		return err
+	}
 	return logClientChangesTx(tx, []model.ClientChangeLog{{
 		Email: newEmail, Field: "name", OldValue: oldEmail, NewValue: newEmail, Source: source,
 	}})
@@ -340,6 +343,7 @@ var clientHistoryTables = []struct {
 }{
 	{&model.ClientTrafficWindow{}, "client_traffic_windows"},
 	{&model.ClientChangeLog{}, "client_change_logs"},
+	{&model.SiteLogClient{}, "site_log_clients"},
 }
 
 // ReapOrphanClientHistory drops the history of emails no client holds any more: every

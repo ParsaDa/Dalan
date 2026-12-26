@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"strconv"
 	"sync"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/portcheck"
 )
 
 // Responders keeps one speed test responder listening on each address it is given.
@@ -45,7 +48,9 @@ func (r *Responders) Sync(addrs []string) error {
 		}
 		ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", a)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("speed test responder on %s: %w", a, err))
+			_, port, _ := net.SplitHostPort(a)
+			number, _ := strconv.Atoi(port)
+			errs = append(errs, fmt.Errorf("speed test responder on %s: %w", a, portcheck.Explain(err, portcheck.NetworkTCP, number)))
 			continue
 		}
 		ctx, cancel := context.WithCancel(context.Background())

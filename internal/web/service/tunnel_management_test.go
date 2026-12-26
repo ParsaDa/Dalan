@@ -306,8 +306,8 @@ func TestARouteTestReportsOnlyThePortsTheNodeReallyReachedHere(t *testing.T) {
 	if !results[0].Reachable || results[0].Error != "" {
 		t.Fatalf("free port = %+v, want reached from the node", results[0])
 	}
-	if results[1].Reachable || !strings.Contains(results[1].Error, "listen") {
-		t.Fatalf("port taken on this server = %+v, want unreachable because this server cannot listen on it", results[1])
+	if results[1].Reachable || !strings.Contains(results[1].Error, fmt.Sprintf("TCP port %d is busy", ports[1])) {
+		t.Fatalf("port taken on this server = %+v, want unreachable because the port is busy here", results[1])
 	}
 
 	again, err := net.Listen("tcp", fmt.Sprintf(":%d", ports[0]))

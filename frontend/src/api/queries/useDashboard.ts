@@ -1,7 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { ActivityPageSchema, AlertSchema, TrafficUsageSchema } from '@/generated/zod';
+import {
+  ActivityPageSchema,
+  AlertSchema,
+  OnlinePeaksSchema,
+  TrafficUsageSchema,
+} from '@/generated/zod';
 import type { ActivityPage, Alert, TrafficUsage } from '@/generated/zod';
 import { HttpUtil } from '@/utils';
 import { parseMsg } from '@/utils/zodValidate';
@@ -50,6 +55,19 @@ export function useActivity(params: ActivityParams) {
   });
   const page = q.data as ActivityPage | undefined;
   return { items: page?.items ?? [], total: page?.total ?? 0, loaded: page !== undefined };
+}
+
+/** The most clients online at once today and yesterday, by the days of the viewer's own clock. */
+export function useOnlinePeaks(enabled: boolean) {
+  return useQuery({
+    queryKey: ['dashboard', 'onlinePeaks'],
+    enabled,
+    queryFn: () => {
+      const midnight = Math.floor(new Date().setHours(0, 0, 0, 0) / 1000);
+      return getObj(`/panel/api/server/onlinePeaks/${midnight}`, OnlinePeaksSchema);
+    },
+    refetchInterval: 60_000,
+  });
 }
 
 export function useMonthlyTraffic() {

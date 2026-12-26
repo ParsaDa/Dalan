@@ -963,6 +963,21 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/server/onlinePeaks/:midnight',
+        summary:
+          'The most clients online at once today and yesterday, to the minute, with the time it was first reached. A day without measurements is null.',
+        params: [
+          {
+            name: 'midnight',
+            in: 'path',
+            type: 'number',
+            desc: 'Unix seconds at which today began for the viewer, so that the days follow their time zone.',
+          },
+        ],
+        responseSchema: 'OnlinePeaks',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/server/xrayMetricsState',
         summary:
           'Xray runtime metrics state — whether the xray config has a `metrics` block, which expvar keys are flowing, and the current snapshot values for each. Returns an empty state when metrics are not configured.',
@@ -3138,10 +3153,19 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/status/:id',
         summary:
-          'Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart.',
+          'Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart. real is the last scheduled request that opened a web address through the tunnel (every 30 seconds): ok, checkedAt, latencyMs, exitIp, exitLoc, and for a failure reason (noAnswer or noInternet) and error. down turns true after two failures in a row. It is absent until the first one ran.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
         response:
-          '{\n  "success": true,\n  "obj": {\n    "connected": true,\n    "latencyMs": 182,\n    "exitIp": "203.0.113.77",\n    "exitLoc": "DE",\n    "error": "",\n    "history": [180, 0, 182]\n  }\n}',
+          '{\n  "success": true,\n  "obj": {\n    "connected": true,\n    "latencyMs": 182,\n    "exitIp": "203.0.113.77",\n    "exitLoc": "DE",\n    "error": "",\n    "history": [180, 0, 182],\n    "real": {\n      "ok": true,\n      "checkedAt": 1763600000,\n      "latencyMs": 214,\n      "exitIp": "203.0.113.77",\n      "exitLoc": "DE"\n    }\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/check/:id',
+        summary:
+          'Open a web address through an enabled entry tunnel now, instead of waiting for the scheduled check, and return the result (the same shape as real in GET /panel/api/tunnels/status/:id).',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        response:
+          '{\n  "success": true,\n  "obj": {\n    "ok": false,\n    "checkedAt": 1763600000,\n    "reason": "noInternet",\n    "error": "the exit server answered, but no web address opened from it",\n    "down": true,\n    "downSince": 1763599970\n  }\n}',
       },
       {
         method: 'POST',
@@ -3402,6 +3426,118 @@ export const sections: readonly Section[] = [
           { name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' },
           { name: 'here', in: 'query', type: 'boolean', desc: 'Remove only this end.' },
         ],
+      },
+    ],
+  },
+
+  {
+    id: 'sites',
+    title: 'Services and sites',
+    description:
+      'Which well-known services open from this server, from each node and through each tunnel, and which sites the clients chosen by the admin opened. All endpoints under /panel/api/sites.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/sites/check',
+        summary:
+          'The last opening test, live while running is true, with the services and paths a new one can use. columns holds one path each (direct, tunnel:<id>, reverse:<tag> or node:<id>) with a result per service: status is open, partial (some of its addresses do not open), refused (the service turns this country or address away) or closed; reason is country, forbidden, filtered, dns, timeout, reset, connRefused, cert, siteError or other. pingMs is the median round trip to pingHost over that path (3 samples, 7 for games) and jitterMs how much it varied; 0 means it could not be measured.',
+        responseSchema: 'SiteCheckState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/check/start',
+        summary:
+          'Test every service over the given paths, or over all of them when paths is empty. One test runs at a time. Returns the state; poll GET /panel/api/sites/check for results.',
+        body: '{\n  "paths": ["direct", "tunnel:3", "node:2"]\n}',
+        responseSchema: 'SiteCheckState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/check/stop',
+        summary: 'Stop the running test and keep what it found so far.',
+        responseSchema: 'SiteCheckState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/check/custom',
+        summary:
+          'Replace the addresses added to the built-in list, at most 30. An address is a domain, a URL or host:port.',
+        body: '{\n  "addresses": ["example.com", "203.0.113.10:8443"]\n}',
+        responseSchema: 'SiteCheckState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/check/run',
+        summary:
+          'Node side of the opening test: test up to 18 services from this server and return their results. Needs an admin or node-admin token.',
+        body: '{\n  "ids": ["chatgpt", "youtube"],\n  "custom": ["example.com"]\n}',
+        responseSchema: 'SiteResult',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/sites/visits',
+        summary:
+          'What the recorded clients opened in the last seven days, on this server and its nodes: clients with their totals, totals per service, and one page of visits, newest first. A visit is one site within one hour over one path (an outbound tag), with outcome opened, blocked (by a routing rule) or failed. Only the name of a site is known, never what was done there. problems lists nodes whose visits could not be collected.',
+        params: [
+          {
+            name: 'email',
+            in: 'query',
+            type: 'string',
+            desc: 'Only this client.',
+          },
+          {
+            name: 'service',
+            in: 'query',
+            type: 'string',
+            desc: 'Only this service id, or other.',
+          },
+          {
+            name: 'outcome',
+            in: 'query',
+            type: 'string',
+            desc: 'opened, blocked or failed.',
+          },
+          {
+            name: 'search',
+            in: 'query',
+            type: 'string',
+            desc: 'Part of the site name.',
+          },
+          { name: 'page', in: 'query', type: 'number', desc: 'Page, from 1.' },
+          {
+            name: 'pageSize',
+            in: 'query',
+            type: 'number',
+            desc: 'Visits per page, 50 by default and at most 200.',
+          },
+        ],
+        responseSchema: 'SiteReport',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/sites/recorded',
+        summary:
+          'The clients whose sites are recorded. managed is true when the panel that manages this server asked for it.',
+        responseSchema: 'SiteLogEntry',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/record',
+        summary:
+          'Start or stop recording the sites of clients, here and on every node. Nothing from before the start is known. Stopping deletes what was recorded about them. Xray restarts when the first client is switched on and when the last one is switched off. Returns the recorded clients.',
+        body: '{\n  "emails": ["ali"],\n  "enable": true\n}',
+        responseSchema: 'SiteLogEntry',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/sync',
+        summary:
+          'Node side of the record: takes the whole list of clients to record for the managing panel and returns the visits that changed after rev. A list not renewed for a day runs out. Needs an admin or node-admin token.',
+        body: '{\n  "emails": ["ali"],\n  "epoch": "9f0c1b2a3d4e5f60",\n  "rev": 1763600000000000\n}',
+        responseSchema: 'SiteSyncResult',
       },
     ],
   },
@@ -3825,7 +3961,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/alerts/list',
         summary:
-          'Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then clients.expiring (value = clients inside the expireDiff warning, 7 days by default). An alert disappears from this list once its condition clears.',
+          'Open alerts, the most serious first: node.offline and xray.down, then node.load, cpu.high and memory.high (85% opens, below 80% resolves), then cert.expiring (subject = certificate name, value = whole days left, negative once expired), then tunnel.down (subject = tunnel name; its last two real requests failed), then clients.expiring (value = clients inside the expireDiff warning, 7 days by default). An alert disappears from this list once its condition clears.',
         responseSchema: 'Alert',
       },
       {

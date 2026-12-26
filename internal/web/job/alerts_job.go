@@ -25,6 +25,7 @@ type AlertsJob struct {
 	xray         service.XrayService
 	traffic      service.TrafficPeriodService
 	certificates service.CertificateService
+	tunnels      service.TunnelService
 	readTimes    func(percpu bool) ([]cpu.TimesStat, error)
 	last         cpu.TimesStat
 	hasLast      bool
@@ -57,6 +58,9 @@ func (j *AlertsJob) Run() {
 	}
 	if certs, err := j.certificates.ExpiringCertificates(now); err == nil {
 		snap.ExpiringCertificates, snap.HaveCertificates, snap.Now = certs, true, now
+	}
+	if down, err := j.tunnels.DownTunnels(); err == nil {
+		snap.DownTunnels, snap.HaveTunnels = down, true
 	}
 	opened, err := j.alerts.Apply(snap, now.Unix())
 	if err != nil {
@@ -96,13 +100,15 @@ func announceCertificates(opened []service.AlertCondition, expiring []model.Cert
 	}
 }
 
-// HandleEvent re-evaluates at once on node and Xray transitions, and logs them as
+// HandleEvent re-evaluates at once on node, tunnel and Xray transitions, and logs them as
 // system activity, so the dashboard does not wait for the next tick.
 func (j *AlertsJob) HandleEvent(e eventbus.Event) {
 	action := map[eventbus.EventType]string{
-		eventbus.EventNodeDown:  "node.offline",
-		eventbus.EventNodeUp:    "node.online",
-		eventbus.EventXrayCrash: "xray.crash",
+		eventbus.EventNodeDown:   "node.offline",
+		eventbus.EventNodeUp:     "node.online",
+		eventbus.EventXrayCrash:  "xray.crash",
+		eventbus.EventTunnelDown: "tunnel.down",
+		eventbus.EventTunnelUp:   "tunnel.up",
 	}[e.Type]
 	if action == "" {
 		return

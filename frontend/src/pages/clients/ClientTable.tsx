@@ -32,6 +32,8 @@ export interface ClientTableProps {
   onShowInfo: (email: string) => void;
   onResetTraffic: (email: string) => void;
   onDelete: (email: string) => void;
+  recorded: ReadonlySet<string>;
+  onRecord: (email: string, on: boolean) => void;
   onToggle: (row: ClientRecord, on: boolean) => void;
   onGroup: (group: string) => void;
 }
@@ -215,6 +217,14 @@ function useCells(p: ClientTableProps, row: ClientRecord, merged = false) {
             label: t('pages.inbounds.resetTraffic'),
             icon: 'refresh',
             onSelect: () => p.onResetTraffic(row.email),
+          },
+          {
+            key: 'sites',
+            label: t(
+              p.recorded.has(row.email) ? 'services.visits.turnOff' : 'services.visits.turnOn',
+            ),
+            icon: 'eye',
+            onSelect: () => p.onRecord(row.email, !p.recorded.has(row.email)),
           },
           {
             key: 'del',

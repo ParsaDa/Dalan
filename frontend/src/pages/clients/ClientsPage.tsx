@@ -37,6 +37,8 @@ import { useClientSelection } from './useClientSelection';
 import type { ClientFilters } from './filters';
 import Icon from '@/components/dl/Icon';
 import { ConfirmDelete } from '@/components/dl/overlays';
+import { useRecordedClients } from '@/api/queries/useSites';
+import { ConfirmRecording } from '@/pages/services/RecordClient';
 import { DropChip } from '@/components/dl/DropChip';
 import { IlloEmpty, IlloOffline } from '@/components/dl/Illustrations';
 import { MoreMenu } from '@/components/dl/MoreMenu';
@@ -238,6 +240,12 @@ export default function ClientsPage() {
   const hostsError = hosts.length > 0 ? '' : hostsFetchError;
 
   const [togglingEmail, setTogglingEmail] = useState<string | null>(null);
+  const { data: recordedClients } = useRecordedClients();
+  const recorded = useMemo(
+    () => new Set((recordedClients ?? []).map((c) => c.email)),
+    [recordedClients],
+  );
+  const [recording, setRecording] = useState<{ email: string; enable: boolean } | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const formIntent = useRef({ latest: 0, active: 0 });
   const [formSession, setFormSession] = useState<{
@@ -1059,6 +1067,7 @@ export default function ClientsPage() {
     <div className="col stag" style={{ gap: 18 }}>
       {messageContextHolder}
       {modalContextHolder}
+      {recording && <ConfirmRecording {...recording} onClose={() => setRecording(null)} />}
       <ConfirmDelete
         open={bulkDel !== null}
         title={t('pages.clients.bulkDeleteConfirmTitle', { count: bulkDel?.length ?? 0 })}
@@ -1387,6 +1396,8 @@ export default function ClientsPage() {
                 onShowInfo={onShowInfo}
                 onResetTraffic={onResetTraffic}
                 onDelete={onDelete}
+                recorded={recorded}
+                onRecord={(email, enable) => setRecording({ email, enable })}
                 onToggle={(row, on) => void onToggleEnable(row, on)}
                 onGroup={(g) => setFilters({ ...filters, groups: [g] })}
               />

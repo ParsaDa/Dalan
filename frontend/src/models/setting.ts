@@ -190,7 +190,7 @@ export class AllSetting {
   ldapDefaultTotalGB = 0;
   ldapDefaultExpiryDays = 0;
   ldapDefaultLimitIP = 0;
-  tgEnabledEvents = 'login.attempt,cpu.high,cert.expiring';
+  tgEnabledEvents = 'login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up';
   smtpEnable = false;
   smtpHost = '';
   smtpPort = 587;
@@ -200,7 +200,7 @@ export class AllSetting {
   smtpFromName = '';
   smtpTo = '';
   smtpEncryptionType = 'starttls';
-  smtpEnabledEvents = 'login.attempt,cpu.high,cert.expiring';
+  smtpEnabledEvents = 'login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up';
   smtpCpu = 80;
   smtpMemory = 80;
   warpUpdateInterval = 0;
@@ -227,7 +227,7 @@ export class AllSetting {
   discordCpu = 80;
   discordMemory = 80;
   discordLang = 'en-US';
-  discordEnabledEvents = 'login.attempt,cpu.high,cert.expiring';
+  discordEnabledEvents = 'login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up';
   hasDiscordBotToken = false;
   clearDiscordBotToken = false;
   wechatEnable = false;
@@ -241,7 +241,7 @@ export class AllSetting {
   wechatLang = 'en-US';
   wechatReportEnable = false;
   wechatRunTime = '@daily';
-  wechatEnabledEvents = 'login.attempt,cpu.high,cert.expiring';
+  wechatEnabledEvents = 'login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up';
   wechatCpu = 80;
   wechatMemory = 80;
 

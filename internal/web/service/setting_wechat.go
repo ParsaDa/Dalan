@@ -115,7 +115,7 @@ func validateWechatSettings(settings *entity.AllSetting) error {
 		case "", eventbus.EventLoginAttempt, eventbus.EventCPUHigh, eventbus.EventMemoryHigh,
 			eventbus.EventNodeDown, eventbus.EventNodeUp, eventbus.EventXrayCrash,
 			eventbus.EventOutboundDown, eventbus.EventOutboundUp, eventbus.EventClientTrafficHigh,
-			eventbus.EventCertExpiring:
+			eventbus.EventCertExpiring, eventbus.EventTunnelDown, eventbus.EventTunnelUp:
 		default:
 			return errors.New("WeChat notification event selection is invalid")
 		}

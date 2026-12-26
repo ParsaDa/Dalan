@@ -63,6 +63,7 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.POST("/engine/releases", a.engineReleases)
 	g.POST("/update/:id", a.update)
 	g.POST("/setEnable/:id", a.setEnable)
+	g.POST("/check/:id", a.check)
 	g.POST("/del/:id", a.del)
 	g.POST("/dial", a.dial)
 	g.POST("/routetest", a.routeTest)
@@ -286,6 +287,20 @@ func replyDone(c *gin.Context, failKey, doneKey string, err error) {
 		return
 	}
 	jsonMsg(c, I18nWeb(c, doneKey), nil)
+}
+
+func (a *TunnelController) check(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.status"), err)
+		return
+	}
+	check, err := a.tunnelService.CheckNow(id)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.status"), err)
+		return
+	}
+	jsonObj(c, check, nil)
 }
 
 func (a *TunnelController) status(c *gin.Context) {

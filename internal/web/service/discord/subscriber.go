@@ -341,6 +341,20 @@ func (s *Subscriber) FormatEmbed(e eventbus.Event) (Embed, bool) {
 			Footer:    footer,
 		}, true
 
+	case eventbus.EventTunnelDown, eventbus.EventTunnelUp:
+		data, ok := e.Data.(*eventbus.TunnelHealthData)
+		if !ok {
+			return Embed{}, false
+		}
+		title, color, fields := "tgbot.messages.eventTunnelUp", ColorGreen, []EmbedField(nil)
+		if e.Type == eventbus.EventTunnelDown {
+			title, color = "tgbot.messages.eventTunnelDown", ColorRed
+			fields = []EmbedField{cleanField(tr("discord.fields.reason"), tr(data.ReasonKey()), false)}
+		} else if data.LatencyMs > 0 {
+			fields = []EmbedField{cleanField(tr("discord.fields.delay"), fmt.Sprintf("%dms", data.LatencyMs), true)}
+		}
+		return Embed{Title: tr(title, "Name=="+e.Source), Color: color, Timestamp: ts, Fields: fields, Footer: footer}, true
+
 	case eventbus.EventCertExpiring:
 		data, ok := e.Data.(*eventbus.CertificateData)
 		if !ok {

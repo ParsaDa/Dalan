@@ -16,6 +16,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/portcheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/speedtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
@@ -138,8 +139,11 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 	if count > 0 {
 		return fmt.Errorf("a tunnel with the name %q already exists", t.Name)
 	}
-	if listensOnPort(*t) {
+	if tunnel.ListensOnPort(*t) {
 		if err := s.checkPortFree(t.Port, 0); err != nil {
+			return err
+		}
+		if err := heldByProgram(*t); err != nil {
 			return err
 		}
 	}
@@ -161,35 +165,74 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 	return nil
 }
 
-// listensOnPort tells whether this end opens its port here: a reverse portal does, and so does the exit end of
-// a direct tunnel. A management rider shares its parent's port and opens none.
-func listensOnPort(t model.ServerTunnel) bool {
-	if t.Engine == model.TunnelEngineBackpack && t.Mode == model.TunnelModeDirect {
-		return backpack.EntryListens(t) == (t.Role == model.TunnelRolePortal)
-	}
-	if t.Mode == model.TunnelModeDirect {
-		return t.Role == model.TunnelRoleBridge
-	}
-	return t.Role == model.TunnelRolePortal && t.ParentId == 0
-}
-
 // A listening end cannot share its port with an inbound or another listening end on this panel; except is
 // the tunnel being edited, which may keep its own port.
 func (s *TunnelService) checkPortFree(port, except int) error {
-	var tunnels []model.ServerTunnel
-	if err := database.GetDB().Where("id <> ? AND port = ? AND parent_id = 0", except, port).Find(&tunnels).Error; err != nil {
+	owner, err := tunnelOnPort(port, except)
+	if err != nil {
 		return err
 	}
-	var count int64
-	if slices.ContainsFunc(tunnels, listensOnPort) {
-		count = 1
-	} else if err := database.GetDB().Model(&model.Inbound{}).Where("node_id IS NULL AND port = ?", port).Count(&count).Error; err != nil {
-		return err
+	if owner == "" {
+		if owner, err = inboundOnPort(port); err != nil {
+			return err
+		}
 	}
-	if count > 0 {
-		return fmt.Errorf("port %d is already used on this server", port)
+	if owner != "" {
+		return fmt.Errorf("port %d is already used on this server by %s", port, owner)
 	}
 	return nil
+}
+
+func tunnelOnPort(port, except int) (string, error) {
+	var tunnels []model.ServerTunnel
+	if err := database.GetDB().Where("id <> ? AND port = ? AND parent_id = 0", except, port).Find(&tunnels).Error; err != nil {
+		return "", err
+	}
+	if i := slices.IndexFunc(tunnels, tunnel.ListensOnPort); i >= 0 {
+		return fmt.Sprintf("the tunnel %q", tunnels[i].Name), nil
+	}
+	return "", nil
+}
+
+func inboundOnPort(port int) (string, error) {
+	var inbounds []model.Inbound
+	if err := database.GetDB().Where("node_id IS NULL AND port = ?", port).Limit(1).Find(&inbounds).Error; err != nil || len(inbounds) == 0 {
+		return "", err
+	}
+	name := inbounds[0].Remark
+	if name == "" {
+		name = inbounds[0].Tag
+	}
+	return fmt.Sprintf("the inbound %q", name), nil
+}
+
+// heldByProgram refuses a port that a program outside this panel's own list already listens on, naming it.
+func heldByProgram(t model.ServerTunnel) error {
+	if held := portcheck.Held(tunnel.PortNetwork(t), t.Port); held != nil {
+		return held
+	}
+	return nil
+}
+
+// PortOwner names what this panel itself set up on a port, for the messages about a busy one.
+func PortOwner(port int) string {
+	owner, err := tunnelOnPort(port, 0)
+	if err == nil && owner == "" {
+		owner, err = inboundOnPort(port)
+	}
+	if err != nil || owner != "" {
+		return owner
+	}
+	settings := SettingService{}
+	if panel, err := settings.GetPort(); err == nil && panel == port {
+		return "this panel"
+	}
+	if sub, err := settings.GetSubPort(); err == nil && sub == port {
+		if on, err := settings.GetSubEnable(); err == nil && on {
+			return "the subscription server"
+		}
+	}
+	return ""
 }
 
 var errRelayPortTaken = errors.New("relay port is already used on this server")
@@ -443,6 +486,7 @@ func (s *TunnelService) Status(id int) (tunnel.Status, error) {
 		return st, err
 	}
 	st.History = probeHistory.Add(id, st, time.Now())
+	st.Real = tunnelWatch.Get(id)
 	return st, nil
 }
 

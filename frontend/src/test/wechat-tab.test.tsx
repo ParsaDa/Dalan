@@ -62,7 +62,9 @@ describe('WeChat notification settings', () => {
     await waitFor(() => {
       const draft = JSON.parse(screen.getByTestId('draft').textContent || '{}');
       expect(draft.wechatReportEnable).toBe(true);
-      expect(draft.wechatEnabledEvents).toBe('login.attempt,cpu.high,cert.expiring,xray.crash');
+      expect(draft.wechatEnabledEvents).toBe(
+        'login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up,xray.crash',
+      );
     });
   });
 
@@ -90,7 +92,9 @@ describe('WeChat notification settings', () => {
     const draft = JSON.parse(screen.getByTestId('draft').textContent || '{}');
     expect(draft.wechatCpu).toBe(92);
     expect(draft.smtpCpu).toBe(70);
-    expect(draft.wechatEnabledEvents).toBe('login.attempt,cpu.high,cert.expiring');
+    expect(draft.wechatEnabledEvents).toBe(
+      'login.attempt,cpu.high,cert.expiring,tunnel.down,tunnel.up',
+    );
     expect(draft.wechatReportEnable).toBe(false);
   });
 

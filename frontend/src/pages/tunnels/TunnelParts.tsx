@@ -9,6 +9,7 @@ import { engineRouteReady, PANEL_ROUTE, type EngineRoute } from '@/schemas/engin
 import {
   TUNNELS_KEY,
   useEngineReleases,
+  useRealCheck,
   useTunnelEngine,
   useTunnelMutations,
   type EngineReleaseLookup,
@@ -23,12 +24,12 @@ import { FORWARDER_LABELS, isForwarder } from '@/pages/tunnels/forwardingEngines
 import Icon from '@/components/dl/Icon';
 import { DropChip } from '@/components/dl/DropChip';
 import { MoreMenu, type MenuAction } from '@/components/dl/MoreMenu';
-import { FormModal } from '@/components/dl/overlays';
+import { FormModal, useToast } from '@/components/dl/overlays';
 import { Badge, Btn, FlagDot, IconBtn, Pill, Spark, Toggle } from '@/components/dl/primitives';
 import { useNum } from '@/components/dl/numbers';
 import { SpeedtestButton } from '@/components/speedtest/SpeedtestButton';
 import { SpeedtestModal } from '@/components/speedtest/SpeedtestModal';
-import { SpeedtestLast } from '@/components/speedtest/SpeedtestLast';
+import { SpeedtestLast, timeAgo } from '@/components/speedtest/SpeedtestLast';
 import { tunnelBlock } from '@/components/speedtest/target';
 import type { SpeedtestOverview } from '@/schemas/speedtest';
 import { SizeFormatter } from '@/utils';
@@ -83,6 +84,21 @@ function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: Tunnel
   };
 }
 
+// Why a tunnel that looks connected still counts as down: two requests in a row did not get through it.
+function realProblem(t: TFunction, status?: TunnelStatus): string {
+  const real = status?.real;
+  return real?.down ? t(`tunnels.real.${real.reason}`) : '';
+}
+
+function realNote(t: TFunction, language: string, status?: TunnelStatus): string {
+  const real = status?.real;
+  if (!real) return '';
+  const ago = (at: number) => timeAgo(at * 1000, Date.now(), language);
+  if (real.down)
+    return `${realProblem(t, status)} · ${t('tunnels.real.since', { when: ago(real.downSince) })}`;
+  return real.ok ? t('tunnels.real.passed', { ms: real.latencyMs, when: ago(real.checkedAt) }) : '';
+}
+
 function StatePill({ state, status }: { state: TunnelState; status?: TunnelStatus }) {
   const { t } = useTranslation();
   if (state === 'none') return <span className="mut">–</span>;
@@ -92,12 +108,12 @@ function StatePill({ state, status }: { state: TunnelState; status?: TunnelStatu
     off: 'tunnels.filter.off',
   } as const;
   return (
-    <span title={state === 'bad' ? status?.error : undefined}>
+    <span title={state === 'bad' ? status?.real?.error || status?.error : undefined}>
       <Pill status={state}>
         {state === 'ok'
           ? t('pages.tunnels.statusConnected')
           : state === 'bad'
-            ? t('pages.tunnels.statusDown')
+            ? t(realProblem(t, status) ? 'tunnels.real.down' : 'pages.tunnels.statusDown')
             : t(map.off)}
       </Pill>
     </span>
@@ -108,7 +124,30 @@ type RowActions = Pick<RowProps, 'row' | 'onEdit' | 'onCopy' | 'onDelete'>;
 
 function useProbeAgain(row: ServerTunnel) {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status', row.id] });
+  const { t } = useTranslation();
+  const num = useNum();
+  const toast = useToast();
+  const { mutate, isPending } = useRealCheck();
+  return () => {
+    // Only the entry end can send through the tunnel; the exit end just reads its engine again.
+    if (row.role !== 'portal')
+      return void qc.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status', row.id] });
+    if (isPending) return;
+    toast(t('tunnels.real.testing', { name: row.name }));
+    mutate(row.id, {
+      onSuccess: (r) =>
+        r.ok
+          ? toast(
+              t('tunnels.real.result', {
+                name: row.name,
+                ms: num.int(r.latencyMs),
+                exit: [r.exitLoc, r.exitIp].filter(Boolean).join(' '),
+              }),
+            )
+          : toast(`${row.name}: ${t(`tunnels.real.${r.reason}`)}`, 'bad'),
+      onError: (e) => toast(e.message, 'bad'),
+    });
+  };
 }
 
 function baseMenu(t: TFunction, { row, onCopy, onDelete }: RowActions): MenuAction[] {
@@ -168,7 +207,7 @@ function LatencySpark({ status }: { status?: TunnelStatus }) {
 }
 
 export function TunnelRow(p: RowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const num = useNum();
   const x = useRowText(p.row, p.nodes, p.status);
   const latency = p.status?.connected && p.status.latencyMs > 0 ? p.status.latencyMs : 0;
@@ -218,6 +257,11 @@ export function TunnelRow(p: RowProps) {
             {x.exit}
           </div>
         )}
+        {realNote(t, i18n.language, p.status) && (
+          <div className="mut" style={{ fontSize: 12, marginTop: 4, whiteSpace: 'normal' }}>
+            {realNote(t, i18n.language, p.status)}
+          </div>
+        )}
       </td>
       <td>
         {x.traffic && (
@@ -244,7 +288,7 @@ export function TunnelRow(p: RowProps) {
 
 // The phone layout of one table row: the same facts, stacked.
 export function TunnelCard(p: RowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const num = useNum();
   const x = useRowText(p.row, p.nodes, p.status);
   const latency = p.status?.connected && p.status.latencyMs > 0 ? p.status.latencyMs : 0;
@@ -277,7 +321,9 @@ export function TunnelCard(p: RowProps) {
         )}
       </div>
       <div className="mut" style={{ fontSize: 12 }}>
-        {[x.role, x.exit, x.detail].filter(Boolean).join(' · ')}
+        {[x.role, x.exit, x.detail, realNote(t, i18n.language, p.status)]
+          .filter(Boolean)
+          .join(' · ')}
       </div>
       <SpeedtestLast entry={p.speedtest} />
       <LatencySpark status={p.status} />
@@ -298,7 +344,7 @@ export function TunnelCard(p: RowProps) {
 // A small card: the tunnel drawn as a corridor whose light is as thick as the traffic it carries now.
 export function TunnelLane(p: RowProps) {
   const { row, state, status } = p;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const num = useNum();
   const x = useRowText(row, p.nodes, status);
   const rate = useTunnelRate(row.name);
@@ -315,10 +361,12 @@ export function TunnelLane(p: RowProps) {
   const [headline, note] =
     state === 'ok'
       ? live
-        ? [live, ping]
-        : [ping || t('pages.tunnels.statusConnected'), '']
+        ? [live, [ping, realNote(t, i18n.language, status)].filter(Boolean).join(' · ')]
+        : [ping || t('pages.tunnels.statusConnected'), realNote(t, i18n.language, status)]
       : state === 'bad'
-        ? [t('pages.tunnels.statusDown'), t('tunnels.lane.noAnswer')]
+        ? status?.real?.down
+          ? [t('tunnels.real.down'), realNote(t, i18n.language, status)]
+          : [t('pages.tunnels.statusDown'), t('tunnels.lane.noAnswer')]
         : [state === 'off' ? t('tunnels.filter.off') : '–', ''];
   const testing = p.speedtest?.running || p.speedtest?.queued;
   const own = !row.managePort;
@@ -364,7 +412,10 @@ export function TunnelLane(p: RowProps) {
       </div>
       <LaneBeam state={state} rate={counted ? rate : null} />
       <div className="lane-foot">
-        <b className="num" title={state === 'bad' ? status?.error : undefined}>
+        <b
+          className="num"
+          title={state === 'bad' ? status?.real?.error || status?.error : undefined}
+        >
           <bdi>{headline}</bdi>
         </b>
         <span className="num f1">{testing ? <SpeedtestLast entry={p.speedtest} /> : note}</span>

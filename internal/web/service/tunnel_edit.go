@@ -153,8 +153,11 @@ func (s *TunnelService) applyEntryEdit(old, next *model.ServerTunnel, edit Tunne
 	if err := s.refuseChangeWhileCarrying(old, next); err != nil {
 		return err
 	}
-	if listensOnPort(*next) && (next.Port != old.Port || !listensOnPort(*old)) {
-		return s.checkPortFree(next.Port, old.Id)
+	if tunnel.ListensOnPort(*next) && (next.Port != old.Port || !tunnel.ListensOnPort(*old)) {
+		if err := s.checkPortFree(next.Port, old.Id); err != nil {
+			return err
+		}
+		return heldByProgram(*next)
 	}
 	return nil
 }

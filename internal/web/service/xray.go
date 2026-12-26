@@ -672,6 +672,13 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 		return nil, err
 	}
 	xrayConfig.LogConfig = resolveXrayLogPaths(xrayConfig.LogConfig)
+	recorded, err := recordedClients(db)
+	if err != nil {
+		return nil, err
+	}
+	if len(recorded) > 0 {
+		xrayConfig.LogConfig = xray.ReadEveryLine(xrayConfig.LogConfig)
+	}
 	xrayConfig.API = ensureAPIServices(xrayConfig.API)
 	xrayConfig.Policy = ensureStatsPolicy(xrayConfig.Policy)
 	xrayConfig.RouterConfig = stripDisabledRules(xrayConfig.RouterConfig)

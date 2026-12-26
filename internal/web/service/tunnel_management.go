@@ -17,6 +17,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
+	"github.com/mhsanaei/3x-ui/v3/internal/portcheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/rakhsh"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
@@ -254,7 +255,7 @@ func (s *TunnelService) RouteTest(nodeID int, address string, ports []int) ([]tu
 		results[i] = tunnel.PortResult{Port: port}
 		l, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", fmt.Sprintf(":%d", port))
 		if err != nil {
-			results[i].Error = "this server cannot listen on the port: " + err.Error()
+			results[i].Error = portcheck.Explain(err, portcheck.NetworkTCP, port).Error()
 			continue
 		}
 		defer l.Close()

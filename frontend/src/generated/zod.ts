@@ -12,6 +12,9 @@ export type Counts = z.infer<typeof CountsSchema>;
 export const DeletePendingReasonSchema = z.string();
 export type DeletePendingReason = z.infer<typeof DeletePendingReasonSchema>;
 
+export const DialFuncSchema = z.unknown();
+export type DialFunc = z.infer<typeof DialFuncSchema>;
+
 export const GeoKindSchema = z.string();
 export type GeoKind = z.infer<typeof GeoKindSchema>;
 
@@ -567,7 +570,6 @@ export const AttachCandidatePageSchema = z.object({
 export type AttachCandidatePage = z.infer<typeof AttachCandidatePageSchema>;
 
 export const AttachJobStatusSchema = z.object({
-  ended: z.string(),
   error: z.string().optional(),
   result: z.lazy(() => AttachSelectionResultSchema).nullable().optional(),
   running: z.boolean(),
@@ -1887,6 +1889,18 @@ export const NodeViewSchema = z.object({
 });
 export type NodeView = z.infer<typeof NodeViewSchema>;
 
+export const OnlinePeakSchema = z.object({
+  at: z.number().int(),
+  count: z.number().int(),
+});
+export type OnlinePeak = z.infer<typeof OnlinePeakSchema>;
+
+export const OnlinePeaksSchema = z.object({
+  today: z.lazy(() => OnlinePeakSchema).nullable().optional(),
+  yesterday: z.lazy(() => OnlinePeakSchema).nullable().optional(),
+});
+export type OnlinePeaks = z.infer<typeof OnlinePeaksSchema>;
+
 export const OpenVPNFindingSchema = z.object({
   capability: z.string(),
   code: z.string().optional(),
@@ -2147,6 +2161,134 @@ export const SharedRoutingSchema = z.object({
 });
 export type SharedRouting = z.infer<typeof SharedRoutingSchema>;
 
+export const SiteSchema = z.object({
+  category: z.string(),
+  id: z.string(),
+  name: z.string(),
+});
+export type Site = z.infer<typeof SiteSchema>;
+
+export const SiteCheckColumnSchema = z.object({
+  error: z.string(),
+  key: z.string(),
+  kind: z.string(),
+  name: z.string(),
+  results: z.array(z.lazy(() => SiteResultSchema)),
+});
+export type SiteCheckColumn = z.infer<typeof SiteCheckColumnSchema>;
+
+export const SiteCheckPathSchema = z.object({
+  key: z.string(),
+  kind: z.string(),
+  name: z.string(),
+});
+export type SiteCheckPath = z.infer<typeof SiteCheckPathSchema>;
+
+export const SiteCheckStateSchema = z.object({
+  columns: z.array(z.lazy(() => SiteCheckColumnSchema)),
+  custom: z.array(z.string()),
+  finishedAt: z.number().int(),
+  paths: z.array(z.lazy(() => SiteCheckPathSchema)),
+  running: z.boolean(),
+  sites: z.array(z.lazy(() => SiteSchema)),
+  startedAt: z.number().int(),
+});
+export type SiteCheckState = z.infer<typeof SiteCheckStateSchema>;
+
+export const SiteCountsSchema = z.object({
+  blocked: z.number().int(),
+  failed: z.number().int(),
+  opened: z.number().int(),
+});
+export type SiteCounts = z.infer<typeof SiteCountsSchema>;
+
+export const SiteLogEntrySchema = z.object({
+  blocked: z.number().int(),
+  email: z.string(),
+  failed: z.number().int(),
+  managed: z.boolean(),
+  opened: z.number().int(),
+  since: z.number().int(),
+});
+export type SiteLogEntry = z.infer<typeof SiteLogEntrySchema>;
+
+export const SiteNodeProblemSchema = z.object({
+  error: z.string(),
+  server: z.string(),
+});
+export type SiteNodeProblem = z.infer<typeof SiteNodeProblemSchema>;
+
+export const SiteReportSchema = z.object({
+  clients: z.array(z.lazy(() => SiteLogEntrySchema)),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+  problems: z.array(z.lazy(() => SiteNodeProblemSchema)),
+  services: z.array(z.lazy(() => SiteServiceTotalSchema)),
+  total: z.number().int(),
+  visits: z.array(z.lazy(() => SiteVisitRowSchema)),
+});
+export type SiteReport = z.infer<typeof SiteReportSchema>;
+
+export const SiteResultSchema = z.object({
+  detail: z.string(),
+  host: z.string(),
+  id: z.string(),
+  jitterMs: z.number(),
+  pingHost: z.string(),
+  pingMs: z.number(),
+  reason: z.string(),
+  status: z.string(),
+});
+export type SiteResult = z.infer<typeof SiteResultSchema>;
+
+export const SiteServiceTotalSchema = z.object({
+  blocked: z.number().int(),
+  failed: z.number().int(),
+  id: z.string(),
+  opened: z.number().int(),
+});
+export type SiteServiceTotal = z.infer<typeof SiteServiceTotalSchema>;
+
+export const SiteSyncResultSchema = z.object({
+  epoch: z.string(),
+  rows: z.array(z.lazy(() => SiteVisitSchema)),
+});
+export type SiteSyncResult = z.infer<typeof SiteSyncResultSchema>;
+
+export const SiteVisitSchema = z.object({
+  count: z.number().int(),
+  email: z.string(),
+  firstAt: z.number().int(),
+  host: z.string(),
+  hour: z.number().int(),
+  id: z.number().int(),
+  lastAt: z.number().int(),
+  nodeId: z.number().int(),
+  outcome: z.string(),
+  path: z.string(),
+  reason: z.string(),
+  rev: z.number().int(),
+});
+export type SiteVisit = z.infer<typeof SiteVisitSchema>;
+
+export const SiteVisitRowSchema = z.object({
+  count: z.number().int(),
+  email: z.string(),
+  firstAt: z.number().int(),
+  host: z.string(),
+  hour: z.number().int(),
+  id: z.number().int(),
+  lastAt: z.number().int(),
+  nodeId: z.number().int(),
+  outcome: z.string(),
+  path: z.string(),
+  reason: z.string(),
+  rev: z.number().int(),
+  server: z.string(),
+  service: z.string(),
+});
+export type SiteVisitRow = z.infer<typeof SiteVisitRowSchema>;
+
 export const SpeedtestOverviewSchema = z.object({
   last: z.lazy(() => SpeedtestResultSchema).nullable().optional(),
   queued: z.boolean(),
@@ -2175,7 +2317,6 @@ export const SpeedtestServerSchema = z.object({
   id: z.string(),
   name: z.string(),
   sponsor: z.string(),
-  url: z.string(),
 });
 export type SpeedtestServer = z.infer<typeof SpeedtestServerSchema>;
 

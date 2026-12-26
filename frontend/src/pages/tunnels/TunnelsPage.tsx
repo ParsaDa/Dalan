@@ -62,6 +62,7 @@ import {
   useTunnelMutations,
   useTunnelOptions,
   TUNNELS_KEY,
+  useRealCheck,
   useTunnelStatuses,
   useTunnelsQuery,
   type NewPortalValues,
@@ -307,7 +308,7 @@ export default function TunnelsPage() {
       ? 'off'
       : tu.managePort
         ? 'none'
-        : statusOf(tu.id)?.connected
+        : statusOf(tu.id)?.connected && !statusOf(tu.id)?.real?.down
           ? 'ok'
           : statusOf(tu.id)
             ? 'bad'
@@ -356,7 +357,12 @@ export default function TunnelsPage() {
   const [linkTestOpen, setLinkTestOpen] = useState(false);
   const [removeHere, setRemoveHere] = useState<{ row: ServerTunnel; reason: string } | null>(null);
   const engineCount = (id: TunnelEngine) => tunnels.filter((tu) => tu.engine === id).length;
-  const testAll = () => queryClient.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status'] });
+  const { mutate: checkReal } = useRealCheck();
+  const testAll = () => {
+    const entries = tunnels.filter((tu) => tu.enable && !tu.managePort && tu.role === 'portal');
+    for (const tu of entries) checkReal(tu.id);
+    void queryClient.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status'] });
+  };
   const count = (f: typeof filter) =>
     tunnels.filter((tu) =>
       f === 'forwarding'

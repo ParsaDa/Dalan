@@ -27,7 +27,12 @@ type Status struct {
 	LossPct     float64 `json:"lossPct" example:"0.4"`
 	// History is the latency of each probe in the last hour, oldest first; 0 is a failed probe.
 	History []int64 `json:"history,omitempty" example:"[40,0,38]"`
+	// Real is the last request the panel sent to the internet through this tunnel on its own schedule.
+	Real *RealCheck `json:"real,omitempty"`
 }
+
+// DialFunc opens a connection that leaves this server by some path, such as a tunnel.
+type DialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 
 // ProbeVia sends one GET through the SOCKS port that is routed into a tunnel; a failure is a status, not an error.
 func ProbeVia(socksAddr, url string, timeout time.Duration) Status {
@@ -35,12 +40,14 @@ func ProbeVia(socksAddr, url string, timeout time.Duration) Status {
 	if err != nil {
 		return Status{Error: err.Error()}
 	}
-	client := &http.Client{Timeout: timeout, Transport: &http.Transport{
-		DisableKeepAlives: true,
-		DialContext: func(_ context.Context, network, addr string) (net.Conn, error) {
-			return dialer.Dial(network, addr)
-		},
-	}}
+	return ProbeDial(func(_ context.Context, network, addr string) (net.Conn, error) {
+		return dialer.Dial(network, addr)
+	}, url, timeout)
+}
+
+// ProbeDial sends one GET over the path dial takes; a failure is a status, not an error.
+func ProbeDial(dial DialFunc, url string, timeout time.Duration) Status {
+	client := &http.Client{Timeout: timeout, Transport: &http.Transport{DisableKeepAlives: true, DialContext: dial}}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)

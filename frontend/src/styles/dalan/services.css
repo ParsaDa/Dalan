@@ -1,0 +1,121 @@
+/* The Services page: a card per path or client, and the table of services. */
+.dl .svc-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 10px;
+}
+.dl .svc-path {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--inp);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.dl button.svc-path {
+  cursor: pointer;
+  transition: border-color var(--d-fast);
+}
+.dl button.svc-path:hover,
+.dl button.svc-path.on {
+  border-color: var(--acc-line);
+}
+.dl .svc-path .bar {
+  margin-top: auto;
+}
+.dl .svc-tbl tbody th {
+  font-size: 14px;
+  color: var(--tx);
+  border-bottom-color: var(--line-soft);
+}
+.dl .svc-tbl .svc-cat th {
+  font-size: 12px;
+  color: var(--mut);
+  padding-top: 22px;
+}
+.dl .svc-tbl .svc-cat:hover {
+  background: none;
+}
+.dl .svc-name {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dl .svc-name:hover {
+  color: var(--acc-text);
+}
+.dl .svc {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dl .svc > svg {
+  flex: none;
+}
+.dl .svc.ok > svg {
+  color: var(--ok-t);
+}
+.dl .svc.warn > svg {
+  color: var(--warn-t);
+}
+.dl .svc.bad > svg {
+  color: var(--bad-t);
+}
+.dl .svc b {
+  display: block;
+  font-size: 15px;
+}
+.dl .svc b.acc {
+  padding: 1px 5px;
+  margin-inline: -5px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--acc) 15%, transparent);
+  color: var(--acc-text);
+}
+.dl .svc small {
+  display: block;
+  font-size: 12px;
+  color: var(--mut);
+}
+.dl .svc-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.dl .svc-find {
+  flex: 1;
+  min-width: 180px;
+  max-width: 300px;
+  height: 38px;
+}
+.dl textarea.inp {
+  height: auto;
+  padding: 11px 13px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.dl .svc-err {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--mut);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 700px) {
+  .dl .svc-paths {
+    grid-template-columns: 1fr 1fr;
+  }
+}

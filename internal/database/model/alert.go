@@ -20,5 +20,6 @@ const (
 	AlertMemoryHigh      = "memory.high"
 	AlertXrayDown        = "xray.down"
 	AlertClientsExpiring = "clients.expiring"
+	AlertTunnelDown      = "tunnel.down"
 	AlertCertExpiring    = "cert.expiring"
 )

@@ -40,7 +40,11 @@ type AlertSnapshot struct {
 
 	ExpiringCertificates []model.Certificate
 	HaveCertificates     bool
-	Now                  time.Time
+
+	DownTunnels []TunnelChange
+	HaveTunnels bool
+
+	Now time.Time
 }
 
 type AlertService struct{}
@@ -90,6 +94,12 @@ func DesiredAlerts(snap AlertSnapshot, open map[string]bool) ([]AlertCondition, 
 			case "online":
 				load(model.AlertNodeHighLoad, subject, n.Id, max(n.CpuPct, n.MemPct))
 			}
+		}
+	}
+	if snap.HaveTunnels {
+		kinds = append(kinds, model.AlertTunnelDown)
+		for _, down := range snap.DownTunnels {
+			out = append(out, AlertCondition{Kind: model.AlertTunnelDown, Subject: down.Tunnel.Name})
 		}
 	}
 	if snap.HaveClients {
@@ -192,6 +202,7 @@ func (s *AlertService) Apply(snap AlertSnapshot, now int64) ([]AlertCondition, e
 var alertSeverity = map[string]int{
 	model.AlertNodeOffline:     0,
 	model.AlertXrayDown:        0,
+	model.AlertTunnelDown:      0,
 	model.AlertNodeHighLoad:    1,
 	model.AlertCPUHigh:         1,
 	model.AlertMemoryHigh:      1,

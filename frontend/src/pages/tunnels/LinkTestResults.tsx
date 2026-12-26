@@ -13,7 +13,7 @@ import { isSettled, methodKey, rankRows } from './linkTest';
 type Filter = 'all' | 'ok' | 'failed';
 
 // The reasons with a text of their own; any other shows what the server said.
-const KNOWN_REASONS = ['noAnswer', 'noData', 'start', 'helper', 'needsIPv6'];
+const KNOWN_REASONS = ['noAnswer', 'noData', 'start', 'helper', 'needsIPv6', 'portBusy'];
 
 function Reason({ row }: { row: LinkTestRow }) {
   const { t } = useTranslation();

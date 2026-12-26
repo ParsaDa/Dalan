@@ -64,6 +64,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/cpuHistory/:bucket", a.getCpuHistoryBucket)
 	g.GET("/history/:metric/:bucket", a.getMetricHistoryBucket)
 	g.GET("/overviewHistory/:bucket", a.getOverviewHistoryBucket)
+	g.GET("/onlinePeaks/:midnight", a.getOnlinePeaks)
 	g.GET("/xrayMetricsState", a.getXrayMetricsState)
 	g.GET("/xrayMetricsHistory/:metric/:bucket", a.getXrayMetricsHistoryBucket)
 	g.GET("/xrayObservatory", a.getXrayObservatory)
@@ -294,6 +295,16 @@ func (a *ServerController) getOverviewHistoryBucket(c *gin.Context) {
 		return
 	}
 	jsonObj(c, a.serverService.AggregateOverviewHistory(bucket, 60), nil)
+}
+
+// getOnlinePeaks takes the midnight of whoever looks, so the days match the hours their browser shows.
+func (a *ServerController) getOnlinePeaks(c *gin.Context) {
+	midnight, err := strconv.ParseInt(c.Param("midnight"), 10, 64)
+	if err != nil {
+		jsonMsg(c, "invalid midnight", err)
+		return
+	}
+	jsonObj(c, a.serverService.OnlinePeaks(midnight), nil)
 }
 
 func (a *ServerController) getXrayMetricsState(c *gin.Context) {

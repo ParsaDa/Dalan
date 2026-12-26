@@ -22,6 +22,8 @@ import {
   loadHistoryChart,
 } from '@/lib/history-chart';
 import type { HistoryChart } from '@/lib/history-chart';
+import { useOnlinePeaks } from '@/api/queries/useDashboard';
+import { useNum } from '@/components/dl/numbers';
 import { Sparkline } from '@/components/viz';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useSpeedUnit } from '@/hooks/useSpeedUnit';
@@ -176,6 +178,28 @@ function loadBucket(metric: (typeof METRICS)[number], bucket: number) {
   return loadHistoryChart((key) => `/panel/api/server/history/${key}/${bucket}`, metric, bucket);
 }
 
+function OnlinePeaks() {
+  const { t, i18n } = useTranslation();
+  const { int } = useNum();
+  const { data } = useOnlinePeaks(true);
+  if (!data) return null;
+  const days = [
+    ['pages.index.onlinePeakToday', data.today],
+    ['pages.index.onlinePeakYesterday', data.yesterday],
+  ] as const;
+  return (
+    <div className="online-peaks">
+      {days.map(([key, peak]) => (
+        <span key={key}>
+          {t(key)}: <b>{peak ? int(peak.count) : '–'}</b>
+          {peak &&
+            ` · ${new Date(peak.at * 1000).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })}`}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export default function SystemHistoryModal({ open, status, onClose }: SystemHistoryModalProps) {
   const { t } = useTranslation();
   const { isMobile } = useMediaQuery();
@@ -290,6 +314,7 @@ export default function SystemHistoryModal({ open, status, onClose }: SystemHist
 
       <div className="cpu-chart-wrap">
         {activeMetric?.title && <div className="history-chart-title">{t(activeMetric.title)}</div>}
+        {activeKey === 'online' && <OnlinePeaks />}
         <Sparkline
           data={points}
           data2={activeMetric?.key2 ? points2 : undefined}

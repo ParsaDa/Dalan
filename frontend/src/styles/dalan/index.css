@@ -10,6 +10,7 @@
 @import './wayout.css';
 @import './corridor.css';
 @import './themes-page.css';
+@import './services.css';
 
 body {
   font-family: var(--dl-font);

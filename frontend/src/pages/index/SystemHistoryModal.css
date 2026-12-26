@@ -32,3 +32,11 @@
   border: 1px solid var(--ant-color-border-secondary);
   box-shadow: 0 2px 12px var(--ant-color-fill-quaternary);
 }
+
+.online-peaks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 0 4px 10px;
+  font-size: 13px;
+}

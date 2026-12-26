@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/portcheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/speedtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
@@ -237,6 +238,11 @@ const helperWait = 3 * time.Minute
 
 // startEnd runs the engine for t. A BackPack method that needs a helper program waits for its download.
 func startEnd(ctx context.Context, e Engine, t model.ServerTunnel, waiting func()) (*end, error) {
+	if tunnel.ListensOnPort(t) {
+		if held := portcheck.Held(tunnel.PortNetwork(t), t.Port); held != nil {
+			return nil, failure{CodePortBusy, held}
+		}
+	}
 	deadline := time.Now().Add(helperWait)
 	for t.Engine == model.TunnelEngineBackpack {
 		err := backpack.HelperInstaller.Ensure(t)

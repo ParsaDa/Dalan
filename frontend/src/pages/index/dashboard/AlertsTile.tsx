@@ -13,6 +13,7 @@ type Tone = 'bad' | 'warn' | 'neutral';
 const KIND: Record<string, { tone: Tone; icon: IconName }> = {
   'node.offline': { tone: 'bad', icon: 'offc' },
   'xray.down': { tone: 'bad', icon: 'offc' },
+  'tunnel.down': { tone: 'bad', icon: 'tunnel' },
   'node.load': { tone: 'warn', icon: 'alert' },
   'cpu.high': { tone: 'warn', icon: 'alert' },
   'memory.high': { tone: 'warn', icon: 'alert' },
@@ -96,6 +97,15 @@ export function AlertsTile({
                     {t('pages.index.restartXray')}
                   </Btn>
                 );
+              break;
+            case 'tunnel.down':
+              title = t('dashboard.alerts.tunnel', { name: a.subject });
+              sub = t('dashboard.alerts.tunnelSub', { since });
+              action = (
+                <Link className="btn sm" to="/tunnels">
+                  {t('dashboard.alerts.review')}
+                </Link>
+              );
               break;
             case 'cert.expiring':
               title =
