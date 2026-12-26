@@ -10,6 +10,7 @@ import { HttpUtil } from '@/utils';
 import { commandPaletteStore } from '@/components/command-palette/useCommandPalette';
 import type { EffectsPref } from '@/lib/theme/effects';
 import Icon from '../Icon';
+import { useToast } from '../overlays';
 import { IconBtn, Seg } from '../primitives';
 import { useCurrentUser, useGreetingPart } from './data';
 import { shellPrefs, useShellPrefs } from './shellPrefs';
@@ -17,7 +18,8 @@ import { useFrameStatus } from './useFrameStatus';
 
 export default function Header() {
   const { t } = useTranslation();
-  const { isDark, toggleTheme, effects, setEffectsPref } = useTheme();
+  const { isDark, modeByHour, toggleTheme, effects, setEffectsPref } = useTheme();
+  const toast = useToast();
   const { simple } = useShellPrefs();
   const user = useCurrentUser();
   const frame = useFrameStatus();
@@ -74,7 +76,7 @@ export default function Header() {
         <IconBtn
           icon={isDark ? 'sun' : 'moon'}
           label={t(isDark ? 'shell.theme.toLight' : 'shell.theme.toDark')}
-          onClick={toggleTheme}
+          onClick={() => (modeByHour ? toast(t('themes.byHour')) : toggleTheme())}
         />
         <IconBtn icon="bell" label={t('shell.notifications')} onClick={() => frame.openAlerts()} />
         <div ref={menuRef} style={{ position: 'relative' }}>

@@ -8,16 +8,16 @@ import { rhfZodValidate } from '@/components/form/rhf';
 import { setMessageInstance } from '@/utils/messageBus';
 import { pauseAnimationsUntilLeave, themeModeKey, useTheme } from '@/hooks/useTheme';
 import Icon from '@/components/dl/Icon';
-import Mark from '@/components/dl/Mark';
 import { DropChip } from '@/components/dl/DropChip';
 import { Sk } from '@/components/dl/primitives';
+import Arches from './Arches';
 import { LoginFormSchema, TwoFactorCodeSchema, type LoginFormValues } from '@/schemas/login';
 
 type LoginForm = LoginFormValues;
 
 export default function LoginPage() {
   const { t } = useTranslation();
-  const { mode, isDark, isUltra, cycleTheme: advanceTheme } = useTheme();
+  const { mode, isDark, isUltra, modeByHour, cycleTheme: advanceTheme } = useTheme();
   const [messageApi, messageContextHolder] = message.useMessage();
 
   useEffect(() => {
@@ -70,58 +70,25 @@ export default function LoginPage() {
   });
   const fieldError = (name: keyof LoginForm) => {
     const message = formState.errors[name]?.message;
-    return message ? <small style={{ color: 'var(--bad)' }}>{t(String(message))}</small> : null;
+    return message ? <small className="door-error">{t(String(message))}</small> : null;
   };
   const languages: readonly { value: string; name: string }[] = LanguageManager.supportedLanguages;
 
   return (
     <>
       {messageContextHolder}
-      <div className="bgfx" aria-hidden="true">
-        <div className="glow g1" />
-        <div className="glow g2" />
-        <div className="glow g3" />
-      </div>
-      <main
-        style={{
-          minHeight: '100vh',
-          display: 'grid',
-          placeItems: 'center',
-          padding: '40px 20px',
-          position: 'relative',
-        }}
-      >
-        <div
-          className="col stag"
-          style={{ alignItems: 'center', gap: 26, width: 'min(400px, 100%)' }}
-        >
-          <div className="col" style={{ alignItems: 'center', gap: 12 }}>
-            <Mark size={76} motion="anim" title="Dalan" />
-            <div className="wm" style={{ fontSize: 32 }}>
-              Dalan
-            </div>
-            <h1 className="mut" style={{ fontWeight: 650, fontSize: 15, margin: 0 }}>
-              {t('loginPage.subtitle')}
-            </h1>
+      <main className="corridor">
+        <Arches />
+        <div className="door t-light">
+          <div className="door-light" aria-hidden="true" />
+          <div className="door-words">
+            <div className="wm">Dalan</div>
+            <h1>{t('loginPage.subtitle')}</h1>
           </div>
           {!fetched ? (
-            <div className="tile" style={{ width: '100%', padding: 24, borderRadius: 24 }}>
-              <Sk h={180} />
-            </div>
+            <Sk h={180} />
           ) : (
-            <form
-              className="tile"
-              style={{
-                width: '100%',
-                padding: 24,
-                borderRadius: 24,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 14,
-              }}
-              onSubmit={handleSubmit(onSubmit)}
-              noValidate
-            >
+            <form className="door-form" onSubmit={handleSubmit(onSubmit)} noValidate>
               <label className="field">
                 <span>{t('username')}</span>
                 <input
@@ -196,7 +163,7 @@ export default function LoginPage() {
               </button>
             </form>
           )}
-          <div className="row wrap" style={{ gap: 10, justifyContent: 'center' }}>
+          <div className="row wrap door-foot">
             <div className="seg" role="group" aria-label={t('pages.settings.language')}>
               {['en-US', 'fa-IR'].map((code) => (
                 <button
@@ -221,18 +188,21 @@ export default function LoginPage() {
                   .map((l) => ({ value: l.value, label: l.name })),
               ]}
             />
-            <button
-              type="button"
-              id="login-theme-cycle"
-              className="ib sm"
-              aria-label={themeLabel}
-              title={themeLabel}
-              onClick={cycleTheme}
-            >
-              <Icon name={isDark ? 'moon' : 'sun'} />
-            </button>
+            {!modeByHour && (
+              <button
+                type="button"
+                id="login-theme-cycle"
+                className="ib sm"
+                aria-label={themeLabel}
+                title={themeLabel}
+                onClick={cycleTheme}
+              >
+                <Icon name={isDark ? 'moon' : 'sun'} />
+              </button>
+            )}
           </div>
         </div>
+        <div className="corridor-floor" aria-hidden="true" />
       </main>
     </>
   );

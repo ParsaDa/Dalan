@@ -1,7 +1,8 @@
-import { fireEvent, within, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, within, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { feedTunnelRates } from '@/api/tunnelRates';
 import TunnelsPage from '@/pages/tunnels/TunnelsPage';
 import { ClipboardManager, HttpUtil, Msg } from '@/utils';
 import { renderWithProviders } from './test-utils';
@@ -887,21 +888,56 @@ test('opens the server speed test from its button, not as a card above the tunne
   expect(dialog.getByRole('button', { name: 'Start the test' })).toBeTruthy();
 });
 
-test('the cards view puts each node’s tunnels on one card without saying a lone tunnel’s name twice', async () => {
+test('the cards view gives every tunnel a small card that says its name once', async () => {
   localStorage.setItem('dalan.tunnelsView', 'cards');
   openTunnels();
 
-  await screen.findAllByText('de1');
-  const row = document.querySelector('[data-tunnel="de1"]') as HTMLElement;
-  const card = row.closest('[data-group]') as HTMLElement;
-  expect(card).toBeTruthy();
-  // The card already carries the tunnel's own name, so a group title would only repeat it.
+  const card = await screen.findByRole('region', { name: 'de1' });
   expect(within(card).getAllByText('de1')).toHaveLength(1);
+  expect(await within(card).findByText('182 ms')).toBeTruthy();
+  expect(screen.getByRole('region', { name: 'ir1' })).toBeTruthy();
   expect(screen.queryByRole('table')).toBeNull();
 
   fireEvent.click(screen.getByRole('button', { name: 'Table' }));
   expect(await screen.findByRole('table')).toBeTruthy();
   expect(localStorage.getItem('dalan.tunnelsView')).toBe('table');
+});
+
+test('a card leads with the live speed of an entry and an exit that nothing counts just says it is connected', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  listed = [
+    { ...portal, relayPort: 41001 },
+    { ...bridge, relayPort: 41002, id: 3 },
+  ];
+  openTunnels();
+  const entry = await screen.findByRole('region', { name: 'de1' });
+  const exit = screen.getByRole('region', { name: 'ir1' });
+  await within(entry).findByText('182 ms');
+
+  const now = Date.now();
+  const rows = (bytes: number) => ['de1', 'ir1'].map((n) => ({ tag: `tunnel-${n}`, up: bytes }));
+  act(() => {
+    feedTunnelRates(rows(0), now);
+    feedTunnelRates(rows(25_000_000), now + 5000);
+  });
+
+  expect(within(entry).getByText('40 Mbps')).toBeTruthy();
+  expect(within(entry).getByText('182 ms')).toBeTruthy();
+  expect(within(exit).queryByText('40 Mbps')).toBeNull();
+  expect(within(exit).getByText('Connected')).toBeTruthy();
+});
+
+test('a card of a dead tunnel says so and its menu can test it again', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  statusOfPortal = { ...statusOfPortal, connected: false, latencyMs: 0, error: 'timeout' };
+  openTunnels();
+  const card = await screen.findByRole('region', { name: 'de1' });
+  expect(await within(card).findByText('Down')).toBeTruthy();
+
+  statusOfPortal = { ...statusOfPortal, connected: true, latencyMs: 77 };
+  fireEvent.click(within(card).getByRole('button', { name: 'Actions de1' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Test' }));
+  expect(await within(card).findByText('77 ms')).toBeTruthy();
 });
 
 test('shows the reverse tunnels made with configs, with a way to the config and no way to change them', async () => {

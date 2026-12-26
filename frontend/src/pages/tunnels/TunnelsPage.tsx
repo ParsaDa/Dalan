@@ -15,11 +15,10 @@ import {
   EngineRow,
   MissingEngines,
   TunnelCard,
-  TunnelGroup,
+  TunnelLane,
   TunnelRow,
   type RowProps,
 } from './TunnelParts';
-import { tunnelRow } from '@/pages/index/dashboard/tunnelRow';
 import ConfigReverse from './ConfigReverse';
 import LinkTestModal from './LinkTestModal';
 import PortTest from './PortTest';
@@ -104,7 +103,7 @@ export default function TunnelsPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { isMobile: narrow } = useMediaQuery(700);
-  // Cards group the tunnels by node; the table stays for a dense look. The choice is remembered.
+  // Cards show the traffic of each tunnel at a glance; the table stays for a dense look. The choice is remembered.
   const [view, setView] = useState<'cards' | 'table'>(() =>
     localStorage.getItem(TUNNELS_VIEW_KEY) === 'table' ? 'table' : 'cards',
   );
@@ -461,17 +460,15 @@ export default function TunnelsPage() {
                   ),
                 )}
               </div>
-              {!narrow && (
-                <Seg
-                  label={t('tunnels.view')}
-                  value={view}
-                  onChange={chooseView}
-                  options={[
-                    { value: 'cards', label: t('tunnels.viewCards') },
-                    { value: 'table', label: t('tunnels.viewTable') },
-                  ]}
-                />
-              )}
+              <Seg
+                label={t('tunnels.view')}
+                value={view}
+                onChange={chooseView}
+                options={[
+                  { value: 'cards', label: t('tunnels.viewCards') },
+                  { value: 'table', label: t('tunnels.viewTable') },
+                ]}
+              />
             </div>
           )}
           {tunnels.length === 0 ? (
@@ -486,16 +483,10 @@ export default function TunnelsPage() {
                 }
               />
             </section>
-          ) : !narrow && view === 'cards' ? (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
-                gap: 16,
-              }}
-            >
-              {groupByNode(shown.map(rowProps), nodeRefs).map((g) => (
-                <TunnelGroup key={g.key} title={g.title} country={g.country} rows={g.rows} />
+          ) : view === 'cards' ? (
+            <div className="lanes">
+              {byNode(shown).map((row) => (
+                <TunnelLane key={row.id} {...rowProps(row)} />
               ))}
             </div>
           ) : (
@@ -544,7 +535,7 @@ export default function TunnelsPage() {
             </section>
           )}
           {tunnels.some((tunnel) => tunnel.role === 'portal') && (
-            <div className="row mut" style={{ gap: 8, fontSize: 13, fontWeight: 650 }}>
+            <div className="row mut note" style={{ gap: 8, fontSize: 13, fontWeight: 650 }}>
               <Icon name="info" size={16} />
               <span className="f1">{t('pages.tunnels.linkHint')}</span>
             </div>
@@ -982,15 +973,10 @@ export default function TunnelsPage() {
   );
 }
 
-// groupByNode puts each tunnel under the node at its other end; a tunnel made by hand is its own group.
-function groupByNode(rows: RowProps[], nodes: RowProps['nodes']) {
-  const groups: { key: string; title: string; country?: string; rows: RowProps[] }[] = [];
-  for (const r of rows) {
-    const info = tunnelRow(r.row, nodes);
-    const key = r.row.nodeId ? `n${r.row.nodeId}` : `t${r.row.id}`;
-    const group = groups.find((g) => g.key === key);
-    if (group) group.rows.push(r);
-    else groups.push({ key, title: info.to, country: info.country, rows: [r] });
-  }
-  return groups;
+// Tunnels to the same node stand side by side; one made by hand keeps its place in the list.
+function byNode(rows: ServerTunnel[]): ServerTunnel[] {
+  const key = (row: ServerTunnel) => (row.nodeId ? `n${row.nodeId}` : `t${row.id}`);
+  const groups = new Map<string, ServerTunnel[]>();
+  for (const row of rows) groups.set(key(row), [...(groups.get(key(row)) ?? []), row]);
+  return [...groups.values()].flat();
 }

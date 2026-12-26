@@ -326,8 +326,8 @@ describe('CommandPalette component', () => {
     const input = screen.getByPlaceholderText(/Search users, inbounds, nodes, settings/i);
     fireEvent.change(input, { target: { value: 'theme' } });
 
-    const themeItems = screen.getAllByText(/Theme/i);
-    expect(themeItems.length).toBe(1);
+    expect(screen.getAllByText('Theme')).toHaveLength(1);
+    expect(screen.getAllByText('Themes')).toHaveLength(1);
   });
 
   it('steps the effects level from the palette and closes it', () => {

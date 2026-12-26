@@ -34,6 +34,9 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 
 - Connection test: `internal/tunnel/linktest/`. The exit server dials the entry server over TLS pinned to the link's token, and each method is a real tunnel made with the panel's own `tunnel.NewPortal` and `tunnel.SetupLink`, so a new engine method is covered without extra code. Carriers that move only datagrams are measured over QUIC. `pck` and `faketcp` run on the third port because they cannot take one in TIME_WAIT.
 - Speed test: `internal/speedtest/` (`link.go` is the protocol between two servers; `U` is the counted upload, `u` the one older servers know). Reverse-tag tunnels are reached through `internal/tunnel/tunnelroute/reverse_speedtest.go`.
+- Look: `<body>` carries `lk-<look>` and, in Day and night, `hr-<part>`; `hooks/useTheme.tsx` sets them and `styles/dalan/looks.css` redefines the tokens for each. A new look needs an id in `lib/theme/look.ts`, a token block for dark and light, and a preview in `themes-page.css`. The look is kept in localStorage and the photo in IndexedDB (`lib/theme/photo.ts`), never on the server.
+- Tunnel card speed: `api/tunnelRates.ts` turns two websocket `outbounds` pushes into Mbit/s, so only an entry with a relay has one.
+- **Owner's rule: color follows the server being viewed**, so tunnel cards never take the color of the server at the other end.
 - Not verified: either test across a real filtered link.
 
 **0.8.0** (3x-ui 3.13.0) came before it; its list is in `dalan/RELEASE_NOTES_0.8.0.md`. What a maintainer needs beyond that:

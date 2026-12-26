@@ -32,7 +32,7 @@ body {
   --dl-muted: var(--mut);
   --dl-glass: var(--glass);
   --dl-glass-border: var(--glass-b);
-  --dl-glass-dense: var(--glass-dense);
+  --dl-pop: var(--pop);
   --dl-track: var(--track);
   --dl-track-hi: var(--track-hi);
   --dl-ctl-border: var(--ctl-b);
@@ -45,7 +45,6 @@ body {
   --dl-bad: var(--bad);
   --dl-bad-text: var(--bad-t);
   --dl-mint-text: var(--mint-t);
-  --dl-glow-alpha: var(--glow-a);
   --dl-scrim: var(--scrim);
   --dl-shadow: var(--shadow);
   --dl-blur: var(--blur);

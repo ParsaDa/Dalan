@@ -113,7 +113,8 @@
     "activity": "Activity",
     "logs": "Logs",
     "health": "Server health",
-    "certificates": "Certificates"
+    "certificates": "Certificates",
+    "themes": "Themes"
   },
   "pages": {
     "login": {
@@ -3740,7 +3741,6 @@
       "certSub": "Sites and configs that use it stop working after that"
     },
     "high": "High",
-    "live": "Live",
     "health": {
       "title": "Server health",
       "memory": "Memory",
@@ -3782,10 +3782,6 @@
       "paused": "{name} paused"
     },
     "usage": {
-      "title": "Usage and online users",
-      "onlineNow": "online now",
-      "throughput": "throughput",
-      "mbits": "Mbit/s",
       "clients": "Clients",
       "monthly": "Monthly traffic",
       "plan": "of {cap} GB plan · resets in {n} days"
@@ -3889,6 +3885,16 @@
         "noData": "The route may be cut or limited. Try again, or try another method for this tunnel.",
         "timeout": "The route is very slow or keeps dropping. Try again in a few minutes."
       }
+    },
+    "hero": {
+      "title": "Right now",
+      "online": "clients online",
+      "ofClients": "of {n} clients online",
+      "speed": "Speed now",
+      "mbps": "Mbps",
+      "tunnels": "Tunnels up",
+      "upOf": "{up} of {n}",
+      "ping": "Ping to {name}"
     }
   },
   "activity": {
@@ -4009,8 +4015,11 @@
     "view": "View",
     "viewCards": "Cards",
     "viewTable": "Table",
-    "groupUp": "{up} of {n} working",
-    "engines": "Engines"
+    "engines": "Engines",
+    "lane": {
+      "mbps": "{n} Mbps",
+      "noAnswer": "not answering"
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -4395,6 +4404,30 @@
       "saved": "Certificate saved",
       "issuing": "The certificate is being requested",
       "deleted": "Certificate deleted"
+    }
+  },
+  "themes": {
+    "subtitle": "Pick a look for the whole panel. It applies right away.",
+    "inUse": "In use",
+    "choosePhoto": "Choose photo",
+    "changePhoto": "Change photo",
+    "photoSaved": "Your photo is on. It stays on this device.",
+    "photoUnreadable": "This file could not be read as a picture.",
+    "byHour": "In Day and night, the hour picks light or dark.",
+    "deviceNote": "The look and the photo are kept on this device only. The panel color is shared by every device.",
+    "look": {
+      "original": "Original",
+      "daynight": "Day and night",
+      "glow": "Color glow",
+      "orosi": "Orosi",
+      "photo": "Your photo"
+    },
+    "about": {
+      "original": "Calm, your panel color only where it matters",
+      "daynight": "The light follows the hour",
+      "glow": "Vivid light in your panel color",
+      "orosi": "Stained glass in your panel color",
+      "photo": "Any picture behind glass cards"
     }
   }
 }

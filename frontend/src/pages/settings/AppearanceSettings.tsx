@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { keys } from '@/api/queryKeys';
 
 import AccentSwatches from '@/components/ui/AccentSwatches';
+import Icon from '@/components/dl/Icon';
 import { Seg, TileHead, Toggle } from '@/components/dl/primitives';
 import { shellPrefs, useShellPrefs } from '@/components/dl/shell/shellPrefs';
 import { setSpeedUnit, useSpeedUnit, type SpeedUnit } from '@/hooks/useSpeedUnit';
@@ -16,7 +18,8 @@ const LEVELS: EffectsPref[] = ['auto', 'full', 'light', 'off'];
 // The Appearance section of Settings: effects, theme, panel mode and accent, all kept per device.
 export default function AppearanceSettings() {
   const { t } = useTranslation();
-  const { effectsPref, setEffectsPref, accent, setAccent, isDark, toggleTheme } = useTheme();
+  const { effectsPref, setEffectsPref, accent, setAccent, isDark, modeByHour, toggleTheme } =
+    useTheme();
   const { simple } = useShellPrefs();
   const speedUnit = useSpeedUnit();
   const queryClient = useQueryClient();
@@ -80,18 +83,33 @@ export default function AppearanceSettings() {
         </div>
       </section>
       <section className="tile">
-        <TileHead icon="sun" title={t('settingsPage.theme')} />
-        <Seg
-          label={t('settingsPage.theme')}
-          value={isDark ? 'dark' : 'light'}
-          onChange={(v) => {
-            if ((v === 'dark') !== isDark) toggleTheme();
-          }}
-          options={[
-            { value: 'dark', label: t('settingsPage.dark') },
-            { value: 'light', label: t('settingsPage.light') },
-          ]}
+        <TileHead
+          icon="sun"
+          title={t('settingsPage.theme')}
+          right={
+            <Link className="btn ghost sm" to="/themes">
+              {t('menu.themes')}
+              <Icon name="chev" className="flipx" />
+            </Link>
+          }
         />
+        {modeByHour ? (
+          <p className="mut" style={{ margin: 0, fontSize: 13 }}>
+            {t('themes.byHour')}
+          </p>
+        ) : (
+          <Seg
+            label={t('settingsPage.theme')}
+            value={isDark ? 'dark' : 'light'}
+            onChange={(v) => {
+              if ((v === 'dark') !== isDark) toggleTheme();
+            }}
+            options={[
+              { value: 'dark', label: t('settingsPage.dark') },
+              { value: 'light', label: t('settingsPage.light') },
+            ]}
+          />
+        )}
       </section>
       <section className="tile">
         <TileHead icon="activity" title={t('pages.index.speedUnit')} />

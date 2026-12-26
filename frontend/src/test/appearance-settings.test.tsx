@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import AppearanceSettings from '@/pages/settings/AppearanceSettings';
@@ -23,7 +24,12 @@ afterEach(() => {
   delete document.body.dataset.accent;
 });
 
-const mount = () => renderWithProviders(<AppearanceSettings />);
+const mount = () =>
+  renderWithProviders(
+    <MemoryRouter>
+      <AppearanceSettings />
+    </MemoryRouter>,
+  );
 
 test('choosing an effects level applies it to the page and remembers it', () => {
   mount();

@@ -4,6 +4,11 @@
 @import './panel.css';
 @import './design.css';
 @import './shell.css';
+@import './looks.css';
+@import './hero.css';
+@import './lanes.css';
+@import './corridor.css';
+@import './themes-page.css';
 
 body {
   font-family: var(--dl-font);

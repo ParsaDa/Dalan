@@ -8,6 +8,7 @@ import { Link } from 'react-router';
 import Icon from '@/components/dl/Icon';
 import type { IconName } from '@/components/dl/Icon';
 import Mark from '@/components/dl/Mark';
+import { useToast } from '@/components/dl/overlays';
 import { IconBtn } from '@/components/dl/primitives';
 import { shellPrefs, useShellPrefs } from '@/components/dl/shell/shellPrefs';
 import { commandPaletteStore } from '@/components/command-palette/useCommandPalette';
@@ -27,7 +28,8 @@ const EFFECT_ORDER: EffectsPref[] = ['full', 'light', 'off'];
 // The phone's "More" tab: everything the bottom bar has no room for, grouped like the rail.
 export default function MorePage() {
   const { t, i18n } = useTranslation();
-  const { isDark, toggleTheme, effects, setEffectsPref } = useTheme();
+  const { isDark, modeByHour, toggleTheme, effects, setEffectsPref } = useTheme();
+  const toast = useToast();
   const { simple } = useShellPrefs();
   const settings = useAllSettings();
   const inbounds = useInboundOptions();
@@ -45,7 +47,7 @@ export default function MorePage() {
           icon: 'sun',
           label: t('menu.theme'),
           value: t(isDark ? 'morePage.dark' : 'morePage.light'),
-          onClick: toggleTheme,
+          onClick: () => (modeByHour ? toast(t('themes.byHour')) : toggleTheme()),
         },
         {
           icon: 'layers',

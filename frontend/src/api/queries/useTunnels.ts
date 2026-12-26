@@ -22,7 +22,7 @@ export type TunnelOptionValues = Record<string, unknown>;
 const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } };
 export const TUNNELS_KEY = ['tunnels'] as const;
 // A tunnel's entry outbound is named tunnel-<name> in the Xray config.
-const TUNNEL_OUTBOUND_PREFIX = 'tunnel-';
+export const TUNNEL_OUTBOUND_PREFIX = 'tunnel-';
 // The API sends null for an empty tag list; the table and form want an array.
 const stringList = z.array(z.string()).nullish();
 const TunnelListSchema = z.array(

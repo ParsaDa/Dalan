@@ -1,0 +1,345 @@
+/* The looks of the panel: what is behind the cards, and how much of it a card lets through. */
+
+.dl.lk-original {
+  --ctl-on: color-mix(in srgb, var(--tx) 82%, var(--bg));
+  --ctl-on-dot: var(--bg);
+}
+.dl.lk-original .bgfx {
+  background: radial-gradient(
+    1200px 700px at 0% -10%,
+    color-mix(in srgb, var(--tx) 5%, transparent),
+    transparent
+  );
+}
+/* Cards are solid here, so blurring what is behind them would only cost frames. */
+.dl.lk-original :is(.tile, .rail, .search, .seg, .ib, .ntab) {
+  backdrop-filter: none;
+}
+.dl.lk-original .rail {
+  background: transparent;
+  border-color: transparent;
+}
+.dl.lk-original .nav.on {
+  background: var(--glass);
+  box-shadow: var(--shadow);
+}
+.dl.lk-original .nav.on svg {
+  color: var(--tx);
+}
+.dl.lk-original .bar:not(.warn, .bad) i {
+  background: color-mix(in srgb, var(--tx) 72%, transparent);
+  box-shadow: none;
+}
+.dl.lk-original .tile :is(.acc-t, .ico.acc) {
+  color: var(--mut);
+}
+.dl.lk-original .ico.acc,
+.dl.lk-original .badge.acc {
+  background: var(--track);
+}
+.dl.lk-original .badge.acc {
+  color: var(--tx);
+}
+.dl.lk-original .pill.acc {
+  color: var(--mut);
+  background: var(--track);
+}
+
+/* Day and night: the hour sets the sky, and useTheme sets light or dark to match. */
+.dl.lk-daynight.hr-dawn,
+.dl.lk-daynight.hr-dawn .t-light {
+  --bg: #dfe0ea;
+  --glass: rgba(255, 250, 248, 0.74);
+  --glass-dense: rgba(255, 250, 248, 0.8);
+  --surf: #fbf6f4;
+  --pop: #fffcfb;
+  --mut: #57525a;
+}
+.dl.lk-daynight.hr-noon,
+.dl.lk-daynight.hr-noon .t-light {
+  --bg: #ece8de;
+  --glass: rgba(255, 255, 255, 0.84);
+  --glass-dense: rgba(255, 255, 255, 0.88);
+  --surf: #ffffff;
+  --pop: #ffffff;
+}
+.dl.lk-daynight.hr-dusk,
+.dl.lk-daynight.hr-dusk .t-dark {
+  --bg: #2b1d2b;
+  --glass: rgba(36, 24, 38, 0.84);
+  --glass-b: rgba(255, 190, 160, 0.18);
+  --glass-dense: rgba(36, 24, 38, 0.88);
+  --surf: #2c1e2f;
+  --pop: #35253a;
+  --mut: #d8c4cc;
+}
+.dl.lk-daynight.hr-night,
+.dl.lk-daynight.hr-night .t-dark {
+  --bg: #0a0d18;
+  --glass: rgba(24, 30, 50, 0.7);
+  --glass-b: rgba(160, 185, 255, 0.13);
+  --glass-dense: rgba(24, 30, 50, 0.78);
+  --surf: #161c2f;
+  --pop: #1d2439;
+  --mut: #a9b2c9;
+}
+.dl.lk-daynight.hr-dawn .bgfx {
+  background: radial-gradient(140% 120% at 100% 100%, #f6d3c1 0%, #e6d9e0 34%, #dfe0ea 70%);
+}
+.dl.lk-daynight.hr-noon .bgfx {
+  background: radial-gradient(140% 120% at 60% -20%, #fffdf6 0%, #f3ecdc 40%, #e9e6de 80%);
+}
+.dl.lk-daynight.hr-dusk .bgfx {
+  background: radial-gradient(
+    140% 120% at 0% 100%,
+    #ff9a4d 0%,
+    #a8486a 20%,
+    #4a2b4c 44%,
+    #241b2e 80%
+  );
+}
+.dl.lk-daynight.hr-night .bgfx {
+  background: radial-gradient(140% 120% at 85% -10%, #24345c 0%, #131b33 38%, #0a0d18 80%);
+}
+.dl.lk-daynight .rail {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.dl.lk-daynight.hr-dusk .rail {
+  background: rgba(36, 24, 38, 0.62);
+}
+
+/* Colour glow: light from below, in the accent and two neighbours of it on the colour wheel. */
+.dl.lk-glow {
+  --s1: -58;
+  --s2: -95;
+}
+.dl.lk-glow:is(.ac-lime, .ac-cyan, .ac-ice, .ac-steel),
+.dl.lk-glow :is(.ac-lime, .ac-cyan, .ac-ice, .ac-steel) {
+  --s1: 42;
+  --s2: 72;
+}
+.dl.lk-glow.ac-cobalt,
+.dl.lk-glow .ac-cobalt {
+  --s1: 34;
+  --s2: 50;
+}
+.dl.lk-glow.ac-iris,
+.dl.lk-glow .ac-iris {
+  --s1: 26;
+  --s2: 40;
+}
+.dl.lk-glow.t-dark,
+.dl.lk-glow .t-dark {
+  --g0: oklch(from var(--acc) 0.735 max(c, 0.05) calc(h - 8));
+  --g1: oklch(from var(--acc) 0.58 calc(c * 1.02) calc(h + var(--s1)));
+  --g2: oklch(from var(--acc) 0.34 calc(c * 0.62) calc(h + var(--s2)));
+  --bg: oklch(from var(--acc) 0.165 min(c * 0.25, 0.03) calc(h + var(--s2)));
+  --surf: oklch(from var(--acc) 0.21 min(c * 0.25, 0.035) calc(h + var(--s2)));
+  --pop: oklch(from var(--acc) 0.245 min(c * 0.25, 0.035) calc(h + var(--s2)));
+  --glass: oklch(from var(--acc) 0.17 min(c * 0.25, 0.035) calc(h + var(--s2)) / 0.55);
+  --glass-dense: var(--glass);
+  --glass-b: color-mix(in srgb, var(--g0) 20%, rgba(255, 255, 255, 0.09));
+  --mut: #d9cdd2;
+  --shadow:
+    inset 0 -1px 0 color-mix(in srgb, var(--g0) 55%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 24px 50px -28px #000000;
+}
+.dl.lk-glow.t-light,
+.dl.lk-glow .t-light {
+  --g0: oklch(from var(--acc) 0.8 calc(c * 0.95) h);
+  --g1: oklch(from var(--acc) 0.81 calc(c * 0.7) calc(h + var(--s1)));
+  --g2: oklch(from var(--acc) 0.91 calc(c * 0.28) calc(h + var(--s2)));
+  --bg: oklch(from var(--acc) 0.955 min(c * 0.12, 0.02) calc(h + var(--s1)));
+  --surf: #fffdfb;
+  --pop: #fffdfb;
+  --glass: rgba(255, 254, 252, 0.54);
+  --glass-dense: var(--glass);
+  --glass-b: rgba(255, 255, 255, 0.9);
+  --mut: #4b4448;
+  --shadow: inset 0 1px 0 #ffffff, 0 22px 44px -28px color-mix(in srgb, var(--g1) 60%, #443322);
+}
+.dl.lk-glow .bgfx {
+  background: radial-gradient(
+    140% 125% at 18% 112%,
+    var(--g0) 0%,
+    color-mix(in oklch, var(--g0) 62%, var(--g1)) 16%,
+    var(--g1) 34%,
+    var(--g2) 58%,
+    var(--bg) 88%
+  );
+}
+.dl.lk-glow .rail {
+  background: color-mix(in srgb, var(--glass) 72%, var(--bg));
+}
+
+/* Orosi: a stained glass window in the accent and its neighbours. */
+.dl.lk-orosi.t-dark,
+.dl.lk-orosi .t-dark {
+  --bg: #0e0e13;
+  --surf: #17171d;
+  --pop: #1e1e26;
+  --glass: rgba(13, 13, 18, 0.55);
+  --glass-dense: var(--glass);
+  --glass-b: rgba(255, 255, 255, 0.2);
+  --mut: #cfcbc3;
+  --pane-clear: color-mix(in srgb, var(--acc) 22%, #f4efe6);
+  --shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 50px -26px #000000;
+}
+.dl.lk-orosi.t-light,
+.dl.lk-orosi .t-light {
+  --bg: #efe9dd;
+  --surf: #fffefb;
+  --pop: #fffefb;
+  --glass: rgba(255, 254, 251, 0.56);
+  --glass-dense: var(--glass);
+  --glass-b: rgba(255, 255, 255, 0.85);
+  --mut: #49453d;
+  --bad-t: #8f1414;
+  --pane-clear: color-mix(in srgb, var(--acc) 10%, #ffffff);
+  --shadow: inset 0 1px 0 #ffffff, 0 22px 44px -26px rgba(50, 35, 10, 0.45);
+}
+.dl .orosi {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dl .orosi-light {
+  opacity: 0.62;
+  mix-blend-mode: screen;
+}
+.dl.t-light .orosi-light {
+  opacity: 0.72;
+  mix-blend-mode: multiply;
+}
+/* No .dl here: inside <use> a rule cannot see past the copied panes. */
+.pane.p0 {
+  fill: var(--pane-clear);
+}
+.pane.p1 {
+  fill: var(--acc);
+}
+.pane.p2 {
+  fill: oklch(from var(--acc) calc(l * 0.72) c calc(h - 26));
+}
+.pane.p3 {
+  fill: oklch(from var(--acc) calc(l * 0.9) c calc(h + 26));
+}
+.pane.p4 {
+  fill: oklch(from var(--acc) calc(l * 0.55) calc(c * 0.85) h);
+}
+.pane.p5 {
+  fill: color-mix(in oklch, var(--acc) 55%, #ffffff);
+}
+.dl.lk-orosi .bgfx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    color-mix(in srgb, var(--bg) 74%, transparent) 190px,
+    transparent 290px
+  );
+}
+
+/* Your photo: any picture, dimmed towards the theme so text on it stays readable. */
+.dl.lk-photo.t-dark,
+.dl.lk-photo .t-dark {
+  --bg: #10131a;
+  --surf: #191c24;
+  --pop: #20232c;
+  --glass: rgba(14, 16, 22, 0.56);
+  --glass-dense: var(--glass);
+  --glass-b: rgba(255, 255, 255, 0.18);
+  --mut: #d6d6da;
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 24px 50px -28px #000000;
+}
+.dl.lk-photo.t-light,
+.dl.lk-photo .t-light {
+  --bg: #f3f1ee;
+  --surf: #ffffff;
+  --pop: #ffffff;
+  --glass: rgba(255, 255, 255, 0.66);
+  --glass-dense: var(--glass);
+  --glass-b: rgba(255, 255, 255, 0.9);
+  --mut: #403f45;
+  --shadow: inset 0 1px 0 #ffffff, 0 22px 44px -28px rgba(40, 40, 50, 0.5);
+}
+.dl .photo {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+}
+.dl.lk-photo .bgfx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    color-mix(in srgb, var(--bg) 62%, transparent),
+    color-mix(in srgb, var(--bg) 22%, transparent) 45%
+  );
+}
+.dl.lk-photo.t-light .bgfx::after {
+  background: color-mix(in srgb, var(--bg) 66%, transparent);
+}
+
+/* The three glass looks: how strong the glass is, and words that stand on the picture itself. */
+.dl.lk-orosi.fx-full {
+  --blur: 5px;
+}
+.dl.lk-glow.fx-full,
+.dl.lk-photo.fx-full {
+  --blur: 18px;
+}
+.dl.lk-orosi .rail,
+.dl.lk-photo .rail {
+  background: var(--glass);
+}
+.dl:is(.lk-glow, .lk-orosi, .lk-photo) .rail {
+  border-color: transparent;
+  backdrop-filter: blur(calc(var(--blur) + 9px)) saturate(1.3);
+}
+.dl:is(.lk-glow, .lk-orosi, .lk-photo, .hr-dusk) .main {
+  text-shadow:
+    0 0 14px var(--bg),
+    0 0 4px var(--bg);
+}
+.dl:is(.lk-glow, .lk-orosi, .lk-photo, .hr-dusk)
+  .main
+  :is(.tile, .btn, .ib, .ntab, .chip, .seg, .search, .pill, .badge, .ava) {
+  text-shadow: none;
+}
+/* A line of help that stands between the cards gets a strip of the same glass. */
+.dl:is(.lk-glow, .lk-orosi, .lk-photo) .note {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--glass);
+  backdrop-filter: blur(calc(var(--blur) + 5px));
+}
+/* Without the blur a thin glass is hard to read through, so it turns nearly solid, then solid. */
+.dl.fx-light:not(.lk-original)
+  :is(.tile, .rail, .search, .seg, .ib, .note, .ntab:not(.on), .chip:not(.on)) {
+  background: color-mix(in srgb, var(--surf) 88%, transparent);
+  backdrop-filter: none;
+}
+.dl.fx-off:not(.lk-original)
+  :is(.tile, .rail, .search, .seg, .ib, .note, .ntab:not(.on), .chip:not(.on)) {
+  background: var(--surf);
+  backdrop-filter: none;
+}
+/* The action column needs its solid fill only while the table really scrolls under it. */
+.dl:is(.lk-glow, .lk-orosi, .lk-photo) .tblbox {
+  container-type: scroll-state;
+}
+@container not scroll-state(scrollable: x) {
+  .dl:is(.lk-glow, .lk-orosi, .lk-photo) .tbl.acts tr > :last-child {
+    background: transparent;
+  }
+}
+/* A card inside a card would dim the picture twice. */
+.dl:is(.lk-glow, .lk-orosi, .lk-photo) .tile .tile {
+  backdrop-filter: none;
+}

@@ -4,6 +4,7 @@ import { QRCode } from 'antd';
 
 import { ClipboardManager, IntlUtil, LanguageManager, SizeFormatter } from '@/utils';
 import { useTheme } from '@/hooks/useTheme';
+import Backdrop from '@/components/dl/Backdrop';
 import Icon from '@/components/dl/Icon';
 import Mark from '@/components/dl/Mark';
 import { DropChip } from '@/components/dl/DropChip';
@@ -102,10 +103,7 @@ export default function SubPage() {
         padding: '28px 16px 48px',
       }}
     >
-      <div className="bgfx" aria-hidden="true">
-        <div className="glow g1" />
-        <div className="glow g2" />
-      </div>
+      <Backdrop />
       <div
         className="stag"
         style={{

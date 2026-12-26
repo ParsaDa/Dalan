@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { keys } from '@/api/queryKeys';
+import Backdrop from '@/components/dl/Backdrop';
 import Icon from '@/components/dl/Icon';
 import Mark from '@/components/dl/Mark';
 import { FlagDot } from '@/components/dl/primitives';
@@ -55,10 +56,7 @@ export default function SetupPage() {
     <div
       style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '40px 20px' }}
     >
-      <div className="bgfx" aria-hidden="true">
-        <div className="glow g1" />
-        <div className="glow g2" />
-      </div>
+      <Backdrop />
       <div className="col" style={{ width: 'min(720px, 100%)', gap: 22, position: 'relative' }}>
         <div className="row" style={{ gap: 10 }}>
           <Mark size={34} motion="anim" />
