@@ -81,6 +81,7 @@ file locations when it can answer in one hop.
   into `frontend/src/generated/` from Go structs. The OpenAPI doc itself
   (`frontend/public/openapi.json`) is assembled from those + `endpoints.ts` by
   `frontend/scripts/build-openapi.mjs`.
+- `tools/enginetest/` — compares tunnel engines between two real servers without a panel; see its README.
 - `docs/` — separate Next.js/Fumadocs site (pnpm, own CI in `docs-ci.yml`,
   outside `make verify`). Holds its OWN independent implementation of
   link/subscription generation in `docs/lib/xray/` — check it whenever
