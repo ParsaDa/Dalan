@@ -2909,6 +2909,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS, UDP зі зміною портів і ping. Для перевірки UDP відкрийте на приймальному сервері також UDP-порти 19456-20479.",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3999,6 +4000,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "Власний тунель Dalan: HTTPS на вашому домені, у разі блокування UDP зі зміною портів, а якщо не проходить більше нічого, ping. Під час зміни шляху користувачі залишаються на зв'язку.",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4065,19 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "Надсилання через {out}, приймання через {in}",
+      "both": "Обидва напрямки через {way}",
+      "switched": "Перехід з {from} на {to} {when}",
+      "ownCert": "На цьому сервері немає сертифіката для домену тунелю, тож Dalan створив власний. Додайте сертифікат у розділі «Сертифікати» для кращого маскування.",
+      "state": {
+        "inUse": "використовується",
+        "ready": "готовий",
+        "testing": "перевіряється",
+        "stalled": "немає відповіді",
+        "closed": "закритий"
+      }
     }
   },
   "outbounds": {

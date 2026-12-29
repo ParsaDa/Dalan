@@ -93,15 +93,19 @@ type Session struct {
 	inFlight int
 	alone    time.Time
 	level    int
-	trust    [ranks]trust
-	closed   bool
-	done     chan struct{}
+	// peerLevel is the rank the other end sends over, as its pings say.
+	peerLevel int
+	used      [2]used
+	switched  *DalanSwitch
+	trust     [ranks]trust
+	closed    bool
+	done      chan struct{}
 }
 
 func newSession(id [16]byte, onStream func(*Stream), onDatagram func(uint32, uint16, []byte)) *Session {
 	s := &Session{
 		id: id, onStream: onStream, onDatagram: onDatagram, paths: map[uint32]*path{}, streams: map[uint32]*Stream{},
-		acks: map[uint32]*path{}, alone: time.Now(), level: ranks, done: make(chan struct{}),
+		acks: map[uint32]*path{}, alone: time.Now(), level: ranks, peerLevel: ranks, used: [2]used{{ranks, ranks}, {ranks, ranks}}, done: make(chan struct{}),
 	}
 	s.arrived.bits = make([]uint64, dgramRemembered/64)
 	s.wake = sync.NewCond(&s.mu)
@@ -272,6 +276,13 @@ func (s *Session) send(p *path) {
 	}
 }
 
+// pingRecord tells the other end over which rank this one sends.
+func (s *Session) pingRecord(size int) []byte {
+	b := append(record(recPing, size), make([]byte, size)...)
+	b[recHead] = byte(s.level)
+	return seal(b)
+}
+
 func (s *Session) lose(p *path) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -325,14 +336,14 @@ func (s *Session) next(p *path, batch []byte, recs []outgoing) ([]byte, []outgoi
 	}
 	if p.pingDue {
 		p.pingDue = false
-		put(nil, seal(record(recPing, 0)), true)
+		put(nil, s.pingRecord(1), true)
 	}
 	if p.byeDue {
 		p.byeDue = false
 		put(nil, seal(record(recRetire, 0)), true)
 	}
 	for ; p.testDue > 0; p.testDue-- {
-		put(nil, seal(append(record(recPing, testSize), make([]byte, testSize)...)), true)
+		put(nil, s.pingRecord(testSize), true)
 	}
 	if p.stalled || p.retired || !s.carries(p) {
 		return batch, recs
@@ -499,6 +510,10 @@ func (s *Session) handle(p *path, kind byte, b []byte) (after func(), ok bool) {
 	}
 	switch kind {
 	case recPing:
+		if len(b) > 0 && b[0] <= ranks {
+			s.peerLevel = int(b[0])
+			s.moved(false, s.peerLevel)
+		}
 	case recRetire:
 		s.retire(p)
 	case recAck:

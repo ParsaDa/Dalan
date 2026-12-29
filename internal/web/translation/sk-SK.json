@@ -2909,6 +2909,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS, UDP so striedaním portov a ping. Na test UDP otvorte na počúvajúcom serveri aj UDP porty 19456-20479.",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3999,6 +4000,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "Vlastný tunel Dalan: HTTPS na vašej doméne, pri blokovaní UDP so striedaním portov a ping, keď neprejde nič iné. Používatelia zostanú pri zmene pripojení.",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4065,19 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "Odosiela cez {out}, prijíma cez {in}",
+      "both": "Oba smery cez {way}",
+      "switched": "Zmena z {from} na {to} {when}",
+      "ownCert": "Tento server nemá certifikát pre doménu tunela, preto si Dalan vytvoril vlastný. Pre lepšie maskovanie pridajte certifikát v časti Certifikáty.",
+      "state": {
+        "inUse": "používa sa",
+        "ready": "pripravené",
+        "testing": "testuje sa",
+        "stalled": "bez odpovede",
+        "closed": "zatvorené"
+      }
     }
   },
   "outbounds": {

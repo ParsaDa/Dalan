@@ -309,8 +309,10 @@ func TestLossIsTheShareOfProbesThatNeverCameBack(t *testing.T) {
 func TestEveryMethodOffersATunnelThatBothEndsAccept(t *testing.T) {
 	probe := forwarder.CTunnelProbe
 	forwarder.CTunnelProbe = func(bool) error { return nil }
-	t.Cleanup(func() { forwarder.CTunnelProbe = probe })
-	for _, e := range []Engine{BackPack(""), Rakhsh(""), CTunnel("")} {
+	ping := forwarder.DalanPingProbe
+	forwarder.DalanPingProbe = func() error { return nil }
+	t.Cleanup(func() { forwarder.CTunnelProbe, forwarder.DalanPingProbe = probe, ping })
+	for _, e := range []Engine{Dalan(""), BackPack(""), Rakhsh(""), CTunnel("")} {
 		for _, m := range e.Methods {
 			if m.Method == needsIPv6 {
 				continue

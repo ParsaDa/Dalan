@@ -23,6 +23,30 @@ const carrierEngine = {
   options: [{ ...extra, key: 'dialerIp', label: 'Public IPv4 address', choices: [], kind: 'ip' }],
 };
 
+const dalanEngine = {
+  id: 'dalan',
+  label: 'Dalan Tunnel',
+  pinned: 'built in',
+  transports: [transport('auto', 'All ways', true, true), transport('ping', 'Ping', true, true)],
+  options: [
+    {
+      ...extra,
+      key: 'domain',
+      label: 'Domain',
+      choices: [],
+      kind: 'text',
+      methods: ['auto'],
+    },
+    {
+      ...extra,
+      key: 'connections',
+      label: 'Connections',
+      choices: ['4', '8'],
+      default: '8',
+    },
+  ],
+};
+
 const ctunnelEngine = {
   id: 'ctunnel',
   label: 'C-Tunnel gaming',
@@ -65,6 +89,7 @@ const carrierBridge = {
 };
 
 let listed: Record<string, unknown>[];
+let ways: Record<string, unknown> | undefined;
 
 function openTunnels() {
   return renderWithProviders(
@@ -92,10 +117,11 @@ beforeEach(() => {
   // These tests read the table; the cards view has its own tests.
   localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [];
+  ways = undefined;
   vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) => {
     if (url === '/panel/api/tunnels/list') return new Msg(true, '', listed);
     if (url === '/panel/api/tunnels/engines')
-      return new Msg(true, '', [carrierEngine, ctunnelEngine]);
+      return new Msg(true, '', [dalanEngine, carrierEngine, ctunnelEngine]);
     if (url === '/panel/api/tunnels/engine')
       return new Msg(true, '', { installed: true, version: 'v1.0.0', pinned: 'v1.0.0' });
     if (url === '/panel/api/inbounds/options')
@@ -109,6 +135,7 @@ beforeEach(() => {
         exitIp: '',
         exitLoc: '',
         error: '',
+        dalan: ways,
       });
     return new Msg(true, '', []);
   });
@@ -254,6 +281,59 @@ test('a tunnel already on a kernel carrier keeps the advanced engines in view', 
   expect(
     screen.getByRole('switch', { name: 'Advanced engines' }).getAttribute('aria-checked'),
   ).toBe('true');
+});
+
+test('a Dalan tunnel asks for its domain up front and has nothing to install', async () => {
+  openTunnels();
+  await startTunnel('ir1', 'Dalan Tunnel', 'All ways');
+  // Not behind the advanced list, which starts closed.
+  fireEvent.change(screen.getByLabelText('domain'), {
+    target: { value: 'tunnel.example.com' },
+  });
+  expect(screen.queryByRole('button', { name: 'Dalan Tunnel options' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
+
+  await waitFor(() =>
+    expect(HttpUtil.post).toHaveBeenCalledWith(
+      '/panel/api/tunnels/add',
+      expect.objectContaining({
+        engine: 'dalan',
+        transport: 'auto',
+        options: { domain: 'tunnel.example.com' },
+      }),
+      JSON_HEADERS,
+    ),
+  );
+});
+
+test('a Dalan tunnel shows the way of each direction, the last change and a missing certificate', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  const way = (id: string, state: string) => ({
+    way: id,
+    state,
+    connections: 1,
+    latencyMs: 90,
+  });
+  listed = [{ ...carrierPortal, engine: 'dalan', transport: 'auto', name: 'ir1' }];
+  ways = {
+    at: 1,
+    sending: 'udp',
+    receiving: 'https',
+    ways: [way('https', 'inUse'), way('udp', 'inUse'), way('ping', 'ready')],
+    switch: {
+      at: Math.round(Date.now() / 1000) - 190,
+      from: 'https',
+      to: 'udp',
+      sending: true,
+    },
+    ownCertificate: true,
+  };
+  openTunnels();
+
+  const text = await screen.findByText(/Sends over UDP, receives over HTTPS/);
+  expect(text.textContent).toContain('Changed from HTTPS to UDP 3 min. ago');
+  expect(text.textContent).toContain('Ping · ready');
+  expect(text.textContent).toContain('has no certificate');
 });
 
 test('a C-Tunnel tunnel can carry inbounds, and drops the settings of a method that was switched away from', async () => {

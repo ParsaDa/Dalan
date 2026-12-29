@@ -3243,14 +3243,14 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/linktest',
         summary:
-          "State of the two-server connection test on this server: the engines it can test (BackPack, Rakhsh, C-Tunnel) with their methods and whether each is installed here, the entry end (its link, when it expires, the exit server testing against it and that test's rows) and the test this server runs as the exit end (status idle, running, done, failed or stopped, and one row per method with its step, ping, jitter, loss, speeds or the reason it failed).",
+          "State of the two-server connection test on this server: the engines it can test (Dalan Tunnel, BackPack, Rakhsh, C-Tunnel) with their methods and whether each is installed here, the entry end (its link, when it expires, the exit server testing against it and that test's rows) and the test this server runs as the exit end (status idle, running, done, failed or stopped, and one row per method with its step, ping, jitter, loss, speeds or the reason it failed).",
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/responder/start',
         summary:
-          "Entry server: make a link for a connection test of one engine (backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP. The link works for 30 minutes and any number of tests.",
+          "Entry server: make a link for a connection test of one engine (dalan, backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP, and the UDP methods of the Dalan Tunnel also use UDP ports 19456-20479. The link works for 30 minutes and any number of tests.",
         body: '{\n  "engine": "backpack",\n  "host": "203.0.113.10",\n  "port": 7711\n}',
         responseSchema: 'LinkTestState',
       },

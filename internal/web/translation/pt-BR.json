@@ -2909,6 +2909,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS, UDP com portas rotativas e ping. Para o teste de UDP, abra também as portas UDP 19456-20479 no servidor que escuta.",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3999,6 +4000,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "O túnel próprio do Dalan: HTTPS no seu domínio, UDP com portas rotativas se for bloqueado e ping quando nada mais passa. Os usuários continuam conectados durante a troca.",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4065,19 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "Envia por {out}, recebe por {in}",
+      "both": "Os dois sentidos por {way}",
+      "switched": "Mudou de {from} para {to} {when}",
+      "ownCert": "Este servidor não tem certificado para o domínio do túnel, então o Dalan criou um próprio. Adicione um em Certificados para disfarçar melhor.",
+      "state": {
+        "inUse": "em uso",
+        "ready": "pronto",
+        "testing": "em teste",
+        "stalled": "sem resposta",
+        "closed": "fechado"
+      }
     }
   },
   "outbounds": {

@@ -43,8 +43,10 @@ import {
 import {
   FORWARDER_ENGINES,
   FORWARDER_LABELS,
+  isAdvanced,
   isBuiltIn,
   requiredSettings,
+  upFrontSettings,
   isForwarder,
   modeAfterEngineChange,
   modesOf,
@@ -173,8 +175,8 @@ export default function TunnelsPage() {
   const editingEngine = forwardingEngines.find((e) => e.id === editing?.engine);
   const forwarderOptions = useMemo(() => settingsAsOptions(forwarderDef), [forwarderDef]);
   const [advancedEngines, setAdvancedEngines] = useState(false);
-  const showAdvanced = advancedEngines || tunnels.some((tu) => isBuiltIn(tu.engine));
-  const visibleForwarders = FORWARDER_ENGINES.filter((id) => showAdvanced || !isBuiltIn(id));
+  const showAdvanced = advancedEngines || tunnels.some((tu) => isAdvanced(tu.engine));
+  const visibleForwarders = FORWARDER_ENGINES.filter((id) => showAdvanced || !isAdvanced(id));
   // The mode and transport must be ones the chosen engine runs, also once its list has arrived.
   useEffect(() => {
     if (!forwarderDef) return;
@@ -585,7 +587,7 @@ export default function TunnelsPage() {
               <Toggle
                 on={showAdvanced}
                 label={t('tunnels.advancedEngines')}
-                disabled={tunnels.some((tu) => isBuiltIn(tu.engine))}
+                disabled={tunnels.some((tu) => isAdvanced(tu.engine))}
                 onChange={setAdvancedEngines}
               />
               <span className="mut" style={{ fontSize: 13 }}>
@@ -820,6 +822,7 @@ export default function TunnelsPage() {
                   mode={mode}
                   method={method}
                   pinned={requiredSettings(forwarderOptions)}
+                  upFront={upFrontSettings(engine)}
                   pinnedFilledByPanel={!!chosenNode}
                 />
               ) : (

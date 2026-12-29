@@ -2909,6 +2909,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS、轮换端口的 UDP 和 ping。测试 UDP 时，还需在监听服务器上开放 UDP 端口 19456-20479。",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3999,6 +4000,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "Dalan 自己的隧道：在您的域名上走 HTTPS，被封锁时改用轮换端口的 UDP，其他都不通时使用 ping。切换期间用户不会断线。",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4065,19 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "通过 {out} 发送，通过 {in} 接收",
+      "both": "两个方向都通过 {way}",
+      "switched": "{when}从 {from} 切换到 {to}",
+      "ownCert": "此服务器没有该隧道域名的证书，因此 Dalan 自行生成了一个。为了更好地伪装，请在“证书”中添加一个。",
+      "state": {
+        "inUse": "使用中",
+        "ready": "就绪",
+        "testing": "测试中",
+        "stalled": "无响应",
+        "closed": "已关闭"
+      }
     }
   },
   "outbounds": {

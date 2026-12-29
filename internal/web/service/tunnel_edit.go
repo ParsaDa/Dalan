@@ -138,6 +138,9 @@ func (s *TunnelService) applyEntryEdit(old, next *model.ServerTunnel, edit Tunne
 			break
 		}
 		next.ForwardPorts, next.Options, next.Transport = edit.ForwardPorts, maps.Clone(edit.Options), edit.Transport
+		if err := chooseUDPRange(next, old.Id); err != nil {
+			return err
+		}
 		if err := forwarder.CheckMethods(*next); err != nil {
 			return err
 		}
@@ -152,6 +155,11 @@ func (s *TunnelService) applyEntryEdit(old, next *model.ServerTunnel, edit Tunne
 	}
 	if err := s.refuseChangeWhileCarrying(old, next); err != nil {
 		return err
+	}
+	if tunnel.ListensOnPort(*next) {
+		if err := checkUDPRangeFree(*next, old.Id); err != nil {
+			return err
+		}
 	}
 	if tunnel.ListensOnPort(*next) && (next.Port != old.Port || !tunnel.ListensOnPort(*old)) {
 		if err := s.checkPortFree(next.Port, old.Id); err != nil {

@@ -56,6 +56,10 @@ func (s *Session) relevel() {
 	}
 	if best != s.level {
 		s.level = best
+		s.moved(true, best)
+		for _, p := range s.paths {
+			p.pingDue = true
+		}
 		s.wake.Broadcast()
 	}
 }

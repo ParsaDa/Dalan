@@ -25,6 +25,7 @@ var (
 		model.TunnelEngineBackpack: {"tcp", "tcpmux", "stealth", "ws", "wss", "wsmux", "wssmux", "sudoku", "ledger", "tide", "chameleon", "vision", "xhttp", "native"},
 		model.TunnelEngineCTunnel:  {"tcp", "tcpmux", "ws", "wsmux", "wss", "wssmux", "stealth-tcp", "stealth-ws"},
 		model.TunnelEngineRakhsh:   {"tcp", "tls", "ws", "wss"},
+		model.TunnelEngineDalan:    {"auto", "https"},
 	}
 	overUDP = map[string][]string{
 		model.TunnelEngineBackpack: {"kcp", "quic", "udp", "masque", "awg"},

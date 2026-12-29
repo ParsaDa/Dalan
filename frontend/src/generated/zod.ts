@@ -980,6 +980,32 @@ export const CurrentUserSchema = z.object({
 });
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 
+export const DalanStatusSchema = z.object({
+  at: z.number().int(),
+  ownCertificate: z.boolean(),
+  receiving: z.string(),
+  sending: z.string(),
+  switch: z.lazy(() => DalanSwitchSchema).nullable().optional(),
+  ways: z.array(z.lazy(() => DalanWaySchema)),
+});
+export type DalanStatus = z.infer<typeof DalanStatusSchema>;
+
+export const DalanSwitchSchema = z.object({
+  at: z.number().int(),
+  from: z.string(),
+  sending: z.boolean(),
+  to: z.string(),
+});
+export type DalanSwitch = z.infer<typeof DalanSwitchSchema>;
+
+export const DalanWaySchema = z.object({
+  connections: z.number().int(),
+  latencyMs: z.number().int(),
+  state: z.string(),
+  way: z.string(),
+});
+export type DalanWay = z.infer<typeof DalanWaySchema>;
+
 export const DetachCandidateSchema = z.object({
   comment: z.string(),
   email: z.string(),

@@ -21,6 +21,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/carrier"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/dalan"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/engine"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/rakhsh"
@@ -144,6 +145,9 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 			return err
 		}
 		if err := heldByProgram(*t); err != nil {
+			return err
+		}
+		if err := checkUDPRangeFree(*t, 0); err != nil {
 			return err
 		}
 	}
@@ -342,6 +346,9 @@ func (s *TunnelService) CreatePortal(spec tunnel.PortalSpec, routeInbounds []str
 			return nil, err
 		}
 		portal.RouteInbounds = routeInbounds
+		if err := chooseUDPRange(&portal, 0); err != nil {
+			return nil, err
+		}
 		err = s.create(&portal)
 		if errors.Is(err, errRelayPortTaken) && attempt < 5 {
 			continue
@@ -728,11 +735,20 @@ func (s *TunnelService) forwarderStatus(t *model.ServerTunnel) tunnel.Status {
 	if !sup.Running(t.Name) {
 		return tunnel.Status{Error: kind.label + " is not running this tunnel"}
 	}
+	var ways *dalan.DalanStatus
+	if t.Engine == model.TunnelEngineDalan {
+		if ways, err = dalan.ReadStatus(forwarder.DalanStatusFile(sup.Dir, t.Name)); err != nil {
+			return tunnel.Status{Error: err.Error()}
+		}
+		if ways.Sending == "" && ways.Receiving == "" {
+			return tunnel.Status{Error: "no way to the other server is open: HTTPS, UDP and ping all wait for an answer", Dalan: ways}
+		}
+	}
 	rtt, ok := forwarder.Check(*t, sup.Running, forwarderStatusTimeout)
 	if !ok {
-		return tunnel.Status{Error: forwarder.AnswerHint}
+		return tunnel.Status{Error: forwarder.AnswerHint, Dalan: ways}
 	}
-	status := tunnel.Status{Connected: true}
+	status := tunnel.Status{Connected: true, Dalan: ways}
 	if rtt > 0 {
 		status.LatencyMs = max(rtt.Milliseconds(), 1)
 	}

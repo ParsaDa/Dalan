@@ -2909,6 +2909,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS, UDP đổi cổng liên tục và ping. Để thử UDP, hãy mở thêm các cổng UDP 19456-20479 trên máy chủ lắng nghe.",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3999,6 +4000,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "Đường hầm riêng của Dalan: HTTPS trên tên miền của bạn, UDP đổi cổng liên tục khi bị chặn, và ping khi không còn gì đi qua được. Người dùng vẫn giữ kết nối khi đổi đường.",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4065,19 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "Gửi qua {out}, nhận qua {in}",
+      "both": "Cả hai chiều qua {way}",
+      "switched": "Đã đổi từ {from} sang {to} {when}",
+      "ownCert": "Máy chủ này không có chứng chỉ cho tên miền của đường hầm nên Dalan tự tạo một cái. Hãy thêm chứng chỉ trong mục Chứng chỉ để ngụy trang tốt hơn.",
+      "state": {
+        "inUse": "đang dùng",
+        "ready": "sẵn sàng",
+        "testing": "đang thử",
+        "stalled": "không trả lời",
+        "closed": "đã đóng"
+      }
     }
   },
   "outbounds": {

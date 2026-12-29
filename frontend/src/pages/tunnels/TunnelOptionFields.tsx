@@ -236,6 +236,8 @@ interface Props {
   skip?: string[];
   // Keys shown up front and required, because the chosen carrier cannot work without them.
   pinned?: string[];
+  // Keys shown up front that may stay empty.
+  upFront?: string[];
   // A node is chosen, so the panel knows the dialling address and fills the pinned keys in when empty.
   pinnedFilledByPanel?: boolean;
   // Hides settings only the other end reads; BackPack's catalog is shown whole, so it passes none.
@@ -259,6 +261,7 @@ export default function TunnelOptionFields({
   method,
   skip = [],
   pinned = [],
+  upFront = [],
   pinnedFilledByPanel,
   forRole,
 }: Props) {
@@ -271,10 +274,12 @@ export default function TunnelOptionFields({
     const otherRole = forRole !== undefined && option.role !== 'both' && option.role !== forRole;
     if (forRole === 'bridge' && !listensHere && LISTENER_FILES.has(option.key)) continue;
     if (otherRole || skip.includes(option.key) || pinned.includes(option.key)) continue;
+    if (upFront.includes(option.key)) continue;
     groups.set(option.group, [...(groups.get(option.group) ?? []), option]);
   }
   const pinnedOptions = readable.filter((option) => pinned.includes(option.key));
-  if (groups.size === 0 && pinnedOptions.length === 0) return null;
+  const upFrontOptions = readable.filter((option) => upFront.includes(option.key));
+  if (groups.size === 0 && pinnedOptions.length === 0 && upFrontOptions.length === 0) return null;
   return (
     <CatalogContext.Provider value={options}>
       {pinnedOptions.map((option) => (
@@ -284,6 +289,9 @@ export default function TunnelOptionFields({
           required
           filledByPanel={pinnedFilledByPanel}
         />
+      ))}
+      {upFrontOptions.map((option) => (
+        <TunnelOptionField key={option.key} option={option} />
       ))}
       {groups.size > 0 && (
         <Collapse

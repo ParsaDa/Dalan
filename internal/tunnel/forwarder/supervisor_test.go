@@ -82,11 +82,11 @@ func TestSupervisorCommandLineAndFileNameFollowTheEngine(t *testing.T) {
 	}
 }
 
-func TestSupervisorCleansTheCertificateFilesAnEndWrote(t *testing.T) {
+func TestSupervisorCleansTheFilesAnEndWrote(t *testing.T) {
 	dir := t.TempDir()
 	sup := fixtureEngine.NewSupervisor("/bin/fixture", dir)
 	got := sup.Leftovers(dir, "de1")
-	want := []string{filepath.Join(dir, "de1.crt"), filepath.Join(dir, "de1.key")}
+	want := []string{filepath.Join(dir, "de1.crt"), filepath.Join(dir, "de1.key"), filepath.Join(dir, "de1.status")}
 	if !slices.Equal(got, want) {
 		t.Fatalf("leftovers %v, want %v", got, want)
 	}

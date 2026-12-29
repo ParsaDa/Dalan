@@ -10,6 +10,7 @@ import {
   ServerTunnelSchema,
   type ConfigReverseTunnel,
   type ServerTunnel,
+  DalanStatusSchema,
 } from '@/generated/zod';
 import type { ForwarderEngine } from '@/pages/tunnels/forwardingEngines';
 import type { EngineRoute } from '@/schemas/engineRoute';
@@ -259,6 +260,7 @@ const TunnelStatusSchema = z.object({
   history: z.array(z.number()).optional(),
   // The last scheduled request through the tunnel; an exit end and an older server send none.
   real: RealCheckSchema.nullish(),
+  dalan: DalanStatusSchema.nullish(),
 });
 export type TunnelStatus = z.infer<typeof TunnelStatusSchema>;
 

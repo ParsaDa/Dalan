@@ -2909,6 +2909,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS、ポートを切り替える UDP、ping。UDP のテストには、待ち受けるサーバーの UDP ポート 19456-20479 も開けてください。",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3999,6 +4000,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "Dalan 独自のトンネル。自分のドメインでの HTTPS、遮断されたらポートを切り替える UDP、ほかに何も通らなければ ping を使います。切り替え中もユーザーの接続は切れません。",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4065,19 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "送信は {out}、受信は {in}",
+      "both": "両方向とも {way}",
+      "switched": "{when}に {from} から {to} へ変更",
+      "ownCert": "このサーバーにはトンネルのドメインの証明書がないため、Dalan が自分で作成しました。見分けにくくするには「証明書」で追加してください。",
+      "state": {
+        "inUse": "使用中",
+        "ready": "待機中",
+        "testing": "テスト中",
+        "stalled": "応答なし",
+        "closed": "未接続"
+      }
     }
   },
   "outbounds": {

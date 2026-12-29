@@ -1065,6 +1065,33 @@ export const EXAMPLES: Record<string, unknown> = {
   "CurrentUser": {
     "username": "admin"
   },
+  "DalanStatus": {
+    "at": 1766966400,
+    "ownCertificate": false,
+    "receiving": "udp",
+    "sending": "https",
+    "switch": null,
+    "ways": [
+      {
+        "connections": 8,
+        "latencyMs": 92,
+        "state": "inUse",
+        "way": "https"
+      }
+    ]
+  },
+  "DalanSwitch": {
+    "at": 1766966400,
+    "from": "https",
+    "sending": true,
+    "to": "udp"
+  },
+  "DalanWay": {
+    "connections": 8,
+    "latencyMs": 92,
+    "state": "inUse",
+    "way": "https"
+  },
   "DetachCandidate": {
     "comment": "",
     "email": "",

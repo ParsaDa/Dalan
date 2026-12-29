@@ -2909,6 +2909,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS、輪換連接埠的 UDP 和 ping。測試 UDP 時，還需在監聽伺服器上開放 UDP 連接埠 19456-20479。",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3999,6 +4000,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "Dalan 自己的隧道：在您的網域上走 HTTPS，被封鎖時改用輪換連接埠的 UDP，其他都不通時使用 ping。切換期間使用者不會斷線。",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4065,19 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "透過 {out} 傳送，透過 {in} 接收",
+      "both": "兩個方向都透過 {way}",
+      "switched": "{when}從 {from} 切換到 {to}",
+      "ownCert": "此伺服器沒有該隧道網域的憑證，因此 Dalan 自行產生了一個。為了更好地偽裝，請在「憑證」中新增一個。",
+      "state": {
+        "inUse": "使用中",
+        "ready": "就緒",
+        "testing": "測試中",
+        "stalled": "無回應",
+        "closed": "已關閉"
+      }
     }
   },
   "outbounds": {

@@ -2909,6 +2909,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS, UDP dengan port berganti, dan ping. Untuk tes UDP, buka juga port UDP 19456-20479 di server yang mendengarkan.",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3999,6 +4000,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "Tunnel milik Dalan: HTTPS di domain Anda, UDP dengan port berganti bila diblokir, dan ping bila tidak ada lagi yang lewat. Pengguna tetap tersambung saat jalur berganti.",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4065,19 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "Mengirim lewat {out}, menerima lewat {in}",
+      "both": "Dua arah lewat {way}",
+      "switched": "Berganti dari {from} ke {to} {when}",
+      "ownCert": "Server ini tidak punya sertifikat untuk domain tunnel, jadi Dalan membuatnya sendiri. Tambahkan satu di Sertifikat agar lebih tersamar.",
+      "state": {
+        "inUse": "dipakai",
+        "ready": "siap",
+        "testing": "sedang diuji",
+        "stalled": "tidak menjawab",
+        "closed": "tertutup"
+      }
     }
   },
   "outbounds": {

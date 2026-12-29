@@ -47,6 +47,9 @@ type Config struct {
 	UDPHop   int    `json:"udpHop,omitempty"`
 	// PingMbit is how fast ping may send, since a flood of it draws attention; 0 leaves ping out.
 	PingMbit int `json:"pingMbit,omitempty"`
+	// Status is a file the tunnel keeps writing its state to; OwnCertificate is passed on in it.
+	Status         string `json:"status,omitempty"`
+	OwnCertificate bool   `json:"ownCertificate,omitempty"`
 }
 
 // Load reads the file of one end.

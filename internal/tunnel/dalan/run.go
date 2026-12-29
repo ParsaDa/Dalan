@@ -73,6 +73,11 @@ func Run(ctx context.Context, c Config) error {
 		}
 	}
 	go t.sweep()
+	if c.Status != "" {
+		reported := make(chan struct{})
+		go func() { defer close(reported); t.report() }()
+		defer func() { cancel(); <-reported }()
+	}
 	if c.Dial != "" {
 		if c.uses(pathUDP) {
 			d, err := newDialler(c.Secret, c.hop(), func(take taker) (wires, error) {

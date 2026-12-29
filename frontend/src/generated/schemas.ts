@@ -3897,6 +3897,116 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DalanStatus": {
+    "description": "DalanStatus is what the process of a tunnel says about itself. Sending and Receiving name the way each\ndirection uses, empty while there is none.",
+    "properties": {
+      "at": {
+        "example": 1766966400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "ownCertificate": {
+        "description": "OwnCertificate is true when this end listens with a certificate Dalan made, which is no real disguise.",
+        "example": false,
+        "type": "boolean"
+      },
+      "receiving": {
+        "example": "udp",
+        "type": "string"
+      },
+      "sending": {
+        "example": "https",
+        "type": "string"
+      },
+      "switch": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DalanSwitch"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      },
+      "ways": {
+        "items": {
+          "$ref": "#/components/schemas/DalanWay"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "at",
+      "ownCertificate",
+      "receiving",
+      "sending",
+      "ways"
+    ],
+    "type": "object"
+  },
+  "DalanSwitch": {
+    "description": "DalanSwitch is the last time one direction changed its way.",
+    "properties": {
+      "at": {
+        "example": 1766966400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "from": {
+        "example": "https",
+        "type": "string"
+      },
+      "sending": {
+        "description": "Sending is true when it was the direction that leaves this server.",
+        "example": true,
+        "type": "boolean"
+      },
+      "to": {
+        "example": "udp",
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "from",
+      "sending",
+      "to"
+    ],
+    "type": "object"
+  },
+  "DalanWay": {
+    "description": "DalanWay is one way through and how it is doing.",
+    "properties": {
+      "connections": {
+        "example": 8,
+        "type": "integer"
+      },
+      "latencyMs": {
+        "example": 92,
+        "format": "int64",
+        "type": "integer"
+      },
+      "state": {
+        "example": "inUse",
+        "type": "string"
+      },
+      "way": {
+        "example": "https",
+        "type": "string"
+      }
+    },
+    "required": [
+      "connections",
+      "latencyMs",
+      "state",
+      "way"
+    ],
+    "type": "object"
+  },
   "DetachCandidate": {
     "properties": {
       "comment": {

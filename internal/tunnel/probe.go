@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"golang.org/x/net/proxy"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/dalan"
 )
 
 // DefaultProbeURL answers with the caller's address and country, which shows where a tunnel exits.
@@ -29,6 +31,8 @@ type Status struct {
 	History []int64 `json:"history,omitempty" example:"[40,0,38]"`
 	// Real is the last request the panel sent to the internet through this tunnel on its own schedule.
 	Real *RealCheck `json:"real,omitempty"`
+	// Dalan is what the process of a Dalan tunnel says about its ways through.
+	Dalan *dalan.DalanStatus `json:"dalan,omitempty"`
 }
 
 // DialFunc opens a connection that leaves this server by some path, such as a tunnel.

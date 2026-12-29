@@ -54,6 +54,15 @@ func openPings(ctx context.Context, host string, dials bool, take taker) (*pings
 	return p, nil
 }
 
+// PingProbe says whether this server allows the raw socket that ping needs.
+func PingProbe() error {
+	pc, err := (&net.ListenConfig{}).ListenPacket(context.Background(), "ip4:icmp", "0.0.0.0")
+	if err != nil {
+		return err
+	}
+	return pc.Close()
+}
+
 func (p *pings) read(ctx context.Context, take taker) {
 	kind := byte(echoRequest)
 	if p.dials {

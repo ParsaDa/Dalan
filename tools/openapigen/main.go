@@ -254,6 +254,11 @@ func run(root, outDir string) error {
 			AliasAllow:  setOf(),
 		},
 		{
+			Path:        resolveRel(root, "internal/tunnel/dalan"),
+			StructAllow: setOf("DalanStatus", "DalanWay", "DalanSwitch"),
+			AliasAllow:  setOf(),
+		},
+		{
 			Path:        resolveRel(root, "internal/tunnel/forwarder"),
 			StructAllow: setOf("ForwardingEngine", "ForwardingTransport", "ForwardingSetting"),
 			AliasAllow:  setOf(),

@@ -904,6 +904,29 @@ export interface CurrentUser {
   username: string;
 }
 
+export interface DalanStatus {
+  at: number;
+  ownCertificate: boolean;
+  receiving: string;
+  sending: string;
+  switch?: DalanSwitch | null;
+  ways: DalanWay[];
+}
+
+export interface DalanSwitch {
+  at: number;
+  from: string;
+  sending: boolean;
+  to: string;
+}
+
+export interface DalanWay {
+  connections: number;
+  latencyMs: number;
+  state: string;
+  way: string;
+}
+
 export interface DetachCandidate {
   comment: string;
   email: string;

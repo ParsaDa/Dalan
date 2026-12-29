@@ -16,7 +16,7 @@ import type {
 import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
 import MethodSelect from './MethodSelect';
 import { BACKPACK_FALLBACKS, carriesUdp, takesFallbacks } from './backpackTransports';
-import { isForwarder, requiredSettings } from './forwardingEngines';
+import { isForwarder, requiredSettings, upFrontSettings } from './forwardingEngines';
 import { carriesRelay, isRawCarrier, needsPeerIp } from './rakhshCarriers';
 
 interface Props {
@@ -276,6 +276,7 @@ export default function TunnelEditModal({
             mode={mode}
             method={method}
             pinned={requiredSettings(options)}
+            upFront={upFrontSettings(tunnel.engine)}
           />
         )}
         {rakhsh && (

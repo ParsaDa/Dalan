@@ -49,6 +49,8 @@ file locations when it can answer in one hop.
   over a gVisor userspace netstack, per-inbound reconcile manager, TCP/UDP
   relay into a loopback per-peer-auth SOCKS5 Xray inbound, port-forward
   listeners, per-peer IPv6 egress aliases.
+- `internal/tunnel/dalan/` — the Dalan Tunnel, the panel's own engine, run as `x-ui dalan <file>`: users' streams over
+  HTTPS, UDP on rotating ports and ping; its panel side is `internal/tunnel/forwarder/dalan.go`.
 - `internal/certstore/` — certificate checks, files under `<db folder>/certs`, SNI serving for
   panel/sub HTTPS, ACME over port 80. Stored certificates and keys never go to a node.
 - `internal/pia/` — PIA WireGuard protocol client (auth, signed server list, `/addKey`).

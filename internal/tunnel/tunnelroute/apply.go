@@ -175,7 +175,7 @@ func Routable(t model.ServerTunnel) bool {
 
 // hasRelay leaves out the rows of an engine this version no longer has.
 func hasRelay(engine string) bool {
-	return model.ExternalEngine(engine) || engine == model.TunnelEngineCTunnel
+	return model.ExternalEngine(engine) || engine == model.TunnelEngineCTunnel || engine == model.TunnelEngineDalan
 }
 
 func hasEntry(tunnels []model.ServerTunnel) bool {

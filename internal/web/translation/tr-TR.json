@@ -2909,6 +2909,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS, port değiştiren UDP ve ping. UDP testi için dinleyen sunucuda 19456-20479 UDP portlarını da açın.",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3999,6 +4000,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "Dalan'ın kendi tüneli: alan adınızda HTTPS, engellenirse port değiştiren UDP, başka hiçbir şey geçmezse ping. Yol değişirken kullanıcıların bağlantısı kopmaz.",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4065,19 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "{out} ile gönderiyor, {in} ile alıyor",
+      "both": "İki yön de {way} ile",
+      "switched": "{when} {from} yerine {to} kullanılmaya başlandı",
+      "ownCert": "Bu sunucuda tünelin alan adı için sertifika yok, bu yüzden Dalan kendi sertifikasını yaptı. Daha iyi gizlenmek için Sertifikalar bölümünden bir tane ekleyin.",
+      "state": {
+        "inUse": "kullanımda",
+        "ready": "hazır",
+        "testing": "deneniyor",
+        "stalled": "yanıt yok",
+        "closed": "kapalı"
+      }
     }
   },
   "outbounds": {

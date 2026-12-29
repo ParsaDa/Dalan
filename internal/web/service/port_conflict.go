@@ -398,6 +398,16 @@ func checkPortConflictTx(db *gorm.DB, inbound *model.Inbound, ignoreId int) (*po
 		}
 	}
 
+	if inbound.NodeID == nil && newBits&transportUDP != 0 {
+		owner, err := udpRangeOver(db, inbound.Port)
+		if err != nil {
+			return nil, err
+		}
+		if owner != "" {
+			return nil, common.NewErrorf("port %d is one of the UDP ports of the tunnel %q", inbound.Port, owner)
+		}
+	}
+
 	var candidates []*model.Inbound
 	q := db.Model(model.Inbound{}).Where("port = ?", inbound.Port)
 	if ignoreId > 0 {

@@ -8,6 +8,7 @@ const (
 	TunnelEngineRakhsh   = "rakhsh"
 	TunnelEngineCarrier  = "carrier"
 	TunnelEngineCTunnel  = "ctunnel"
+	TunnelEngineDalan    = "dalan"
 
 	TunnelModeReverse = "reverse"
 	TunnelModeDirect  = "direct"
