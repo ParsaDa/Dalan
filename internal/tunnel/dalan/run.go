@@ -150,11 +150,19 @@ func (t *tunnel) sweep() {
 	}
 }
 
+// taught sets what a session needs to learn the limit of the line.
+func (t *tunnel) taught(s *Session) *Session {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.smart, s.dials = t.cfg.Smart, t.cfg.Dial != ""
+	return s
+}
+
 func (t *tunnel) newSession(id [16]byte) *Session {
 	if t.cfg.Entry {
-		return newSession(id, nil, t.packet)
+		return t.taught(newSession(id, nil, t.packet))
 	}
-	return newSession(id, t.deliver, t.packet)
+	return t.taught(newSession(id, t.deliver, t.packet))
 }
 
 func (t *tunnel) use(s *Session) {
@@ -300,6 +308,11 @@ func (t *tunnel) dial() {
 			for i := range t.cfg.Connections {
 				slots.Go(func() { c.keep(i) })
 			}
+			if t.cfg.Smart {
+				for i := t.cfg.Connections; i < min(t.cfg.Connections*moreTimes, maxConnections); i++ {
+					slots.Go(func() { c.keepExtra(i) })
+				}
+			}
 		}
 		if t.udp != nil {
 			first, count, _ := t.cfg.udpRange()
@@ -401,6 +414,27 @@ func (c *connections) retry(way string, failed *atomic.Pointer[string], connect 
 // keep holds one connection open. One that stalls or carried its share is replaced before it is let go.
 func (c *connections) keep(slot int) {
 	c.sleep(time.Duration(slot) * 30 * time.Millisecond)
+	c.hold(func() bool { return true })
+}
+
+// keepExtra holds one more connection while the limit of the line is so small that each has to go soon.
+func (c *connections) keepExtra(slot int) {
+	for !c.over() {
+		if c.crowded() {
+			c.sleep(time.Duration(slot) * 30 * time.Millisecond)
+			c.hold(c.crowded)
+		}
+		c.sleep(slotCheck)
+	}
+}
+
+func (c *connections) crowded() bool {
+	c.s.mu.Lock()
+	defer c.s.mu.Unlock()
+	return c.s.learner.limit > 0 && c.s.learner.limit < moreBelow
+}
+
+func (c *connections) hold(wanted func() bool) {
 	p := c.open()
 	share := c.share()
 	for p != nil {
@@ -410,8 +444,12 @@ func (c *connections) keep(slot int) {
 			continue
 		case <-time.After(slotCheck):
 		}
+		if !wanted() {
+			c.s.Retire(p)
+			return
+		}
 		c.s.mu.Lock()
-		worn := p.stalled || share > 0 && p.bytes > share
+		worn := c.s.spentShare(p, time.Now()) || share > 0 && p.bytes > share
 		c.s.mu.Unlock()
 		if worn {
 			old := p

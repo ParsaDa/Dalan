@@ -1067,9 +1067,11 @@ export const EXAMPLES: Record<string, unknown> = {
   },
   "DalanStatus": {
     "at": 1766966400,
+    "limitKB": 5120,
     "ownCertificate": false,
     "receiving": "udp",
     "sending": "https",
+    "smart": true,
     "switch": null,
     "ways": [
       {

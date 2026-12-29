@@ -57,6 +57,11 @@ var dalanOptions = []ForwardingSetting{
 		LabelFa: "دامنهٔ سروری که گوش می\u200cدهد. دالان سرتیفیکیت آن را از همین پنل برمی\u200cدارد تا تانل شبیه یک سایت معمولی باشد؛ اگر نباشد خودش یکی می\u200cسازد که راحت\u200cتر شناخته می\u200cشود",
 	},
 	{
+		Key: "smart", Choices: []string{"off", "on"}, Default: "off", Methods: []string{dalanAuto, dalanHTTPS},
+		Label:   "Smart: learn after how much data the filter cuts or slows a connection, and change each connection before that. Turn it on at both ends",
+		LabelFa: "اسمارت: یاد می\u200cگیرد فیلترینگ بعد از چه حجمی اتصال را قطع یا کند می\u200cکند و هر اتصال را قبل از آن عوض می\u200cکند. روی هر دو سرور روشنش کنید",
+	},
+	{
 		Key: "connections", Choices: []string{"4", "8", "16", "32"}, Default: "8", Methods: []string{dalanAuto, dalanHTTPS},
 		Label:   "HTTPS connections kept open",
 		LabelFa: "تعداد اتصال\u200cهای HTTPS که باز می\u200cمانند",
@@ -186,6 +191,7 @@ func renderDalan(p Plan) (string, error) {
 	if slices.Contains(ways, dalanPing) {
 		cfg.PingMbit, _ = strconv.Atoi(dalanOption(p.Transport, p.Options, "pingMbit"))
 	}
+	cfg.Smart = slices.Contains(ways, dalanHTTPS) && dalanOption(p.Transport, p.Options, "smart") == "on"
 	domain, err := dalanDomain(p)
 	if err != nil {
 		return "", err

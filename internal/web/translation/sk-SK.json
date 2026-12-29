@@ -4071,6 +4071,8 @@
       "both": "Oba smery cez {way}",
       "switched": "Zmena z {from} na {to} {when}",
       "ownCert": "Tento server nemá certifikát pre doménu tunela, preto si Dalan vytvoril vlastný. Pre lepšie maskovanie pridajte certifikát v časti Certifikáty.",
+      "limit": "Smart: táto linka preruší alebo spomalí každé spojenie asi po {mb} MB, preto ho Dalan vymení skôr.",
+      "noLimit": "Smart je zapnutý. Zatiaľ sa na tejto linke nenašlo žiadne obmedzenie.",
       "state": {
         "inUse": "používa sa",
         "ready": "pripravené",

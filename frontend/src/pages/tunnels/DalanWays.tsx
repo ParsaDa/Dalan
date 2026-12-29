@@ -57,6 +57,13 @@ export function DalanWays({ status, brief }: { status?: DalanStatus | null; brie
           ))}
         </div>
       )}
+      {status.smart && !brief && (
+        <div style={{ marginTop: 4 }}>
+          {status.limitKB > 0
+            ? t('tunnels.ways.limit', { mb: Number((status.limitKB / 1024).toFixed(1)) })
+            : t('tunnels.ways.noLimit')}
+        </div>
+      )}
       {status.ownCertificate && <div style={{ marginTop: 4 }}>{t('tunnels.ways.ownCert')}</div>}
     </div>
   );

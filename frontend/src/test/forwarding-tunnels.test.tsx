@@ -327,6 +327,8 @@ test('a Dalan tunnel shows the way of each direction, the last change and a miss
       sending: true,
     },
     ownCertificate: true,
+    smart: true,
+    limitKB: 4608,
   };
   openTunnels();
 
@@ -334,6 +336,7 @@ test('a Dalan tunnel shows the way of each direction, the last change and a miss
   expect(text.textContent).toContain('Changed from HTTPS to UDP 3 min. ago');
   expect(text.textContent).toContain('Ping · ready');
   expect(text.textContent).toContain('has no certificate');
+  expect(text.textContent).toContain('cuts or slows each connection after about 4.5 MB');
 });
 
 test('a C-Tunnel tunnel can carry inbounds, and drops the settings of a method that was switched away from', async () => {

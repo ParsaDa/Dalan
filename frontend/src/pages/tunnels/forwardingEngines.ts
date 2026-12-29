@@ -16,7 +16,7 @@ export const FORWARDER_ENGINES = Object.keys(FORWARDER_LABELS) as ForwarderEngin
 export const BUILT_IN_ENGINES: readonly ForwarderEngine[] = ['dalan', 'carrier'];
 
 // Settings worth seeing without opening the advanced list, though they may stay empty.
-const UP_FRONT: Partial<Record<string, string[]>> = { dalan: ['domain'] };
+const UP_FRONT: Partial<Record<string, string[]>> = { dalan: ['domain', 'smart'] };
 export const upFrontSettings = (engine: string | undefined) => UP_FRONT[engine ?? ''] ?? [];
 
 // engineLabel names a tunnel engine the way the panel shows it, for an engine id a tunnel stores.

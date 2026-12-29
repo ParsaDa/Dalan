@@ -46,6 +46,9 @@ type DalanStatus struct {
 	Receiving string       `json:"receiving" example:"udp"`
 	Ways      []DalanWay   `json:"ways"`
 	Switch    *DalanSwitch `json:"switch,omitempty"`
+	// Smart is true when the tunnel learns the limit of the line; LimitKB is what it found, 0 when there is none.
+	Smart   bool  `json:"smart" example:"true"`
+	LimitKB int64 `json:"limitKB" example:"5120"`
 	// OwnCertificate is true when this end listens with a certificate Dalan made, which is no real disguise.
 	OwnCertificate bool `json:"ownCertificate" example:"false"`
 }
@@ -82,7 +85,7 @@ func (s *Session) moved(sending bool, to int) {
 func (s *Session) Ways(uses func(string) bool) DalanStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := DalanStatus{Sending: wayName(s.level), Receiving: wayName(s.peerLevel), Switch: s.switched}
+	st := DalanStatus{Sending: wayName(s.level), Receiving: wayName(s.peerLevel), Switch: s.switched, Smart: s.smart, LimitKB: s.limitKB()}
 	for rank, name := range wayNames {
 		if !uses(name) {
 			continue
@@ -124,7 +127,7 @@ func (t *tunnel) report() {
 	for {
 		s := t.session(0)
 		if s == nil { // not connected yet, or no longer
-			s = &Session{level: ranks, peerLevel: ranks}
+			s = &Session{level: ranks, peerLevel: ranks, smart: t.cfg.Smart}
 		}
 		st := s.Ways(t.cfg.uses)
 		st.At, st.OwnCertificate = time.Now().Unix(), t.cfg.OwnCertificate

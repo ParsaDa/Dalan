@@ -906,9 +906,11 @@ export interface CurrentUser {
 
 export interface DalanStatus {
   at: number;
+  limitKB: number;
   ownCertificate: boolean;
   receiving: string;
   sending: string;
+  smart: boolean;
   switch?: DalanSwitch | null;
   ways: DalanWay[];
 }

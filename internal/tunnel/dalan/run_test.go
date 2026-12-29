@@ -26,6 +26,7 @@ import (
 const (
 	testSecret = "a-secret-long-enough-for-tests"
 	testDomain = "tunnel.example.com"
+	slowRate   = 200 << 10
 )
 
 // freePort stays below the range that outgoing connections take their ports from.
@@ -56,9 +57,11 @@ type gate struct {
 	// after counts bytes a new connection may pass before that.
 	up, down atomic.Bool
 	after    atomic.Int64
-	mu       sync.Mutex
-	conns    []*net.TCPConn
-	total    int
+	// narrow lets each connection pass only slowRate bytes a second after so many bytes.
+	narrow atomic.Int64
+	mu     sync.Mutex
+	conns  []*net.TCPConn
+	total  int
 }
 
 func newGate(t *testing.T, to string) *gate {
@@ -103,7 +106,9 @@ func (g *gate) pass(dst, src net.Conn, deaf *atomic.Bool, passed *atomic.Int64) 
 		if deaf.Load() && passed.Load() >= g.after.Load() {
 			continue
 		}
-		passed.Add(int64(n))
+		if most := g.narrow.Load(); passed.Add(int64(n)) > most && most > 0 {
+			time.Sleep(time.Duration(n) * time.Second / slowRate)
+		}
 		if _, err := dst.Write(b[:n]); err != nil {
 			return
 		}

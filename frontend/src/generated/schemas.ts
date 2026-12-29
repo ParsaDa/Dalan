@@ -3905,6 +3905,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "limitKB": {
+        "example": 5120,
+        "format": "int64",
+        "type": "integer"
+      },
       "ownCertificate": {
         "description": "OwnCertificate is true when this end listens with a certificate Dalan made, which is no real disguise.",
         "example": false,
@@ -3917,6 +3922,11 @@ export const SCHEMAS: Record<string, unknown> = {
       "sending": {
         "example": "https",
         "type": "string"
+      },
+      "smart": {
+        "description": "Smart is true when the tunnel learns the limit of the line; LimitKB is what it found, 0 when there is none.",
+        "example": true,
+        "type": "boolean"
       },
       "switch": {
         "anyOf": [
@@ -3941,9 +3951,11 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "at",
+      "limitKB",
       "ownCertificate",
       "receiving",
       "sending",
+      "smart",
       "ways"
     ],
     "type": "object"

@@ -982,9 +982,11 @@ export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 
 export const DalanStatusSchema = z.object({
   at: z.number().int(),
+  limitKB: z.number().int(),
   ownCertificate: z.boolean(),
   receiving: z.string(),
   sending: z.string(),
+  smart: z.boolean(),
   switch: z.lazy(() => DalanSwitchSchema).nullable().optional(),
   ways: z.array(z.lazy(() => DalanWaySchema)),
 });

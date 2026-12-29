@@ -13,6 +13,7 @@ const (
 const (
 	testSize     = 1200
 	testsPerTick = 8
+	pingSize     = 6 // rank, the limit in KB as uint32, 1 for a path that may pass it
 	firstTests   = 64
 	moreTests    = 4
 	lastTests    = 4096
@@ -37,7 +38,7 @@ func (s *Session) carries(p *path) bool {
 	if !p.passes() {
 		return false
 	}
-	return p.rank == s.level && !p.trial || s.level == ranks
+	return p.rank == s.level && !p.trial && !p.full || s.level == ranks
 }
 
 // relevel finds the best rank with a trusted path. A rank that lost its last one must prove itself again.

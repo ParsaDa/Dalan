@@ -19,6 +19,7 @@ const (
 	recWindow   // stream uint32, offset the sender may reach uint64
 	recDatagram // number uint64, flow uint32, forward uint16, bytes
 	recRetire   // the path gets no new data
+	recWorn     // path uint32, bytes it carried until the line slowed it uint64
 )
 
 const (

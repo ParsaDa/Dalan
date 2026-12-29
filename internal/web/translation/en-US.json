@@ -4071,6 +4071,8 @@
       "both": "Both directions over {way}",
       "switched": "Changed from {from} to {to} {when}",
       "ownCert": "This server has no certificate for the tunnel's domain, so Dalan made one of its own. Add one under Certificates for a better disguise.",
+      "limit": "Smart: this line cuts or slows each connection after about {mb} MB, so Dalan changes it before that.",
+      "noLimit": "Smart is on. No limit found on this line so far.",
       "state": {
         "inUse": "in use",
         "ready": "ready",

@@ -4071,6 +4071,8 @@
       "both": "İki yön de {way} ile",
       "switched": "{when} {from} yerine {to} kullanılmaya başlandı",
       "ownCert": "Bu sunucuda tünelin alan adı için sertifika yok, bu yüzden Dalan kendi sertifikasını yaptı. Daha iyi gizlenmek için Sertifikalar bölümünden bir tane ekleyin.",
+      "limit": "Smart: bu hat her bağlantıyı yaklaşık {mb} MB sonra kesiyor veya yavaşlatıyor, bu yüzden Dalan bağlantıyı daha önce değiştiriyor.",
+      "noLimit": "Smart açık. Bu hatta şimdiye kadar bir sınır bulunmadı.",
       "state": {
         "inUse": "kullanımda",
         "ready": "hazır",

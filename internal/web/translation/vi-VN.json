@@ -4071,6 +4071,8 @@
       "both": "Cả hai chiều qua {way}",
       "switched": "Đã đổi từ {from} sang {to} {when}",
       "ownCert": "Máy chủ này không có chứng chỉ cho tên miền của đường hầm nên Dalan tự tạo một cái. Hãy thêm chứng chỉ trong mục Chứng chỉ để ngụy trang tốt hơn.",
+      "limit": "Smart: đường truyền này ngắt hoặc làm chậm mỗi kết nối sau khoảng {mb} MB, nên Dalan đổi kết nối trước mức đó.",
+      "noLimit": "Smart đang bật. Đến giờ chưa tìm thấy giới hạn nào trên đường truyền này.",
       "state": {
         "inUse": "đang dùng",
         "ready": "sẵn sàng",

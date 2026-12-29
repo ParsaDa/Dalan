@@ -4071,6 +4071,8 @@
       "both": "兩個方向都透過 {way}",
       "switched": "{when}從 {from} 切換到 {to}",
       "ownCert": "此伺服器沒有該隧道網域的憑證，因此 Dalan 自行產生了一個。為了更好地偽裝，請在「憑證」中新增一個。",
+      "limit": "Smart：該線路會在每個連線傳輸約 {mb} MB 後將其切斷或降速，因此 Dalan 會提前更換連線。",
+      "noLimit": "Smart 已開啟。目前尚未發現該線路的限制。",
       "state": {
         "inUse": "使用中",
         "ready": "就緒",

@@ -4071,6 +4071,8 @@
       "both": "Dua arah lewat {way}",
       "switched": "Berganti dari {from} ke {to} {when}",
       "ownCert": "Server ini tidak punya sertifikat untuk domain tunnel, jadi Dalan membuatnya sendiri. Tambahkan satu di Sertifikat agar lebih tersamar.",
+      "limit": "Smart: jalur ini memutus atau memperlambat tiap koneksi setelah sekitar {mb} MB, jadi Dalan menggantinya sebelum itu.",
+      "noLimit": "Smart aktif. Sejauh ini tidak ada batas yang ditemukan di jalur ini.",
       "state": {
         "inUse": "dipakai",
         "ready": "siap",

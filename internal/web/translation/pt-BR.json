@@ -4071,6 +4071,8 @@
       "both": "Os dois sentidos por {way}",
       "switched": "Mudou de {from} para {to} {when}",
       "ownCert": "Este servidor não tem certificado para o domínio do túnel, então o Dalan criou um próprio. Adicione um em Certificados para disfarçar melhor.",
+      "limit": "Smart: esta linha corta ou reduz cada conexão após cerca de {mb} MB, então o Dalan a troca antes disso.",
+      "noLimit": "O Smart está ligado. Até agora nenhum limite foi encontrado nesta linha.",
       "state": {
         "inUse": "em uso",
         "ready": "pronto",

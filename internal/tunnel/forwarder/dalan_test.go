@@ -116,6 +116,27 @@ func TestDalanWaysFollowTheMethodAndItsSwitches(t *testing.T) {
 	}
 }
 
+func TestDalanSmartIsForHTTPSAndOnlyWhenAskedFor(t *testing.T) {
+	for _, tc := range []struct {
+		transport string
+		options   map[string]any
+		want      bool
+	}{
+		{"auto", nil, false},
+		{"auto", map[string]any{"smart": "on"}, true},
+		{"https", map[string]any{"smart": "on"}, true},
+		{"udp", map[string]any{"smart": "on"}, false},
+	} {
+		for _, role := range []string{model.TunnelRolePortal, model.TunnelRoleBridge} { // both ends watch the line
+			tun := dalanTunnel(role, model.TunnelModeReverse)
+			tun.Transport, tun.Options = tc.transport, tc.options
+			if c := renderedDalan(t, tun, "/tunnels"); c.Smart != tc.want {
+				t.Errorf("%s with %v at the %s: smart %v", tc.transport, tc.options, role, c.Smart)
+			}
+		}
+	}
+}
+
 func TestDalanRefusesWhatCannotWork(t *testing.T) {
 	for key, value := range map[string]string{"domain": "https://a.example.com", "udpPorts": "20000-40000"} {
 		tun := dalanTunnel(model.TunnelRolePortal, model.TunnelModeReverse)

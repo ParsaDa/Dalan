@@ -4071,6 +4071,8 @@
       "both": "两个方向都通过 {way}",
       "switched": "{when}从 {from} 切换到 {to}",
       "ownCert": "此服务器没有该隧道域名的证书，因此 Dalan 自行生成了一个。为了更好地伪装，请在“证书”中添加一个。",
+      "limit": "Smart：该线路会在每个连接传输约 {mb} MB 后将其切断或降速，因此 Dalan 会提前更换连接。",
+      "noLimit": "Smart 已开启。目前尚未发现该线路的限制。",
       "state": {
         "inUse": "使用中",
         "ready": "就绪",

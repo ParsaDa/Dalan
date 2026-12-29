@@ -37,9 +37,11 @@ type Config struct {
 	Dial   string `json:"dial,omitempty"`
 	Domain string `json:"domain,omitempty"`
 	// Connections is how many HTTPS connections the dialling end keeps; RotateMB replaces each after so much data.
-	Connections int       `json:"connections,omitempty"`
-	RotateMB    int       `json:"rotateMB,omitempty"`
-	Forwards    []Forward `json:"forwards"`
+	Connections int `json:"connections,omitempty"`
+	RotateMB    int `json:"rotateMB,omitempty"`
+	// Smart learns after how much data the line cuts or slows a connection, and replaces each before that.
+	Smart    bool      `json:"smart,omitempty"`
+	Forwards []Forward `json:"forwards"`
 	// Paths are the ways through, best first; empty means every one that is set up.
 	Paths []string `json:"paths,omitempty"`
 	// UDPPorts is the range the listening end opens, "20000-21023"; UDPHop is how many packets one pair carries.

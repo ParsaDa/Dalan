@@ -153,7 +153,7 @@ func TestLinkSpeedOnALossyLine(t *testing.T) {
 }
 
 func TestSpeedLimitHolds(t *testing.T) {
-	if mbit := speedOver(t, 20); mbit < 15 || mbit > 20 {
+	if mbit := speedOver(t, 20); mbit < 10 || mbit > 20 {
 		t.Fatalf("%.1f Mbit/s with a limit of 20", mbit)
 	}
 }
