@@ -31,7 +31,7 @@ const (
 	statusGone   = 2
 )
 
-var errNoAnswer = errors.New("no answer over UDP: the ports may be closed or filtered")
+var errNoAnswer = errors.New("no answer: this way may be filtered or closed")
 
 func derive(secret, salt []byte, info string, n int) []byte {
 	b, _ := hkdf.Key(sha256.New, secret, salt, info, n) // fails only for lengths far beyond ours
@@ -88,19 +88,19 @@ func newSalt() []byte {
 	return b
 }
 
-// udpLinks passes packets to the links of one end.
-type udpLinks struct {
+// linkSet passes packets to the links of one end.
+type linkSet struct {
 	mu    sync.RWMutex
 	links []*link
 }
 
-func (u *udpLinks) add(l *link) {
+func (u *linkSet) add(l *link) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.links = append([]*link{l}, u.links...)
 }
 
-func (u *udpLinks) remove(l *link) {
+func (u *linkSet) remove(l *link) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	for i, x := range u.links {
@@ -111,7 +111,7 @@ func (u *udpLinks) remove(l *link) {
 	}
 }
 
-func (u *udpLinks) receive(b []byte) bool {
+func (u *linkSet) receive(b []byte) bool {
 	u.mu.RLock()
 	links := u.links
 	u.mu.RUnlock()
@@ -137,22 +137,22 @@ type try struct {
 	at   time.Time
 }
 
-// udpDialler greets the listening end from its own ports.
-type udpDialler struct {
+// dialler greets the listening end.
+type dialler struct {
 	secret  string
 	hop     int
-	own     *ports
-	links   udpLinks
+	own     wires
+	links   linkSet
 	mu      sync.Mutex
 	waiting chan []byte
 }
 
-func newUDPDialler(ctx context.Context, secret string, hop int) (*udpDialler, error) {
-	d := &udpDialler{secret: secret, hop: hop}
+func newDialler(secret string, hop int, open func(taker) (wires, error)) (*dialler, error) {
+	d := &dialler{secret: secret, hop: hop}
 	var err error
-	d.own, err = openPorts(ctx, "", 30000+mrand.IntN(30000), dialPorts, func(b []byte, _ netip.AddrPort) {
+	d.own, err = open(func(b []byte, _ netip.AddrPort) bool {
 		if d.links.receive(b) {
-			return
+			return true
 		}
 		d.mu.Lock()
 		defer d.mu.Unlock()
@@ -162,11 +162,12 @@ func newUDPDialler(ctx context.Context, secret string, hop int) (*udpDialler, er
 			default:
 			}
 		}
+		return false
 	})
 	return d, err
 }
 
-func (d *udpDialler) greet(ctx context.Context, host string, first, count int, h hello) (*newRoute, error) {
+func (d *dialler) greet(ctx context.Context, host string, first, count int, h hello) (*newRoute, error) {
 	addrs, err := (&net.Resolver{}).LookupNetIP(ctx, "ip4", host)
 	if err != nil {
 		return nil, err
@@ -189,7 +190,7 @@ func (d *udpDialler) greet(ctx context.Context, host string, first, count int, h
 		}
 		t := try{newSalt(), key, time.Now()}
 		tries = append(tries, t)
-		plain := append(append(key.PublicKey().Bytes(), h.bytes()...), d.own.set.bytes()...)
+		plain := append(append(key.PublicKey().Bytes(), h.bytes()...), d.own.open().bytes()...)
 		d.own.sendAny(sealGreeting(d.secret, t.salt, nil, "dalan hello", plain), netip.AddrPortFrom(peer, uint16(first+mrand.IntN(count))))
 	wait:
 		for {
@@ -210,7 +211,7 @@ func (d *udpDialler) greet(ctx context.Context, host string, first, count int, h
 	}
 }
 
-func (d *udpDialler) answer(b []byte, tries []try, peer netip.Addr) (*newRoute, error) {
+func (d *dialler) answer(b []byte, tries []try, peer netip.Addr) (*newRoute, error) {
 	for _, t := range tries {
 		salt, plain, ok := openGreeting(d.secret, b, t.salt, "dalan answer")
 		if !ok || len(plain) < 33 {
@@ -228,15 +229,15 @@ func (d *udpDialler) answer(b []byte, tries []try, peer netip.Addr) (*newRoute, 
 	return nil, nil
 }
 
-// udpListener answers greetings. A link counts only once the dialling end has used it, so a copied greeting
+// answerer answers greetings. A link counts only once the dialling end has used it, so a copied greeting
 // changes nothing.
-type udpListener struct {
+type answerer struct {
 	secret string
 	hop    int
 	known  func(hello) bool
-	joined func(*udpLinks, *newRoute, []byte)
-	own    *ports
-	links  udpLinks
+	joined func(*linkSet, *newRoute, []byte)
+	own    wires
+	links  linkSet
 
 	mu      sync.Mutex
 	pending []pendingRoute
@@ -248,32 +249,35 @@ type pendingRoute struct {
 	at time.Time
 }
 
-func newUDPListener(ctx context.Context, host, secret string, first, count, hop int, known func(hello) bool, joined func(*udpLinks, *newRoute, []byte)) (*udpListener, error) {
-	u := &udpListener{secret: secret, hop: hop, known: known, joined: joined, salts: [2]map[string]struct{}{{}, {}}}
+func newAnswerer(secret string, hop int, open func(taker) (wires, error), known func(hello) bool, joined func(*linkSet, *newRoute, []byte)) (*answerer, error) {
+	u := &answerer{secret: secret, hop: hop, known: known, joined: joined, salts: [2]map[string]struct{}{{}, {}}}
 	ready := make(chan struct{})
 	var err error
-	u.own, err = openPorts(ctx, host, first, count, func(b []byte, from netip.AddrPort) {
+	u.own, err = open(func(b []byte, from netip.AddrPort) bool {
 		<-ready
-		u.take(b, from)
+		return u.take(b, from)
 	})
 	close(ready)
 	return u, err
 }
 
-func (u *udpListener) take(b []byte, from netip.AddrPort) {
+func (u *answerer) take(b []byte, from netip.AddrPort) bool {
 	if u.links.receive(b) {
-		return
+		return true
 	}
 	if r := u.promote(b); r != nil {
 		u.joined(&u.links, r, b)
-		return
+		return true
 	}
-	if salt, plain, ok := openGreeting(u.secret, b, nil, "dalan hello"); ok && u.fresh(salt) {
-		u.reply(salt, plain, from)
+	salt, plain, ok := openGreeting(u.secret, b, nil, "dalan hello")
+	if !ok || !u.fresh(salt) {
+		return false
 	}
+	u.reply(salt, plain, from)
+	return true
 }
 
-func (u *udpListener) promote(b []byte) *newRoute {
+func (u *answerer) promote(b []byte) *newRoute {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	for i, p := range u.pending {
@@ -286,7 +290,7 @@ func (u *udpListener) promote(b []byte) *newRoute {
 }
 
 // fresh says whether a salt is new; a greeting that somebody recorded is not answered again.
-func (u *udpListener) fresh(salt []byte) bool {
+func (u *answerer) fresh(salt []byte) bool {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	k := string(salt)
@@ -302,7 +306,7 @@ func (u *udpListener) fresh(salt []byte) bool {
 	return true
 }
 
-func (u *udpListener) reply(theirs, plain []byte, from netip.AddrPort) {
+func (u *answerer) reply(theirs, plain []byte, from netip.AddrPort) {
 	if len(plain) < 32+helloSize {
 		return
 	}
@@ -329,6 +333,6 @@ func (u *udpListener) reply(theirs, plain []byte, from netip.AddrPort) {
 		u.pending = append(u.pending, pendingRoute{r, now})
 		u.mu.Unlock()
 	}
-	answer := append(append(key.PublicKey().Bytes(), status), u.own.set.bytes()...)
+	answer := append(append(key.PublicKey().Bytes(), status), u.own.open().bytes()...)
 	u.own.sendAny(sealGreeting(u.secret, salt, theirs, "dalan answer", answer), from)
 }

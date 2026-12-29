@@ -6,6 +6,7 @@ import "time"
 const (
 	rankHTTPS = iota
 	rankUDP
+	rankPing
 	ranks
 )
 

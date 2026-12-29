@@ -159,6 +159,13 @@ func newLink(keys linkKeys, rtt time.Duration, send func([]byte), deliver func(b
 	return l
 }
 
+// atMost caps the speed; 0 is no cap.
+func (l *link) atMost(bytesPerSecond float64) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.rate.limit = bytesPerSecond
+}
+
 func (l *link) poke() {
 	select {
 	case l.wake <- struct{}{}:

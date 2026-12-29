@@ -64,13 +64,24 @@ func readPortSet(b []byte) (s portSet, ok bool) {
 	return s, any
 }
 
+// wires carry packets to the other end: many UDP ports, or ping.
+type wires interface {
+	open() portSet
+	sendAny(b []byte, to netip.AddrPort)
+	route(peer netip.Addr, open portSet, hop int) func([]byte)
+	Close()
+}
+
+// taker gets each packet that arrived and says whether it came from the other end.
+type taker func(b []byte, from netip.AddrPort) bool
+
 // ports are the UDP sockets of one end. It listens on all of them and sends from all of them.
 type ports struct {
 	set   portSet
 	socks []*net.UDPConn
 }
 
-func openPorts(ctx context.Context, host string, first, count int, take func([]byte, netip.AddrPort)) (*ports, error) {
+func openPorts(ctx context.Context, host string, first, count int, take taker) (*ports, error) {
 	p := &ports{set: portSet{first: uint16(first), open: make([]bool, count)}}
 	for i := range count {
 		pc, err := (&net.ListenConfig{}).ListenPacket(ctx, "udp4", net.JoinHostPort(host, fmt.Sprint(first+i)))
@@ -103,6 +114,8 @@ func openPorts(ctx context.Context, host string, first, count int, take func([]b
 	}
 	return p, nil
 }
+
+func (p *ports) open() portSet { return p.set }
 
 func (p *ports) Close() {
 	for _, c := range p.socks {

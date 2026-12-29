@@ -33,7 +33,7 @@ func TestPairsAreNotReused(t *testing.T) {
 func freeRange(t *testing.T, count int) int {
 	t.Helper()
 	for first := 21000; first < 60000; first += count {
-		p, err := openPorts(context.Background(), "127.0.0.1", first, count, func([]byte, netip.AddrPort) {})
+		p, err := openPorts(context.Background(), "127.0.0.1", first, count, func([]byte, netip.AddrPort) bool { return true })
 		if err != nil {
 			continue
 		}
@@ -53,7 +53,7 @@ func TestBusyPortIsSkipped(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer busy.Close()
-	p, err := openPorts(context.Background(), "127.0.0.1", first, 8, func([]byte, netip.AddrPort) {})
+	p, err := openPorts(context.Background(), "127.0.0.1", first, 8, func([]byte, netip.AddrPort) bool { return true })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,13 +69,15 @@ func TestGreeting(t *testing.T) {
 	defer cancel()
 	first := freeRange(t, 16)
 	var joined atomic.Int32
-	u, err := newUDPListener(ctx, "127.0.0.1", testSecret, first, 16, 4, func(h hello) bool { return h.First },
-		func(*udpLinks, *newRoute, []byte) { joined.Add(1) })
+	u, err := newAnswerer(testSecret, 4, func(take taker) (wires, error) { return openPorts(ctx, "127.0.0.1", first, 16, take) }, func(h hello) bool { return h.First },
+		func(*linkSet, *newRoute, []byte) { joined.Add(1) })
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer u.own.Close()
-	d, err := newUDPDialler(ctx, testSecret, 4)
+	d, err := newDialler(testSecret, 4, func(take taker) (wires, error) {
+		return openPorts(ctx, "", freeRange(t, 64), 64, take)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +115,7 @@ func TestGreeting(t *testing.T) {
 		return err == nil
 	}
 	h := hello{Session: [16]byte{4}, Path: 1, First: true}
-	plain := append(append(bytes.Repeat([]byte{9}, 32), h.bytes()...), d.own.set.bytes()...)
+	plain := append(append(bytes.Repeat([]byte{9}, 32), h.bytes()...), d.own.open().bytes()...)
 	good := sealGreeting(testSecret, newSalt(), nil, "dalan hello", plain)
 	if !answered(good) {
 		t.Fatal("a right greeting got no answer")

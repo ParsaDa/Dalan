@@ -28,6 +28,7 @@ var cruise = [8]float64{1.25, 0.75, 1, 1, 1, 1, 1, 1}
 // rate sets the speed from what arrives, in the manner of BBR. Loss alone never slows it: on filtered lines
 // packets vanish whether the line is full or not.
 type rate struct {
+	limit     float64 // bytes per second, 0 for none
 	state     rateState
 	inFlight  int
 	delivered int64
@@ -79,9 +80,12 @@ func (r *rate) gain() float64 {
 func (r *rate) pace() float64 {
 	bw := r.bandwidth()
 	if bw == 0 {
-		return startGain * startWindow / max(r.srtt, 10*time.Millisecond).Seconds()
+		bw = startWindow / max(r.srtt, 10*time.Millisecond).Seconds()
 	}
-	return r.gain() * bw
+	if p := r.gain() * bw; r.limit == 0 || p < r.limit {
+		return p
+	}
+	return r.limit
 }
 
 // window is how much may be under way unconfirmed.

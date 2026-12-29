@@ -26,8 +26,8 @@ func (w wire) Write(p []byte) (int, error) {
 	return w.Conn.Write(p)
 }
 
-// wires joins two sessions with a loopback TCP connection.
-func wires(t *testing.T) (a, b wire) {
+// tcpPair joins two sessions with a loopback TCP connection.
+func tcpPair(t *testing.T) (a, b wire) {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -60,7 +60,7 @@ func newPair(t *testing.T, onStream func(*Stream), onDatagram func(uint32, uint1
 
 func (p *pair) join(t *testing.T) wire {
 	t.Helper()
-	a, b := wires(t)
+	a, b := tcpPair(t)
 	p.next++
 	p.entry.Attach(p.next, a)
 	p.exit.Attach(p.next, b)
@@ -270,7 +270,7 @@ func TestOnePathStaysFreeOfDownloads(t *testing.T) {
 	p := newPair(t, echo, nil)
 	sent := make([]atomic.Int64, 3)
 	for i := range sent {
-		a, b := wires(t)
+		a, b := tcpPair(t)
 		p.entry.Attach(uint32(i+1), counted{a, &sent[i]})
 		p.exit.Attach(uint32(i+1), b)
 	}

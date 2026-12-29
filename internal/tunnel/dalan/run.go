@@ -26,7 +26,8 @@ type tunnel struct {
 	cfg   Config
 	ctx   context.Context
 	flows *flows
-	udp   *udpDialler
+	udp   *dialler
+	ping  *dialler
 
 	mu      sync.Mutex
 	current *Session
@@ -74,12 +75,23 @@ func Run(ctx context.Context, c Config) error {
 	go t.sweep()
 	if c.Dial != "" {
 		if c.uses(pathUDP) {
-			d, err := newUDPDialler(ctx, c.Secret, c.hop())
+			d, err := newDialler(c.Secret, c.hop(), func(take taker) (wires, error) {
+				return openPorts(ctx, "", 30000+mrand.IntN(30000), dialPorts, take)
+			})
 			if err != nil {
 				return err
 			}
 			t.udp = d
 			defer d.own.Close()
+		}
+		if c.uses(pathPing) {
+			d, err := newDialler(c.Secret, 0, func(take taker) (wires, error) { return openPings(ctx, "", true, take) })
+			if err == nil {
+				t.ping = d
+				defer d.own.Close()
+			} else if err = t.withoutPing(err); err != nil {
+				return err
+			}
 		}
 		t.dial()
 		return nil
@@ -90,6 +102,14 @@ func Run(ctx context.Context, c Config) error {
 			return err
 		}
 		defer stop()
+	}
+	if c.uses(pathPing) {
+		stop, err := t.listenPing()
+		if err == nil {
+			defer stop()
+		} else if err = t.withoutPing(err); err != nil {
+			return err
+		}
 	}
 	if !c.uses(pathHTTPS) {
 		<-ctx.Done()
@@ -215,9 +235,30 @@ func (t *tunnel) listenUDP() (stop func(), err error) {
 	if err != nil {
 		return nil, err
 	}
-	u, err := newUDPListener(t.ctx, host, t.cfg.Secret, first, count, t.cfg.hop(), t.known, func(links *udpLinks, r *newRoute, packet []byte) {
+	return t.answer(rankUDP, func(take taker) (wires, error) { return openPorts(t.ctx, host, first, count, take) })
+}
+
+func (t *tunnel) listenPing() (stop func(), err error) {
+	host, _, err := net.SplitHostPort(t.cfg.Listen)
+	if err != nil {
+		return nil, err
+	}
+	return t.answer(rankPing, func(take taker) (wires, error) { return openPings(t.ctx, host, false, take) })
+}
+
+// withoutPing goes on with the other ways when a server does not allow raw sockets.
+func (t *tunnel) withoutPing(err error) error {
+	if !t.cfg.uses(pathHTTPS) && !t.cfg.uses(pathUDP) {
+		return fmt.Errorf("ping cannot be used: %w", err)
+	}
+	say("ping cannot be used: " + err.Error())
+	return nil
+}
+
+func (t *tunnel) answer(rank int, open func(taker) (wires, error)) (stop func(), err error) {
+	u, err := newAnswerer(t.cfg.Secret, t.cfg.hop(), open, t.known, func(links *linkSet, r *newRoute, packet []byte) {
 		if s := t.sessionOf(r.h); s != nil {
-			attachUDP(s, r, links).link.Receive(packet)
+			t.attachLink(s, rank, r, links).link.Receive(packet)
 		}
 	})
 	if err != nil {
@@ -226,10 +267,13 @@ func (t *tunnel) listenUDP() (stop func(), err error) {
 	return u.own.Close, nil
 }
 
-func attachUDP(s *Session, r *newRoute, links *udpLinks) *path {
-	p := s.AttachLink(r.h.Path, rankUDP, func(deliver func(byte, []byte), acked func([]*frame)) *link {
+func (t *tunnel) attachLink(s *Session, rank int, r *newRoute, links *linkSet) *path {
+	p := s.AttachLink(r.h.Path, rank, func(deliver func(byte, []byte), acked func([]*frame)) *link {
 		return newLink(r.keys, r.rtt, r.send, deliver, acked)
 	})
+	if rank == rankPing {
+		p.link.atMost(float64(t.cfg.PingMbit) * 1e6 / 8)
+	}
 	links.add(p.link)
 	go func() {
 		<-p.gone
@@ -253,7 +297,11 @@ func (t *tunnel) dial() {
 			}
 		}
 		if t.udp != nil {
-			slots.Go(c.keepUDP)
+			first, count, _ := t.cfg.udpRange()
+			slots.Go(func() { c.keepLink("UDP", rankUDP, t.udp, first, count) })
+		}
+		if t.ping != nil {
+			slots.Go(func() { c.keepLink("Ping", rankPing, t.ping, 1, 1) })
 		}
 		slots.Wait()
 		stop()
@@ -263,13 +311,12 @@ func (t *tunnel) dial() {
 
 // connections are what the dialling end keeps open for one session.
 type connections struct {
-	t         *tunnel
-	s         *Session
-	next      atomic.Uint32
-	joined    atomic.Bool
-	usable    sync.Once
-	failed    atomic.Pointer[string]
-	failedUDP atomic.Pointer[string]
+	t      *tunnel
+	s      *Session
+	next   atomic.Uint32
+	joined atomic.Bool
+	usable sync.Once
+	failed atomic.Pointer[string]
 }
 
 func (c *connections) over() bool {
@@ -302,16 +349,16 @@ func (c *connections) open() *path {
 	})
 }
 
-func (c *connections) keepUDP() {
+func (c *connections) keepLink(way string, rank int, d *dialler, first, count int) {
 	host, _, _ := net.SplitHostPort(c.t.cfg.Dial)
-	first, count, _ := c.t.cfg.udpRange()
+	var failed atomic.Pointer[string]
 	for {
-		p := c.retry("UDP", &c.failedUDP, func(h hello) (*path, error) {
-			r, err := c.t.udp.greet(c.t.ctx, host, first, count, h)
+		p := c.retry(way, &failed, func(h hello) (*path, error) {
+			r, err := d.greet(c.t.ctx, host, first, count, h)
 			if err != nil {
 				return nil, err
 			}
-			return attachUDP(c.s, r, &c.t.udp.links), nil
+			return c.t.attachLink(c.s, rank, r, &d.links), nil
 		})
 		if p == nil {
 			return

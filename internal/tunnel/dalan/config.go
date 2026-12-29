@@ -14,8 +14,10 @@ const (
 	maxConnections     = 64
 	minSecret          = 16
 
-	pathHTTPS = "https"
-	pathUDP   = "udp"
+	pathHTTPS   = "https"
+	pathUDP     = "udp"
+	pathPing    = "ping"
+	maxPingMbit = 1000
 )
 
 // Forward is a port the entry end opens and the address the exit end delivers it to.
@@ -43,6 +45,8 @@ type Config struct {
 	// UDPPorts is the range the listening end opens, "20000-21023"; UDPHop is how many packets one pair carries.
 	UDPPorts string `json:"udpPorts,omitempty"`
 	UDPHop   int    `json:"udpHop,omitempty"`
+	// PingMbit is how fast ping may send, since a flood of it draws attention; 0 leaves ping out.
+	PingMbit int `json:"pingMbit,omitempty"`
 }
 
 // Load reads the file of one end.
@@ -70,17 +74,20 @@ func (c Config) Validate() error {
 		return errors.New("one end listens and the other dials: set listen or dial")
 	}
 	for _, p := range c.Paths {
-		if p != pathHTTPS && p != pathUDP {
+		if p != pathHTTPS && p != pathUDP && p != pathPing {
 			return fmt.Errorf("unknown path %q", p)
 		}
 	}
-	if !c.uses(pathHTTPS) && !c.uses(pathUDP) {
+	if !c.uses(pathHTTPS) && !c.uses(pathUDP) && !c.uses(pathPing) {
 		return errors.New("the tunnel has no path")
 	}
 	if c.UDPPorts != "" {
 		if _, _, err := c.udpRange(); err != nil {
 			return err
 		}
+	}
+	if c.PingMbit < 0 || c.PingMbit > maxPingMbit {
+		return fmt.Errorf("pingMbit must be 0 to %d", maxPingMbit)
 	}
 	if c.UDPHop < 0 {
 		return errors.New("udpHop cannot be negative")
@@ -115,7 +122,7 @@ func (c Config) Validate() error {
 }
 
 func (c Config) uses(path string) bool {
-	if path == pathUDP && c.UDPPorts == "" {
+	if path == pathUDP && c.UDPPorts == "" || path == pathPing && c.PingMbit == 0 {
 		return false
 	}
 	return len(c.Paths) == 0 || slices.Contains(c.Paths, path)

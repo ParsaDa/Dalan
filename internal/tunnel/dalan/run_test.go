@@ -404,6 +404,7 @@ func TestConfigRejects(t *testing.T) {
 		"not a range":  func(c *Config) { c.UDPPorts = "20000" },
 		"1 to 1024":    func(c *Config) { c.UDPPorts = "20000-21024" },
 		"udpHop":       func(c *Config) { c.UDPHop = -1 },
+		"pingMbit":     func(c *Config) { c.PingMbit = 1001 },
 		"no port":      func(c *Config) { c.Forwards = nil },
 		"forward 1":    func(c *Config) { c.Entry = true },
 	} {
@@ -443,11 +444,16 @@ func steady(c net.Conn, stop <-chan struct{}) (longest time.Duration, err error)
 	}
 }
 
-func TestDownloadContinuesOverUDP(t *testing.T) {
-	for _, way := range []string{"both", "up", "down"} {
+func TestDownloadContinues(t *testing.T) {
+	for _, way := range []string{"both", "up", "down", "ping"} {
 		t.Run(way, func(t *testing.T) {
 			e := newEnds(t, 4)
-			e.withUDP(t)
+			if way == "ping" {
+				needPing(t)
+				e.withPing()
+			} else {
+				e.withUDP(t)
+			}
 			start(t, e.entry)
 			start(t, e.exit)
 			c, small := dialUser(t, e.user), dialUser(t, e.user)

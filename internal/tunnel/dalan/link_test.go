@@ -117,12 +117,15 @@ func TestLinkDeliversOverABadLine(t *testing.T) {
 	}
 }
 
-func TestLinkSpeedOnALossyLine(t *testing.T) {
+// speedOver measures a link on a line of 100 Mbit/s with 3 % loss.
+func speedOver(t *testing.T, limit float64) float64 {
+	t.Helper()
 	ka, kb := testKeys()
 	there, back := newLine(100, 0.03, 0), newLine(100, 0.03, 0)
 	var arrived atomic.Int64
 	rx := newLink(kb, 40*time.Millisecond, back.send, func(_ byte, b []byte) { arrived.Add(int64(len(b))) }, func([]*frame) {})
 	tx := newLink(ka, 40*time.Millisecond, there.send, func(byte, []byte) {}, func([]*frame) {})
+	tx.atMost(limit * 1e6 / 8)
 	there.join(func(b []byte) { rx.Receive(b) })
 	back.join(func(b []byte) { tx.Receive(b) })
 	defer rx.Close()
@@ -140,8 +143,18 @@ func TestLinkSpeedOnALossyLine(t *testing.T) {
 	mbit := float64(arrived.Load()-before) * 8 / 3e6
 	_ = tx.Close()
 	t.Logf("%.1f Mbit/s", mbit)
-	if mbit < 60 {
+	return mbit
+}
+
+func TestLinkSpeedOnALossyLine(t *testing.T) {
+	if mbit := speedOver(t, 0); mbit < 60 {
 		t.Fatalf("%.1f Mbit/s on a line of 100 with 3%% loss", mbit)
+	}
+}
+
+func TestSpeedLimitHolds(t *testing.T) {
+	if mbit := speedOver(t, 20); mbit < 15 || mbit > 20 {
+		t.Fatalf("%.1f Mbit/s with a limit of 20", mbit)
 	}
 }
 
