@@ -7,13 +7,16 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"io"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,30 +28,37 @@ const (
 	testDomain = "tunnel.example.com"
 )
 
+// freePort stays below the range that outgoing connections take their ports from.
 func freePort(t *testing.T, network string) string {
 	t.Helper()
-	if network == "udp" {
-		pc, err := net.ListenPacket("udp", "127.0.0.1:0")
-		if err != nil {
-			t.Fatal(err)
+	for range 100 {
+		addr := fmt.Sprintf("127.0.0.1:%d", 10000+rand.IntN(9000))
+		var c io.Closer
+		var err error
+		if network == "udp" {
+			c, err = net.ListenPacket("udp", addr)
+		} else {
+			c, err = net.Listen("tcp", addr)
 		}
-		defer pc.Close()
-		return pc.LocalAddr().String()
+		if err == nil {
+			_ = c.Close()
+			return addr
+		}
 	}
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer l.Close()
-	return l.Addr().String()
+	t.Fatal("no free port")
+	return ""
 }
 
 // gate stands between the two ends and can reset every connection at once.
 type gate struct {
-	addr  string
-	mu    sync.Mutex
-	conns []*net.TCPConn
-	total int
+	addr string
+	// deaf drops what comes from the dialler (up) or the listener (down) while the connections stay open;
+	// after counts bytes a new connection may pass before that.
+	up, down atomic.Bool
+	after    atomic.Int64
+	mu       sync.Mutex
+	conns    []*net.TCPConn
+	total    int
 }
 
 func newGate(t *testing.T, to string) *gate {
@@ -74,11 +84,30 @@ func newGate(t *testing.T, to string) *gate {
 			g.conns = append(g.conns, in.(*net.TCPConn), out.(*net.TCPConn))
 			g.total++
 			g.mu.Unlock()
-			go func() { _, _ = io.Copy(in, out); _ = in.Close() }()
-			go func() { _, _ = io.Copy(out, in); _ = out.Close() }()
+			var passed atomic.Int64
+			go g.pass(in, out, &g.down, &passed)
+			go g.pass(out, in, &g.up, &passed)
 		}
 	}()
 	return g
+}
+
+func (g *gate) pass(dst, src net.Conn, deaf *atomic.Bool, passed *atomic.Int64) {
+	defer dst.Close()
+	b := make([]byte, 32<<10)
+	for {
+		n, err := src.Read(b)
+		if err != nil {
+			return
+		}
+		if deaf.Load() && passed.Load() >= g.after.Load() {
+			continue
+		}
+		passed.Add(int64(n))
+		if _, err := dst.Write(b[:n]); err != nil {
+			return
+		}
+	}
 }
 
 func (g *gate) cut() {
@@ -364,19 +393,95 @@ func TestConfigRejects(t *testing.T) {
 		t.Fatal(err)
 	}
 	for want, change := range map[string]func(*Config){
-		"secret":      func(c *Config) { c.Secret = "short" },
-		"listen or":   func(c *Config) { c.Listen = ":443" },
-		"certificate": func(c *Config) { c.Dial, c.Listen = "", ":443" },
-		"domain":      func(c *Config) { c.Domain = "" },
-		"connections": func(c *Config) { c.Connections = 65 },
-		"rotateMB":    func(c *Config) { c.RotateMB = -1 },
-		"no port":     func(c *Config) { c.Forwards = nil },
-		"forward 1":   func(c *Config) { c.Entry = true },
+		"secret":       func(c *Config) { c.Secret = "short" },
+		"listen or":    func(c *Config) { c.Listen = ":443" },
+		"certificate":  func(c *Config) { c.Dial, c.Listen = "", ":443" },
+		"domain":       func(c *Config) { c.Domain = "" },
+		"connections":  func(c *Config) { c.Connections = 65 },
+		"rotateMB":     func(c *Config) { c.RotateMB = -1 },
+		"unknown path": func(c *Config) { c.Paths = []string{"quic"} },
+		"no path":      func(c *Config) { c.Paths = []string{pathUDP} },
+		"not a range":  func(c *Config) { c.UDPPorts = "20000" },
+		"1 to 1024":    func(c *Config) { c.UDPPorts = "20000-21024" },
+		"udpHop":       func(c *Config) { c.UDPHop = -1 },
+		"no port":      func(c *Config) { c.Forwards = nil },
+		"forward 1":    func(c *Config) { c.Entry = true },
 	} {
 		c := good
 		change(&c)
 		if err := c.Validate(); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("want an error about %q, got %v", want, err)
 		}
+	}
+}
+
+// withUDP opens the second way through, past the gate.
+func (e *ends) withUDP(t *testing.T) {
+	t.Helper()
+	first := freeRange(t, 64)
+	e.entry.UDPPorts = fmt.Sprintf("%d-%d", first, first+63)
+	e.exit.UDPPorts = e.entry.UDPPorts
+}
+
+// steady sends one byte at a time through c and returns the longest wait for an echo until stop.
+func steady(c net.Conn, stop <-chan struct{}) (longest time.Duration, err error) {
+	b := make([]byte, 1)
+	for {
+		select {
+		case <-stop:
+			return longest, nil
+		case <-time.After(5 * time.Millisecond):
+		}
+		start := time.Now()
+		if _, err := c.Write(b); err != nil {
+			return longest, err
+		}
+		if _, err := io.ReadFull(c, b); err != nil {
+			return longest, err
+		}
+		longest = max(longest, time.Since(start))
+	}
+}
+
+func TestDownloadContinuesOverUDP(t *testing.T) {
+	for _, way := range []string{"both", "up", "down"} {
+		t.Run(way, func(t *testing.T) {
+			e := newEnds(t, 4)
+			e.withUDP(t)
+			start(t, e.entry)
+			start(t, e.exit)
+			c, small := dialUser(t, e.user), dialUser(t, e.user)
+			echoes(t, c, noise(1<<20), nil)
+			stop := make(chan struct{})
+			type result struct {
+				longest time.Duration
+				err     error
+			}
+			got := make(chan result, 1)
+			go func() { l, err := steady(small, stop); got <- result{l, err} }()
+			echoes(t, c, noise(96<<20), func() {
+				time.Sleep(50 * time.Millisecond)
+				e.gate.up.Store(way != "down")
+				e.gate.down.Store(way != "up")
+			})
+			time.Sleep(time.Second)
+			close(stop)
+			if r := <-got; r.err != nil || r.longest > 2*time.Second {
+				t.Fatalf("a user waited %v, err=%v", r.longest, r.err)
+			}
+		})
+	}
+}
+
+func TestUDPAlone(t *testing.T) {
+	e := newEnds(t, 1)
+	e.withUDP(t)
+	e.entry.Paths, e.exit.Paths = []string{"udp"}, []string{"udp"}
+	e.entry.Cert, e.entry.Key = "", ""
+	start(t, e.entry)
+	start(t, e.exit)
+	echoes(t, dialUser(t, e.user), noise(16<<20), nil)
+	if n := e.gate.opened(); n != 0 {
+		t.Fatalf("%d HTTPS connections were made", n)
 	}
 }

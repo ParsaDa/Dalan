@@ -280,3 +280,69 @@ func TestOnePathStaysFreeOfDownloads(t *testing.T) {
 		t.Fatalf("the quiet path carried %d bytes of a download and the others %d", quiet, rest)
 	}
 }
+
+// packets joins two sessions with a link over a perfect line.
+func (p *pair) packets(t *testing.T) (a, b *path) {
+	t.Helper()
+	ka, kb := testKeys()
+	there, back := newLine(400, 0, 0), newLine(400, 0, 0)
+	there.delay, back.delay = time.Millisecond, time.Millisecond
+	p.next++
+	a = p.entry.AttachLink(p.next, rankUDP, func(d func(byte, []byte), f func([]*frame)) *link { return newLink(ka, 0, there.send, d, f) })
+	b = p.exit.AttachLink(p.next, rankUDP, func(d func(byte, []byte), f func([]*frame)) *link { return newLink(kb, 0, back.send, d, f) })
+	there.join(func(x []byte) { b.link.Receive(x) })
+	back.join(func(x []byte) { a.link.Receive(x) })
+	return a, b
+}
+
+func levelOf(s *Session) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.level
+}
+
+func waitLevel(t *testing.T, s *Session, want int, within time.Duration) {
+	t.Helper()
+	for end := time.Now().Add(within); levelOf(s) != want; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("data goes over rank %d after %v, want %d", levelOf(s), within, want)
+		}
+	}
+}
+
+func TestBetterWayHasToProveItself(t *testing.T) {
+	p := newPair(t, echo, nil)
+	p.packets(t)
+	first := p.join(t)
+	waitLevel(t, p.entry, rankHTTPS, time.Second)
+	_ = first.Close()
+	waitLevel(t, p.entry, rankUDP, time.Second)
+
+	quiet := p.join(t) // connects, passes a little and then nothing, as behind a filter that counts packets
+	time.Sleep(50 * time.Millisecond)
+	quiet.silent.Store(true)
+	for end := time.Now().Add(1500 * time.Millisecond); time.Now().Before(end); time.Sleep(time.Millisecond) {
+		if levelOf(p.entry) != rankUDP {
+			t.Fatal("data went back to a way that passes nothing")
+		}
+	}
+	p.join(t)
+	waitLevel(t, p.entry, rankHTTPS, 5*time.Second)
+	roundTrip(t, p, noise(4<<20), nil)
+}
+
+// A filter that cuts each connection after a few packets lets every fresh one look good for a moment.
+func TestFreshConnectionsDoNotHideAWayThatIsCut(t *testing.T) {
+	p := newPair(t, echo, nil)
+	p.packets(t)
+	for end := time.Now().Add(6 * time.Second); time.Now().Before(end); {
+		c := p.join(t)
+		time.Sleep(200 * time.Millisecond)
+		c.silent.Store(true)
+		if levelOf(p.entry) == rankUDP {
+			roundTrip(t, p, noise(1<<20), nil)
+			return
+		}
+	}
+	t.Fatal("data stayed on connections that all go silent")
+}

@@ -52,6 +52,10 @@ func (h hello) bytes() []byte {
 
 const helloSize = 16 + 4 + 1
 
+func readHelloBytes(b []byte) hello {
+	return hello{Session: [16]byte(b), Path: binary.BigEndian.Uint32(b[16:]), First: b[20] == 1}
+}
+
 // proof binds a message to the shared secret and to this one TLS connection, so nobody can use it on another.
 func proof(secret string, exported []byte, who string, msg []byte) []byte {
 	m := hmac.New(sha256.New, []byte(secret))
@@ -180,9 +184,7 @@ func readHello(r *http.Request, secret string) (h hello, exported []byte, ok boo
 	if !hmac.Equal(token[helloSize:], proof(secret, exported, "dialer", msg)) {
 		return h, nil, false
 	}
-	copy(h.Session[:], msg)
-	h.Path, h.First = binary.BigEndian.Uint32(msg[16:]), msg[20] == 1
-	return h, exported, true
+	return readHelloBytes(msg), exported, true
 }
 
 // newHTTPSServer answers visitors with a site and the other end of the tunnel with a path. join returns nil

@@ -6,12 +6,16 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"slices"
 )
 
 const (
 	defaultConnections = 8
 	maxConnections     = 64
 	minSecret          = 16
+
+	pathHTTPS = "https"
+	pathUDP   = "udp"
 )
 
 // Forward is a port the entry end opens and the address the exit end delivers it to.
@@ -34,6 +38,11 @@ type Config struct {
 	Connections int       `json:"connections,omitempty"`
 	RotateMB    int       `json:"rotateMB,omitempty"`
 	Forwards    []Forward `json:"forwards"`
+	// Paths are the ways through, best first; empty means every one that is set up.
+	Paths []string `json:"paths,omitempty"`
+	// UDPPorts is the range the listening end opens, "20000-21023"; UDPHop is how many packets one pair carries.
+	UDPPorts string `json:"udpPorts,omitempty"`
+	UDPHop   int    `json:"udpHop,omitempty"`
 }
 
 // Load reads the file of one end.
@@ -60,10 +69,26 @@ func (c Config) Validate() error {
 	if (c.Listen == "") == (c.Dial == "") {
 		return errors.New("one end listens and the other dials: set listen or dial")
 	}
-	if c.Listen != "" && (c.Cert == "" || c.Key == "") {
+	for _, p := range c.Paths {
+		if p != pathHTTPS && p != pathUDP {
+			return fmt.Errorf("unknown path %q", p)
+		}
+	}
+	if !c.uses(pathHTTPS) && !c.uses(pathUDP) {
+		return errors.New("the tunnel has no path")
+	}
+	if c.UDPPorts != "" {
+		if _, _, err := c.udpRange(); err != nil {
+			return err
+		}
+	}
+	if c.UDPHop < 0 {
+		return errors.New("udpHop cannot be negative")
+	}
+	if c.Listen != "" && c.uses(pathHTTPS) && (c.Cert == "" || c.Key == "") {
 		return errors.New("the end that listens needs a certificate and its key")
 	}
-	if c.Dial != "" {
+	if c.Dial != "" && c.uses(pathHTTPS) {
 		if c.Domain == "" {
 			return errors.New("the end that dials needs the domain of the other")
 		}
@@ -87,4 +112,30 @@ func (c Config) Validate() error {
 		}
 	}
 	return nil
+}
+
+func (c Config) uses(path string) bool {
+	if path == pathUDP && c.UDPPorts == "" {
+		return false
+	}
+	return len(c.Paths) == 0 || slices.Contains(c.Paths, path)
+}
+
+func (c Config) udpRange() (first, count int, err error) {
+	var last int
+	if n, err := fmt.Sscanf(c.UDPPorts, "%d-%d", &first, &last); n != 2 || err != nil {
+		return 0, 0, fmt.Errorf("udpPorts %q is not a range such as 20000-21023", c.UDPPorts)
+	}
+	count = last - first + 1
+	if first < 1 || last > 65535 || count < 1 || count > maxPorts {
+		return 0, 0, fmt.Errorf("udpPorts must be 1 to %d ports", maxPorts)
+	}
+	return first, count, nil
+}
+
+func (c Config) hop() int {
+	if c.UDPHop == 0 {
+		return defaultHop
+	}
+	return c.UDPHop
 }

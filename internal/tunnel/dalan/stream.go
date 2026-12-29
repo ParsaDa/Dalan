@@ -227,7 +227,7 @@ func (st *Stream) widen() {
 		return
 	}
 	now := time.Now()
-	if now.Sub(st.grew) < 500*time.Millisecond && st.window < lastWindow {
+	if now.Sub(st.grew) < max(500*time.Millisecond, 6*st.s.rtt()) && st.window < lastWindow {
 		st.window *= 2
 	}
 	st.grew = now

@@ -47,6 +47,12 @@ type sent struct {
 // exactly which of them did.
 type path struct {
 	id       uint32
+	rank     int
+	link     *link
+	out      map[*frame]time.Time
+	trial    bool
+	tested   int
+	testDue  int
 	conn     io.ReadWriteCloser
 	fifo     []sent
 	acked    uint64
@@ -80,12 +86,14 @@ type Session struct {
 	again    []*frame
 	copies   []*frame
 	dgrams   dgramQueue
-	arrived  dgramWindow
+	arrived  seenWindow
 	acks     map[uint32]*path
 	ackNow   bool
 	ackTimer bool
 	inFlight int
 	alone    time.Time
+	level    int
+	trust    [ranks]trust
 	closed   bool
 	done     chan struct{}
 }
@@ -93,8 +101,9 @@ type Session struct {
 func newSession(id [16]byte, onStream func(*Stream), onDatagram func(uint32, uint16, []byte)) *Session {
 	s := &Session{
 		id: id, onStream: onStream, onDatagram: onDatagram, paths: map[uint32]*path{}, streams: map[uint32]*Stream{},
-		acks: map[uint32]*path{}, alone: time.Now(), done: make(chan struct{}),
+		acks: map[uint32]*path{}, alone: time.Now(), level: ranks, done: make(chan struct{}),
 	}
+	s.arrived.bits = make([]uint64, dgramRemembered/64)
 	s.wake = sync.NewCond(&s.mu)
 	go s.watch()
 	return s
@@ -123,7 +132,38 @@ func (s *Session) Close() {
 
 // Attach gives the session one more connection to use. The path's gone channel closes when it is lost.
 func (s *Session) Attach(id uint32, conn io.ReadWriteCloser) *path {
-	p := &path{id: id, conn: conn, progress: time.Now(), pingDue: true, gone: make(chan struct{})}
+	p := newPath(id, rankHTTPS)
+	p.conn = conn
+	if s.attach(p) {
+		go s.send(p)
+		go s.receive(p)
+	}
+	return p
+}
+
+// AttachLink is Attach for a path of packets. Its records come through deliver, its arrivals through acked.
+func (s *Session) AttachLink(id uint32, rank int, build func(deliver func(byte, []byte), acked func([]*frame)) *link) *path {
+	p := newPath(id, rank)
+	p.out = map[*frame]time.Time{}
+	p.link = build(func(kind byte, body []byte) { s.arrive(p, kind, body) }, func(done []*frame) { s.delivered(p, done) })
+	p.conn = linkCloser{p.link}
+	if s.attach(p) {
+		go s.send(p)
+	}
+	return p
+}
+
+type linkCloser struct{ *link }
+
+func (linkCloser) Read([]byte) (int, error)  { return 0, io.EOF }
+func (linkCloser) Write([]byte) (int, error) { return 0, errClosed }
+
+func newPath(id uint32, rank int) *path {
+	return &path{id: id, rank: rank, progress: time.Now(), pingDue: true, gone: make(chan struct{})}
+}
+
+func (s *Session) attach(p *path) bool {
+	id, conn := p.id, p.conn
 	s.mu.Lock()
 	if old := s.paths[id]; old != nil {
 		s.drop(old)
@@ -133,14 +173,14 @@ func (s *Session) Attach(id uint32, conn io.ReadWriteCloser) *path {
 		close(p.gone)
 		_ = conn.Close()
 		s.mu.Unlock()
-		return p
+		return false
 	}
+	p.trial = s.trust[p.rank].need > 0
 	s.paths[id] = p
+	s.relevel()
 	s.wake.Broadcast()
 	s.mu.Unlock()
-	go s.send(p)
-	go s.receive(p)
-	return p
+	return true
 }
 
 // drop forgets a path and queues what it did not deliver.
@@ -148,6 +188,7 @@ func (s *Session) drop(p *path) {
 	if p.dead {
 		return
 	}
+	broke := !p.stalled && !p.retired
 	p.dead = true
 	close(p.gone)
 	_ = p.conn.Close()
@@ -155,6 +196,10 @@ func (s *Session) drop(p *path) {
 	delete(s.acks, p.id)
 	s.resend(p)
 	p.fifo = nil
+	if broke {
+		s.failed(p)
+	}
+	s.relevel()
 	if len(s.paths) == 0 {
 		s.alone = time.Now()
 	}
@@ -176,15 +221,33 @@ func (s *Session) resend(p *path) {
 			s.again = append(s.again, e.f)
 		}
 	}
+	if p.link == nil {
+		return
+	}
+	for f := range p.out {
+		if repeats(f.buf[3]) && !f.acked && !f.queued {
+			f.queued = true
+			s.again = append(s.again, f)
+		}
+	}
+	clear(p.out)
+	p.waiting = 0
+	p.link.forget()
+}
+
+// repeats tells records of the session from those that speak of one path or one moment only.
+func repeats(kind byte) bool {
+	return kind == recOpen || kind == recData || kind == recFin || kind == recReset || kind == recWindow
 }
 
 func (s *Session) send(p *path) {
 	var batch []byte
+	var recs []outgoing
 	for {
 		s.mu.Lock()
 		for {
-			batch = s.next(p, batch[:0])
-			if p.dead || len(batch) > 0 {
+			batch, recs = s.next(p, batch[:0], recs[:0])
+			if p.dead || len(batch)+len(recs) > 0 {
 				break
 			}
 			s.wake.Wait()
@@ -195,7 +258,14 @@ func (s *Session) send(p *path) {
 		if dead {
 			return
 		}
-		if _, err := p.conn.Write(batch); err != nil {
+		var err error
+		if p.link != nil {
+			err = p.link.Write(recs)
+		} else {
+			_, err = p.conn.Write(batch)
+		}
+		clear(recs)
+		if err != nil {
 			s.lose(p)
 			return
 		}
@@ -208,13 +278,32 @@ func (s *Session) lose(p *path) {
 	s.drop(p)
 }
 
-// next fills batch with what path p should send now: reports, then data to repeat, small packets and streams.
-func (s *Session) next(p *path, batch []byte) []byte {
+// next gives what path p should send now: reports, then data to repeat, small packets and streams. A link
+// takes them as records, a connection as one batch.
+func (s *Session) next(p *path, batch []byte, recs []outgoing) ([]byte, []outgoing) {
 	if p.dead {
-		return batch
+		return batch, recs
 	}
-	now := time.Now()
+	now, size := time.Now(), 0
 	put := func(f *frame, buf []byte, asks bool) {
+		size += len(buf)
+		if p.link != nil && buf[3] != recDatagram {
+			if f == nil {
+				f = &frame{buf: buf}
+			}
+			if _, again := p.out[f]; again {
+				return
+			}
+			if p.waiting == 0 && !p.stalled {
+				p.progress = now
+			}
+			p.out[f] = now
+			p.waiting = len(p.out)
+		}
+		if p.link != nil {
+			recs = append(recs, outgoing{f, buf})
+			return
+		}
 		if asks {
 			if p.waiting == 0 {
 				p.progress = now
@@ -242,8 +331,11 @@ func (s *Session) next(p *path, batch []byte) []byte {
 		p.byeDue = false
 		put(nil, seal(record(recRetire, 0)), true)
 	}
-	if p.stalled || p.retired {
-		return batch
+	for ; p.testDue > 0; p.testDue-- {
+		put(nil, seal(append(record(recPing, testSize), make([]byte, testSize)...)), true)
+	}
+	if p.stalled || p.retired || !s.carries(p) {
+		return batch, recs
 	}
 	give := func(f *frame) {
 		f.path = p.id
@@ -257,9 +349,9 @@ func (s *Session) next(p *path, batch []byte) []byte {
 	}
 	clear(s.control)
 	s.control = s.control[:0]
-	s.again = s.take(s.again, &batch, func(f *frame) bool { f.queued = false; give(f); return true })
+	s.again = s.take(s.again, &size, func(f *frame) bool { f.queued = false; give(f); return true })
 	quiet := s.quiet()
-	s.copies = s.take(s.copies, &batch, func(f *frame) bool {
+	s.copies = s.take(s.copies, &size, func(f *frame) bool {
 		if f.path == p.id && s.choices() > 1 || quiet != nil && f.path != quiet.id && p != quiet {
 			return false
 		}
@@ -268,9 +360,13 @@ func (s *Session) next(p *path, batch []byte) []byte {
 	})
 	s.dgrams.take(p.id, s.choices() > 1, func(buf []byte) bool {
 		put(nil, buf, true)
-		return len(batch) < batchBytes
+		return size < batchBytes
 	})
-	for len(batch) < batchBytes && s.inFlight < maxInFlight {
+	full := batchBytes
+	if p.link != nil {
+		full = linkQueue
+	}
+	for size < full && s.inFlight < maxInFlight {
 		st := s.pick(p == quiet)
 		if st == nil {
 			break
@@ -288,7 +384,7 @@ func (s *Session) next(p *path, batch []byte) []byte {
 		}
 		s.ready = append(s.ready, st)
 	}
-	return batch
+	return batch, recs
 }
 
 // quiet is the path kept free of downloads: a lost packet of a download holds up all that follows it on the
@@ -299,7 +395,7 @@ func (s *Session) quiet() *path {
 	}
 	var first *path
 	for _, p := range s.paths {
-		if !p.stalled && !p.retired && (first == nil || p.id < first.id) {
+		if s.carries(p) && p.link == nil && (first == nil || p.id < first.id) {
 			first = p
 		}
 	}
@@ -319,10 +415,10 @@ func (s *Session) pick(small bool) *Stream {
 }
 
 // take offers the frames of a queue until the batch is full and returns those that stay.
-func (s *Session) take(q []*frame, batch *[]byte, offer func(*frame) bool) []*frame {
+func (s *Session) take(q []*frame, size *int, offer func(*frame) bool) []*frame {
 	keep := q[:0]
 	for i, f := range q {
-		if len(*batch) >= batchBytes {
+		if *size >= batchBytes {
 			keep = append(keep, q[i:]...)
 			break
 		}
@@ -338,7 +434,7 @@ func (s *Session) take(q []*frame, batch *[]byte, offer func(*frame) bool) []*fr
 func (s *Session) choices() int {
 	n := 0
 	for _, p := range s.paths {
-		if !p.stalled && !p.retired {
+		if s.carries(p) {
 			n++
 		}
 	}
@@ -346,6 +442,9 @@ func (s *Session) choices() int {
 }
 
 func (s *Session) oweAck(p *path) {
+	if p.link != nil { // a link reports for itself
+		return
+	}
 	s.acks[p.id] = p
 	if s.ackTimer {
 		return
@@ -368,22 +467,29 @@ func (s *Session) receive(p *path) {
 			s.lose(p)
 			return
 		}
-		s.mu.Lock()
-		p.received++
-		p.bytes += int64(len(body))
-		if kind != recAck { // reports of reports would never end
-			s.oweAck(p)
-		}
-		after, ok := s.handle(p, kind, body)
-		s.mu.Unlock()
-		if !ok {
-			s.lose(p)
+		if !s.arrive(p, kind, body) {
 			return
 		}
-		if after != nil {
-			after()
-		}
 	}
+}
+
+func (s *Session) arrive(p *path, kind byte, body []byte) bool {
+	s.mu.Lock()
+	p.received++
+	p.bytes += int64(len(body))
+	if kind != recAck && p.link == nil { // reports of reports would never end
+		s.oweAck(p)
+	}
+	after, ok := s.handle(p, kind, body)
+	s.mu.Unlock()
+	if !ok {
+		s.lose(p)
+		return false
+	}
+	if after != nil {
+		after()
+	}
+	return true
 }
 
 func (s *Session) handle(p *path, kind byte, b []byte) (after func(), ok bool) {
@@ -442,20 +548,51 @@ func (s *Session) confirm(p *path, count uint64) bool {
 	for _, e := range p.fifo[:n] {
 		if e.asks {
 			p.waiting--
+			p.tested++
 			p.measure(now.Sub(e.at))
 		}
-		if e.f != nil && !e.f.acked {
-			e.f.acked = true
-			if e.f.buf[3] == recData {
-				s.inFlight -= len(e.f.buf)
-			}
-		}
+		s.settle(e.f)
 	}
 	clear(p.fifo[:n])
-	p.fifo, p.acked, p.progress = p.fifo[n:], count, now
-	p.stalled = false
-	s.wake.Broadcast()
+	p.fifo, p.acked = p.fifo[n:], count
+	s.works(p, now)
 	return true
+}
+
+func (s *Session) settle(f *frame) {
+	if f != nil && !f.acked {
+		f.acked = true
+		if f.buf[3] == recData {
+			s.inFlight -= len(f.buf)
+		}
+	}
+}
+
+// delivered is confirm for a link, which knows each record that arrived.
+func (s *Session) delivered(p *path, done []*frame) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	for _, f := range done {
+		if at, ok := p.out[f]; ok {
+			p.measure(now.Sub(at))
+			p.tested++
+			delete(p.out, f)
+		}
+		s.settle(f)
+	}
+	p.waiting = len(p.out)
+	s.works(p, now)
+}
+
+// works notes that data arrived over a path; one on trial is trusted after enough of it.
+func (s *Session) works(p *path, now time.Time) {
+	p.progress, p.stalled = now, false
+	if p.trial && p.tested >= s.trust[p.rank].need {
+		p.trial = false
+	}
+	s.relevel()
+	s.wake.Broadcast()
 }
 
 func (p *path) measure(d time.Duration) {
@@ -522,13 +659,18 @@ func (s *Session) check(now time.Time, ping bool) bool {
 	}
 	for _, p := range s.paths {
 		p.pingDue = p.pingDue || ping
-		if p.waiting == 0 {
+		if p.trial && !p.stalled {
+			p.testDue = min(testsPerTick, s.trust[p.rank].need)
+		}
+		if p.waiting == 0 && !p.stalled {
 			continue
 		}
 		quiet := now.Sub(p.progress)
 		if !p.stalled && quiet > max(stallAfter, 4*p.rtt) {
-			p.stalled = true
+			p.stalled, p.tested = true, 0
 			s.resend(p)
+			s.failed(p)
+			s.relevel()
 			s.reportAgain()
 		}
 		if quiet > deadAfter {

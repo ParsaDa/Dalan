@@ -26,9 +26,11 @@ type tunnel struct {
 	cfg   Config
 	ctx   context.Context
 	flows *flows
+	udp   *udpDialler
 
 	mu      sync.Mutex
 	current *Session
+	joining sync.Mutex
 	changed chan struct{}
 }
 
@@ -71,7 +73,26 @@ func Run(ctx context.Context, c Config) error {
 	}
 	go t.sweep()
 	if c.Dial != "" {
+		if c.uses(pathUDP) {
+			d, err := newUDPDialler(ctx, c.Secret, c.hop())
+			if err != nil {
+				return err
+			}
+			t.udp = d
+			defer d.own.Close()
+		}
 		t.dial()
+		return nil
+	}
+	if c.uses(pathUDP) {
+		stop, err := t.listenUDP()
+		if err != nil {
+			return err
+		}
+		defer stop()
+	}
+	if !c.uses(pathHTTPS) {
+		<-ctx.Done()
 		return nil
 	}
 	conf, err := certstore.ServerConfig(c.Cert, c.Key)
@@ -158,6 +179,21 @@ func (t *tunnel) session(wait time.Duration) *Session {
 // join finds the session a new connection belongs to at the listening end. A new number means that the other
 // end started again, so what the old session held is over.
 func (t *tunnel) join(h hello) func(net.Conn) {
+	s := t.sessionOf(h)
+	if s == nil {
+		return nil
+	}
+	return func(c net.Conn) { s.Attach(h.Path, c) }
+}
+
+func (t *tunnel) known(h hello) bool {
+	s := t.session(0)
+	return h.First || s != nil && s.id == h.Session
+}
+
+func (t *tunnel) sessionOf(h hello) *Session {
+	t.joining.Lock()
+	defer t.joining.Unlock()
 	s := t.session(0)
 	if s == nil || s.id != h.Session {
 		if !h.First {
@@ -167,7 +203,39 @@ func (t *tunnel) join(h hello) func(net.Conn) {
 		t.use(s)
 		say("the other end connected")
 	}
-	return func(c net.Conn) { s.Attach(h.Path, c) }
+	return s
+}
+
+func (t *tunnel) listenUDP() (stop func(), err error) {
+	first, count, err := t.cfg.udpRange()
+	if err != nil {
+		return nil, err
+	}
+	host, _, err := net.SplitHostPort(t.cfg.Listen)
+	if err != nil {
+		return nil, err
+	}
+	u, err := newUDPListener(t.ctx, host, t.cfg.Secret, first, count, t.cfg.hop(), t.known, func(links *udpLinks, r *newRoute, packet []byte) {
+		if s := t.sessionOf(r.h); s != nil {
+			attachUDP(s, r, links).link.Receive(packet)
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	return u.own.Close, nil
+}
+
+func attachUDP(s *Session, r *newRoute, links *udpLinks) *path {
+	p := s.AttachLink(r.h.Path, rankUDP, func(deliver func(byte, []byte), acked func([]*frame)) *link {
+		return newLink(r.keys, r.rtt, r.send, deliver, acked)
+	})
+	links.add(p.link)
+	go func() {
+		<-p.gone
+		links.remove(p.link)
+	}()
+	return p
 }
 
 // dial keeps a session with its connections until the tunnel stops.
@@ -179,8 +247,13 @@ func (t *tunnel) dial() {
 		stop := context.AfterFunc(t.ctx, s.Close)
 		c := &connections{t: t, s: s}
 		var slots sync.WaitGroup
-		for i := range t.cfg.Connections {
-			slots.Go(func() { c.keep(i) })
+		if t.cfg.uses(pathHTTPS) {
+			for i := range t.cfg.Connections {
+				slots.Go(func() { c.keep(i) })
+			}
+		}
+		if t.udp != nil {
+			slots.Go(c.keepUDP)
 		}
 		slots.Wait()
 		stop()
@@ -190,12 +263,13 @@ func (t *tunnel) dial() {
 
 // connections are what the dialling end keeps open for one session.
 type connections struct {
-	t      *tunnel
-	s      *Session
-	next   atomic.Uint32
-	joined atomic.Bool
-	usable sync.Once
-	failed atomic.Pointer[string]
+	t         *tunnel
+	s         *Session
+	next      atomic.Uint32
+	joined    atomic.Bool
+	usable    sync.Once
+	failed    atomic.Pointer[string]
+	failedUDP atomic.Pointer[string]
 }
 
 func (c *connections) over() bool {
@@ -219,24 +293,52 @@ func (c *connections) sleep(d time.Duration) {
 
 // open dials until it has a path; nil means that the session is over.
 func (c *connections) open() *path {
+	return c.retry("HTTPS", &c.failed, func(h hello) (*path, error) {
+		conn, err := dialHTTPS(c.t.ctx, c.t.cfg.Dial, c.t.cfg.Domain, c.t.cfg.Secret, h)
+		if err != nil {
+			return nil, err
+		}
+		return c.s.Attach(h.Path, conn), nil
+	})
+}
+
+func (c *connections) keepUDP() {
+	host, _, _ := net.SplitHostPort(c.t.cfg.Dial)
+	first, count, _ := c.t.cfg.udpRange()
+	for {
+		p := c.retry("UDP", &c.failedUDP, func(h hello) (*path, error) {
+			r, err := c.t.udp.greet(c.t.ctx, host, first, count, h)
+			if err != nil {
+				return nil, err
+			}
+			return attachUDP(c.s, r, &c.t.udp.links), nil
+		})
+		if p == nil {
+			return
+		}
+		<-p.gone
+	}
+}
+
+func (c *connections) retry(way string, failed *atomic.Pointer[string], connect func(hello) (*path, error)) *path {
 	retry := firstRetry
 	for !c.over() {
 		h := hello{Session: c.s.id, Path: c.next.Add(1), First: !c.joined.Load()}
-		conn, err := dialHTTPS(c.t.ctx, c.t.cfg.Dial, c.t.cfg.Domain, c.t.cfg.Secret, h)
+		p, err := connect(h)
 		if err == nil {
 			c.joined.Store(true)
-			p := c.s.Attach(h.Path, conn)
-			c.usable.Do(func() { c.t.use(c.s); say("connected to " + c.t.cfg.Dial) })
-			c.failed.Store(nil)
+			c.usable.Do(func() { c.t.use(c.s) })
+			say(way + " connected to " + c.t.cfg.Dial)
+			failed.Store(nil)
 			return p
 		}
 		if errors.Is(err, errSessionGone) {
 			c.s.Close()
 			return nil
 		}
-		if msg, old := err.Error(), c.failed.Load(); c.t.ctx.Err() == nil && (old == nil || *old != msg) {
-			c.failed.Store(&msg)
-			say("cannot connect: " + msg)
+		if msg, old := err.Error(), failed.Load(); c.t.ctx.Err() == nil && (old == nil || *old != msg) {
+			failed.Store(&msg)
+			say(way + " cannot connect: " + msg)
 		}
 		c.sleep(retry/2 + mrand.N(retry))
 		retry = min(retry*2, lastRetry)

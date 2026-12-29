@@ -4,7 +4,7 @@ import "encoding/binary"
 
 const (
 	dgramQueued     = 2048
-	dgramWindowBits = 8192
+	dgramRemembered = 8192
 	// smallDatagram is the largest packet sent over two paths: games and calls, not downloads.
 	smallDatagram = 400
 )
@@ -62,26 +62,29 @@ func (s *Session) SendDatagram(flow uint32, forward uint16, p []byte) {
 	s.wake.Broadcast()
 }
 
-// dgramWindow says whether a packet number is new, over the last dgramWindowBits numbers.
-type dgramWindow struct {
+// seenWindow remembers which numbers came, over as many of the newest as it has bits.
+type seenWindow struct {
 	top  uint64
-	bits [dgramWindowBits / 64]uint64
+	bits []uint64
 }
 
-func (w *dgramWindow) first(n uint64) bool {
-	if n+dgramWindowBits <= w.top {
+func (w *seenWindow) size() uint64 { return uint64(len(w.bits)) * 64 }
+
+func (w *seenWindow) has(n uint64) bool {
+	return n+w.size() <= w.top || n <= w.top && w.bits[n%w.size()/64]&(1<<(n%64)) != 0
+}
+
+// first notes a number and says whether it is new.
+func (w *seenWindow) first(n uint64) bool {
+	if w.has(n) {
 		return false
 	}
 	if n > w.top {
-		for i := max(w.top+1, n-min(n, dgramWindowBits-1)); i <= n; i++ {
-			w.bits[i%dgramWindowBits/64] &^= 1 << (i % 64)
+		for i := max(w.top+1, n-min(n, w.size()-1)); i <= n; i++ {
+			w.bits[i%w.size()/64] &^= 1 << (i % 64)
 		}
 		w.top = n
 	}
-	word, bit := &w.bits[n%dgramWindowBits/64], uint64(1)<<(n%64)
-	if *word&bit != 0 {
-		return false
-	}
-	*word |= bit
+	w.bits[n%w.size()/64] |= 1 << (n % 64)
 	return true
 }
