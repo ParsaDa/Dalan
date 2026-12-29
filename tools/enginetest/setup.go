@@ -203,6 +203,17 @@ func check(ctx context.Context, p Plan, side string, out io.Writer) bool {
 	for _, port := range []int{entryPort, exitPort} {
 		say(fmt.Sprintf("TCP 127.0.0.1:%d", port), tcp(fmt.Sprintf("127.0.0.1:%d", port)), true)
 	}
+	for _, name := range []string{"tcp_congestion_control", "icmp_echo_ignore_all"} {
+		b, _ := os.ReadFile("/proc/sys/net/ipv4/" + name)
+		fmt.Fprintf(out, "%-22s %s\n", name, bytes.TrimSpace(b))
+	}
+	if side == sideAbroad {
+		first, err := p.probePort()
+		if err == nil {
+			err = udpFree(ctx, fmt.Sprintf("%d-%d", first, first))
+		}
+		say(fmt.Sprintf("UDP %d (for probe)", first), err, true)
+	}
 	if side == sideIran {
 		say(fmt.Sprintf("TCP %d", backPort), tcp(fmt.Sprintf("0.0.0.0:%d", backPort)), true)
 		for _, port := range webPorts {

@@ -83,19 +83,23 @@ func play(ctx context.Context, p Plan, side string, t turn) (Result, error) {
 	if err != nil {
 		return r, err
 	}
-	call := caller{fmt.Sprintf("127.0.0.1:%d", entryPort), p.Secret}
+	call := caller{addr: fmt.Sprintf("127.0.0.1:%d", entryPort), secret: p.Secret}
+	straight := t.engine == noTunnel || t.engine == noTunnelBBR
+	if t.engine == noTunnelBBR {
+		call.control = useBBR
+	}
 	if side == sideAbroad {
 		at := fmt.Sprintf("127.0.0.1:%d", exitPort)
-		if t.engine == noTunnel {
+		if straight {
 			at = fmt.Sprintf("0.0.0.0:%d", p.Port)
 		}
-		ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", at)
+		ln, err := (&net.ListenConfig{Control: call.control}).Listen(ctx, "tcp", at)
 		if err != nil {
 			return r, err
 		}
 		defer ln.Close()
 		go serve(ln, p.Secret)
-	} else if t.engine == noTunnel {
+	} else if straight {
 		call.addr = net.JoinHostPort(p.Abroad, strconv.Itoa(p.Port))
 	}
 	block := func() {}

@@ -25,7 +25,9 @@ import (
 const usage = `enginetest init   -iran IP -abroad IP -domain NAME [-port 8443] [-udp 20480-21503] [-dir kit]
 enginetest check  -side iran|abroad
 enginetest run    -side iran|abroad -start 2026-12-29T19:30:00Z [-rounds 3]
-enginetest report results-iran.jsonl`
+enginetest probe  -side iran|abroad -start 2026-12-29T19:30:00Z [-rounds 6] [-every 4h] [-kinds tls,udp]
+enginetest report results-iran.jsonl
+enginetest report probe-iran.jsonl probe-abroad.jsonl`
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -59,8 +61,11 @@ func do(ctx context.Context, args []string) error {
 		}
 		return dalan.Run(ctx, c)
 	case "report":
+		if len(args) == 3 {
+			return reportProbeFiles(args[1], args[2])
+		}
 		if len(args) != 2 {
-			return errors.New("report needs a results file")
+			return errors.New("report needs a results file, or the probe files of both sides")
 		}
 		f, err := os.Open(args[1])
 		if err != nil {
@@ -87,12 +92,14 @@ func do(ctx context.Context, args []string) error {
 			return err
 		}
 		return initKit(ctx, p)
-	case "check", "run":
+	case "check", "run", "probe":
 	default:
 		return errors.New("usage:\n" + usage)
 	}
 	start := fs.String("start", "", "UTC time of the first engine, the same on both servers")
-	rounds := fs.Int("rounds", 3, "how often every engine is tested")
+	rounds := fs.Int("rounds", 3, "how often every engine or kind of connection is tested")
+	every := fs.Duration("every", 4*time.Hour, "probe: time from one round to the next")
+	kinds := fs.String("kinds", strings.Join(usualKinds, ","), "probe: kinds of connection, of "+strings.Join(probeKinds, ", "))
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -119,13 +126,28 @@ func do(ctx context.Context, args []string) error {
 	if time.Until(at) < 0 {
 		return errors.New("-start has passed, give both servers a later time")
 	}
+	turns, probes := timetable(p.Engines, *rounds, at), probeTimetable(strings.Split(*kinds, ","), *rounds, *every, at)
 	name := p.path("results-" + *side + ".jsonl")
+	if args[0] == "probe" {
+		for _, k := range strings.Split(*kinds, ",") {
+			if !slices.Contains(probeKinds, k) {
+				return fmt.Errorf("no kind %q, there are %s", k, strings.Join(probeKinds, ", "))
+			}
+		}
+		if len(probes) == 0 || *every < time.Duration(len(probes) / *rounds)*probeSlot {
+			return errors.New("-every is shorter than one round")
+		}
+		name = p.path("probe-" + *side + ".jsonl")
+	}
 	f, err := os.OpenFile(name, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	turns := timetable(p.Engines, *rounds, at)
+	if args[0] == "probe" {
+		fmt.Printf("%d tests, over at %s\n", len(probes), probes[len(probes)-1].at.Add(probeSlot).UTC().Format(time.RFC3339))
+		return runProbes(ctx, p, *side, probes, f)
+	}
 	fmt.Printf("%d tests, over at %s\n", len(turns), turns[len(turns)-1].at.Add(slot).UTC().Format(time.RFC3339))
 	return run(ctx, p, *side, turns, f)
 }

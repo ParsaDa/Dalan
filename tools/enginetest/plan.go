@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/dalan"
 )
 
 const (
@@ -78,6 +80,12 @@ func (p Plan) validate() error {
 		}
 	}
 	return nil
+}
+
+// probePort is the one UDP port both servers use when the filter is probed.
+func (p Plan) probePort() (int, error) {
+	first, _, err := dalan.ParseUDPPorts(p.UDPPorts)
+	return first, err
 }
 
 func (p Plan) path(name string) string { return filepath.Join(p.dir, name) }

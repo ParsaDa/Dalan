@@ -12,13 +12,14 @@ import (
 
 const (
 	noTunnel      = "no-tunnel"
+	noTunnelBBR   = "no-tunnel-bbr"
 	dalanFailover = "dalan-failover"
 	dalanPrefix   = "dalan-"
 )
 
 // allEngines is also the order they are tested in.
 var allEngines = []string{
-	noTunnel, "dalan-auto", "dalan-smart", "dalan-https", "dalan-udp", "dalan-ping", dalanFailover,
+	noTunnel, noTunnelBBR, "dalan-auto", "dalan-smart", "dalan-https", "dalan-udp", "dalan-ping", dalanFailover,
 	"backpack-stealth", "backpack-wssmux", "rathole-tls", "backhaul-wssmux",
 }
 
@@ -38,7 +39,7 @@ func (p Plan) command(engine, side, work string) ([]string, error) {
 	forward := fmt.Sprintf("127.0.0.1:%d=127.0.0.1:%d", entryPort, exitPort)
 	cert, key := p.certificate()
 	switch {
-	case engine == noTunnel:
+	case engine == noTunnel, engine == noTunnelBBR:
 		return nil, nil
 	case strings.HasPrefix(engine, dalanPrefix):
 		if engine == dalanFailover {

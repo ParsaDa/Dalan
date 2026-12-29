@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"io"
 	"net"
+	"syscall"
 	"time"
 )
 
@@ -66,12 +67,15 @@ func answer(c net.Conn, secret string) {
 }
 
 // caller opens measuring connections through the tunnel, or straight to the other server.
-type caller struct{ addr, secret string }
+type caller struct {
+	addr, secret string
+	control      func(network, address string, c syscall.RawConn) error
+}
 
 func (l caller) open(op byte, length time.Duration) (net.Conn, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), openWait)
 	defer cancel()
-	c, err := (&net.Dialer{}).DialContext(ctx, "tcp", l.addr)
+	c, err := (&net.Dialer{Control: l.control}).DialContext(ctx, "tcp", l.addr)
 	if err != nil {
 		return nil, err
 	}
