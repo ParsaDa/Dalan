@@ -1,0 +1,279 @@
+package dalan
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	mrand "math/rand/v2"
+	"net"
+	"net/http"
+	"os"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/certstore"
+)
+
+const (
+	firstRetry = 200 * time.Millisecond
+	lastRetry  = 5 * time.Second
+	slotCheck  = 200 * time.Millisecond
+)
+
+type tunnel struct {
+	cfg   Config
+	ctx   context.Context
+	flows *flows
+
+	mu      sync.Mutex
+	current *Session
+	changed chan struct{}
+}
+
+// Run serves one end of a tunnel until ctx ends. It fails at once when a port cannot be opened.
+func Run(ctx context.Context, c Config) error {
+	if err := c.Validate(); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	t := &tunnel{cfg: c, ctx: ctx, flows: newFlows(), changed: make(chan struct{})}
+	var closers []func() error
+	defer func() {
+		cancel()
+		for _, f := range closers {
+			_ = f()
+		}
+		if s := t.session(0); s != nil {
+			s.Close()
+		}
+	}()
+	if c.Entry {
+		for i, f := range c.Forwards {
+			lc := &net.ListenConfig{}
+			if f.UDP {
+				pc, err := lc.ListenPacket(ctx, "udp", f.Listen)
+				if err != nil {
+					return err
+				}
+				closers = append(closers, pc.Close)
+				go t.acceptPackets(pc, uint16(i))
+				continue
+			}
+			l, err := lc.Listen(ctx, "tcp", f.Listen)
+			if err != nil {
+				return err
+			}
+			closers = append(closers, l.Close)
+			go t.acceptUsers(l, uint16(i))
+		}
+	}
+	go t.sweep()
+	if c.Dial != "" {
+		t.dial()
+		return nil
+	}
+	conf, err := certstore.ServerConfig(c.Cert, c.Key)
+	if err != nil {
+		return err
+	}
+	l, err := (&net.ListenConfig{Control: tuneSocket}).Listen(ctx, "tcp", c.Listen)
+	if err != nil {
+		return err
+	}
+	srv := newHTTPSServer(c.Secret, conf, t.join)
+	stop := context.AfterFunc(ctx, func() { _ = srv.Close() })
+	defer stop()
+	if err := srv.ServeTLS(l, "", ""); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+func (t *tunnel) sweep() {
+	tick := time.NewTicker(flowIdle / 4)
+	defer tick.Stop()
+	for {
+		select {
+		case <-t.ctx.Done():
+			return
+		case now := <-tick.C:
+			t.flows.sweep(now)
+		}
+	}
+}
+
+func (t *tunnel) newSession(id [16]byte) *Session {
+	if t.cfg.Entry {
+		return newSession(id, nil, t.packet)
+	}
+	return newSession(id, t.deliver, t.packet)
+}
+
+func (t *tunnel) use(s *Session) {
+	t.mu.Lock()
+	old := t.current
+	t.current = s
+	close(t.changed)
+	t.changed = make(chan struct{})
+	t.mu.Unlock()
+	if old != nil {
+		old.Close()
+	}
+}
+
+// session gives the session in use, waiting for one when there is none yet.
+func (t *tunnel) session(wait time.Duration) *Session {
+	var late <-chan time.Time
+	if wait > 0 {
+		timer := time.NewTimer(wait)
+		defer timer.Stop()
+		late = timer.C
+	}
+	for {
+		t.mu.Lock()
+		s, changed := t.current, t.changed
+		t.mu.Unlock()
+		if s != nil {
+			select {
+			case <-s.Done():
+			default:
+				return s
+			}
+		}
+		if wait <= 0 {
+			return nil
+		}
+		select {
+		case <-changed:
+		case <-late:
+			return nil
+		case <-t.ctx.Done():
+			return nil
+		}
+	}
+}
+
+// join finds the session a new connection belongs to at the listening end. A new number means that the other
+// end started again, so what the old session held is over.
+func (t *tunnel) join(h hello) func(net.Conn) {
+	s := t.session(0)
+	if s == nil || s.id != h.Session {
+		if !h.First {
+			return nil
+		}
+		s = t.newSession(h.Session)
+		t.use(s)
+		say("the other end connected")
+	}
+	return func(c net.Conn) { s.Attach(h.Path, c) }
+}
+
+// dial keeps a session with its connections until the tunnel stops.
+func (t *tunnel) dial() {
+	for t.ctx.Err() == nil {
+		var id [16]byte
+		_, _ = rand.Read(id[:])
+		s := t.newSession(id)
+		stop := context.AfterFunc(t.ctx, s.Close)
+		c := &connections{t: t, s: s}
+		var slots sync.WaitGroup
+		for i := range t.cfg.Connections {
+			slots.Go(func() { c.keep(i) })
+		}
+		slots.Wait()
+		stop()
+		s.Close()
+	}
+}
+
+// connections are what the dialling end keeps open for one session.
+type connections struct {
+	t      *tunnel
+	s      *Session
+	next   atomic.Uint32
+	joined atomic.Bool
+	usable sync.Once
+	failed atomic.Pointer[string]
+}
+
+func (c *connections) over() bool {
+	select {
+	case <-c.s.Done():
+		return true
+	case <-c.t.ctx.Done():
+		return true
+	default:
+		return false
+	}
+}
+
+func (c *connections) sleep(d time.Duration) {
+	select {
+	case <-time.After(d):
+	case <-c.s.Done():
+	case <-c.t.ctx.Done():
+	}
+}
+
+// open dials until it has a path; nil means that the session is over.
+func (c *connections) open() *path {
+	retry := firstRetry
+	for !c.over() {
+		h := hello{Session: c.s.id, Path: c.next.Add(1), First: !c.joined.Load()}
+		conn, err := dialHTTPS(c.t.ctx, c.t.cfg.Dial, c.t.cfg.Domain, c.t.cfg.Secret, h)
+		if err == nil {
+			c.joined.Store(true)
+			p := c.s.Attach(h.Path, conn)
+			c.usable.Do(func() { c.t.use(c.s); say("connected to " + c.t.cfg.Dial) })
+			c.failed.Store(nil)
+			return p
+		}
+		if errors.Is(err, errSessionGone) {
+			c.s.Close()
+			return nil
+		}
+		if msg, old := err.Error(), c.failed.Load(); c.t.ctx.Err() == nil && (old == nil || *old != msg) {
+			c.failed.Store(&msg)
+			say("cannot connect: " + msg)
+		}
+		c.sleep(retry/2 + mrand.N(retry))
+		retry = min(retry*2, lastRetry)
+	}
+	return nil
+}
+
+// keep holds one connection open. One that stalls or carried its share is replaced before it is let go.
+func (c *connections) keep(slot int) {
+	c.sleep(time.Duration(slot) * 30 * time.Millisecond)
+	p := c.open()
+	share := c.share()
+	for p != nil {
+		select {
+		case <-p.gone:
+			p, share = c.open(), c.share()
+			continue
+		case <-time.After(slotCheck):
+		}
+		c.s.mu.Lock()
+		worn := p.stalled || share > 0 && p.bytes > share
+		c.s.mu.Unlock()
+		if worn {
+			old := p
+			p, share = c.open(), c.share()
+			c.s.Retire(old)
+		}
+	}
+}
+
+// share is how many bytes a connection may carry, different each time so that the size is no mark.
+func (c *connections) share() int64 {
+	if c.t.cfg.RotateMB == 0 {
+		return 0
+	}
+	mb := int64(c.t.cfg.RotateMB) << 20
+	return mb*3/4 + mrand.Int64N(mb/4+1)
+}
+
+func say(msg string) { fmt.Fprintln(os.Stdout, time.Now().Format("2006/01/02 15:04:05"), msg) }

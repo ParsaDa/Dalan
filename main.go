@@ -758,6 +758,8 @@ func main() {
 		installEngines()
 	case "carrier":
 		runCarrier(os.Args[2:])
+	case "dalan":
+		runDalanTunnel(os.Args[2:])
 	case "migrate-db":
 		if err := migrateDbCmd.Parse(os.Args[2:]); err != nil {
 			fmt.Println(err)
