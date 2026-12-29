@@ -980,6 +980,13 @@ export const CurrentUserSchema = z.object({
 });
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 
+export const DalanPortChoicesSchema = z.object({
+  https: z.array(z.lazy(() => PortChoiceSchema)),
+  pingError: z.string(),
+  udp: z.array(z.lazy(() => PortChoiceSchema)),
+});
+export type DalanPortChoices = z.infer<typeof DalanPortChoicesSchema>;
+
 export const DalanStatusSchema = z.object({
   at: z.number().int(),
   limitKB: z.number().int(),
@@ -1999,6 +2006,13 @@ export const PeerActivitySchema = z.object({
   up: z.number().int(),
 });
 export type PeerActivity = z.infer<typeof PeerActivitySchema>;
+
+export const PortChoiceSchema = z.object({
+  by: z.string(),
+  free: z.boolean(),
+  ports: z.string(),
+});
+export type PortChoice = z.infer<typeof PortChoiceSchema>;
 
 export const PortHolderSchema = z.object({
   address: z.string().optional(),

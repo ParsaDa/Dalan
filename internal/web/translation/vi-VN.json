@@ -4080,6 +4080,20 @@
         "stalled": "không trả lời",
         "closed": "đã đóng"
       }
+    },
+    "ports": {
+      "https": "Cổng HTTPS",
+      "httpsHint": "443 là lựa chọn tốt nhất vì các trang web thông thường dùng nó. Nếu đã bị chiếm, hãy dùng 8443. Các cổng còn lại là cổng HTTPS của Cloudflare và cũng trông bình thường.",
+      "udp": "Cổng UDP",
+      "udpHint": "Chọn một dải màu xanh và mở dải đó cho UDP trong tường lửa của máy chủ này. Cần nhiều cổng vì đường hầm liên tục đổi cổng.",
+      "udpEmpty": "Để trống: Dalan chọn một dải còn trống",
+      "ping": "Ping",
+      "pingHint": "Ping không có cổng nên không có gì để chọn. Chỉ cần cho phép ping (ICMP) qua tường lửa. Đây là đường cuối cùng khi HTTPS và UDP bị chặn.",
+      "pingReady": "Máy chủ này dùng được ping",
+      "free": "{ports} còn trống",
+      "busy": "{ports} đang được dùng: {name}",
+      "best": "đề xuất",
+      "otherServer": "Máy chủ kia mở các cổng này nên bảng điều khiển này không biết chúng có còn trống ở đó không."
     }
   },
   "outbounds": {

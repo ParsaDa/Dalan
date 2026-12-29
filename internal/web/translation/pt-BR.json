@@ -4080,6 +4080,20 @@
         "stalled": "sem resposta",
         "closed": "fechado"
       }
+    },
+    "ports": {
+      "https": "Porta HTTPS",
+      "httpsHint": "443 é a melhor escolha, pois sites comuns a usam. Se estiver ocupada, use 8443. As outras são portas HTTPS da Cloudflare e também parecem normais.",
+      "udp": "Portas UDP",
+      "udpHint": "Escolha um intervalo verde e abra-o para UDP no firewall deste servidor. São necessárias muitas portas porque o túnel as troca o tempo todo.",
+      "udpEmpty": "Vazio: o Dalan escolhe um intervalo livre",
+      "ping": "Ping",
+      "pingHint": "Ping não tem porta, então não há nada para escolher. Basta permitir ping (ICMP) no firewall. É o último caminho, para quando HTTPS e UDP estão bloqueados.",
+      "pingReady": "Este servidor pode usar ping",
+      "free": "{ports} está livre",
+      "busy": "{ports} está em uso: {name}",
+      "best": "sugerida",
+      "otherServer": "O outro servidor abre estas portas, então este painel não sabe se estão livres lá."
     }
   },
   "outbounds": {

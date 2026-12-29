@@ -3897,6 +3897,33 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DalanPortChoices": {
+    "description": "DalanPortChoices are the ports to pick from for a Dalan tunnel that listens on this server, best first.",
+    "properties": {
+      "https": {
+        "items": {
+          "$ref": "#/components/schemas/PortChoice"
+        },
+        "type": "array"
+      },
+      "pingError": {
+        "description": "PingError says why this server cannot use the ping way, which has no port; empty when it can.",
+        "type": "string"
+      },
+      "udp": {
+        "items": {
+          "$ref": "#/components/schemas/PortChoice"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "https",
+      "pingError",
+      "udp"
+    ],
+    "type": "object"
+  },
   "DalanStatus": {
     "description": "DalanStatus is what the process of a tunnel says about itself. Sending and Receiving name the way each\ndirection uses, empty while there is none.",
     "properties": {
@@ -8087,6 +8114,30 @@ export const SCHEMAS: Record<string, unknown> = {
       "online",
       "tag",
       "up"
+    ],
+    "type": "object"
+  },
+  "PortChoice": {
+    "description": "PortChoice is a port or a range of ports for a tunnel, and whether this server still has it free.",
+    "properties": {
+      "by": {
+        "description": "By names what holds it, when it is not free.",
+        "example": "the inbound \"main\"",
+        "type": "string"
+      },
+      "free": {
+        "example": false,
+        "type": "boolean"
+      },
+      "ports": {
+        "example": "443",
+        "type": "string"
+      }
+    },
+    "required": [
+      "by",
+      "free",
+      "ports"
     ],
     "type": "object"
   },

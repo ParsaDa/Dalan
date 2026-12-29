@@ -3310,6 +3310,28 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/tunnels/dalan/ports',
+        summary:
+          'The ports to pick from for a Dalan tunnel that listens on this server, best first, with free=false and the holder in by for each one that is taken: https lists TCP ports, udp lists ranges for the way over rotating ports. pingError says why this server cannot use the ping way, which has no port. A port or range given in the query is checked too and listed last.',
+        params: [
+          { name: 'port', in: 'query', type: 'number', desc: 'One more TCP port to check.' },
+          {
+            name: 'udpPorts',
+            in: 'query',
+            type: 'string',
+            desc: 'One more range of UDP ports to check, such as 20480-21503 (1024 at most).',
+          },
+          {
+            name: 'except',
+            in: 'query',
+            type: 'number',
+            desc: 'ID of the tunnel being edited; its own ports count as free.',
+          },
+        ],
+        responseSchema: 'DalanPortChoices',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/tunnels/options',
         summary:
           'Every setting of BackPack or Rakhsh the panel can write, for reverse and direct tunnels: key, kind, which end reads it, group, allowed values and a hint in English (hintEn) and Persian (hintFa). Send values under options of add or update, keyed as listed here.',

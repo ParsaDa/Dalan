@@ -4080,6 +4080,20 @@
         "stalled": "yanıt yok",
         "closed": "kapalı"
       }
+    },
+    "ports": {
+      "https": "HTTPS portu",
+      "httpsHint": "En iyi seçim 443'tür, çünkü sıradan siteler onu kullanır. Doluysa 8443'ü seçin. Diğerleri Cloudflare'in HTTPS portlarıdır ve onlar da normal görünür.",
+      "udp": "UDP portları",
+      "udpHint": "Yeşil bir aralık seçin ve bu sunucunun güvenlik duvarında UDP için açın. Tünel portları sürekli değiştirdiği için çok port gerekir.",
+      "udpEmpty": "Boş: Dalan boş bir aralık seçer",
+      "ping": "Ping",
+      "pingHint": "Ping'in portu yoktur, seçilecek bir şey yok. Yalnızca güvenlik duvarında ping'e (ICMP) izin verin. HTTPS ve UDP engellendiğinde son yoldur.",
+      "pingReady": "Bu sunucu ping kullanabilir",
+      "free": "{ports} boş",
+      "busy": "{ports} kullanımda: {name}",
+      "best": "önerilen",
+      "otherServer": "Bu portları diğer sunucu açar, bu yüzden bu panel orada boş olup olmadıklarını bilemez."
     }
   },
   "outbounds": {

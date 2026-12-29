@@ -8,6 +8,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/portcheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 )
@@ -69,11 +70,43 @@ func ownerInRange(first, last, except int) (string, error) {
 	}
 	for _, t := range tunnels {
 		from, to, ok := forwarder.DalanUDPRange(t)
-		if t.Port >= first && t.Port <= last || ok && from <= last && to >= first {
+		if tunnel.TakesPort(t) && t.Port >= first && t.Port <= last || ok && from <= last && to >= first {
 			return fmt.Sprintf("the tunnel %q", t.Name), nil
 		}
 	}
+	return programInRange(db, first, last, except)
+}
+
+// programInRange names a program outside this panel's own list that waits on a UDP port between first and last.
+// The ports the edited tunnel already has are its own.
+func programInRange(db *gorm.DB, first, last, except int) (string, error) {
+	open, err := portcheck.Open(portcheck.NetworkUDP)
+	if err != nil { // not Linux: the tunnel itself says so when a port is taken
+		return "", nil
+	}
+	ownFirst, ownLast := 0, -1
+	if except > 0 {
+		var own model.ServerTunnel
+		if err := db.First(&own, except).Error; err != nil {
+			return "", err
+		}
+		if from, to, ok := forwarder.DalanUDPRange(own); ok && tunnel.ListensOnPort(own) {
+			ownFirst, ownLast = from, to
+		}
+	}
+	for port := first; port <= last; port++ {
+		if on := open[port]; len(on) > 0 && (port < ownFirst || port > ownLast) {
+			return fmt.Sprintf("%s on port %d", programName(on[0]), port), nil
+		}
+	}
 	return "", nil
+}
+
+func programName(l portcheck.Listener) string {
+	if l.Process == "" {
+		return "another program"
+	}
+	return fmt.Sprintf("%s (process %d)", l.Process, l.Pid)
 }
 
 // udpRangeOver names the tunnel whose range of UDP ports on this server includes port.

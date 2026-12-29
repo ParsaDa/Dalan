@@ -4080,6 +4080,20 @@
         "stalled": "tidak menjawab",
         "closed": "tertutup"
       }
+    },
+    "ports": {
+      "https": "Port HTTPS",
+      "httpsHint": "443 pilihan terbaik karena dipakai situs biasa. Bila terpakai, gunakan 8443. Sisanya port HTTPS Cloudflare dan juga terlihat wajar.",
+      "udp": "Port UDP",
+      "udpHint": "Pilih rentang hijau dan buka untuk UDP di firewall server ini. Perlu banyak port karena tunnel terus menggantinya.",
+      "udpEmpty": "Kosong: Dalan memilih rentang yang bebas",
+      "ping": "Ping",
+      "pingHint": "Ping tidak punya port, jadi tidak ada yang dipilih. Cukup izinkan ping (ICMP) di firewall. Ini jalur terakhir saat HTTPS dan UDP diblokir.",
+      "pingReady": "Server ini bisa memakai ping",
+      "free": "{ports} bebas",
+      "busy": "{ports} sedang dipakai: {name}",
+      "best": "disarankan",
+      "otherServer": "Server lain yang membuka port ini, jadi panel ini tidak tahu apakah port itu bebas di sana."
     }
   },
   "outbounds": {

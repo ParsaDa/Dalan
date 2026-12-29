@@ -142,6 +142,8 @@ func run(root, outDir string) error {
 			StructAllow: setOf(
 				"DoctorCheck",
 				"ConfigReverseTunnel",
+				"PortChoice",
+				"DalanPortChoices",
 				"SpeedtestStatus",
 				"SpeedtestOverview",
 				"InboundOption",

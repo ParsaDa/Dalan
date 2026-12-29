@@ -4080,6 +4080,20 @@
         "stalled": "no answer",
         "closed": "closed"
       }
+    },
+    "ports": {
+      "https": "HTTPS port",
+      "httpsHint": "443 is the best choice, since ordinary sites use it. If it is taken, use 8443. The others are HTTPS ports of Cloudflare and look normal too.",
+      "udp": "UDP ports",
+      "udpHint": "Pick a green range and open it for UDP in this server's firewall. Many ports are needed because the tunnel keeps changing them.",
+      "udpEmpty": "Empty: Dalan picks a free range",
+      "ping": "Ping",
+      "pingHint": "Ping has no port, so there is nothing to choose. Only let ping (ICMP) through the firewall. It is the last way, for when HTTPS and UDP are blocked.",
+      "pingReady": "This server can use ping",
+      "free": "{ports} is free",
+      "busy": "{ports} is in use: {name}",
+      "best": "suggested",
+      "otherServer": "The other server opens these ports, so this panel cannot tell whether they are free there."
     }
   },
   "outbounds": {

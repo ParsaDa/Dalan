@@ -19,6 +19,10 @@ export const BUILT_IN_ENGINES: readonly ForwarderEngine[] = ['dalan', 'carrier']
 const UP_FRONT: Partial<Record<string, string[]>> = { dalan: ['domain', 'smart'] };
 export const upFrontSettings = (engine: string | undefined) => UP_FRONT[engine ?? ''] ?? [];
 
+// Settings that a control of the engine's own takes care of.
+const OWN_CONTROLS: Partial<Record<string, string[]>> = { dalan: ['udpPorts'] };
+export const ownControls = (engine: string | undefined) => OWN_CONTROLS[engine ?? ''] ?? [];
+
 // engineLabel names a tunnel engine the way the panel shows it, for an engine id a tunnel stores.
 export function engineLabel(engine: string): string {
   if (engine === 'backpack') return 'BackPack';

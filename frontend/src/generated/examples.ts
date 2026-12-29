@@ -1065,6 +1065,23 @@ export const EXAMPLES: Record<string, unknown> = {
   "CurrentUser": {
     "username": "admin"
   },
+  "DalanPortChoices": {
+    "https": [
+      {
+        "by": "the inbound \"main\"",
+        "free": false,
+        "ports": "443"
+      }
+    ],
+    "pingError": "",
+    "udp": [
+      {
+        "by": "the inbound \"main\"",
+        "free": false,
+        "ports": "443"
+      }
+    ]
+  },
   "DalanStatus": {
     "at": 1766966400,
     "limitKB": 5120,
@@ -2268,6 +2285,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "online": true,
     "tag": "inbound-51820",
     "up": 1048576
+  },
+  "PortChoice": {
+    "by": "the inbound \"main\"",
+    "free": false,
+    "ports": "443"
   },
   "PortHolder": {
     "address": "0.0.0.0",

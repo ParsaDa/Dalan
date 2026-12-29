@@ -1,4 +1,11 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { HttpUtil } from '@/utils';
@@ -10,12 +17,14 @@ import {
   ServerTunnelSchema,
   type ConfigReverseTunnel,
   type ServerTunnel,
+  DalanPortChoicesSchema,
   DalanStatusSchema,
+  type PortChoice,
 } from '@/generated/zod';
 import type { ForwarderEngine } from '@/pages/tunnels/forwardingEngines';
 import type { EngineRoute } from '@/schemas/engineRoute';
 
-export type { ConfigReverseTunnel, ServerTunnel };
+export type { ConfigReverseTunnel, PortChoice, ServerTunnel };
 export type TunnelMode = 'reverse' | 'direct';
 export type TunnelEngine = 'backpack' | 'rakhsh' | ForwarderEngine;
 export type TunnelOptionValues = Record<string, unknown>;
@@ -377,6 +386,46 @@ export function useTunnelOptions(engine: TunnelEngine, enabled = true) {
       if (!msg?.success) throw new Error(msg?.msg || 'Failed to read the tunnel options');
       const options = parseMsg(msg, TunnelOptionListSchema, 'tunnels/options').obj ?? [];
       return options.map((o) => ({ ...o, choices: o.choices ?? [] }));
+    },
+  });
+}
+
+const TYPING_PAUSE = 300;
+
+// The ports a Dalan tunnel could listen on here, with a typed port and range checked beside the suggested ones.
+export function useDalanPorts({
+  port,
+  range,
+  tunnelId = 0,
+}: {
+  port?: number;
+  range: string;
+  tunnelId?: number;
+}) {
+  const [typed, setTyped] = useState({ port, range });
+  useEffect(() => {
+    const timer = setTimeout(() => setTyped({ port, range }), TYPING_PAUSE);
+    return () => clearTimeout(timer);
+  }, [port, range]);
+  return useQuery({
+    queryKey: ['dalan-ports', typed.port, typed.range, tunnelId],
+    // A port can be taken at any moment, so a result is never reused; the last one stays while typing.
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const msg = await HttpUtil.get(
+        '/panel/api/tunnels/dalan/ports',
+        {
+          ...(typed.port ? { port: typed.port } : {}),
+          ...(typed.range ? { udpPorts: typed.range } : {}),
+          ...(tunnelId ? { except: tunnelId } : {}),
+        },
+        { silent: true },
+      );
+      if (!msg?.success) throw new Error(msg?.msg || 'Failed to check the ports');
+      return DalanPortChoicesSchema.parse(msg.obj);
     },
   });
 }

@@ -32,6 +32,7 @@ import {
 } from '@/components/speedtest/target';
 import TunnelEditModal from './TunnelEditModal';
 import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
+import DalanPorts from './DalanPorts';
 import MethodSelect from './MethodSelect';
 import {
   BACKPACK_FALLBACKS,
@@ -45,6 +46,7 @@ import {
   FORWARDER_LABELS,
   isAdvanced,
   isBuiltIn,
+  ownControls,
   requiredSettings,
   upFrontSettings,
   isForwarder,
@@ -725,14 +727,16 @@ export default function TunnelsPage() {
           >
             <Input placeholder="203.0.113.10" autoComplete="off" />
           </Form.Item>
-          <Form.Item
-            name="port"
-            label={t('pages.tunnels.port')}
-            extra={dialsExit ? t('pages.tunnels.directPortHint') : undefined}
-            rules={[{ required: true, type: 'number', min: 1, max: 65535 }]}
-          >
-            <InputNumber min={1} max={65535} style={{ width: '100%' }} />
-          </Form.Item>
+          {engine !== 'dalan' && (
+            <Form.Item
+              name="port"
+              label={t('pages.tunnels.port')}
+              extra={dialsExit ? t('pages.tunnels.directPortHint') : undefined}
+              rules={[{ required: true, type: 'number', min: 1, max: 65535 }]}
+            >
+              <InputNumber min={1} max={65535} style={{ width: '100%' }} />
+            </Form.Item>
+          )}
           <Form.Item name="engine" label={t('pages.tunnels.engine')}>
             <Radio.Group
               options={[
@@ -803,6 +807,9 @@ export default function TunnelsPage() {
                   style={{ marginBottom: 12 }}
                 />
               )}
+              {engine === 'dalan' && forwarderDef && (
+                <DalanPorts method={chosenTransport} here={!dialsExit} />
+              )}
               <Form.Item
                 name="forwardPorts"
                 label={t('pages.tunnels.forwardPorts')}
@@ -823,6 +830,7 @@ export default function TunnelsPage() {
                   method={method}
                   pinned={requiredSettings(forwarderOptions)}
                   upFront={upFrontSettings(engine)}
+                  skip={ownControls(engine)}
                   pinnedFilledByPanel={!!chosenNode}
                 />
               ) : (

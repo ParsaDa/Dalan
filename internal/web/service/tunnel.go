@@ -140,13 +140,15 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 	if count > 0 {
 		return fmt.Errorf("a tunnel with the name %q already exists", t.Name)
 	}
-	if tunnel.ListensOnPort(*t) {
+	if tunnel.TakesPort(*t) {
 		if err := s.checkPortFree(t.Port, 0); err != nil {
 			return err
 		}
 		if err := heldByProgram(*t); err != nil {
 			return err
 		}
+	}
+	if tunnel.ListensOnPort(*t) {
 		if err := checkUDPRangeFree(*t, 0); err != nil {
 			return err
 		}
@@ -192,7 +194,7 @@ func tunnelOnPort(port, except int) (string, error) {
 	if err := database.GetDB().Where("id <> ? AND port = ? AND parent_id = 0", except, port).Find(&tunnels).Error; err != nil {
 		return "", err
 	}
-	if i := slices.IndexFunc(tunnels, tunnel.ListensOnPort); i >= 0 {
+	if i := slices.IndexFunc(tunnels, tunnel.TakesPort); i >= 0 {
 		return fmt.Sprintf("the tunnel %q", tunnels[i].Name), nil
 	}
 	return "", nil
@@ -219,8 +221,10 @@ func heldByProgram(t model.ServerTunnel) error {
 }
 
 // PortOwner names what this panel itself set up on a port, for the messages about a busy one.
-func PortOwner(port int) string {
-	owner, err := tunnelOnPort(port, 0)
+func PortOwner(port int) string { return portOwnerExcept(port, 0) }
+
+func portOwnerExcept(port, except int) string {
+	owner, err := tunnelOnPort(port, except)
 	if err == nil && owner == "" {
 		owner, err = inboundOnPort(port)
 	}

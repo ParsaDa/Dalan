@@ -37,6 +37,7 @@ const dalanEngine = {
       kind: 'text',
       methods: ['auto'],
     },
+    { ...extra, key: 'udpPorts', label: 'UDP ports', choices: [], kind: 'text', optional: true },
     {
       ...extra,
       key: 'connections',
@@ -90,6 +91,7 @@ const carrierBridge = {
 
 let listed: Record<string, unknown>[];
 let ways: Record<string, unknown> | undefined;
+let portQueries: unknown[];
 
 function openTunnels() {
   return renderWithProviders(
@@ -118,7 +120,26 @@ beforeEach(() => {
   localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [];
   ways = undefined;
-  vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) => {
+  portQueries = [];
+  vi.spyOn(HttpUtil, 'get').mockImplementation(async (url, params) => {
+    if (url === '/panel/api/tunnels/dalan/ports') {
+      portQueries.push(params);
+      const { port, udpPorts } = (params ?? {}) as { port?: number; udpPorts?: string };
+      const free = (ports: string) => ({ ports, free: true, by: '' });
+      return new Msg(true, '', {
+        https: [
+          { ports: '443', free: false, by: 'nginx (process 12)' },
+          free('8443'),
+          ...(port === 9000 ? [{ ports: '9000', free: false, by: 'the inbound "main"' }] : []),
+        ],
+        udp: [
+          free('20480-21503'),
+          free('21504-22527'),
+          ...(udpPorts?.startsWith('30') ? [free(udpPorts)] : []),
+        ],
+        pingError: '',
+      });
+    }
     if (url === '/panel/api/tunnels/list') return new Msg(true, '', listed);
     if (url === '/panel/api/tunnels/engines')
       return new Msg(true, '', [dalanEngine, carrierEngine, ctunnelEngine]);
@@ -303,6 +324,61 @@ test('a Dalan tunnel asks for its domain up front and has nothing to install', a
       }),
       JSON_HEADERS,
     ),
+  );
+});
+
+test('the ports of a Dalan tunnel are picked from free and busy buttons or typed', async () => {
+  openTunnels();
+  await startTunnel('ir1', 'Dalan Tunnel', 'All ways');
+  const busy = await screen.findByRole('button', { name: '443 is in use: nginx (process 12)' });
+  expect(busy).toHaveProperty('disabled', true);
+  expect(screen.getByText('443: nginx (process 12)')).toBeTruthy();
+  const https = screen.getByLabelText('HTTPS port') as HTMLInputElement;
+  // The best free port is filled in at first.
+  await waitFor(() => expect(https.value).toBe('8443'));
+
+  fireEvent.change(https, { target: { value: '9000' } });
+  expect(await screen.findByText('9000 is in use: the inbound "main"')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '8443 is free' }));
+  fireEvent.click(screen.getByRole('button', { name: '21504-22527 is free' }));
+  expect(screen.getByText('This server can use ping')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
+
+  await waitFor(() =>
+    expect(HttpUtil.post).toHaveBeenCalledWith(
+      '/panel/api/tunnels/add',
+      expect.objectContaining({ port: 8443, options: { udpPorts: '21504-22527' } }),
+      JSON_HEADERS,
+    ),
+  );
+});
+
+test('ports that the other server opens are not called free or busy', async () => {
+  openTunnels();
+  await startTunnel('ir1', 'Dalan Tunnel', 'All ways');
+  await screen.findByRole('button', { name: '8443 is free' });
+  fireEvent.click(screen.getByRole('radio', { name: /Direct/ }));
+  expect(await screen.findByText(/The other server opens these ports/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /is free|is in use/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '443' }));
+  expect((screen.getByLabelText('HTTPS port') as HTMLInputElement).value).toBe('443');
+});
+
+test('editing a Dalan tunnel checks its ports as its own', async () => {
+  listed = [
+    {
+      ...carrierPortal,
+      engine: 'dalan',
+      transport: 'auto',
+      port: 8443,
+      options: { udpPorts: '20480-21503' },
+    },
+  ];
+  openTunnels();
+  fireEvent.click((await screen.findAllByRole('button', { name: /^Edit/ }))[0]);
+  await screen.findByRole('button', { name: '20480-21503 is free' });
+  await waitFor(() =>
+    expect(portQueries).toContainEqual({ port: 8443, udpPorts: '20480-21503', except: 8 }),
   );
 });
 

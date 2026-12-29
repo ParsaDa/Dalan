@@ -3923,6 +3923,33 @@
         ],
         "type": "object"
       },
+      "DalanPortChoices": {
+        "description": "DalanPortChoices are the ports to pick from for a Dalan tunnel that listens on this server, best first.",
+        "properties": {
+          "https": {
+            "items": {
+              "$ref": "#/components/schemas/PortChoice"
+            },
+            "type": "array"
+          },
+          "pingError": {
+            "description": "PingError says why this server cannot use the ping way, which has no port; empty when it can.",
+            "type": "string"
+          },
+          "udp": {
+            "items": {
+              "$ref": "#/components/schemas/PortChoice"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "https",
+          "pingError",
+          "udp"
+        ],
+        "type": "object"
+      },
       "DalanStatus": {
         "description": "DalanStatus is what the process of a tunnel says about itself. Sending and Receiving name the way each\ndirection uses, empty while there is none.",
         "properties": {
@@ -8113,6 +8140,30 @@
           "online",
           "tag",
           "up"
+        ],
+        "type": "object"
+      },
+      "PortChoice": {
+        "description": "PortChoice is a port or a range of ports for a tunnel, and whether this server still has it free.",
+        "properties": {
+          "by": {
+            "description": "By names what holds it, when it is not free.",
+            "example": "the inbound \"main\"",
+            "type": "string"
+          },
+          "free": {
+            "example": false,
+            "type": "boolean"
+          },
+          "ports": {
+            "example": "443",
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "free",
+          "ports"
         ],
         "type": "object"
       },
@@ -24728,6 +24779,87 @@
                       ]
                     }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/dalan/ports": {
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "The ports to pick from for a Dalan tunnel that listens on this server, best first, with free=false and the holder in by for each one that is taken: https lists TCP ports, udp lists ranges for the way over rotating ports. pingError says why this server cannot use the ping way, which has no port. A port or range given in the query is checked too and listed last.",
+        "operationId": "get_panel_api_tunnels_dalan_ports",
+        "parameters": [
+          {
+            "name": "port",
+            "in": "query",
+            "required": true,
+            "description": "One more TCP port to check.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "udpPorts",
+            "in": "query",
+            "required": true,
+            "description": "One more range of UDP ports to check, such as 20480-21503 (1024 at most).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "except",
+            "in": "query",
+            "required": true,
+            "description": "ID of the tunnel being edited; its own ports count as free.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DalanPortChoices"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "https": [
+                      {
+                        "by": "the inbound \"main\"",
+                        "free": false,
+                        "ports": "443"
+                      }
+                    ],
+                    "pingError": "",
+                    "udp": [
+                      {
+                        "by": "the inbound \"main\"",
+                        "free": false,
+                        "ports": "443"
+                      }
+                    ]
+                  }
                 }
               }
             }

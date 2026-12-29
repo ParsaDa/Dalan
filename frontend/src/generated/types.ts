@@ -904,6 +904,12 @@ export interface CurrentUser {
   username: string;
 }
 
+export interface DalanPortChoices {
+  https: PortChoice[];
+  pingError: string;
+  udp: PortChoice[];
+}
+
 export interface DalanStatus {
   at: number;
   limitKB: number;
@@ -1833,6 +1839,12 @@ export interface PeerActivity {
   online: boolean;
   tag: string;
   up: number;
+}
+
+export interface PortChoice {
+  by: string;
+  free: boolean;
+  ports: string;
 }
 
 export interface PortHolder {

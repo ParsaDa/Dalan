@@ -47,6 +47,7 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.GET("/engine/routes", a.engineRoutes)
 	g.GET("/options", a.options)
 	g.GET("/engines", a.engines)
+	g.GET("/dalan/ports", a.dalanPorts)
 	g.GET("/speedtest/status/:id", a.speedtestStatus)
 	g.GET("/speedtest/history/:id", a.speedtestHistory)
 	g.GET("/speedtest/overview", a.speedtestOverview)
@@ -326,6 +327,13 @@ func (a *TunnelController) engine(c *gin.Context) {
 		return
 	}
 	jsonObj(c, info, nil)
+}
+
+// dalanPorts says which ports a Dalan tunnel could listen on here, for the form.
+func (a *TunnelController) dalanPorts(c *gin.Context) {
+	except, _ := strconv.Atoi(c.Query("except"))
+	ports, err := a.tunnelService.DalanPorts(c.Query("port"), c.Query("udpPorts"), except)
+	jsonObj(c, ports, err)
 }
 
 func (a *TunnelController) engineRoutes(c *gin.Context) {

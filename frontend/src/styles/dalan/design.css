@@ -1000,6 +1000,36 @@ html[data-theme='ultra-dark'] .dl.lk-original .t-dark {
   width: 15px;
   height: 15px;
 }
+.dl .chip.port.free {
+  color: var(--ok-t);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.dl .chip.port.free.on {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  border-color: var(--ok);
+}
+.dl .chip.port.busy {
+  color: var(--bad-t);
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+  cursor: not-allowed;
+  opacity: 1;
+}
+.dl .port-holders {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--bad-t);
+}
+.dl .port-state {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.dl .port-state.free {
+  color: var(--ok-t);
+}
+.dl .port-state.busy {
+  color: var(--bad-t);
+}
 .dl .field {
   display: flex;
   flex-direction: column;

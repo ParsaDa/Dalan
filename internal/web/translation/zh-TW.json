@@ -4080,6 +4080,20 @@
         "stalled": "無回應",
         "closed": "已關閉"
       }
+    },
+    "ports": {
+      "https": "HTTPS 連接埠",
+      "httpsHint": "443 是最佳選擇，因為一般網站都使用它。如果被占用，請用 8443。其餘是 Cloudflare 的 HTTPS 連接埠，看起來同樣正常。",
+      "udp": "UDP 連接埠",
+      "udpHint": "選擇一個綠色範圍，並在此伺服器的防火牆中為 UDP 開放。隧道會不斷更換連接埠，因此需要很多連接埠。",
+      "udpEmpty": "留空：由 Dalan 選擇空閒範圍",
+      "ping": "Ping",
+      "pingHint": "Ping 沒有連接埠，無需選擇。只需在防火牆中允許 ping（ICMP）。它是 HTTPS 和 UDP 都被封鎖時的最後一條路。",
+      "pingReady": "此伺服器可以使用 ping",
+      "free": "{ports} 空閒",
+      "busy": "{ports} 已被占用：{name}",
+      "best": "建議",
+      "otherServer": "這些連接埠由另一台伺服器開放，因此本面板無法得知它們在那裡是否空閒。"
     }
   },
   "outbounds": {

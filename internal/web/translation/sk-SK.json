@@ -4080,6 +4080,20 @@
         "stalled": "bez odpovede",
         "closed": "zatvorené"
       }
+    },
+    "ports": {
+      "https": "Port HTTPS",
+      "httpsHint": "Najlepšia voľba je 443, lebo ho používajú bežné stránky. Ak je obsadený, použite 8443. Ostatné sú HTTPS porty Cloudflare a tiež vyzerajú bežne.",
+      "udp": "Porty UDP",
+      "udpHint": "Vyberte zelený rozsah a otvorte ho pre UDP vo firewalle tohto servera. Treba ich veľa, lebo tunel ich stále mení.",
+      "udpEmpty": "Prázdne: Dalan vyberie voľný rozsah",
+      "ping": "Ping",
+      "pingHint": "Ping nemá port, takže niet čo vyberať. Stačí povoliť ping (ICMP) vo firewalle. Je to posledná cesta, keď sú HTTPS a UDP blokované.",
+      "pingReady": "Tento server môže použiť ping",
+      "free": "{ports} je voľný",
+      "busy": "{ports} sa používa: {name}",
+      "best": "odporúčané",
+      "otherServer": "Tieto porty otvára druhý server, preto tento panel nevie, či sú tam voľné."
     }
   },
   "outbounds": {

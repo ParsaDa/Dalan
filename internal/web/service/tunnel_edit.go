@@ -161,7 +161,7 @@ func (s *TunnelService) applyEntryEdit(old, next *model.ServerTunnel, edit Tunne
 			return err
 		}
 	}
-	if tunnel.ListensOnPort(*next) && (next.Port != old.Port || !tunnel.ListensOnPort(*old)) {
+	if tunnel.TakesPort(*next) && (next.Port != old.Port || !tunnel.TakesPort(*old)) {
 		if err := s.checkPortFree(next.Port, old.Id); err != nil {
 			return err
 		}

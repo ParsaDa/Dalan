@@ -134,15 +134,19 @@ func (c Config) uses(path string) bool {
 }
 
 func (c Config) udpRange() (first, count int, err error) {
-	var last int
-	if n, err := fmt.Sscanf(c.UDPPorts, "%d-%d", &first, &last); n != 2 || err != nil {
-		return 0, 0, fmt.Errorf("udpPorts %q is not a range such as 20000-21023", c.UDPPorts)
+	first, last, err := ParseUDPPorts(c.UDPPorts)
+	return first, last - first + 1, err
+}
+
+// ParseUDPPorts reads a range of UDP ports that a tunnel may open.
+func ParseUDPPorts(s string) (first, last int, err error) {
+	if n, err := fmt.Sscanf(s, "%d-%d", &first, &last); n != 2 || err != nil {
+		return 0, 0, fmt.Errorf("udpPorts %q is not a range such as 20000-21023", s)
 	}
-	count = last - first + 1
-	if first < 1 || last > 65535 || count < 1 || count > maxPorts {
+	if first < 1 || last > 65535 || last < first || last-first >= maxPorts {
 		return 0, 0, fmt.Errorf("udpPorts must be 1 to %d ports", maxPorts)
 	}
-	return first, count, nil
+	return first, last, nil
 }
 
 func (c Config) hop() int {

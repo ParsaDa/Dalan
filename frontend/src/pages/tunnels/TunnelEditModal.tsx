@@ -14,9 +14,10 @@ import type {
   TunnelOption,
 } from '@/api/queries/useTunnels';
 import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
+import DalanPorts from './DalanPorts';
 import MethodSelect from './MethodSelect';
 import { BACKPACK_FALLBACKS, carriesUdp, takesFallbacks } from './backpackTransports';
-import { isForwarder, requiredSettings, upFrontSettings } from './forwardingEngines';
+import { isForwarder, ownControls, requiredSettings, upFrontSettings } from './forwardingEngines';
 import { carriesRelay, isRawCarrier, needsPeerIp } from './rakhshCarriers';
 
 interface Props {
@@ -146,13 +147,15 @@ export default function TunnelEditModal({
             >
               <Input autoComplete="off" />
             </Form.Item>
-            <Form.Item
-              name="port"
-              label={t('pages.tunnels.port')}
-              rules={[{ required: true, type: 'number', min: 1, max: 65535 }]}
-            >
-              <InputNumber min={1} max={65535} style={{ width: '100%' }} />
-            </Form.Item>
+            {tunnel.engine !== 'dalan' && (
+              <Form.Item
+                name="port"
+                label={t('pages.tunnels.port')}
+                rules={[{ required: true, type: 'number', min: 1, max: 65535 }]}
+              >
+                <InputNumber min={1} max={65535} style={{ width: '100%' }} />
+              </Form.Item>
+            )}
             {rakhsh || forwarder ? (
               <>
                 <Form.Item name="transport" label={t('pages.tunnels.transport')}>
@@ -165,6 +168,9 @@ export default function TunnelEditModal({
                     title={t('pages.tunnels.rakhshRawHint')}
                     style={{ marginBottom: 12 }}
                   />
+                )}
+                {tunnel.engine === 'dalan' && (
+                  <DalanPorts method={transport} here={mode !== 'direct'} tunnelId={tunnel.id} />
                 )}
                 <Form.Item
                   name="forwardPorts"
@@ -277,6 +283,7 @@ export default function TunnelEditModal({
             method={method}
             pinned={requiredSettings(options)}
             upFront={upFrontSettings(tunnel.engine)}
+            skip={ownControls(tunnel.engine)}
           />
         )}
         {rakhsh && (
