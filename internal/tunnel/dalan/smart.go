@@ -186,7 +186,7 @@ func (s *Session) unfill() {
 	}
 }
 
-// wear marks a path as past its limit. The dialling end replaces it, so the other one tells it.
+// wear marks a path as past its limit or left behind. The dialling end replaces it, so the other one tells it.
 func (s *Session) wear(p *path, bytes int64, now time.Time) {
 	if p.worn || p.retired || p.rank != rankHTTPS {
 		return
@@ -197,7 +197,9 @@ func (s *Session) wear(p *path, bytes int64, now time.Time) {
 		p.full = true
 	}
 	if s.dials {
-		s.learner.trouble(bytes, p.opened, now)
+		if s.smart {
+			s.learner.trouble(bytes, p.opened, now)
+		}
 		return
 	}
 	s.control = append(s.control, &frame{buf: streamRecord(recWorn, p.id, uint64(bytes))})

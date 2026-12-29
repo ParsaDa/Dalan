@@ -27,6 +27,7 @@ const (
 	testSecret = "a-secret-long-enough-for-tests"
 	testDomain = "tunnel.example.com"
 	slowRate   = 200 << 10
+	crawlRate  = 60 << 10
 )
 
 // freePort stays below the range that outgoing connections take their ports from.
@@ -59,9 +60,11 @@ type gate struct {
 	after    atomic.Int64
 	// narrow lets each connection pass only slowRate bytes a second after so many bytes.
 	narrow atomic.Int64
-	mu     sync.Mutex
-	conns  []*net.TCPConn
-	total  int
+	// crawler is the one connection, counted from 1, that passes only crawlRate from now on.
+	crawler atomic.Int64
+	mu      sync.Mutex
+	conns   []*net.TCPConn
+	total   int
 }
 
 func newGate(t *testing.T, to string) *gate {
@@ -86,16 +89,17 @@ func newGate(t *testing.T, to string) *gate {
 			g.mu.Lock()
 			g.conns = append(g.conns, in.(*net.TCPConn), out.(*net.TCPConn))
 			g.total++
+			number := int64(g.total)
 			g.mu.Unlock()
 			var passed atomic.Int64
-			go g.pass(in, out, &g.down, &passed)
-			go g.pass(out, in, &g.up, &passed)
+			go g.pass(in, out, &g.down, &passed, number)
+			go g.pass(out, in, &g.up, &passed, number)
 		}
 	}()
 	return g
 }
 
-func (g *gate) pass(dst, src net.Conn, deaf *atomic.Bool, passed *atomic.Int64) {
+func (g *gate) pass(dst, src net.Conn, deaf *atomic.Bool, passed *atomic.Int64, number int64) {
 	defer dst.Close()
 	b := make([]byte, 32<<10)
 	for {
@@ -108,6 +112,9 @@ func (g *gate) pass(dst, src net.Conn, deaf *atomic.Bool, passed *atomic.Int64) 
 		}
 		if most := g.narrow.Load(); passed.Add(int64(n)) > most && most > 0 {
 			time.Sleep(time.Duration(n) * time.Second / slowRate)
+		}
+		if g.crawler.Load() == number {
+			time.Sleep(time.Duration(n) * time.Second / crawlRate)
 		}
 		if _, err := dst.Write(b[:n]); err != nil {
 			return
@@ -422,6 +429,21 @@ func TestConfigRejects(t *testing.T) {
 }
 
 // withUDP opens the second way through, past the gate.
+// After a choke one connection may stay slow while the others are back, and what it holds must not hold up the users.
+func TestConnectionLeftCrawlingIsReplacedWithoutSmart(t *testing.T) {
+	e := newEnds(t, 4)
+	start(t, e.entry)
+	start(t, e.exit)
+	c := dialUser(t, e.user)
+	echoes(t, c, noise(8<<20), nil)
+	e.gate.crawler.Store(2)
+	begin := time.Now()
+	echoes(t, c, noise(24<<20), nil)
+	if d := time.Since(begin); d > 8*time.Second {
+		t.Fatalf("one crawling connection of 4 held the users up for %v", d)
+	}
+}
+
 func (e *ends) withUDP(t *testing.T) {
 	t.Helper()
 	first := freeRange(t, 64)

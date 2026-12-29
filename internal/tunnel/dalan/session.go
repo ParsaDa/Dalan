@@ -558,7 +558,7 @@ func (s *Session) handle(p *path, kind byte, b []byte) (after func(), ok bool) {
 	case recRetire:
 		s.retire(p)
 	case recWorn:
-		if from := s.paths[binary.BigEndian.Uint32(b)]; from != nil && s.dials && s.smart {
+		if from := s.paths[binary.BigEndian.Uint32(b)]; from != nil && s.dials {
 			s.wear(from, int64(binary.BigEndian.Uint64(b[4:])), time.Now())
 		}
 	case recAck:
@@ -725,11 +725,11 @@ func (s *Session) check(now time.Time, ping bool) bool {
 	s.unfill()
 	for _, p := range s.paths {
 		p.pingDue = p.pingDue || ping
-		if s.smart && p.link == nil && p.retired && !p.left && p.late(lateAfter, now) { // it went past the limit before it was let go
+		if p.link == nil && p.retired && !p.left && p.late(lateAfter, now) { // it went past the limit before it was let go
 			p.left = true
 			s.resend(p)
 		}
-		if s.smart && p.link == nil && p.passes() && (p.speed.slowed(p.done, p.late(lateAfter, now), now) || s.behind(p, now)) {
+		if p.link == nil && p.passes() && (s.smart && p.speed.slowed(p.done, p.late(lateAfter, now), now) || s.behind(p, now)) {
 			s.wear(p, p.speed.good, now)
 		}
 		if p.trial && !p.stalled {
