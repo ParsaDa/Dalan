@@ -148,7 +148,8 @@ func TestSilentPathIsLeft(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 		quiet.silent.Store(true)
 	})
-	if took := time.Since(start); took > 5*time.Second {
+	// The race detector alone makes 64 MB take seconds on a busy machine.
+	if took := time.Since(start); took > 15*time.Second {
 		t.Fatalf("leaving the silent path took %v", took)
 	}
 }

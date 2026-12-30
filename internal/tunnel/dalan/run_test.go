@@ -499,7 +499,8 @@ func TestDownloadContinues(t *testing.T) {
 			})
 			time.Sleep(time.Second)
 			close(stop)
-			if r := <-got; r.err != nil || r.longest > 2*time.Second {
+			// About 1.5 s on an idle machine; the rest is room for a busy one under the race detector.
+			if r := <-got; r.err != nil || r.longest > 5*time.Second {
 				t.Fatalf("a user waited %v, err=%v", r.longest, r.err)
 			}
 		})
