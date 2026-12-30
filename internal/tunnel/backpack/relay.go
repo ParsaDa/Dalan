@@ -15,6 +15,8 @@ import (
 
 	"golang.org/x/net/proxy"
 
+	"github.com/google/uuid"
+
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
 
@@ -60,6 +62,13 @@ func RelayCredentials(t model.ServerTunnel) (user, pass string) {
 	mac := hmac.New(sha256.New, []byte(t.UUID))
 	mac.Write([]byte("dalan-relay"))
 	return "dalan", hex.EncodeToString(mac.Sum(nil))[:32]
+}
+
+// RelayUser is the VLESS user of the relay; both ends derive it from the tunnel token.
+func RelayUser(t model.ServerTunnel) uuid.UUID {
+	mac := hmac.New(sha256.New, []byte(t.UUID))
+	mac.Write([]byte("dalan-relay-vless"))
+	return uuid.UUID(mac.Sum(nil)[:16])
 }
 
 // RelayDial opens connections through the relay an entry tunnel reaches at relay, so they leave at the exit server.

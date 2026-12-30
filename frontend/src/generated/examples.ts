@@ -2625,6 +2625,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "port": 8443,
     "rakhshPeerPublic": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM=",
     "relayPort": 63500,
+    "relayUdp": true,
     "role": "portal",
     "routeInbounds": [
       ""

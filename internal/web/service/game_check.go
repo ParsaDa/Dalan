@@ -145,6 +145,14 @@ func (s *SiteCheckService) StartGame(keys []string, target string) error {
 	if target == "" {
 		target = GameTargetNearest
 	}
+	tunnels, err := s.tunnels.GetAll()
+	if err != nil {
+		return err
+	}
+	noUDP := map[string]bool{}
+	for _, t := range tunnels {
+		noUDP[SitePathTunnel+":"+strconv.Itoa(t.Id)] = !t.RelayUDP
+	}
 	targets := s.gameTargets()
 	if target != GameTargetNearest && !slices.ContainsFunc(targets, func(site sitecheck.Site) bool { return site.Id == target }) {
 		return fmt.Errorf("%q is not a match server of the list", target)
@@ -158,7 +166,7 @@ func (s *SiteCheckService) StartGame(keys []string, target string) error {
 	}
 	columns := make([]GameTestColumn, len(paths))
 	for i, p := range paths {
-		columns[i] = GameTestColumn{SiteCheckPath: p, Places: []GamePlace{}, NoUdp: p.Kind == SitePathTunnel}
+		columns[i] = GameTestColumn{SiteCheckPath: p, Places: []GamePlace{}, NoUdp: noUDP[p.Key]}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), gameTestTimeout)
 	gameTests.running, gameTests.cancel = true, cancel

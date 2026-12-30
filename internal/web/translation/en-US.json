@@ -4655,7 +4655,7 @@
       "cut": "longest cut",
       "seconds": "{n} s",
       "nearest": "Nearest (ms):",
-      "noUdp": "This tunnel does not carry UDP, so a match does not run through it. The numbers show how good the route is.",
+      "noUdp": "This tunnel does not carry UDP yet, so a match does not run through it. Update Dalan on its exit server. The numbers show how good the route is.",
       "chart": "Ping over the five minutes; red where packets were lost",
       "chartTop": "top {n} ms",
       "point": "{at}: ping {ping} ms, slowest {worst} ms, {loss} % lost",

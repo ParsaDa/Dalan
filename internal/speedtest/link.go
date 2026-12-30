@@ -179,6 +179,9 @@ func dialLink(ctx context.Context, cfg Config, cmd byte) (net.Conn, func(), erro
 	return conn, release, nil
 }
 
+// EchoRequest opens a ping session with the responder and asks for one echo, which is a single byte.
+var EchoRequest = []byte{linkPing, 0}
+
 // connectLink waits for the exit end to answer and measures the idle ping to it.
 func connectLink(ctx context.Context, cfg Config, emit func(Update)) (target, error) {
 	server := SpeedtestServer{ID: LinkServerID, Name: "tunnel link", Host: cfg.LinkAddr}

@@ -9253,6 +9253,11 @@
             "example": 63500,
             "type": "integer"
           },
+          "relayUdp": {
+            "description": "RelayUDP (portal) is set once the exit end showed that its relay speaks VLESS, which also carries UDP.",
+            "example": true,
+            "type": "boolean"
+          },
           "role": {
             "example": "portal",
             "type": "string"
@@ -9299,6 +9304,7 @@
           "port",
           "rakhshPeerPublic",
           "relayPort",
+          "relayUdp",
           "role",
           "routeInbounds",
           "transport",
@@ -23456,6 +23462,7 @@
                       "port": 8443,
                       "rakhshPeerPublic": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM=",
                       "relayPort": 63500,
+                      "relayUdp": true,
                       "role": "portal",
                       "routeInbounds": [
                         ""
@@ -25411,6 +25418,7 @@
                     "port": 8443,
                     "rakhshPeerPublic": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM=",
                     "relayPort": 63500,
+                    "relayUdp": true,
                     "role": "portal",
                     "routeInbounds": [
                       ""
@@ -25510,6 +25518,7 @@
                     "port": 8443,
                     "rakhshPeerPublic": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM=",
                     "relayPort": 63500,
+                    "relayUdp": true,
                     "role": "portal",
                     "routeInbounds": [
                       ""
@@ -25591,6 +25600,7 @@
                     "port": 8443,
                     "rakhshPeerPublic": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM=",
                     "relayPort": 63500,
+                    "relayUdp": true,
                     "role": "portal",
                     "routeInbounds": [
                       ""
@@ -26494,7 +26504,7 @@
         "tags": [
           "Services"
         ],
-        "summary": "The last game test, live while running is true, with the paths and match servers a new one can use. Each path is pinged ten times a second for five minutes. pingMs is the median, wayMs the part of it between this server and the exit server of a tunnel, jitterMs the mean step from one echo to the next, spikes the jumps of more than 50 ms, longestCutMs the longest time without any answer, and points one entry per five seconds. verdict is good, playable, bad, or empty while there is too little to tell. places are the countries whose match servers answered, the nearest first. noUdp marks a tunnel that turns UDP away, so a match cannot run through it.",
+        "summary": "The last game test, live while running is true, with the paths and match servers a new one can use. Each path is pinged ten times a second for five minutes. pingMs is the median, wayMs the part of it between this server and the exit server of a tunnel, jitterMs the mean step from one echo to the next, spikes the jumps of more than 50 ms, longestCutMs the longest time without any answer, and points one entry per five seconds. verdict is good, playable, bad, or empty while there is too little to tell. places are the countries whose match servers answered, the nearest first. noUdp marks a tunnel whose exit server runs a Dalan older than 0.9.0, which turns UDP away, so a match cannot run through it.",
         "operationId": "get_panel_api_sites_game",
         "responses": {
           "200": {

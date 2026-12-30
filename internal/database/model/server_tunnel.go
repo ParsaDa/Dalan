@@ -43,6 +43,8 @@ type ServerTunnel struct {
 	AcceptUDP    bool     `json:"acceptUdp" gorm:"column:accept_udp"`
 	// RelayPort is the loopback port both ends of a tunnel use to carry Xray traffic; zero means none.
 	RelayPort int `json:"relayPort" gorm:"column:relay_port;default:0" example:"63500"`
+	// RelayUDP (portal) is set once the exit end showed that its relay speaks VLESS, which also carries UDP.
+	RelayUDP bool `json:"relayUdp" gorm:"column:relay_udp;default:false" example:"true"`
 
 	// Mode is "reverse" (the exit server dials the entry server) or "direct" (the entry server dials the
 	// exit server, a BackPack layer-3 link). An empty value reads as reverse.

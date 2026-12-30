@@ -2280,6 +2280,7 @@ export const ServerTunnelSchema = z.object({
   port: z.number().int(),
   rakhshPeerPublic: z.string(),
   relayPort: z.number().int(),
+  relayUdp: z.boolean(),
   role: z.string(),
   routeInbounds: z.array(z.string()),
   transport: z.string(),

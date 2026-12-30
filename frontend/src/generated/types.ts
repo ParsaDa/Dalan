@@ -2092,6 +2092,7 @@ export interface ServerTunnel {
   port: number;
   rakhshPeerPublic: string;
   relayPort: number;
+  relayUdp: boolean;
   role: string;
   routeInbounds: string[];
   transport: string;

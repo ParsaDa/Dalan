@@ -1,11 +1,14 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"time"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/tunnelroute"
@@ -49,6 +52,7 @@ func (s *TunnelService) CheckTunnels() ([]TunnelChange, error) {
 		wg.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
+			s.followRelay(t)
 			check, change := checkTunnel(t)
 			if change == tunnel.Unchanged {
 				return
@@ -61,6 +65,46 @@ func (s *TunnelService) CheckTunnels() ([]TunnelChange, error) {
 	wg.Wait()
 	tunnelWatch.Keep(keep)
 	return changes, nil
+}
+
+// relayDoubts counts, per tunnel, the probes in a row that contradict what is stored.
+var relayDoubts struct {
+	sync.Mutex
+	seen map[int]int
+}
+
+// followRelay moves a tunnel to the relay that carries UDP once its exit end has it, and back when that end was
+// downgraded. Going back takes three probes in a row, since each move drops the connections of the tunnel.
+func (s *TunnelService) followRelay(t model.ServerTunnel) {
+	speaks := tunnelroute.ProbeRelay(context.Background(), t, forwarderStatusTimeout)
+	if speaks == tunnelroute.RelaySilent {
+		return
+	}
+	udp := speaks == tunnelroute.RelayVLESS
+	relayDoubts.Lock()
+	if relayDoubts.seen == nil {
+		relayDoubts.seen = map[int]int{}
+	}
+	if udp == t.RelayUDP {
+		delete(relayDoubts.seen, t.Id)
+		relayDoubts.Unlock()
+		return
+	}
+	relayDoubts.seen[t.Id]++
+	sure := udp || relayDoubts.seen[t.Id] >= 3
+	if sure {
+		delete(relayDoubts.seen, t.Id)
+	}
+	relayDoubts.Unlock()
+	if !sure {
+		return
+	}
+	if err := database.GetDB().Model(&model.ServerTunnel{}).Where("id = ?", t.Id).Update("relay_udp", udp).Error; err != nil {
+		logger.Warning("tunnel relay:", err)
+		return
+	}
+	logger.Infof("tunnel %s: its exit server carries UDP: %v", t.Name, udp)
+	s.xrayService.SetToNeedRestart()
 }
 
 func checkTunnel(t model.ServerTunnel) (tunnel.RealCheck, tunnel.Change) {

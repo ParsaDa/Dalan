@@ -10,6 +10,8 @@ Dalan's own tunnel, downloads that skip the Iran server, a five-minute game test
 - **Ping of real match servers** in the opening test, one row per country in 15 countries. An IP address you add under **My addresses** is pinged the same way.
 - **How long a client has been away,** next to the name: hours up to a day, after that the date and time of the last visit, in Tehran time.
 
+- **Games and calls through a tunnel.** Tunnels now carry the UDP of users, on every engine. Before, a tunnel that works as an outbound turned it away, so a match could not run through it. Each tunnel switches by itself within a minute after both servers run 0.9.0, and its open connections reconnect once.
+
 ## Removed
 
 - **The report of the sites each client opened.** The upgrade deletes the records it kept.
@@ -22,7 +24,8 @@ Dalan's own tunnel, downloads that skip the Iran server, a five-minute game test
 ## Good to know
 
 - With direct download, users see the address of the server abroad.
-- **Games and calls need UDP.** A tunnel that works as an outbound does not carry the UDP of users yet, whatever its engine, so a match cannot run through it. The game test says so on the card.
+- UDP inside a tunnel travels in a reliable stream, so a packet lost on the way shows up as a short delay, not as a loss. On a bad line a direct route can still feel better in a match; the game test compares them.
+- QUIC (UDP port 443) is still turned away at the exit server, so browsers use TCP, which is faster inside a tunnel.
 - A match can run on an address that is not in the list. The list comes from matches we recorded.
 
 ## Not included

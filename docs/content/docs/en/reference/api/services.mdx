@@ -46,9 +46,9 @@ _openapi:
         longest time without any answer, and points one entry per five seconds.
         verdict is good, playable, bad, or empty while there is too little to
         tell. places are the countries whose match servers answered, the nearest
-        first. noUdp marks a tunnel that turns UDP away, so a match cannot run
-        through it.
-      url: '#the-last-game-test-live-while-running-is-true-with-the-paths-and-match-servers-a-new-one-can-use-each-path-is-pinged-ten-times-a-second-for-five-minutes-pingms-is-the-median-wayms-the-part-of-it-between-this-server-and-the-exit-server-of-a-tunnel-jitterms-the-mean-step-from-one-echo-to-the-next-spikes-the-jumps-of-more-than-50-ms-longestcutms-the-longest-time-without-any-answer-and-points-one-entry-per-five-seconds-verdict-is-good-playable-bad-or-empty-while-there-is-too-little-to-tell-places-are-the-countries-whose-match-servers-answered-the-nearest-first-noudp-marks-a-tunnel-that-turns-udp-away-so-a-match-cannot-run-through-it'
+        first. noUdp marks a tunnel whose exit server runs a Dalan older than
+        0.9.0, which turns UDP away, so a match cannot run through it.
+      url: '#the-last-game-test-live-while-running-is-true-with-the-paths-and-match-servers-a-new-one-can-use-each-path-is-pinged-ten-times-a-second-for-five-minutes-pingms-is-the-median-wayms-the-part-of-it-between-this-server-and-the-exit-server-of-a-tunnel-jitterms-the-mean-step-from-one-echo-to-the-next-spikes-the-jumps-of-more-than-50-ms-longestcutms-the-longest-time-without-any-answer-and-points-one-entry-per-five-seconds-verdict-is-good-playable-bad-or-empty-while-there-is-too-little-to-tell-places-are-the-countries-whose-match-servers-answered-the-nearest-first-noudp-marks-a-tunnel-whose-exit-server-runs-a-dalan-older-than-090-which-turns-udp-away-so-a-match-cannot-run-through-it'
     - depth: 2
       title: Start a game test over the given paths, or over all of them when paths is
         empty. target is the id of a match server from targets, or nearest to
@@ -98,9 +98,10 @@ _openapi:
           longestCutMs the longest time without any answer, and points one entry
           per five seconds. verdict is good, playable, bad, or empty while there
           is too little to tell. places are the countries whose match servers
-          answered, the nearest first. noUdp marks a tunnel that turns UDP away,
-          so a match cannot run through it.
-        id: the-last-game-test-live-while-running-is-true-with-the-paths-and-match-servers-a-new-one-can-use-each-path-is-pinged-ten-times-a-second-for-five-minutes-pingms-is-the-median-wayms-the-part-of-it-between-this-server-and-the-exit-server-of-a-tunnel-jitterms-the-mean-step-from-one-echo-to-the-next-spikes-the-jumps-of-more-than-50-ms-longestcutms-the-longest-time-without-any-answer-and-points-one-entry-per-five-seconds-verdict-is-good-playable-bad-or-empty-while-there-is-too-little-to-tell-places-are-the-countries-whose-match-servers-answered-the-nearest-first-noudp-marks-a-tunnel-that-turns-udp-away-so-a-match-cannot-run-through-it
+          answered, the nearest first. noUdp marks a tunnel whose exit server
+          runs a Dalan older than 0.9.0, which turns UDP away, so a match cannot
+          run through it.
+        id: the-last-game-test-live-while-running-is-true-with-the-paths-and-match-servers-a-new-one-can-use-each-path-is-pinged-ten-times-a-second-for-five-minutes-pingms-is-the-median-wayms-the-part-of-it-between-this-server-and-the-exit-server-of-a-tunnel-jitterms-the-mean-step-from-one-echo-to-the-next-spikes-the-jumps-of-more-than-50-ms-longestcutms-the-longest-time-without-any-answer-and-points-one-entry-per-five-seconds-verdict-is-good-playable-bad-or-empty-while-there-is-too-little-to-tell-places-are-the-countries-whose-match-servers-answered-the-nearest-first-noudp-marks-a-tunnel-whose-exit-server-runs-a-dalan-older-than-090-which-turns-udp-away-so-a-match-cannot-run-through-it
       - content: Start a game test over the given paths, or over all of them when paths
           is empty. target is the id of a match server from targets, or nearest
           to let every path test the one closest to it. One test runs at a time.

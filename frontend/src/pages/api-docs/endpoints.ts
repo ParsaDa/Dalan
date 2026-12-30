@@ -3540,7 +3540,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/sites/game',
         summary:
-          'The last game test, live while running is true, with the paths and match servers a new one can use. Each path is pinged ten times a second for five minutes. pingMs is the median, wayMs the part of it between this server and the exit server of a tunnel, jitterMs the mean step from one echo to the next, spikes the jumps of more than 50 ms, longestCutMs the longest time without any answer, and points one entry per five seconds. verdict is good, playable, bad, or empty while there is too little to tell. places are the countries whose match servers answered, the nearest first. noUdp marks a tunnel that turns UDP away, so a match cannot run through it.',
+          'The last game test, live while running is true, with the paths and match servers a new one can use. Each path is pinged ten times a second for five minutes. pingMs is the median, wayMs the part of it between this server and the exit server of a tunnel, jitterMs the mean step from one echo to the next, spikes the jumps of more than 50 ms, longestCutMs the longest time without any answer, and points one entry per five seconds. verdict is good, playable, bad, or empty while there is too little to tell. places are the countries whose match servers answered, the nearest first. noUdp marks a tunnel whose exit server runs a Dalan older than 0.9.0, which turns UDP away, so a match cannot run through it.',
         responseSchema: 'GameTestState',
       },
       {

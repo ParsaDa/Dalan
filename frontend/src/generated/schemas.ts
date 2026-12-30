@@ -9227,6 +9227,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 63500,
         "type": "integer"
       },
+      "relayUdp": {
+        "description": "RelayUDP (portal) is set once the exit end showed that its relay speaks VLESS, which also carries UDP.",
+        "example": true,
+        "type": "boolean"
+      },
       "role": {
         "example": "portal",
         "type": "string"
@@ -9273,6 +9278,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "port",
       "rakhshPeerPublic",
       "relayPort",
+      "relayUdp",
       "role",
       "routeInbounds",
       "transport",
