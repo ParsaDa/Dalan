@@ -112,7 +112,7 @@ func run(root, outDir string) error {
 		},
 		{
 			Path:        resolveRel(root, "internal/web/runtime"),
-			StructAllow: setOf("NodeSnapshotInboundRef", "NodeSnapshotAttachment", "NodeSnapshotStructure", "NodeInboundTraffic", "NodeClientTraffic", "NodeTrafficSnapshotV1", "RemoteInboundOption"),
+			StructAllow: setOf("NodeSnapshotInboundRef", "NodeSnapshotAttachment", "NodeSnapshotStructure", "NodeInboundTraffic", "NodeClientTraffic", "NodeTrafficSnapshotV1", "RemoteInboundOption", "GamePingAnswer"),
 			Overrides: map[string][]walkOverride{
 				"NodeSnapshotStructure": {
 					{
@@ -225,6 +225,7 @@ func run(root, outDir string) error {
 				"SubBalancerProblem",
 				"OnlinePeak", "OnlinePeaks",
 				"SiteCheckPath", "SiteCheckColumn", "SiteCheckState",
+				"GamePlace", "GameTestColumn", "GameTestState",
 			),
 			AliasAllow: setOf("ProcessState"),
 		},
@@ -277,6 +278,14 @@ func run(root, outDir string) error {
 		{
 			Path:        resolveRel(root, "internal/sitecheck"),
 			StructAllow: setOf("Site", "SiteResult"),
+		},
+		{
+			Path:        resolveRel(root, "internal/gametest"),
+			StructAllow: setOf("Point", "Summary"),
+		},
+		{
+			Path:        resolveRel(root, "internal/gameping"),
+			StructAllow: setOf("Trip"),
 		},
 		{
 			Path:        resolveRel(root, "internal/portcheck"),

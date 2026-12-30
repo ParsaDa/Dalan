@@ -1127,6 +1127,52 @@ export const ForwardingTransportSchema = z.object({
 });
 export type ForwardingTransport = z.infer<typeof ForwardingTransportSchema>;
 
+export const GamePingAnswerSchema = z.object({
+  target: z.string(),
+  trips: z.array(z.lazy(() => TripSchema)),
+});
+export type GamePingAnswer = z.infer<typeof GamePingAnswerSchema>;
+
+export const GamePlaceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  pingMs: z.number(),
+});
+export type GamePlace = z.infer<typeof GamePlaceSchema>;
+
+export const GameTestColumnSchema = z.object({
+  echoes: z.number().int(),
+  error: z.string(),
+  host: z.string(),
+  jitterMs: z.number(),
+  key: z.string(),
+  kind: z.string(),
+  longestCutMs: z.number().int(),
+  lossPercent: z.number(),
+  name: z.string(),
+  noUdp: z.boolean(),
+  pingMs: z.number(),
+  places: z.array(z.lazy(() => GamePlaceSchema)),
+  points: z.array(z.lazy(() => PointSchema)),
+  spikes: z.number().int(),
+  target: z.string(),
+  verdict: z.string(),
+  wayMs: z.number(),
+});
+export type GameTestColumn = z.infer<typeof GameTestColumnSchema>;
+
+export const GameTestStateSchema = z.object({
+  columns: z.array(z.lazy(() => GameTestColumnSchema)),
+  finishedAt: z.number().int(),
+  paths: z.array(z.lazy(() => SiteCheckPathSchema)),
+  running: z.boolean(),
+  seconds: z.number().int(),
+  startedAt: z.number().int(),
+  target: z.string(),
+  targets: z.array(z.lazy(() => SiteSchema)),
+});
+export type GameTestState = z.infer<typeof GameTestStateSchema>;
+
 export const GeoCategorySchema = z.object({
   attributes: z.array(z.string()),
   code: z.string(),
@@ -2010,6 +2056,13 @@ export const PeerActivitySchema = z.object({
 });
 export type PeerActivity = z.infer<typeof PeerActivitySchema>;
 
+export const PointSchema = z.object({
+  lossPercent: z.number(),
+  pingMs: z.number(),
+  worstMs: z.number(),
+});
+export type Point = z.infer<typeof PointSchema>;
+
 export const PortChoiceSchema = z.object({
   by: z.string(),
   free: z.boolean(),
@@ -2374,6 +2427,19 @@ export const SubBalancerWithProblemsSchema = z.object({
 });
 export type SubBalancerWithProblems = z.infer<typeof SubBalancerWithProblemsSchema>;
 
+export const SummarySchema = z.object({
+  echoes: z.number().int(),
+  jitterMs: z.number(),
+  longestCutMs: z.number().int(),
+  lossPercent: z.number(),
+  pingMs: z.number(),
+  points: z.array(z.lazy(() => PointSchema)),
+  spikes: z.number().int(),
+  verdict: z.string(),
+  wayMs: z.number(),
+});
+export type Summary = z.infer<typeof SummarySchema>;
+
 export const TgBotCapabilitiesSchema = z.object({
   groupPrivacy: z.boolean(),
   inlineEnabled: z.boolean(),
@@ -2427,6 +2493,13 @@ export const TrialResultSchema = z.object({
   reason: z.string(),
 });
 export type TrialResult = z.infer<typeof TrialResultSchema>;
+
+export const TripSchema = z.object({
+  lost: z.boolean().optional(),
+  ms: z.number(),
+  wayMs: z.number().optional(),
+});
+export type Trip = z.infer<typeof TripSchema>;
 
 export const TuicClientSettingsSchema = z.object({
   email: z.string(),

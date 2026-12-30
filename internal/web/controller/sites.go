@@ -9,6 +9,7 @@ import (
 
 const (
 	siteCheckToast = "pages.services.toasts.check"
+	gameTestToast  = "pages.services.toasts.game"
 )
 
 // SitesController tests which services open from each server and tunnel.
@@ -23,6 +24,10 @@ func NewSitesController(g *gin.RouterGroup) *SitesController {
 	g.POST("/check/stop", a.stop)
 	g.POST("/check/custom", a.custom)
 	g.POST("/check/run", a.run)
+	g.GET("/game", a.gameState)
+	g.POST("/game/start", a.startGame)
+	g.POST("/game/stop", a.stopGame)
+	g.POST("/game/run", a.runGame)
 	return a
 }
 
@@ -74,4 +79,40 @@ func (a *SitesController) run(c *gin.Context) {
 	}
 	results, err := a.checks.CheckHere(c.Request.Context(), req)
 	jsonObj(c, results, err)
+}
+
+func (a *SitesController) gameState(c *gin.Context) {
+	state, err := a.checks.GameState()
+	jsonObj(c, state, err)
+}
+
+func (a *SitesController) startGame(c *gin.Context) {
+	var req struct {
+		Paths  []string `json:"paths"`
+		Target string   `json:"target"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, gameTestToast), err)
+		return
+	}
+	if err := a.checks.StartGame(req.Paths, req.Target); err != nil {
+		jsonMsg(c, I18nWeb(c, gameTestToast), err)
+		return
+	}
+	a.gameState(c)
+}
+
+func (a *SitesController) stopGame(c *gin.Context) {
+	a.checks.StopGame()
+	a.gameState(c)
+}
+
+func (a *SitesController) runGame(c *gin.Context) {
+	var req runtime.GamePingRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, gameTestToast), err)
+		return
+	}
+	answer, err := a.checks.PingGameHere(c.Request.Context(), req)
+	jsonObj(c, answer, err)
 }

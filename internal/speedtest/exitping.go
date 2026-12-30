@@ -19,7 +19,7 @@ const linkGame byte = 'g'
 
 const (
 	// MaxExitPings and minExitGap bound what one session makes the exit server send.
-	MaxExitPings   = 160
+	MaxExitPings   = 3200
 	minExitGap     = 100 * time.Millisecond
 	maxPingAddrs   = 16
 	maxPingRequest = 1 << 10
@@ -106,12 +106,16 @@ func PingThrough(ctx context.Context, dial func(ctx context.Context, network, ad
 	if err != nil {
 		return "", err
 	}
-	pinger := &linkPinger{cfg: cfg}
-	defer pinger.close()
+	way, releaseWay, err := dialLink(ctx, cfg, linkPing)
+	if err != nil {
+		return "", err
+	}
+	defer releaseWay()
 	// The first echo also pays for the connection a tunnel opens behind this one.
-	if _, err := pinger.ping(ctx); err != nil {
+	if _, err := echo(way); err != nil {
 		return "", linkErr(ctx, err)
 	}
+	_ = way.SetDeadline(time.Time{})
 	conn, release, err := dialLink(ctx, cfg, linkGame)
 	if err != nil {
 		return "", err
@@ -122,10 +126,11 @@ func PingThrough(ctx context.Context, dial func(ctx context.Context, network, ad
 		return "", linkErr(ctx, err)
 	}
 	in := json.NewDecoder(conn)
-	for heard := false; ; heard = true {
+	var echoes <-chan wayEcho
+	for {
 		var line exitPingLine
 		if err := in.Decode(&line); err != nil {
-			if !heard && ctx.Err() == nil && !isTimeout(err) {
+			if echoes == nil && ctx.Err() == nil && !isTimeout(err) {
 				return "", ErrExitTooOld
 			}
 			return "", linkErr(ctx, err)
@@ -138,18 +143,24 @@ func PingThrough(ctx context.Context, dial func(ctx context.Context, network, ad
 		case line.Trip == nil:
 			return line.Target, nil
 		}
-		trip := *line.Trip
-		// An echo the tunnel holds for seconds is as good as lost to a match; the next one opens a new session.
-		way, err := pinger.ping(ctx)
+		if echoes == nil {
+			echoes = wayEchoes(ctx, cfg, way, gap)
+		}
+		e, ok := <-echoes
+		if !ok {
+			return "", ctx.Err()
+		}
+		took, answered := e.wait(ctx)
 		if ctx.Err() != nil {
 			return "", ctx.Err()
 		}
-		if err != nil {
-			trip.Lost = true
+		trip := *line.Trip
+		if trip.Lost || !answered {
+			each(gameping.Trip{Lost: true})
+			continue
 		}
-		if trip.Ms += way; trip.Lost {
-			trip.Ms = 0
-		}
+		trip.WayMs = float64(took.Microseconds()) / 1000
+		trip.Ms += trip.WayMs
 		each(trip)
 	}
 }

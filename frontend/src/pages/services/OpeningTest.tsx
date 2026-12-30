@@ -6,12 +6,13 @@ import { DropChip } from '@/components/dl/DropChip';
 import { IlloEmpty } from '@/components/dl/Illustrations';
 import Icon from '@/components/dl/Icon';
 import { useNum } from '@/components/dl/numbers';
-import { FormModal, Modal, useToast } from '@/components/dl/overlays';
+import { Modal, useToast } from '@/components/dl/overlays';
 import { Badge, Bar, Btn, Chip, Empty, IconBtn, Pill, Sk } from '@/components/dl/primitives';
 import type { Site, SiteCheckColumn, SiteCheckState, SiteResult } from '@/generated/zod';
 import { PHONE_MAX_PX, useMediaQuery } from '@/hooks/useMediaQuery';
 import { timeAgo } from '@/components/speedtest/SpeedtestLast';
 
+import AddressForm from './AddressForm';
 import {
   bestPath,
   CATEGORIES,
@@ -19,18 +20,12 @@ import {
   gamePing,
   openCount,
   openingOf,
+  pathIcon,
   pathName,
   reasonKey,
   resultsOf,
   toneOf,
 } from './sites';
-
-const PATH_ICON = {
-  direct: 'server',
-  node: 'nodes',
-  tunnel: 'tunnel',
-  reverse: 'tunnel',
-} as const;
 
 const TONE_ICON = {
   ok: 'okc',
@@ -40,10 +35,6 @@ const TONE_ICON = {
 } as const;
 
 type Filter = 'all' | 'problems' | (typeof CATEGORIES)[number];
-
-function pathIcon(kind: string) {
-  return PATH_ICON[kind as keyof typeof PATH_ICON] ?? 'server';
-}
 
 function Cell({ result, fastest }: { result?: SiteResult; fastest: boolean }) {
   const { t } = useTranslation();
@@ -142,53 +133,6 @@ function ServiceDetails({
         </p>
       )}
     </Modal>
-  );
-}
-
-function AddressForm({ custom, onClose }: { custom: readonly string[]; onClose: () => void }) {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const { setCustom, pending } = useSiteCheckMutations();
-  const [text, setText] = useState(custom.join('\n'));
-  async function save() {
-    const msg = await setCustom(
-      text
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean),
-    );
-    if (msg?.success) onClose();
-    else toast(msg?.msg || t('somethingWentWrong'), 'bad');
-  }
-  return (
-    <FormModal
-      open
-      onClose={onClose}
-      title={t('services.addresses')}
-      width={480}
-      footer={
-        <>
-          <Btn kind="ghost" onClick={onClose}>
-            {t('cancel')}
-          </Btn>
-          <Btn kind="pri" disabled={pending} onClick={save}>
-            {t('save')}
-          </Btn>
-        </>
-      }
-    >
-      <label className="col" style={{ gap: 8 }}>
-        <span className="mut">{t('services.addressesHint')}</span>
-        <textarea
-          className="inp mono"
-          dir="ltr"
-          rows={7}
-          value={text}
-          placeholder={'example.com\ngame.example.com:8443\n162.62.62.152'}
-          onChange={(e) => setText(e.target.value)}
-        />
-      </label>
-    </FormModal>
   );
 }
 

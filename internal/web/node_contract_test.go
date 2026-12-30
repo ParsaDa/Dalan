@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"path/filepath"
 	"reflect"
@@ -28,7 +29,9 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/gameping"
 	"github.com/mhsanaei/3x-ui/v3/internal/sitecheck"
+	"github.com/mhsanaei/3x-ui/v3/internal/speedtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/crypto"
@@ -822,6 +825,7 @@ var remoteMethodsOutsideContract = map[string]string{
 	"FetchEngineRelease":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"ListEngineReleases":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"CheckSites":                  "needs admin or node-admin, covered by TestMasterNodeSitesContract",
+	"PingGame":                    "needs admin or node-admin, covered by TestMasterNodeSitesContract",
 }
 
 // A Remote method with no cell is how activeInbounds and bulkResetTraffic
@@ -919,8 +923,18 @@ func TestMasterNodeTunnelContract(t *testing.T) {
 	})
 }
 
+// gamePingAllowed says whether this machine lets a program ping, and lets loopback stand in for the internet.
+func gamePingAllowed(t *testing.T) bool {
+	t.Helper()
+	_, err := gameping.Ping(t.Context(), []netip.Addr{netip.MustParseAddr("127.0.0.1")}, 1, time.Millisecond, func(gameping.Trip) {})
+	return err == nil
+}
+
 // A node-sync token may not make the node ask services.
 func TestMasterNodeSitesContract(t *testing.T) {
+	public := speedtest.Pingable
+	speedtest.Pingable = func(a netip.Addr) bool { return a.IsLoopback() || public(a) }
+	t.Cleanup(func() { speedtest.Pingable = public })
 	site := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer site.Close()
 	address := strings.TrimPrefix(site.URL, "http://")
@@ -938,6 +952,13 @@ func TestMasterNodeSitesContract(t *testing.T) {
 			if err != nil || len(results) != 1 || results[0].Id != "custom:"+address || results[0].Status != sitecheck.StatusOpen {
 				t.Fatalf("CheckSites = %+v (%v), want the address opened from the node", results, err)
 			}
+			answer, err := master.PingGame(ctx, runtime.GamePingRequest{Addrs: []netip.Addr{netip.MustParseAddr("127.0.0.8")}, Count: 2, GapMs: 100})
+			if canPing := gamePingAllowed(t); canPing && (err != nil || answer.Target != "127.0.0.8" || len(answer.Trips) != 2 || answer.Trips[0].Lost) {
+				t.Fatalf("PingGame = %+v (%v), want two echoes", answer, err)
+			}
+			if _, err := master.PingGame(ctx, runtime.GamePingRequest{Addrs: []netip.Addr{netip.MustParseAddr("10.0.0.1")}, Count: 2, GapMs: 100}); err == nil || !strings.Contains(err.Error(), "not a public address") {
+				t.Fatalf("PingGame of a private address = %v, want it refused", err)
+			}
 			if refused := node.takeRefused(); len(refused) != 0 {
 				t.Fatalf("node refused master requests: %v", refused)
 			}
@@ -947,6 +968,9 @@ func TestMasterNodeSitesContract(t *testing.T) {
 		_, master := start(t, model.ApiScopeNodeSync)
 		if _, err := master.CheckSites(ctx, runtime.SiteCheckRequest{Custom: []string{address}}); err == nil {
 			t.Error("a node-sync token made the node ask a service")
+		}
+		if _, err := master.PingGame(ctx, runtime.GamePingRequest{Addrs: []netip.Addr{netip.MustParseAddr("127.0.0.8")}, Count: 1, GapMs: 100}); err == nil {
+			t.Error("a node-sync token made the node ping")
 		}
 	})
 }

@@ -23,7 +23,9 @@ const (
 	linkCounted byte = 'U'
 
 	linkMaxSession = 40 * time.Second
-	linkMaxConns   = 64
+	// linkMaxPings is longer, since a game test runs for minutes.
+	linkMaxPings = 6 * time.Minute
+	linkMaxConns = 64
 )
 
 // linkPingWait is how long one ping may wait for its echo; a variable so a test can shorten it.
@@ -82,6 +84,9 @@ func serveLinkConn(ctx context.Context, conn net.Conn) {
 	var cmd [1]byte
 	if _, err := io.ReadFull(conn, cmd[:]); err != nil {
 		return
+	}
+	if cmd[0] == linkPing || cmd[0] == linkGame {
+		_ = conn.SetDeadline(time.Now().Add(linkMaxPings))
 	}
 	switch cmd[0] {
 	case linkPing:

@@ -3462,7 +3462,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/sites/check',
         summary:
-          'The last opening test, live while running is true, with the services and paths a new one can use. columns holds one path each (direct, tunnel:<id>, reverse:<tag> or node:<id>) with a result per service: status is open, partial (some of its addresses do not open), refused (the service turns this country or address away) or closed; reason is country, forbidden, filtered, dns, timeout, reset, connRefused, cert, siteError or other. pingMs is the median round trip to pingHost over that path (3 samples, 7 for games) and jitterMs how much it varied; 0 means it could not be measured.',
+          'The last opening test, live while running is true, with the services and paths a new one can use. columns holds one path each (direct, tunnel:<id>, reverse:<tag> or node:<id>) with a result per service: status is open, partial (some of its addresses do not open), refused (the service turns this country or address away), closed or unknown; reason is country, forbidden, filtered, dns, timeout, reset, connRefused, cert, siteError, noPing, exitOld or other. A service with pingOnly is a match server that is only pinged: it is open or unknown and says nothing about what opens. pingMs is the median round trip to pingHost over that path (3 samples, 7 for games) and jitterMs how much it varied; 0 means it could not be measured.',
         responseSchema: 'SiteCheckState',
       },
       {
@@ -3483,7 +3483,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/sites/check/custom',
         summary:
-          'Replace the addresses added to the built-in list, at most 30. An address is a domain, a URL or host:port.',
+          'Replace the addresses added to the built-in list, at most 30. An address is a domain, a URL, host:port, or an IPv4 address without a port, which is only pinged and can be used by the game test.',
         body: '{\n  "addresses": ["example.com", "203.0.113.10:8443"]\n}',
         responseSchema: 'SiteCheckState',
       },
@@ -3495,6 +3495,35 @@ export const sections: readonly Section[] = [
         body: '{\n  "ids": ["chatgpt", "youtube"],\n  "custom": ["example.com"]\n}',
         responseSchema: 'SiteResult',
         responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/sites/game',
+        summary:
+          'The last game test, live while running is true, with the paths and match servers a new one can use. Each path is pinged ten times a second for five minutes. pingMs is the median, wayMs the part of it between this server and the exit server of a tunnel, jitterMs the mean step from one echo to the next, spikes the jumps of more than 50 ms, longestCutMs the longest time without any answer, and points one entry per five seconds. verdict is good, playable, bad, or empty while there is too little to tell. places are the countries whose match servers answered, the nearest first. noUdp marks a tunnel that turns UDP away, so a match cannot run through it.',
+        responseSchema: 'GameTestState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/game/start',
+        summary:
+          'Start a game test over the given paths, or over all of them when paths is empty. target is the id of a match server from targets, or nearest to let every path test the one closest to it. One test runs at a time. Returns the state; poll GET /panel/api/sites/game for results.',
+        body: '{\n  "paths": ["tunnel:3", "node:2"],\n  "target": "nearest"\n}',
+        responseSchema: 'GameTestState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/game/stop',
+        summary: 'Stop the running game test and keep what it measured so far.',
+        responseSchema: 'GameTestState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/game/run',
+        summary:
+          'Node side of the game test: ping the first of up to 16 public IPv4 addresses that answers, at most 200 times, 100 to 1000 ms apart. target is empty when none answered. Needs an admin or node-admin token.',
+        body: '{\n  "addrs": ["162.62.62.152"],\n  "count": 200,\n  "gapMs": 100\n}',
+        responseSchema: 'GamePingAnswer',
       },
     ],
   },

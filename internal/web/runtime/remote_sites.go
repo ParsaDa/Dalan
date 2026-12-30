@@ -2,11 +2,14 @@ package runtime
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"time"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/gameping"
 	"github.com/mhsanaei/3x-ui/v3/internal/sitecheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
 )
@@ -41,4 +44,40 @@ func knownToNode(err error) error {
 		return ErrNodeOutdated
 	}
 	return err
+}
+
+// GamePingRequest asks a node to ping the first of some match servers that answers.
+type GamePingRequest struct {
+	Addrs []netip.Addr `json:"addrs"`
+	Count int          `json:"count"`
+	GapMs int          `json:"gapMs"`
+}
+
+// GamePingAnswer holds the echoes; Target is empty when no address answered.
+type GamePingAnswer struct {
+	Target string          `json:"target" example:"162.62.62.152"`
+	Trips  []gameping.Trip `json:"trips"`
+}
+
+// ErrNodeNoGame means the node runs a version without the game test.
+var ErrNodeNoGame = errors.New("this server runs an older Dalan without the game test; update it")
+
+// PingGame makes the node ping a match server from its own internet.
+func (r *Remote) PingGame(ctx context.Context, request GamePingRequest) (GamePingAnswer, error) {
+	length := time.Duration(request.Count*request.GapMs) * time.Millisecond
+	env, err := r.doWithTimeout(ctx, http.MethodPost, "panel/api/sites/game/run", request, length+siteCheckTimeout)
+	if nodeEndpointUnsupported(err) {
+		return GamePingAnswer{}, ErrNodeNoGame
+	}
+	if err != nil {
+		return GamePingAnswer{}, err
+	}
+	var answer GamePingAnswer
+	if err := json.Unmarshal(env.Obj, &answer); err != nil {
+		return GamePingAnswer{}, fmt.Errorf("decode game echoes: %w", err)
+	}
+	if len(answer.Trips) > request.Count {
+		return GamePingAnswer{}, errors.New("the node sent more echoes than it was asked for")
+	}
+	return answer, nil
 }

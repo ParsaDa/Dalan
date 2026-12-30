@@ -29,8 +29,10 @@ var ErrNoAnswer = errors.New("no address answers a ping")
 
 // Trip is one echo: how long it took, or that no answer came.
 type Trip struct {
-	Ms   float64 `json:"ms"`
-	Lost bool    `json:"lost,omitempty"`
+	Ms float64 `json:"ms"`
+	// WayMs is the part of Ms spent on the way to the server that sent the ping; 0 is this server itself.
+	WayMs float64 `json:"wayMs,omitempty"`
+	Lost  bool    `json:"lost,omitempty"`
 }
 
 type pinger struct {

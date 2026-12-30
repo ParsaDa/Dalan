@@ -35,6 +35,9 @@ type Site struct {
 	pings []netip.Addr
 }
 
+// Pings are the addresses of a PingOnly site.
+func (s Site) Pings() []netip.Addr { return s.pings }
+
 // Catalog is the list the panel tests, in the order it is shown.
 var Catalog = []Site{
 	{Id: "chatgpt", Name: "ChatGPT", Category: CategoryAI, targets: []string{"https://api.openai.com/compliance/cookie_requirements", "https://chatgpt.com/"}, refusals: []string{"unsupported_country"}},

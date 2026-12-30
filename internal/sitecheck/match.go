@@ -22,6 +22,9 @@ type Path struct {
 // PingHere pings from this server's own internet.
 func PingHere(ctx context.Context, addrs []netip.Addr, count int, gap time.Duration, each func(gameping.Trip)) (string, error) {
 	target, err := gameping.Ping(ctx, addrs, count, gap, each)
+	if !target.IsValid() {
+		return "", err
+	}
 	return target.String(), err
 }
 

@@ -1032,6 +1032,48 @@ export interface ForwardingTransport {
   reverse: boolean;
 }
 
+export interface GamePingAnswer {
+  target: string;
+  trips: Trip[];
+}
+
+export interface GamePlace {
+  id: string;
+  name: string;
+  pingMs: number;
+}
+
+export interface GameTestColumn {
+  echoes: number;
+  error: string;
+  host: string;
+  jitterMs: number;
+  key: string;
+  kind: string;
+  longestCutMs: number;
+  lossPercent: number;
+  name: string;
+  noUdp: boolean;
+  pingMs: number;
+  places: GamePlace[];
+  points: Point[];
+  spikes: number;
+  target: string;
+  verdict: string;
+  wayMs: number;
+}
+
+export interface GameTestState {
+  columns: GameTestColumn[];
+  finishedAt: number;
+  paths: SiteCheckPath[];
+  running: boolean;
+  seconds: number;
+  startedAt: number;
+  target: string;
+  targets: Site[];
+}
+
 export interface GeoCategory {
   attributes: string[];
   code: string;
@@ -1842,6 +1884,12 @@ export interface PeerActivity {
   up: number;
 }
 
+export interface Point {
+  lossPercent: number;
+  pingMs: number;
+  worstMs: number;
+}
+
 export interface PortChoice {
   by: string;
   free: boolean;
@@ -2178,6 +2226,18 @@ export interface SubBalancerWithProblems {
   updatedAt: number;
 }
 
+export interface Summary {
+  echoes: number;
+  jitterMs: number;
+  longestCutMs: number;
+  lossPercent: number;
+  pingMs: number;
+  points: Point[];
+  spikes: number;
+  verdict: string;
+  wayMs: number;
+}
+
 export interface TgBotCapabilities {
   groupPrivacy: boolean;
   inlineEnabled: boolean;
@@ -2224,6 +2284,12 @@ export interface TrialResult {
   latencyMs: number;
   ok: boolean;
   reason: string;
+}
+
+export interface Trip {
+  lost?: boolean;
+  ms: number;
+  wayMs?: number;
 }
 
 export interface TuicClientSettings {

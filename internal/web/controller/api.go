@@ -168,6 +168,7 @@ var nodeAdminScopeAllow = map[string]map[string]struct{}{
 	"/tunnels/engine/release":  {http.MethodPost: {}},
 	"/tunnels/engine/releases": {http.MethodPost: {}},
 	"/sites/check/run":         {http.MethodPost: {}},
+	"/sites/game/run":          {http.MethodPost: {}},
 }
 
 func scopeAllows(allow map[string]map[string]struct{}, path, method string) bool {

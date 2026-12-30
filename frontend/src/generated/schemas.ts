@@ -4437,6 +4437,209 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "GamePingAnswer": {
+    "description": "GamePingAnswer holds the echoes; Target is empty when no address answered.",
+    "properties": {
+      "target": {
+        "example": "162.62.62.152",
+        "type": "string"
+      },
+      "trips": {
+        "items": {
+          "$ref": "#/components/schemas/Trip"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "target",
+      "trips"
+    ],
+    "type": "object"
+  },
+  "GamePlace": {
+    "description": "GamePlace is the ping of one path to the match servers of one country.",
+    "properties": {
+      "id": {
+        "example": "codm-de",
+        "type": "string"
+      },
+      "name": {
+        "example": "CODM Germany",
+        "type": "string"
+      },
+      "pingMs": {
+        "example": 54.2,
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "pingMs"
+    ],
+    "type": "object"
+  },
+  "GameTestColumn": {
+    "description": "GameTestColumn is one path of a game test.",
+    "properties": {
+      "echoes": {
+        "example": 3000,
+        "type": "integer"
+      },
+      "error": {
+        "type": "string"
+      },
+      "host": {
+        "example": "162.62.62.152",
+        "type": "string"
+      },
+      "jitterMs": {
+        "example": 3.1,
+        "type": "number"
+      },
+      "key": {
+        "example": "tunnel:3",
+        "type": "string"
+      },
+      "kind": {
+        "example": "tunnel",
+        "type": "string"
+      },
+      "longestCutMs": {
+        "description": "LongestCutMs is the longest stretch in which every echo was lost.",
+        "example": 300,
+        "type": "integer"
+      },
+      "lossPercent": {
+        "example": 0.2,
+        "type": "number"
+      },
+      "name": {
+        "description": "Name is the tunnel or node; it is empty for this server's own internet.",
+        "example": "de-main",
+        "type": "string"
+      },
+      "noUdp": {
+        "description": "NoUdp marks a tunnel that turns the UDP of its users away, so a match cannot run through it.",
+        "example": false,
+        "type": "boolean"
+      },
+      "pingMs": {
+        "description": "PingMs is the median, and WayMs the part of it between this server and the exit server of a tunnel.",
+        "example": 54.2,
+        "type": "number"
+      },
+      "places": {
+        "description": "Places are the match servers in reach, the nearest first.",
+        "items": {
+          "$ref": "#/components/schemas/GamePlace"
+        },
+        "type": "array"
+      },
+      "points": {
+        "items": {
+          "$ref": "#/components/schemas/Point"
+        },
+        "type": "array"
+      },
+      "spikes": {
+        "description": "Spikes counts the jumps in ping, a run of slow echoes being one.",
+        "example": 4,
+        "type": "integer"
+      },
+      "target": {
+        "description": "Target is the match server tested over this path and Host the address of it that answered.",
+        "example": "codm-de",
+        "type": "string"
+      },
+      "verdict": {
+        "description": "Verdict is good, playable or bad, and empty until there is enough to tell.",
+        "example": "good",
+        "type": "string"
+      },
+      "wayMs": {
+        "example": 47.9,
+        "type": "number"
+      }
+    },
+    "required": [
+      "echoes",
+      "error",
+      "host",
+      "jitterMs",
+      "key",
+      "kind",
+      "longestCutMs",
+      "lossPercent",
+      "name",
+      "noUdp",
+      "pingMs",
+      "places",
+      "points",
+      "spikes",
+      "target",
+      "verdict",
+      "wayMs"
+    ],
+    "type": "object"
+  },
+  "GameTestState": {
+    "description": "GameTestState is the last game test, live while Running, with what a new one can use.",
+    "properties": {
+      "columns": {
+        "items": {
+          "$ref": "#/components/schemas/GameTestColumn"
+        },
+        "type": "array"
+      },
+      "finishedAt": {
+        "example": 1763600300,
+        "format": "int64",
+        "type": "integer"
+      },
+      "paths": {
+        "items": {
+          "$ref": "#/components/schemas/SiteCheckPath"
+        },
+        "type": "array"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "seconds": {
+        "example": 300,
+        "type": "integer"
+      },
+      "startedAt": {
+        "example": 1763600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "target": {
+        "example": "nearest",
+        "type": "string"
+      },
+      "targets": {
+        "items": {
+          "$ref": "#/components/schemas/Site"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "columns",
+      "finishedAt",
+      "paths",
+      "running",
+      "seconds",
+      "startedAt",
+      "target",
+      "targets"
+    ],
+    "type": "object"
+  },
   "GeoCategory": {
     "description": "GeoCategory is one code inside a database, such as geosite's \"google\".",
     "properties": {
@@ -8117,6 +8320,31 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "Point": {
+    "description": "Point is one stretch of the test.",
+    "properties": {
+      "lossPercent": {
+        "description": "LossPercent is how much of the stretch was lost.",
+        "example": 2,
+        "type": "number"
+      },
+      "pingMs": {
+        "description": "PingMs is the median of the stretch, 0 when nothing came back, and WorstMs the slowest echo.",
+        "example": 54.2,
+        "type": "number"
+      },
+      "worstMs": {
+        "example": 71.8,
+        "type": "number"
+      }
+    },
+    "required": [
+      "lossPercent",
+      "pingMs",
+      "worstMs"
+    ],
+    "type": "object"
+  },
   "PortChoice": {
     "description": "PortChoice is a port or a range of ports for a tunnel, and whether this server still has it free.",
     "properties": {
@@ -9678,6 +9906,65 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "Summary": {
+    "description": "Summary is a whole test, or the part of it done so far.",
+    "properties": {
+      "echoes": {
+        "example": 3000,
+        "type": "integer"
+      },
+      "jitterMs": {
+        "example": 3.1,
+        "type": "number"
+      },
+      "longestCutMs": {
+        "description": "LongestCutMs is the longest stretch in which every echo was lost.",
+        "example": 300,
+        "type": "integer"
+      },
+      "lossPercent": {
+        "example": 0.2,
+        "type": "number"
+      },
+      "pingMs": {
+        "description": "PingMs is the median, and WayMs the part of it between this server and the exit server of a tunnel.",
+        "example": 54.2,
+        "type": "number"
+      },
+      "points": {
+        "items": {
+          "$ref": "#/components/schemas/Point"
+        },
+        "type": "array"
+      },
+      "spikes": {
+        "description": "Spikes counts the jumps in ping, a run of slow echoes being one.",
+        "example": 4,
+        "type": "integer"
+      },
+      "verdict": {
+        "description": "Verdict is good, playable or bad, and empty until there is enough to tell.",
+        "example": "good",
+        "type": "string"
+      },
+      "wayMs": {
+        "example": 47.9,
+        "type": "number"
+      }
+    },
+    "required": [
+      "echoes",
+      "jitterMs",
+      "longestCutMs",
+      "lossPercent",
+      "pingMs",
+      "points",
+      "spikes",
+      "verdict",
+      "wayMs"
+    ],
+    "type": "object"
+  },
   "TgBotCapabilities": {
     "description": "TgBotCapabilities is the browser-safe shape of the bot's own capabilities.",
     "properties": {
@@ -9877,6 +10164,25 @@ export const SCHEMAS: Record<string, unknown> = {
       "latencyMs",
       "ok",
       "reason"
+    ],
+    "type": "object"
+  },
+  "Trip": {
+    "description": "Trip is one echo: how long it took, or that no answer came.",
+    "properties": {
+      "lost": {
+        "type": "boolean"
+      },
+      "ms": {
+        "type": "number"
+      },
+      "wayMs": {
+        "description": "WayMs is the part of Ms spent on the way to the server that sent the ping; 0 is this server itself.",
+        "type": "number"
+      }
+    },
+    "required": [
+      "ms"
     ],
     "type": "object"
   },

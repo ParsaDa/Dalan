@@ -101,3 +101,74 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* The game test: a card per path with its five minutes as bars. */
+.dl .gt-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 12px;
+}
+.dl .svc-path.gt {
+  gap: 14px;
+  padding: 16px 18px;
+}
+.dl .gt-big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.dl .gt-big > b {
+  font-size: 38px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.dl .gt-big > :last-child:not(.mut) {
+  margin-inline-start: auto;
+  align-self: center;
+}
+.dl .gt-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.dl .gt-facts b {
+  display: block;
+  font-size: 16px;
+}
+.dl .gt-facts span {
+  font-size: 12px;
+}
+.dl .gt-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 56px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.dl .gt-bars > i {
+  position: relative;
+  flex: 1;
+  height: 100%;
+}
+.dl .gt-bars b {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  border-radius: 2px 2px 0 0;
+  background: var(--acc);
+}
+.dl .gt-bars b:first-child {
+  opacity: 0.35;
+}
+.dl .gt-bars .lost b {
+  background: var(--bad-t);
+}
+.dl .gt-udp {
+  align-items: flex-start;
+  font-size: 13px;
+}
+.dl .gt-place {
+  white-space: nowrap;
+}

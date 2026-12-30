@@ -3173,7 +3173,8 @@
     },
     "services": {
       "toasts": {
-        "check": "Service test"
+        "check": "Service test",
+        "game": "Game test"
       }
     }
   },
@@ -4573,6 +4574,40 @@
     "gamesPing": "Games ping: {n} ms",
     "path": "Path",
     "answersPing": "Answers ping",
-    "matchPingNote": "These are servers that real matches ran on. A ping through a tunnel is the way to its exit server plus the ping from there to the match server. The game can use another address next time; you can add it under My addresses."
+    "matchPingNote": "These are servers that real matches ran on. A ping through a tunnel is the way to its exit server plus the ping from there to the match server. The game can use another address next time; you can add it under My addresses.",
+    "tab": {
+      "opening": "Opening test",
+      "game": "Game test"
+    },
+    "game": {
+      "sub": "How a match feels over each path: ping, lost packets and jumps.",
+      "title": "Call of Duty Mobile",
+      "hint": "Five minutes against the servers matches really run on.",
+      "start": "Test for 5 minutes",
+      "server": "Match server",
+      "nearestOption": "Nearest to each path",
+      "progress": "{done} of {total}",
+      "finding": "Looking for the match servers in reach…",
+      "stopped": "Stopped before anything was measured.",
+      "msTo": "ms to {place}",
+      "legs": "{way} ms to the exit server, {rest} ms from there to the match",
+      "lost": "packets lost",
+      "swing": "ping swing",
+      "spikes": "lag spikes",
+      "cut": "longest cut",
+      "seconds": "{n} s",
+      "nearest": "Nearest (ms):",
+      "noUdp": "This tunnel does not carry UDP, so a match does not run through it. The numbers show how good the route is.",
+      "chart": "Ping over the five minutes; red where packets were lost",
+      "chartTop": "top {n} ms",
+      "point": "{at}: ping {ping} ms, slowest {worst} ms, {loss} % lost",
+      "emptyBody": "Pick the servers and tunnels above and start the test. It takes five minutes and uses very little traffic.",
+      "note": "Measured from your servers. A player's own ping adds the way from their phone to your server. Match servers answer only a ping, so that part is measured with pings.",
+      "verdict": {
+        "good": "Good for matches",
+        "playable": "Playable",
+        "bad": "Not for matches"
+      }
+    }
   }
 }

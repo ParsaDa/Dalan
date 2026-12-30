@@ -1234,6 +1234,107 @@ export const EXAMPLES: Record<string, unknown> = {
     "label": "WebSocket over TLS",
     "reverse": true
   },
+  "GamePingAnswer": {
+    "target": "162.62.62.152",
+    "trips": [
+      {
+        "lost": false,
+        "ms": 0,
+        "wayMs": 0
+      }
+    ]
+  },
+  "GamePlace": {
+    "id": "codm-de",
+    "name": "CODM Germany",
+    "pingMs": 54.2
+  },
+  "GameTestColumn": {
+    "echoes": 3000,
+    "error": "",
+    "host": "162.62.62.152",
+    "jitterMs": 3.1,
+    "key": "tunnel:3",
+    "kind": "tunnel",
+    "longestCutMs": 300,
+    "lossPercent": 0.2,
+    "name": "de-main",
+    "noUdp": false,
+    "pingMs": 54.2,
+    "places": [
+      {
+        "id": "codm-de",
+        "name": "CODM Germany",
+        "pingMs": 54.2
+      }
+    ],
+    "points": [
+      {
+        "lossPercent": 2,
+        "pingMs": 54.2,
+        "worstMs": 71.8
+      }
+    ],
+    "spikes": 4,
+    "target": "codm-de",
+    "verdict": "good",
+    "wayMs": 47.9
+  },
+  "GameTestState": {
+    "columns": [
+      {
+        "echoes": 3000,
+        "error": "",
+        "host": "162.62.62.152",
+        "jitterMs": 3.1,
+        "key": "tunnel:3",
+        "kind": "tunnel",
+        "longestCutMs": 300,
+        "lossPercent": 0.2,
+        "name": "de-main",
+        "noUdp": false,
+        "pingMs": 54.2,
+        "places": [
+          {
+            "id": "codm-de",
+            "name": "CODM Germany",
+            "pingMs": 54.2
+          }
+        ],
+        "points": [
+          {
+            "lossPercent": 2,
+            "pingMs": 54.2,
+            "worstMs": 71.8
+          }
+        ],
+        "spikes": 4,
+        "target": "codm-de",
+        "verdict": "good",
+        "wayMs": 47.9
+      }
+    ],
+    "finishedAt": 1763600300,
+    "paths": [
+      {
+        "key": "tunnel:3",
+        "kind": "tunnel",
+        "name": "de-main"
+      }
+    ],
+    "running": false,
+    "seconds": 300,
+    "startedAt": 1763600000,
+    "target": "nearest",
+    "targets": [
+      {
+        "category": "ai",
+        "id": "chatgpt",
+        "name": "ChatGPT",
+        "pingOnly": false
+      }
+    ]
+  },
   "GeoCategory": {
     "attributes": [
       "ads",
@@ -2286,6 +2387,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "tag": "inbound-51820",
     "up": 1048576
   },
+  "Point": {
+    "lossPercent": 2,
+    "pingMs": 54.2,
+    "worstMs": 71.8
+  },
   "PortChoice": {
     "by": "the inbound \"main\"",
     "free": false,
@@ -2731,6 +2837,23 @@ export const EXAMPLES: Record<string, unknown> = {
     "strategy": "random",
     "updatedAt": 1710000000000
   },
+  "Summary": {
+    "echoes": 3000,
+    "jitterMs": 3.1,
+    "longestCutMs": 300,
+    "lossPercent": 0.2,
+    "pingMs": 54.2,
+    "points": [
+      {
+        "lossPercent": 2,
+        "pingMs": 54.2,
+        "worstMs": 71.8
+      }
+    ],
+    "spikes": 4,
+    "verdict": "good",
+    "wayMs": 47.9
+  },
   "TgBotCapabilities": {
     "groupPrivacy": false,
     "inlineEnabled": true,
@@ -2779,6 +2902,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "latencyMs": 1400,
     "ok": true,
     "reason": ""
+  },
+  "Trip": {
+    "lost": false,
+    "ms": 0,
+    "wayMs": 0
   },
   "TuicClientSettings": {
     "email": "",

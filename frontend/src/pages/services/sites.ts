@@ -22,6 +22,12 @@ export function resultsOf(column: SiteCheckColumn): Map<string, SiteResult> {
   return new Map(column.results.map((r) => [r.id, r]));
 }
 
+const PATH_ICON = { direct: 'server', node: 'nodes', tunnel: 'tunnel', reverse: 'tunnel' } as const;
+
+export function pathIcon(kind: string) {
+  return PATH_ICON[kind as keyof typeof PATH_ICON] ?? 'server';
+}
+
 /** A path without the servers that are only pinged, which say nothing about what opens over it. */
 export function openingOf(column: SiteCheckColumn, pinged: ReadonlySet<string>): SiteCheckColumn {
   return {
