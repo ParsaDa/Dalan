@@ -199,3 +199,12 @@ func TestMeasureTellsWhyAResolverCannotBeUsed(t *testing.T) {
 		t.Errorf("a resolver that answers has no speed: %+v", got[0])
 	}
 }
+
+// Only the forged answer of the network arrives here, so users would open no site at all.
+func TestAResolverWithOnlyForgedAnswersCannotBeUsed(t *testing.T) {
+	forged := resolver(t, map[string]string{"www.facebook.com": "10.10.34.36"})
+	p := Provider{Id: "forged", Plain: []string{forged}}
+	if got := Measure(t.Context(), []Provider{p})[0]; got.Answers(p, false) {
+		t.Errorf("%+v counts as answering", got)
+	}
+}

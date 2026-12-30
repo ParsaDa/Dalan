@@ -74,7 +74,7 @@ func (s Speed) Answers(p Provider, doh bool) bool {
 	if p.overHTTPS(doh) {
 		return s.DohReason == ""
 	}
-	return s.PlainReason != ReasonNoAnswer
+	return s.PlainMs > 0
 }
 
 func plainSpeed(ctx context.Context, address string) (float64, string) {
@@ -137,7 +137,7 @@ func dohSpeed(ctx context.Context, address string) (float64, string) {
 	defer cancel()
 	transport := &http.Transport{
 		Proxy: nil, DialContext: (&net.Dialer{Timeout: dohTimeout}).DialContext,
-		TLSClientConfig: dohTLS, ForceAttemptHTTP2: true,
+		TLSClientConfig: dohTLS.Clone(), ForceAttemptHTTP2: true,
 	}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport}
