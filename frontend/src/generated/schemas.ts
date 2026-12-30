@@ -2710,6 +2710,37 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "Choice": {
+    "description": "Choice is the DNS of one server. An empty Main leaves everything to the server's own DNS, as before.",
+    "properties": {
+      "answer": {
+        "description": "Answer makes the server answer the plain DNS its users send to any resolver.",
+        "example": true,
+        "type": "boolean"
+      },
+      "backup": {
+        "example": "google",
+        "type": "string"
+      },
+      "doh": {
+        "description": "Doh asks the resolvers of the catalog over HTTPS; an address of the admin's own is asked as it is typed.",
+        "example": true,
+        "type": "boolean"
+      },
+      "main": {
+        "description": "Main and Backup are ids of the catalog, or an address of the admin's own: an IP, IP:port or https:// URL.",
+        "example": "cloudflare",
+        "type": "string"
+      }
+    },
+    "required": [
+      "answer",
+      "backup",
+      "doh",
+      "main"
+    ],
+    "type": "object"
+  },
   "Client": {
     "description": "Client represents a client configuration for Xray inbounds with traffic limits and settings.",
     "properties": {
@@ -3897,6 +3928,214 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DNSPage": {
+    "description": "DNSPage is what the DNS page shows before anything is measured.",
+    "properties": {
+      "providers": {
+        "items": {
+          "$ref": "#/components/schemas/Provider"
+        },
+        "type": "array"
+      },
+      "servers": {
+        "items": {
+          "$ref": "#/components/schemas/DNSServer"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "providers",
+      "servers"
+    ],
+    "type": "object"
+  },
+  "DNSServer": {
+    "description": "DNSServer is a server whose DNS can be chosen: this one, or a node it manages.",
+    "properties": {
+      "key": {
+        "example": "node:2",
+        "type": "string"
+      },
+      "name": {
+        "description": "Name is empty for this server.",
+        "example": "Frankfurt",
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "name"
+    ],
+    "type": "object"
+  },
+  "DNSState": {
+    "description": "DNSState is the DNS one server uses now.",
+    "properties": {
+      "choice": {
+        "$ref": "#/components/schemas/Choice"
+      },
+      "manual": {
+        "description": "Manual tells that the admin listed resolvers in the Xray config, which a choice here takes the place of.",
+        "example": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "choice",
+      "manual"
+    ],
+    "type": "object"
+  },
+  "DalanPortChoices": {
+    "description": "DalanPortChoices are the ports to pick from for a Dalan tunnel that listens on this server, best first.",
+    "properties": {
+      "https": {
+        "items": {
+          "$ref": "#/components/schemas/PortChoice"
+        },
+        "type": "array"
+      },
+      "pingError": {
+        "description": "PingError says why this server cannot use the ping way, which has no port; empty when it can.",
+        "type": "string"
+      },
+      "udp": {
+        "items": {
+          "$ref": "#/components/schemas/PortChoice"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "https",
+      "pingError",
+      "udp"
+    ],
+    "type": "object"
+  },
+  "DalanStatus": {
+    "description": "DalanStatus is what the process of a tunnel says about itself. Sending and Receiving name the way each\ndirection uses, empty while there is none.",
+    "properties": {
+      "at": {
+        "example": 1766966400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "limitKB": {
+        "example": 5120,
+        "format": "int64",
+        "type": "integer"
+      },
+      "ownCertificate": {
+        "description": "OwnCertificate is true when this end listens with a certificate Dalan made, which is no real disguise.",
+        "example": false,
+        "type": "boolean"
+      },
+      "receiving": {
+        "example": "udp",
+        "type": "string"
+      },
+      "sending": {
+        "example": "https",
+        "type": "string"
+      },
+      "smart": {
+        "description": "Smart is true when the tunnel learns the limit of the line; LimitKB is what it found, 0 when there is none.",
+        "example": true,
+        "type": "boolean"
+      },
+      "switch": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DalanSwitch"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ]
+      },
+      "ways": {
+        "items": {
+          "$ref": "#/components/schemas/DalanWay"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "at",
+      "limitKB",
+      "ownCertificate",
+      "receiving",
+      "sending",
+      "smart",
+      "ways"
+    ],
+    "type": "object"
+  },
+  "DalanSwitch": {
+    "description": "DalanSwitch is the last time one direction changed its way.",
+    "properties": {
+      "at": {
+        "example": 1766966400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "from": {
+        "example": "https",
+        "type": "string"
+      },
+      "sending": {
+        "description": "Sending is true when it was the direction that leaves this server.",
+        "example": true,
+        "type": "boolean"
+      },
+      "to": {
+        "example": "udp",
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "from",
+      "sending",
+      "to"
+    ],
+    "type": "object"
+  },
+  "DalanWay": {
+    "description": "DalanWay is one way through and how it is doing.",
+    "properties": {
+      "connections": {
+        "example": 8,
+        "type": "integer"
+      },
+      "latencyMs": {
+        "example": 92,
+        "format": "int64",
+        "type": "integer"
+      },
+      "state": {
+        "example": "inUse",
+        "type": "string"
+      },
+      "way": {
+        "example": "https",
+        "type": "string"
+      }
+    },
+    "required": [
+      "connections",
+      "latencyMs",
+      "state",
+      "way"
+    ],
+    "type": "object"
+  },
   "DetachCandidate": {
     "properties": {
       "comment": {
@@ -4018,6 +4257,168 @@ export const SCHEMAS: Record<string, unknown> = {
       "detached",
       "errors",
       "skipped"
+    ],
+    "type": "object"
+  },
+  "DirectDownload": {
+    "description": "DirectDownload ties a tunnel to the inbound on its node that serves downloads straight to the users.",
+    "properties": {
+      "clients": {
+        "example": "all",
+        "type": "string"
+      },
+      "days": {
+        "example": 0,
+        "type": "integer"
+      },
+      "group": {
+        "type": "string"
+      },
+      "inboundId": {
+        "description": "InboundId turns zero when the inbound was deleted elsewhere and only its forwarded port is left to remove.",
+        "example": 12,
+        "type": "integer"
+      },
+      "port": {
+        "example": 2087,
+        "type": "integer"
+      },
+      "problem": {
+        "description": "Problem is why the last test failed: port, tls, tunnel, tunnelTls or clients. Empty when it passed.",
+        "type": "string"
+      },
+      "ready": {
+        "description": "Ready turns true once the port answered from outside and the clients were added.",
+        "example": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "clients",
+      "days",
+      "group",
+      "inboundId",
+      "port",
+      "problem",
+      "ready"
+    ],
+    "type": "object"
+  },
+  "DirectForm": {
+    "description": "DirectForm is what the tunnel card shows when its direct download fields open.",
+    "properties": {
+      "allClients": {
+        "example": 25,
+        "type": "integer"
+      },
+      "clients": {
+        "example": "all",
+        "type": "string"
+      },
+      "days": {
+        "example": 0,
+        "type": "integer"
+      },
+      "downloadAddress": {
+        "example": "203.0.113.20",
+        "type": "string"
+      },
+      "group": {
+        "type": "string"
+      },
+      "groups": {
+        "items": {
+          "$ref": "#/components/schemas/DirectGroup"
+        },
+        "type": "array"
+      },
+      "on": {
+        "example": false,
+        "type": "boolean"
+      },
+      "port": {
+        "example": 2087,
+        "type": "integer"
+      },
+      "remark": {
+        "example": "Frankfurt direct",
+        "type": "string"
+      },
+      "totalGB": {
+        "example": 0,
+        "type": "number"
+      },
+      "values": {
+        "$ref": "#/components/schemas/DirectValues"
+      }
+    },
+    "required": [
+      "allClients",
+      "clients",
+      "days",
+      "downloadAddress",
+      "group",
+      "groups",
+      "on",
+      "port",
+      "remark",
+      "totalGB",
+      "values"
+    ],
+    "type": "object"
+  },
+  "DirectGroup": {
+    "properties": {
+      "clients": {
+        "example": 8,
+        "type": "integer"
+      },
+      "name": {
+        "example": "VIP",
+        "type": "string"
+      }
+    },
+    "required": [
+      "clients",
+      "name"
+    ],
+    "type": "object"
+  },
+  "DirectValues": {
+    "description": "DirectValues is the XHTTP and REALITY part of a direct download inbound, which Dalan fills in.",
+    "properties": {
+      "path": {
+        "example": "/k3v9x2m1qa",
+        "type": "string"
+      },
+      "privateKey": {
+        "example": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+        "type": "string"
+      },
+      "publicKey": {
+        "example": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+        "type": "string"
+      },
+      "serverName": {
+        "example": "www.speedtest.net",
+        "type": "string"
+      },
+      "shortId": {
+        "example": "5c1b4f0e",
+        "type": "string"
+      },
+      "target": {
+        "example": "www.speedtest.net:443",
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "privateKey",
+      "publicKey",
+      "serverName",
+      "shortId",
+      "target"
     ],
     "type": "object"
   },
@@ -4285,6 +4686,209 @@ export const SCHEMAS: Record<string, unknown> = {
       "id",
       "label",
       "reverse"
+    ],
+    "type": "object"
+  },
+  "GamePingAnswer": {
+    "description": "GamePingAnswer holds the echoes; Target is empty when no address answered.",
+    "properties": {
+      "target": {
+        "example": "162.62.62.152",
+        "type": "string"
+      },
+      "trips": {
+        "items": {
+          "$ref": "#/components/schemas/Trip"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "target",
+      "trips"
+    ],
+    "type": "object"
+  },
+  "GamePlace": {
+    "description": "GamePlace is the ping of one path to the match servers of one country.",
+    "properties": {
+      "id": {
+        "example": "codm-de",
+        "type": "string"
+      },
+      "name": {
+        "example": "CODM Germany",
+        "type": "string"
+      },
+      "pingMs": {
+        "example": 54.2,
+        "type": "number"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "pingMs"
+    ],
+    "type": "object"
+  },
+  "GameTestColumn": {
+    "description": "GameTestColumn is one path of a game test.",
+    "properties": {
+      "echoes": {
+        "example": 3000,
+        "type": "integer"
+      },
+      "error": {
+        "type": "string"
+      },
+      "host": {
+        "example": "162.62.62.152",
+        "type": "string"
+      },
+      "jitterMs": {
+        "example": 3.1,
+        "type": "number"
+      },
+      "key": {
+        "example": "tunnel:3",
+        "type": "string"
+      },
+      "kind": {
+        "example": "tunnel",
+        "type": "string"
+      },
+      "longestCutMs": {
+        "description": "LongestCutMs is the longest stretch in which every echo was lost.",
+        "example": 300,
+        "type": "integer"
+      },
+      "lossPercent": {
+        "example": 0.2,
+        "type": "number"
+      },
+      "name": {
+        "description": "Name is the tunnel or node; it is empty for this server's own internet.",
+        "example": "de-main",
+        "type": "string"
+      },
+      "noUdp": {
+        "description": "NoUdp marks a tunnel that turns the UDP of its users away, so a match cannot run through it.",
+        "example": false,
+        "type": "boolean"
+      },
+      "pingMs": {
+        "description": "PingMs is the median, and WayMs the part of it between this server and the exit server of a tunnel.",
+        "example": 54.2,
+        "type": "number"
+      },
+      "places": {
+        "description": "Places are the match servers in reach, the nearest first.",
+        "items": {
+          "$ref": "#/components/schemas/GamePlace"
+        },
+        "type": "array"
+      },
+      "points": {
+        "items": {
+          "$ref": "#/components/schemas/Point"
+        },
+        "type": "array"
+      },
+      "spikes": {
+        "description": "Spikes counts the jumps in ping, a run of slow echoes being one.",
+        "example": 4,
+        "type": "integer"
+      },
+      "target": {
+        "description": "Target is the match server tested over this path and Host the address of it that answered.",
+        "example": "codm-de",
+        "type": "string"
+      },
+      "verdict": {
+        "description": "Verdict is good, playable or bad, and empty until there is enough to tell.",
+        "example": "good",
+        "type": "string"
+      },
+      "wayMs": {
+        "example": 47.9,
+        "type": "number"
+      }
+    },
+    "required": [
+      "echoes",
+      "error",
+      "host",
+      "jitterMs",
+      "key",
+      "kind",
+      "longestCutMs",
+      "lossPercent",
+      "name",
+      "noUdp",
+      "pingMs",
+      "places",
+      "points",
+      "spikes",
+      "target",
+      "verdict",
+      "wayMs"
+    ],
+    "type": "object"
+  },
+  "GameTestState": {
+    "description": "GameTestState is the last game test, live while Running, with what a new one can use.",
+    "properties": {
+      "columns": {
+        "items": {
+          "$ref": "#/components/schemas/GameTestColumn"
+        },
+        "type": "array"
+      },
+      "finishedAt": {
+        "example": 1763600300,
+        "format": "int64",
+        "type": "integer"
+      },
+      "paths": {
+        "items": {
+          "$ref": "#/components/schemas/SiteCheckPath"
+        },
+        "type": "array"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "seconds": {
+        "example": 300,
+        "type": "integer"
+      },
+      "startedAt": {
+        "example": 1763600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "target": {
+        "example": "nearest",
+        "type": "string"
+      },
+      "targets": {
+        "items": {
+          "$ref": "#/components/schemas/Site"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "columns",
+      "finishedAt",
+      "paths",
+      "running",
+      "seconds",
+      "startedAt",
+      "target",
+      "targets"
     ],
     "type": "object"
   },
@@ -7968,6 +8572,55 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "Point": {
+    "description": "Point is one stretch of the test.",
+    "properties": {
+      "lossPercent": {
+        "description": "LossPercent is how much of the stretch was lost.",
+        "example": 2,
+        "type": "number"
+      },
+      "pingMs": {
+        "description": "PingMs is the median of the stretch, 0 when nothing came back, and WorstMs the slowest echo.",
+        "example": 54.2,
+        "type": "number"
+      },
+      "worstMs": {
+        "example": 71.8,
+        "type": "number"
+      }
+    },
+    "required": [
+      "lossPercent",
+      "pingMs",
+      "worstMs"
+    ],
+    "type": "object"
+  },
+  "PortChoice": {
+    "description": "PortChoice is a port or a range of ports for a tunnel, and whether this server still has it free.",
+    "properties": {
+      "by": {
+        "description": "By names what holds it, when it is not free.",
+        "example": "the inbound \"main\"",
+        "type": "string"
+      },
+      "free": {
+        "example": false,
+        "type": "boolean"
+      },
+      "ports": {
+        "example": "443",
+        "type": "string"
+      }
+    },
+    "required": [
+      "by",
+      "free",
+      "ports"
+    ],
+    "type": "object"
+  },
   "PortHolder": {
     "description": "PortHolder is one thing that holds a port.",
     "properties": {
@@ -8097,6 +8750,45 @@ export const SCHEMAS: Record<string, unknown> = {
       "xrayError",
       "xrayState",
       "xrayVersion"
+    ],
+    "type": "object"
+  },
+  "Provider": {
+    "description": "Provider is a public resolver with its addresses as its owner publishes them.",
+    "properties": {
+      "doh": {
+        "example": "https://cloudflare-dns.com/dns-query",
+        "type": "string"
+      },
+      "id": {
+        "example": "cloudflare",
+        "type": "string"
+      },
+      "kind": {
+        "example": "none",
+        "type": "string"
+      },
+      "name": {
+        "example": "Cloudflare",
+        "type": "string"
+      },
+      "plain": {
+        "example": [
+          "1.1.1.1",
+          "1.0.0.1"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "doh",
+      "id",
+      "kind",
+      "name",
+      "plain"
     ],
     "type": "object"
   },
@@ -8572,6 +9264,21 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "203.0.113.10",
         "type": "string"
       },
+      "direct": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DirectDownload"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ],
+        "description": "Direct (portal) is the inbound abroad whose downloads skip this server; nil when it is off."
+      },
       "down": {
         "example": 5242880,
         "format": "int64",
@@ -8649,6 +9356,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 63500,
         "type": "integer"
       },
+      "relayUdp": {
+        "description": "RelayUDP (portal) is set once the exit end showed that its relay speaks VLESS, which also carries UDP.",
+        "example": true,
+        "type": "boolean"
+      },
       "role": {
         "example": "portal",
         "type": "string"
@@ -8695,6 +9407,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "port",
       "rakhshPeerPublic",
       "relayPort",
+      "relayUdp",
       "role",
       "routeInbounds",
       "transport",
@@ -8774,12 +9487,18 @@ export const SCHEMAS: Record<string, unknown> = {
       "name": {
         "example": "ChatGPT",
         "type": "string"
+      },
+      "pingOnly": {
+        "description": "PingOnly marks a server that is only pinged, so it says nothing about what opens.",
+        "example": false,
+        "type": "boolean"
       }
     },
     "required": [
       "category",
       "id",
-      "name"
+      "name",
+      "pingOnly"
     ],
     "type": "object"
   },
@@ -8896,145 +9615,6 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
-  "SiteCounts": {
-    "description": "SiteCounts is how many connections opened, were blocked by a rule, or failed.",
-    "properties": {
-      "blocked": {
-        "example": 9,
-        "format": "int64",
-        "type": "integer"
-      },
-      "failed": {
-        "example": 3,
-        "format": "int64",
-        "type": "integer"
-      },
-      "opened": {
-        "example": 412,
-        "format": "int64",
-        "type": "integer"
-      }
-    },
-    "required": [
-      "blocked",
-      "failed",
-      "opened"
-    ],
-    "type": "object"
-  },
-  "SiteLogEntry": {
-    "description": "SiteLogEntry is a recorded client with their totals of the last seven days.",
-    "properties": {
-      "blocked": {
-        "example": 9,
-        "format": "int64",
-        "type": "integer"
-      },
-      "email": {
-        "example": "ali",
-        "type": "string"
-      },
-      "failed": {
-        "example": 3,
-        "format": "int64",
-        "type": "integer"
-      },
-      "managed": {
-        "description": "Managed means the panel that manages this server asked for it, so it is switched there.",
-        "example": false,
-        "type": "boolean"
-      },
-      "opened": {
-        "example": 412,
-        "format": "int64",
-        "type": "integer"
-      },
-      "since": {
-        "example": 1763600000,
-        "format": "int64",
-        "type": "integer"
-      }
-    },
-    "required": [
-      "blocked",
-      "email",
-      "failed",
-      "managed",
-      "opened",
-      "since"
-    ],
-    "type": "object"
-  },
-  "SiteNodeProblem": {
-    "description": "SiteNodeProblem is a server whose visits could not be collected.",
-    "properties": {
-      "error": {
-        "example": "this server needs Dalan 0.8.1 or newer",
-        "type": "string"
-      },
-      "server": {
-        "example": "Germany",
-        "type": "string"
-      }
-    },
-    "required": [
-      "error",
-      "server"
-    ],
-    "type": "object"
-  },
-  "SiteReport": {
-    "description": "SiteReport is what recorded clients opened in the last seven days.",
-    "properties": {
-      "clients": {
-        "items": {
-          "$ref": "#/components/schemas/SiteLogEntry"
-        },
-        "type": "array"
-      },
-      "page": {
-        "example": 1,
-        "type": "integer"
-      },
-      "pageSize": {
-        "example": 50,
-        "type": "integer"
-      },
-      "problems": {
-        "items": {
-          "$ref": "#/components/schemas/SiteNodeProblem"
-        },
-        "type": "array"
-      },
-      "services": {
-        "items": {
-          "$ref": "#/components/schemas/SiteServiceTotal"
-        },
-        "type": "array"
-      },
-      "total": {
-        "example": 128,
-        "format": "int64",
-        "type": "integer"
-      },
-      "visits": {
-        "items": {
-          "$ref": "#/components/schemas/SiteVisitRow"
-        },
-        "type": "array"
-      }
-    },
-    "required": [
-      "clients",
-      "page",
-      "pageSize",
-      "problems",
-      "services",
-      "total",
-      "visits"
-    ],
-    "type": "object"
-  },
   "SiteResult": {
     "description": "SiteResult is what one service answered over one path.",
     "properties": {
@@ -9084,215 +9664,34 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
-  "SiteServiceTotal": {
-    "description": "SiteServiceTotal is one service of the list, or \"other\", with its totals.",
+  "Speed": {
+    "description": "Speed is how a resolver answers from this server: 0 ms with a reason when it does not.",
     "properties": {
-      "blocked": {
-        "example": 9,
-        "format": "int64",
-        "type": "integer"
+      "dohMs": {
+        "example": 12.1,
+        "type": "number"
       },
-      "failed": {
-        "example": 3,
-        "format": "int64",
-        "type": "integer"
+      "dohReason": {
+        "type": "string"
       },
       "id": {
-        "example": "youtube",
+        "example": "cloudflare",
         "type": "string"
       },
-      "opened": {
-        "example": 412,
-        "format": "int64",
-        "type": "integer"
+      "plainMs": {
+        "example": 9.4,
+        "type": "number"
+      },
+      "plainReason": {
+        "type": "string"
       }
     },
     "required": [
-      "blocked",
-      "failed",
+      "dohMs",
+      "dohReason",
       "id",
-      "opened"
-    ],
-    "type": "object"
-  },
-  "SiteSyncResult": {
-    "description": "SiteSyncResult carries the visits that changed since; Epoch tells one installation of a node from the next.",
-    "properties": {
-      "epoch": {
-        "example": "9f0c1b2a3d4e5f60",
-        "type": "string"
-      },
-      "rows": {
-        "items": {
-          "$ref": "#/components/schemas/SiteVisit"
-        },
-        "type": "array"
-      }
-    },
-    "required": [
-      "epoch",
-      "rows"
-    ],
-    "type": "object"
-  },
-  "SiteVisit": {
-    "description": "SiteVisit is what one client did at one site within one hour, over one path and with one outcome.",
-    "properties": {
-      "count": {
-        "example": 12,
-        "format": "int64",
-        "type": "integer"
-      },
-      "email": {
-        "example": "ali",
-        "type": "string"
-      },
-      "firstAt": {
-        "example": 1763600460,
-        "format": "int64",
-        "type": "integer"
-      },
-      "host": {
-        "example": "www.youtube.com",
-        "type": "string"
-      },
-      "hour": {
-        "example": 1763600400,
-        "format": "int64",
-        "type": "integer"
-      },
-      "id": {
-        "example": 18,
-        "format": "int64",
-        "type": "integer"
-      },
-      "lastAt": {
-        "example": 1763602920,
-        "format": "int64",
-        "type": "integer"
-      },
-      "nodeId": {
-        "description": "NodeId is the server it happened on; 0 is this one.",
-        "example": 0,
-        "type": "integer"
-      },
-      "outcome": {
-        "example": "opened",
-        "type": "string"
-      },
-      "path": {
-        "example": "tunnel-de-main",
-        "type": "string"
-      },
-      "reason": {
-        "type": "string"
-      },
-      "rev": {
-        "description": "Rev grows with every change, so a managing panel can ask for what changed since it last asked.",
-        "example": 4021,
-        "format": "int64",
-        "type": "integer"
-      }
-    },
-    "required": [
-      "count",
-      "email",
-      "firstAt",
-      "host",
-      "hour",
-      "id",
-      "lastAt",
-      "nodeId",
-      "outcome",
-      "path",
-      "reason",
-      "rev"
-    ],
-    "type": "object"
-  },
-  "SiteVisitRow": {
-    "description": "SiteVisitRow is a visit with the service it belongs to and the server it happened on.",
-    "properties": {
-      "count": {
-        "example": 12,
-        "format": "int64",
-        "type": "integer"
-      },
-      "email": {
-        "example": "ali",
-        "type": "string"
-      },
-      "firstAt": {
-        "example": 1763600460,
-        "format": "int64",
-        "type": "integer"
-      },
-      "host": {
-        "example": "www.youtube.com",
-        "type": "string"
-      },
-      "hour": {
-        "example": 1763600400,
-        "format": "int64",
-        "type": "integer"
-      },
-      "id": {
-        "example": 18,
-        "format": "int64",
-        "type": "integer"
-      },
-      "lastAt": {
-        "example": 1763602920,
-        "format": "int64",
-        "type": "integer"
-      },
-      "nodeId": {
-        "description": "NodeId is the server it happened on; 0 is this one.",
-        "example": 0,
-        "type": "integer"
-      },
-      "outcome": {
-        "example": "opened",
-        "type": "string"
-      },
-      "path": {
-        "example": "tunnel-de-main",
-        "type": "string"
-      },
-      "reason": {
-        "type": "string"
-      },
-      "rev": {
-        "description": "Rev grows with every change, so a managing panel can ask for what changed since it last asked.",
-        "example": 4021,
-        "format": "int64",
-        "type": "integer"
-      },
-      "server": {
-        "description": "Server is empty for this server.",
-        "example": "Germany",
-        "type": "string"
-      },
-      "service": {
-        "example": "youtube",
-        "type": "string"
-      }
-    },
-    "required": [
-      "count",
-      "email",
-      "firstAt",
-      "host",
-      "hour",
-      "id",
-      "lastAt",
-      "nodeId",
-      "outcome",
-      "path",
-      "reason",
-      "rev",
-      "server",
-      "service"
+      "plainMs",
+      "plainReason"
     ],
     "type": "object"
   },
@@ -9850,6 +10249,65 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "Summary": {
+    "description": "Summary is a whole test, or the part of it done so far.",
+    "properties": {
+      "echoes": {
+        "example": 3000,
+        "type": "integer"
+      },
+      "jitterMs": {
+        "example": 3.1,
+        "type": "number"
+      },
+      "longestCutMs": {
+        "description": "LongestCutMs is the longest stretch in which every echo was lost.",
+        "example": 300,
+        "type": "integer"
+      },
+      "lossPercent": {
+        "example": 0.2,
+        "type": "number"
+      },
+      "pingMs": {
+        "description": "PingMs is the median, and WayMs the part of it between this server and the exit server of a tunnel.",
+        "example": 54.2,
+        "type": "number"
+      },
+      "points": {
+        "items": {
+          "$ref": "#/components/schemas/Point"
+        },
+        "type": "array"
+      },
+      "spikes": {
+        "description": "Spikes counts the jumps in ping, a run of slow echoes being one.",
+        "example": 4,
+        "type": "integer"
+      },
+      "verdict": {
+        "description": "Verdict is good, playable or bad, and empty until there is enough to tell.",
+        "example": "good",
+        "type": "string"
+      },
+      "wayMs": {
+        "example": 47.9,
+        "type": "number"
+      }
+    },
+    "required": [
+      "echoes",
+      "jitterMs",
+      "longestCutMs",
+      "lossPercent",
+      "pingMs",
+      "points",
+      "spikes",
+      "verdict",
+      "wayMs"
+    ],
+    "type": "object"
+  },
   "TgBotCapabilities": {
     "description": "TgBotCapabilities is the browser-safe shape of the bot's own capabilities.",
     "properties": {
@@ -10049,6 +10507,25 @@ export const SCHEMAS: Record<string, unknown> = {
       "latencyMs",
       "ok",
       "reason"
+    ],
+    "type": "object"
+  },
+  "Trip": {
+    "description": "Trip is one echo: how long it took, or that no answer came.",
+    "properties": {
+      "lost": {
+        "type": "boolean"
+      },
+      "ms": {
+        "type": "number"
+      },
+      "wayMs": {
+        "description": "WayMs is the part of Ms spent on the way to the server that sent the ping; 0 is this server itself.",
+        "type": "number"
+      }
+    },
+    "required": [
+      "ms"
     ],
     "type": "object"
   },

@@ -83,9 +83,6 @@ func getLogPath(key string) (string, error) {
 	}
 
 	if jsonLog, ok := jsonConfig["log"].(map[string]any); ok {
-		if logPath, ok := jsonLog[keptLogKeys[key]].(string); ok {
-			return logPath, nil
-		}
 		if logPath, ok := jsonLog[key].(string); ok {
 			return logPath, nil
 		}
@@ -117,7 +114,6 @@ type Process struct {
 func NewProcess(xrayConfig *Config) *Process {
 	p := &Process{newProcess(xrayConfig)}
 	p.managed = true
-	p.logWriter.watch(xrayConfig)
 	runtime.SetFinalizer(p, stopProcess)
 	return p
 }
@@ -500,9 +496,6 @@ func (p *Process) GetConfig() *Config {
 // process has been reconciled with it through the gRPC API (hot apply), so
 // later change detection compares against what is actually running.
 func (p *Process) SetConfig(config *Config) {
-	if p.managed {
-		announceOutbounds(config)
-	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	// A hot diff can leave users added outside its snapshot untouched.

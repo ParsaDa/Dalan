@@ -61,6 +61,19 @@ func CTunnel(binary string) Engine {
 	}
 }
 
+// Dalan is the panel's own engine, so binary is the panel itself.
+func Dalan(binary string) Engine {
+	e, _ := forwarder.ByID(model.TunnelEngineDalan)
+	var names []string
+	for _, t := range e.Transports {
+		names = append(names, t.ID)
+	}
+	return Engine{
+		ID: e.ID, Label: e.Label, Binary: binary, Supervisor: e.NewSupervisor,
+		Methods: append(inMode(model.TunnelModeReverse, names), inMode(model.TunnelModeDirect, names)...),
+	}
+}
+
 func inMode(mode string, names []string) []LinkTestMethod {
 	out := make([]LinkTestMethod, len(names))
 	for i, name := range names {
@@ -83,6 +96,8 @@ const (
 	testPeerIP    = "10.10.253.2"
 	needsIPv6     = "shabdiz-gre6"
 	carrierMasque = "masque"
+	// testUDPPorts are below the ranges that the user's Dalan tunnels get.
+	testUDPPorts = "19456-20479"
 )
 
 // failure is why a method could not be measured, with the word the panel translates.
@@ -135,6 +150,10 @@ func newTunnel(engineID string, m LinkTestMethod, entryIP, exitIP string, port, 
 		}
 	case model.TunnelEngineCTunnel:
 		spec.Options["dialerIp"] = dialer
+	case model.TunnelEngineDalan:
+		if m.Method == "auto" || m.Method == "udp" {
+			spec.Options["udpPorts"] = testUDPPorts
+		}
 	}
 	t, err := tunnel.NewPortal(spec)
 	t.Id = tunnelID

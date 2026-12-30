@@ -5,28 +5,13 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
-)
 
-func TestServiceOfTakesTheMostExactName(t *testing.T) {
-	for host, want := range map[string]string{
-		"play.google.com":                "googleplay",
-		"WWW.Google.com.":                "google",
-		"gemini.google.com":              "gemini",
-		"rr3---sn-x.googlevideo.com":     "youtube",
-		"west-midas.codm.activision.com": "codm",
-		"notgoogle.com":                  "",
-		"149.154.167.51":                 "telegram",
-		"[2001:67c:4e8:f002::a]":         "telegram",
-		"1.1.1.1":                        "",
-	} {
-		if got := ServiceOf(host); got != want {
-			t.Errorf("ServiceOf(%q) = %q, want %q", host, got, want)
-		}
-	}
-}
+	"github.com/mhsanaei/3x-ui/v3/internal/gameping"
+)
 
 func TestCheckTellsHowAServiceFails(t *testing.T) {
 	mux := http.NewServeMux()
@@ -81,7 +66,7 @@ func TestCheckTellsHowAServiceFails(t *testing.T) {
 		"site itself fails":    {Site{targets: []string{refusing, site.URL + "/ok"}}, StatusClosed, ReasonRefused},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := check(t.Context(), direct, tc.site); got.Status != tc.status || got.Reason != tc.reason {
+			if got := check(t.Context(), Path{Dial: direct}, tc.site); got.Status != tc.status || got.Reason != tc.reason {
 				t.Errorf("%s %s (%s), want %s %s", got.Status, got.Reason, got.Detail, tc.status, tc.reason)
 			}
 		})
@@ -99,7 +84,7 @@ func TestCheckNamesTheFilterWhenTheNameLeadsToIt(t *testing.T) {
 		conn, err := (&net.Dialer{}).DialContext(ctx, network, strings.TrimPrefix(page.URL, "http://"))
 		return censored{conn}, err
 	}
-	got := check(t.Context(), dial, Site{targets: []string{"http://www.youtube.com/"}})
+	got := check(t.Context(), Path{Dial: dial}, Site{targets: []string{"http://www.youtube.com/"}})
 	if got.Status != StatusClosed || got.Reason != ReasonFiltered {
 		t.Fatalf("%s %s, want %s %s", got.Status, got.Reason, StatusClosed, ReasonFiltered)
 	}
@@ -107,7 +92,13 @@ func TestCheckNamesTheFilterWhenTheNameLeadsToIt(t *testing.T) {
 
 func TestRunStopsWhenItIsCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
-	hang := func(ctx context.Context, _, _ string) (net.Conn, error) { <-ctx.Done(); return nil, ctx.Err() }
+	hang := Path{
+		Dial: func(ctx context.Context, _, _ string) (net.Conn, error) { <-ctx.Done(); return nil, ctx.Err() },
+		Ping: func(ctx context.Context, _ []netip.Addr, _ int, _ time.Duration, _ func(gameping.Trip)) (string, error) {
+			<-ctx.Done()
+			return "", ctx.Err()
+		},
+	}
 	finished := make(chan struct{})
 	go func() {
 		Run(ctx, hang, Catalog, func(r SiteResult) { t.Errorf("reported %s after the stop", r.Id) })
@@ -160,11 +151,11 @@ func TestAnAddressWithAPortNeedNotBeAWebPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	dial := (&net.Dialer{}).DialContext
-	if got := check(t.Context(), dial, site); got.Status != StatusOpen {
+	if got := check(t.Context(), Path{Dial: dial}, site); got.Status != StatusOpen {
 		t.Errorf("a running game server = %+v, want it open", got)
 	}
 	_ = ln.Close()
-	if got := check(t.Context(), dial, site); got.Status != StatusClosed || got.Reason != ReasonRefused {
+	if got := check(t.Context(), Path{Dial: dial}, site); got.Status != StatusClosed || got.Reason != ReasonRefused {
 		t.Errorf("a stopped game server = %+v, want its connection refused", got)
 	}
 }

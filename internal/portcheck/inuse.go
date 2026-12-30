@@ -55,6 +55,9 @@ func Held(network string, port int) *InUse {
 	return named(&InUse{Network: network, Port: port, Process: open[port][0].Process, Pid: open[port][0].Pid, cause: syscall.EADDRINUSE})
 }
 
+// Open lists the sockets that wait on a port of this server, by port, for a check of many ports at once.
+func Open(network string) (map[int][]Listener, error) { return listeners(procRoot, network) }
+
 func named(e *InUse) *InUse {
 	if NameOf != nil {
 		e.Owner = NameOf(e.Port)

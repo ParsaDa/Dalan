@@ -27,6 +27,9 @@ export type MasterGuidProvider = z.infer<typeof MasterGuidProviderSchema>;
 export const OnlineAPISupportSchema = z.number().int();
 export type OnlineAPISupport = z.infer<typeof OnlineAPISupportSchema>;
 
+export const PingFuncSchema = z.unknown();
+export type PingFunc = z.infer<typeof PingFuncSchema>;
+
 export const ProcessStateSchema = z.string();
 export type ProcessState = z.infer<typeof ProcessStateSchema>;
 
@@ -708,6 +711,14 @@ export const CertificateUseSchema = z.object({
 });
 export type CertificateUse = z.infer<typeof CertificateUseSchema>;
 
+export const ChoiceSchema = z.object({
+  answer: z.boolean(),
+  backup: z.string(),
+  doh: z.boolean(),
+  main: z.string(),
+});
+export type Choice = z.infer<typeof ChoiceSchema>;
+
 export const ClientSchema = z.object({
   adTag: z.string().optional(),
   allowedIPs: z.array(z.string()).optional(),
@@ -980,6 +991,59 @@ export const CurrentUserSchema = z.object({
 });
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 
+export const DNSPageSchema = z.object({
+  providers: z.array(z.lazy(() => ProviderSchema)),
+  servers: z.array(z.lazy(() => DNSServerSchema)),
+});
+export type DNSPage = z.infer<typeof DNSPageSchema>;
+
+export const DNSServerSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+});
+export type DNSServer = z.infer<typeof DNSServerSchema>;
+
+export const DNSStateSchema = z.object({
+  choice: z.lazy(() => ChoiceSchema),
+  manual: z.boolean(),
+});
+export type DNSState = z.infer<typeof DNSStateSchema>;
+
+export const DalanPortChoicesSchema = z.object({
+  https: z.array(z.lazy(() => PortChoiceSchema)),
+  pingError: z.string(),
+  udp: z.array(z.lazy(() => PortChoiceSchema)),
+});
+export type DalanPortChoices = z.infer<typeof DalanPortChoicesSchema>;
+
+export const DalanStatusSchema = z.object({
+  at: z.number().int(),
+  limitKB: z.number().int(),
+  ownCertificate: z.boolean(),
+  receiving: z.string(),
+  sending: z.string(),
+  smart: z.boolean(),
+  switch: z.lazy(() => DalanSwitchSchema).nullable().optional(),
+  ways: z.array(z.lazy(() => DalanWaySchema)),
+});
+export type DalanStatus = z.infer<typeof DalanStatusSchema>;
+
+export const DalanSwitchSchema = z.object({
+  at: z.number().int(),
+  from: z.string(),
+  sending: z.boolean(),
+  to: z.string(),
+});
+export type DalanSwitch = z.infer<typeof DalanSwitchSchema>;
+
+export const DalanWaySchema = z.object({
+  connections: z.number().int(),
+  latencyMs: z.number().int(),
+  state: z.string(),
+  way: z.string(),
+});
+export type DalanWay = z.infer<typeof DalanWaySchema>;
+
 export const DetachCandidateSchema = z.object({
   comment: z.string(),
   email: z.string(),
@@ -1018,6 +1082,48 @@ export const DetachSelectionResultSchema = z.object({
   skipped: z.number().int(),
 });
 export type DetachSelectionResult = z.infer<typeof DetachSelectionResultSchema>;
+
+export const DirectDownloadSchema = z.object({
+  clients: z.string(),
+  days: z.number().int(),
+  group: z.string(),
+  inboundId: z.number().int(),
+  port: z.number().int(),
+  problem: z.string(),
+  ready: z.boolean(),
+});
+export type DirectDownload = z.infer<typeof DirectDownloadSchema>;
+
+export const DirectFormSchema = z.object({
+  allClients: z.number().int(),
+  clients: z.string(),
+  days: z.number().int(),
+  downloadAddress: z.string(),
+  group: z.string(),
+  groups: z.array(z.lazy(() => DirectGroupSchema)),
+  on: z.boolean(),
+  port: z.number().int(),
+  remark: z.string(),
+  totalGB: z.number(),
+  values: z.lazy(() => DirectValuesSchema),
+});
+export type DirectForm = z.infer<typeof DirectFormSchema>;
+
+export const DirectGroupSchema = z.object({
+  clients: z.number().int(),
+  name: z.string(),
+});
+export type DirectGroup = z.infer<typeof DirectGroupSchema>;
+
+export const DirectValuesSchema = z.object({
+  path: z.string(),
+  privateKey: z.string(),
+  publicKey: z.string(),
+  serverName: z.string(),
+  shortId: z.string(),
+  target: z.string(),
+});
+export type DirectValues = z.infer<typeof DirectValuesSchema>;
 
 export const DoctorCheckSchema = z.object({
   detail: z.string(),
@@ -1088,6 +1194,52 @@ export const ForwardingTransportSchema = z.object({
   reverse: z.boolean(),
 });
 export type ForwardingTransport = z.infer<typeof ForwardingTransportSchema>;
+
+export const GamePingAnswerSchema = z.object({
+  target: z.string(),
+  trips: z.array(z.lazy(() => TripSchema)),
+});
+export type GamePingAnswer = z.infer<typeof GamePingAnswerSchema>;
+
+export const GamePlaceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  pingMs: z.number(),
+});
+export type GamePlace = z.infer<typeof GamePlaceSchema>;
+
+export const GameTestColumnSchema = z.object({
+  echoes: z.number().int(),
+  error: z.string(),
+  host: z.string(),
+  jitterMs: z.number(),
+  key: z.string(),
+  kind: z.string(),
+  longestCutMs: z.number().int(),
+  lossPercent: z.number(),
+  name: z.string(),
+  noUdp: z.boolean(),
+  pingMs: z.number(),
+  places: z.array(z.lazy(() => GamePlaceSchema)),
+  points: z.array(z.lazy(() => PointSchema)),
+  spikes: z.number().int(),
+  target: z.string(),
+  verdict: z.string(),
+  wayMs: z.number(),
+});
+export type GameTestColumn = z.infer<typeof GameTestColumnSchema>;
+
+export const GameTestStateSchema = z.object({
+  columns: z.array(z.lazy(() => GameTestColumnSchema)),
+  finishedAt: z.number().int(),
+  paths: z.array(z.lazy(() => SiteCheckPathSchema)),
+  running: z.boolean(),
+  seconds: z.number().int(),
+  startedAt: z.number().int(),
+  target: z.string(),
+  targets: z.array(z.lazy(() => SiteSchema)),
+});
+export type GameTestState = z.infer<typeof GameTestStateSchema>;
 
 export const GeoCategorySchema = z.object({
   attributes: z.array(z.string()),
@@ -1972,6 +2124,20 @@ export const PeerActivitySchema = z.object({
 });
 export type PeerActivity = z.infer<typeof PeerActivitySchema>;
 
+export const PointSchema = z.object({
+  lossPercent: z.number(),
+  pingMs: z.number(),
+  worstMs: z.number(),
+});
+export type Point = z.infer<typeof PointSchema>;
+
+export const PortChoiceSchema = z.object({
+  by: z.string(),
+  free: z.boolean(),
+  ports: z.string(),
+});
+export type PortChoice = z.infer<typeof PortChoiceSchema>;
+
 export const PortHolderSchema = z.object({
   address: z.string().optional(),
   kind: z.string(),
@@ -2005,6 +2171,15 @@ export const ProbeResultUISchema = z.object({
   xrayVersion: z.string(),
 });
 export type ProbeResultUI = z.infer<typeof ProbeResultUISchema>;
+
+export const ProviderSchema = z.object({
+  doh: z.string(),
+  id: z.string(),
+  kind: z.string(),
+  name: z.string(),
+  plain: z.array(z.string()),
+});
+export type Provider = z.infer<typeof ProviderSchema>;
 
 export const ReadinessSchema = z.object({
   blockers: z.array(z.lazy(() => BlockerSchema)),
@@ -2123,6 +2298,7 @@ export type ServerSettings = z.infer<typeof ServerSettingsSchema>;
 export const ServerTunnelSchema = z.object({
   acceptUdp: z.boolean(),
   address: z.string(),
+  direct: z.lazy(() => DirectDownloadSchema).nullable().optional(),
   down: z.number().int(),
   enable: z.boolean(),
   engine: z.string(),
@@ -2139,6 +2315,7 @@ export const ServerTunnelSchema = z.object({
   port: z.number().int(),
   rakhshPeerPublic: z.string(),
   relayPort: z.number().int(),
+  relayUdp: z.boolean(),
   role: z.string(),
   routeInbounds: z.array(z.string()),
   transport: z.string(),
@@ -2165,6 +2342,7 @@ export const SiteSchema = z.object({
   category: z.string(),
   id: z.string(),
   name: z.string(),
+  pingOnly: z.boolean(),
 });
 export type Site = z.infer<typeof SiteSchema>;
 
@@ -2195,40 +2373,6 @@ export const SiteCheckStateSchema = z.object({
 });
 export type SiteCheckState = z.infer<typeof SiteCheckStateSchema>;
 
-export const SiteCountsSchema = z.object({
-  blocked: z.number().int(),
-  failed: z.number().int(),
-  opened: z.number().int(),
-});
-export type SiteCounts = z.infer<typeof SiteCountsSchema>;
-
-export const SiteLogEntrySchema = z.object({
-  blocked: z.number().int(),
-  email: z.string(),
-  failed: z.number().int(),
-  managed: z.boolean(),
-  opened: z.number().int(),
-  since: z.number().int(),
-});
-export type SiteLogEntry = z.infer<typeof SiteLogEntrySchema>;
-
-export const SiteNodeProblemSchema = z.object({
-  error: z.string(),
-  server: z.string(),
-});
-export type SiteNodeProblem = z.infer<typeof SiteNodeProblemSchema>;
-
-export const SiteReportSchema = z.object({
-  clients: z.array(z.lazy(() => SiteLogEntrySchema)),
-  page: z.number().int(),
-  pageSize: z.number().int(),
-  problems: z.array(z.lazy(() => SiteNodeProblemSchema)),
-  services: z.array(z.lazy(() => SiteServiceTotalSchema)),
-  total: z.number().int(),
-  visits: z.array(z.lazy(() => SiteVisitRowSchema)),
-});
-export type SiteReport = z.infer<typeof SiteReportSchema>;
-
 export const SiteResultSchema = z.object({
   detail: z.string(),
   host: z.string(),
@@ -2241,53 +2385,14 @@ export const SiteResultSchema = z.object({
 });
 export type SiteResult = z.infer<typeof SiteResultSchema>;
 
-export const SiteServiceTotalSchema = z.object({
-  blocked: z.number().int(),
-  failed: z.number().int(),
+export const SpeedSchema = z.object({
+  dohMs: z.number(),
+  dohReason: z.string(),
   id: z.string(),
-  opened: z.number().int(),
+  plainMs: z.number(),
+  plainReason: z.string(),
 });
-export type SiteServiceTotal = z.infer<typeof SiteServiceTotalSchema>;
-
-export const SiteSyncResultSchema = z.object({
-  epoch: z.string(),
-  rows: z.array(z.lazy(() => SiteVisitSchema)),
-});
-export type SiteSyncResult = z.infer<typeof SiteSyncResultSchema>;
-
-export const SiteVisitSchema = z.object({
-  count: z.number().int(),
-  email: z.string(),
-  firstAt: z.number().int(),
-  host: z.string(),
-  hour: z.number().int(),
-  id: z.number().int(),
-  lastAt: z.number().int(),
-  nodeId: z.number().int(),
-  outcome: z.string(),
-  path: z.string(),
-  reason: z.string(),
-  rev: z.number().int(),
-});
-export type SiteVisit = z.infer<typeof SiteVisitSchema>;
-
-export const SiteVisitRowSchema = z.object({
-  count: z.number().int(),
-  email: z.string(),
-  firstAt: z.number().int(),
-  host: z.string(),
-  hour: z.number().int(),
-  id: z.number().int(),
-  lastAt: z.number().int(),
-  nodeId: z.number().int(),
-  outcome: z.string(),
-  path: z.string(),
-  reason: z.string(),
-  rev: z.number().int(),
-  server: z.string(),
-  service: z.string(),
-});
-export type SiteVisitRow = z.infer<typeof SiteVisitRowSchema>;
+export type Speed = z.infer<typeof SpeedSchema>;
 
 export const SpeedtestOverviewSchema = z.object({
   last: z.lazy(() => SpeedtestResultSchema).nullable().optional(),
@@ -2410,6 +2515,19 @@ export const SubBalancerWithProblemsSchema = z.object({
 });
 export type SubBalancerWithProblems = z.infer<typeof SubBalancerWithProblemsSchema>;
 
+export const SummarySchema = z.object({
+  echoes: z.number().int(),
+  jitterMs: z.number(),
+  longestCutMs: z.number().int(),
+  lossPercent: z.number(),
+  pingMs: z.number(),
+  points: z.array(z.lazy(() => PointSchema)),
+  spikes: z.number().int(),
+  verdict: z.string(),
+  wayMs: z.number(),
+});
+export type Summary = z.infer<typeof SummarySchema>;
+
 export const TgBotCapabilitiesSchema = z.object({
   groupPrivacy: z.boolean(),
   inlineEnabled: z.boolean(),
@@ -2463,6 +2581,13 @@ export const TrialResultSchema = z.object({
   reason: z.string(),
 });
 export type TrialResult = z.infer<typeof TrialResultSchema>;
+
+export const TripSchema = z.object({
+  lost: z.boolean().optional(),
+  ms: z.number(),
+  wayMs: z.number().optional(),
+});
+export type Trip = z.infer<typeof TripSchema>;
 
 export const TuicClientSettingsSchema = z.object({
   email: z.string(),

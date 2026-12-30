@@ -1,0 +1,130 @@
+---
+title: Services
+description: Which well-known services open from this server, from each node and
+  through each tunnel. All endpoints under /panel/api/sites.
+full: true
+_openapi:
+  preload:
+    - ./public/openapi.json
+  toc:
+    - depth: 2
+      title: 'The last opening test, live while running is true, with the services and
+        paths a new one can use. columns holds one path each (direct,
+        tunnel:<id>, reverse:<tag> or node:<id>) with a result per service:
+        status is open, partial (some of its addresses do not open), refused
+        (the service turns this country or address away), closed or unknown;
+        reason is country, forbidden, filtered, dns, timeout, reset,
+        connRefused, cert, siteError, noPing, exitOld or other. A service with
+        pingOnly is a match server that is only pinged: it is open or unknown
+        and says nothing about what opens. pingMs is the median round trip to
+        pingHost over that path (3 samples, 7 for games) and jitterMs how much
+        it varied; 0 means it could not be measured.'
+      url: '#the-last-opening-test-live-while-running-is-true-with-the-services-and-paths-a-new-one-can-use-columns-holds-one-path-each-direct-tunnelid-reversetag-or-nodeid-with-a-result-per-service-status-is-open-partial-some-of-its-addresses-do-not-open-refused-the-service-turns-this-country-or-address-away-closed-or-unknown-reason-is-country-forbidden-filtered-dns-timeout-reset-connrefused-cert-siteerror-noping-exitold-or-other-a-service-with-pingonly-is-a-match-server-that-is-only-pinged-it-is-open-or-unknown-and-says-nothing-about-what-opens-pingms-is-the-median-round-trip-to-pinghost-over-that-path-3-samples-7-for-games-and-jitterms-how-much-it-varied-0-means-it-could-not-be-measured'
+    - depth: 2
+      title: Test every service over the given paths, or over all of them when paths
+        is empty. One test runs at a time. Returns the state; poll GET
+        /panel/api/sites/check for results.
+      url: '#test-every-service-over-the-given-paths-or-over-all-of-them-when-paths-is-empty-one-test-runs-at-a-time-returns-the-state-poll-get-panelapisitescheck-for-results'
+    - depth: 2
+      title: Stop the running test and keep what it found so far.
+      url: '#stop-the-running-test-and-keep-what-it-found-so-far'
+    - depth: 2
+      title: Replace the addresses added to the built-in list, at most 30. An address
+        is a domain, a URL, host:port, or an IPv4 address without a port, which
+        is only pinged and can be used by the game test.
+      url: '#replace-the-addresses-added-to-the-built-in-list-at-most-30-an-address-is-a-domain-a-url-hostport-or-an-ipv4-address-without-a-port-which-is-only-pinged-and-can-be-used-by-the-game-test'
+    - depth: 2
+      title: 'Node side of the opening test: test up to 18 services from this server
+        and return their results. Needs an admin or node-admin token.'
+      url: '#node-side-of-the-opening-test-test-up-to-18-services-from-this-server-and-return-their-results-needs-an-admin-or-node-admin-token'
+    - depth: 2
+      title: The last game test, live while running is true, with the paths and match
+        servers a new one can use. Each path is pinged ten times a second for
+        five minutes. pingMs is the median, wayMs the part of it between this
+        server and the exit server of a tunnel, jitterMs the mean step from one
+        echo to the next, spikes the jumps of more than 50 ms, longestCutMs the
+        longest time without any answer, and points one entry per five seconds.
+        verdict is good, playable, bad, or empty while there is too little to
+        tell. places are the countries whose match servers answered, the nearest
+        first. noUdp marks a tunnel whose exit server runs a Dalan older than
+        0.9.0, which turns UDP away, so a match cannot run through it.
+      url: '#the-last-game-test-live-while-running-is-true-with-the-paths-and-match-servers-a-new-one-can-use-each-path-is-pinged-ten-times-a-second-for-five-minutes-pingms-is-the-median-wayms-the-part-of-it-between-this-server-and-the-exit-server-of-a-tunnel-jitterms-the-mean-step-from-one-echo-to-the-next-spikes-the-jumps-of-more-than-50-ms-longestcutms-the-longest-time-without-any-answer-and-points-one-entry-per-five-seconds-verdict-is-good-playable-bad-or-empty-while-there-is-too-little-to-tell-places-are-the-countries-whose-match-servers-answered-the-nearest-first-noudp-marks-a-tunnel-whose-exit-server-runs-a-dalan-older-than-090-which-turns-udp-away-so-a-match-cannot-run-through-it'
+    - depth: 2
+      title: Start a game test over the given paths, or over all of them when paths is
+        empty. target is the id of a match server from targets, or nearest to
+        let every path test the one closest to it. One test runs at a time.
+        Returns the state; poll GET /panel/api/sites/game for results.
+      url: '#start-a-game-test-over-the-given-paths-or-over-all-of-them-when-paths-is-empty-target-is-the-id-of-a-match-server-from-targets-or-nearest-to-let-every-path-test-the-one-closest-to-it-one-test-runs-at-a-time-returns-the-state-poll-get-panelapisitesgame-for-results'
+    - depth: 2
+      title: Stop the running game test and keep what it measured so far.
+      url: '#stop-the-running-game-test-and-keep-what-it-measured-so-far'
+    - depth: 2
+      title: 'Node side of the game test: ping the first of up to 16 public IPv4
+        addresses that answers, at most 200 times, 100 to 1000 ms apart. target
+        is empty when none answered. Needs an admin or node-admin token.'
+      url: '#node-side-of-the-game-test-ping-the-first-of-up-to-16-public-ipv4-addresses-that-answers-at-most-200-times-100-to-1000-ms-apart-target-is-empty-when-none-answered-needs-an-admin-or-node-admin-token'
+  structuredData:
+    headings:
+      - content: 'The last opening test, live while running is true, with the services
+          and paths a new one can use. columns holds one path each (direct,
+          tunnel:<id>, reverse:<tag> or node:<id>) with a result per service:
+          status is open, partial (some of its addresses do not open), refused
+          (the service turns this country or address away), closed or unknown;
+          reason is country, forbidden, filtered, dns, timeout, reset,
+          connRefused, cert, siteError, noPing, exitOld or other. A service with
+          pingOnly is a match server that is only pinged: it is open or unknown
+          and says nothing about what opens. pingMs is the median round trip to
+          pingHost over that path (3 samples, 7 for games) and jitterMs how much
+          it varied; 0 means it could not be measured.'
+        id: the-last-opening-test-live-while-running-is-true-with-the-services-and-paths-a-new-one-can-use-columns-holds-one-path-each-direct-tunnelid-reversetag-or-nodeid-with-a-result-per-service-status-is-open-partial-some-of-its-addresses-do-not-open-refused-the-service-turns-this-country-or-address-away-closed-or-unknown-reason-is-country-forbidden-filtered-dns-timeout-reset-connrefused-cert-siteerror-noping-exitold-or-other-a-service-with-pingonly-is-a-match-server-that-is-only-pinged-it-is-open-or-unknown-and-says-nothing-about-what-opens-pingms-is-the-median-round-trip-to-pinghost-over-that-path-3-samples-7-for-games-and-jitterms-how-much-it-varied-0-means-it-could-not-be-measured
+      - content: Test every service over the given paths, or over all of them when paths
+          is empty. One test runs at a time. Returns the state; poll GET
+          /panel/api/sites/check for results.
+        id: test-every-service-over-the-given-paths-or-over-all-of-them-when-paths-is-empty-one-test-runs-at-a-time-returns-the-state-poll-get-panelapisitescheck-for-results
+      - content: Stop the running test and keep what it found so far.
+        id: stop-the-running-test-and-keep-what-it-found-so-far
+      - content: Replace the addresses added to the built-in list, at most 30. An
+          address is a domain, a URL, host:port, or an IPv4 address without a
+          port, which is only pinged and can be used by the game test.
+        id: replace-the-addresses-added-to-the-built-in-list-at-most-30-an-address-is-a-domain-a-url-hostport-or-an-ipv4-address-without-a-port-which-is-only-pinged-and-can-be-used-by-the-game-test
+      - content: 'Node side of the opening test: test up to 18 services from this server
+          and return their results. Needs an admin or node-admin token.'
+        id: node-side-of-the-opening-test-test-up-to-18-services-from-this-server-and-return-their-results-needs-an-admin-or-node-admin-token
+      - content: The last game test, live while running is true, with the paths and
+          match servers a new one can use. Each path is pinged ten times a
+          second for five minutes. pingMs is the median, wayMs the part of it
+          between this server and the exit server of a tunnel, jitterMs the mean
+          step from one echo to the next, spikes the jumps of more than 50 ms,
+          longestCutMs the longest time without any answer, and points one entry
+          per five seconds. verdict is good, playable, bad, or empty while there
+          is too little to tell. places are the countries whose match servers
+          answered, the nearest first. noUdp marks a tunnel whose exit server
+          runs a Dalan older than 0.9.0, which turns UDP away, so a match cannot
+          run through it.
+        id: the-last-game-test-live-while-running-is-true-with-the-paths-and-match-servers-a-new-one-can-use-each-path-is-pinged-ten-times-a-second-for-five-minutes-pingms-is-the-median-wayms-the-part-of-it-between-this-server-and-the-exit-server-of-a-tunnel-jitterms-the-mean-step-from-one-echo-to-the-next-spikes-the-jumps-of-more-than-50-ms-longestcutms-the-longest-time-without-any-answer-and-points-one-entry-per-five-seconds-verdict-is-good-playable-bad-or-empty-while-there-is-too-little-to-tell-places-are-the-countries-whose-match-servers-answered-the-nearest-first-noudp-marks-a-tunnel-whose-exit-server-runs-a-dalan-older-than-090-which-turns-udp-away-so-a-match-cannot-run-through-it
+      - content: Start a game test over the given paths, or over all of them when paths
+          is empty. target is the id of a match server from targets, or nearest
+          to let every path test the one closest to it. One test runs at a time.
+          Returns the state; poll GET /panel/api/sites/game for results.
+        id: start-a-game-test-over-the-given-paths-or-over-all-of-them-when-paths-is-empty-target-is-the-id-of-a-match-server-from-targets-or-nearest-to-let-every-path-test-the-one-closest-to-it-one-test-runs-at-a-time-returns-the-state-poll-get-panelapisitesgame-for-results
+      - content: Stop the running game test and keep what it measured so far.
+        id: stop-the-running-game-test-and-keep-what-it-measured-so-far
+      - content: 'Node side of the game test: ping the first of up to 16 public IPv4
+          addresses that answers, at most 200 times, 100 to 1000 ms apart.
+          target is empty when none answered. Needs an admin or node-admin
+          token.'
+        id: node-side-of-the-game-test-ping-the-first-of-up-to-16-public-ipv4-addresses-that-answers-at-most-200-times-100-to-1000-ms-apart-target-is-empty-when-none-answered-needs-an-admin-or-node-admin-token
+    contents: []
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { OpenAPIPage } = props.components ?? {};
+  return (
+    <>
+      {props.children}
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/sites/check","method":"get"},{"path":"/panel/api/sites/check/start","method":"post"},{"path":"/panel/api/sites/check/stop","method":"post"},{"path":"/panel/api/sites/check/custom","method":"post"},{"path":"/panel/api/sites/check/run","method":"post"},{"path":"/panel/api/sites/game","method":"get"},{"path":"/panel/api/sites/game/start","method":"post"},{"path":"/panel/api/sites/game/stop","method":"post"},{"path":"/panel/api/sites/game/run","method":"post"}]} showTitle />
+    </>
+  );
+}

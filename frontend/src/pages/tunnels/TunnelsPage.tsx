@@ -32,6 +32,7 @@ import {
 } from '@/components/speedtest/target';
 import TunnelEditModal from './TunnelEditModal';
 import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
+import DalanPorts from './DalanPorts';
 import MethodSelect from './MethodSelect';
 import {
   BACKPACK_FALLBACKS,
@@ -43,8 +44,11 @@ import {
 import {
   FORWARDER_ENGINES,
   FORWARDER_LABELS,
+  isAdvanced,
   isBuiltIn,
+  ownControls,
   requiredSettings,
+  upFrontSettings,
   isForwarder,
   modeAfterEngineChange,
   modesOf,
@@ -173,8 +177,8 @@ export default function TunnelsPage() {
   const editingEngine = forwardingEngines.find((e) => e.id === editing?.engine);
   const forwarderOptions = useMemo(() => settingsAsOptions(forwarderDef), [forwarderDef]);
   const [advancedEngines, setAdvancedEngines] = useState(false);
-  const showAdvanced = advancedEngines || tunnels.some((tu) => isBuiltIn(tu.engine));
-  const visibleForwarders = FORWARDER_ENGINES.filter((id) => showAdvanced || !isBuiltIn(id));
+  const showAdvanced = advancedEngines || tunnels.some((tu) => isAdvanced(tu.engine));
+  const visibleForwarders = FORWARDER_ENGINES.filter((id) => showAdvanced || !isAdvanced(id));
   // The mode and transport must be ones the chosen engine runs, also once its list has arrived.
   useEffect(() => {
     if (!forwarderDef) return;
@@ -585,7 +589,7 @@ export default function TunnelsPage() {
               <Toggle
                 on={showAdvanced}
                 label={t('tunnels.advancedEngines')}
-                disabled={tunnels.some((tu) => isBuiltIn(tu.engine))}
+                disabled={tunnels.some((tu) => isAdvanced(tu.engine))}
                 onChange={setAdvancedEngines}
               />
               <span className="mut" style={{ fontSize: 13 }}>
@@ -723,14 +727,16 @@ export default function TunnelsPage() {
           >
             <Input placeholder="203.0.113.10" autoComplete="off" />
           </Form.Item>
-          <Form.Item
-            name="port"
-            label={t('pages.tunnels.port')}
-            extra={dialsExit ? t('pages.tunnels.directPortHint') : undefined}
-            rules={[{ required: true, type: 'number', min: 1, max: 65535 }]}
-          >
-            <InputNumber min={1} max={65535} style={{ width: '100%' }} />
-          </Form.Item>
+          {engine !== 'dalan' && (
+            <Form.Item
+              name="port"
+              label={t('pages.tunnels.port')}
+              extra={dialsExit ? t('pages.tunnels.directPortHint') : undefined}
+              rules={[{ required: true, type: 'number', min: 1, max: 65535 }]}
+            >
+              <InputNumber min={1} max={65535} style={{ width: '100%' }} />
+            </Form.Item>
+          )}
           <Form.Item name="engine" label={t('pages.tunnels.engine')}>
             <Radio.Group
               options={[
@@ -801,6 +807,9 @@ export default function TunnelsPage() {
                   style={{ marginBottom: 12 }}
                 />
               )}
+              {engine === 'dalan' && forwarderDef && (
+                <DalanPorts method={chosenTransport} here={!dialsExit} />
+              )}
               <Form.Item
                 name="forwardPorts"
                 label={t('pages.tunnels.forwardPorts')}
@@ -820,6 +829,8 @@ export default function TunnelsPage() {
                   mode={mode}
                   method={method}
                   pinned={requiredSettings(forwarderOptions)}
+                  upFront={upFrontSettings(engine)}
+                  skip={ownControls(engine)}
                   pinnedFilledByPanel={!!chosenNode}
                 />
               ) : (

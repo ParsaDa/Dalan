@@ -109,7 +109,6 @@ func allModels() []any {
 		&model.XrayTrafficReceipt{},
 		&model.ClientTrafficWindow{},
 		&model.ClientChangeLog{},
-		&model.SiteLogClient{},
 		&model.InboundMoveJob{},
 		&model.InboundMoveCheckpoint{},
 		&model.InboundMoveParticipant{},
@@ -316,6 +315,9 @@ func initModels() error {
 		return err
 	}
 	if err := migrateRemoveForwardingEngines(); err != nil {
+		return err
+	}
+	if err := migrateRemoveSiteReport(); err != nil {
 		return err
 	}
 	if err := migrateRemoveTunnelPools(); err != nil {
@@ -614,6 +616,23 @@ func migrateRemoveTunnelPools() error {
 		}
 		return tx.Migrator().DropTable("tunnel_pools")
 	})
+}
+
+// The site report of 0.8.1 is gone: its list of recorded clients and the activity lines naming them go with it.
+func migrateRemoveSiteReport() error {
+	if err := db.Migrator().DropTable("site_log_clients"); err != nil {
+		return err
+	}
+	return db.Where("action LIKE ?", "sites.record%").Delete(&model.Activity{}).Error
+}
+
+// removeSiteReportFiles deletes the visits 0.8.1 kept beside the database, whichever database that is.
+func removeSiteReportFiles(dir string) {
+	for _, name := range []string{"sites.db", "sites.db-wal", "sites.db-shm"} {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			log.Printf("delete the site report of 0.8.1: %v", err)
+		}
+	}
 }
 
 func removeTunnels(where string, args ...any) error {
@@ -4024,6 +4043,7 @@ func openDB(dbPath string, initialize bool, lease *MaintenanceLease, finish func
 		connectionGeneration.Add(1)
 		return nil
 	}
+	removeSiteReportFiles(filepath.Dir(dbPath))
 	var finishErr error
 	initializeOn := func(conn *gorm.DB) error {
 		// The schema and seeder helpers use the private handle, never the published pool.

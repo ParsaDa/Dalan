@@ -1,0 +1,214 @@
+/* The DNS page: the way a user's question takes, and the list of resolvers. */
+.dl .dns-way {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dl .dns-way > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--inp);
+  font-weight: 600;
+}
+.dl .dns-way > span.on {
+  border-color: var(--acc);
+  color: var(--acc-text);
+}
+.dl .dns-way svg {
+  flex: none;
+}
+.dl .dns-way > em {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  color: var(--mut);
+  font-size: 12px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.dl .dns-way > em::before,
+.dl .dns-way > em::after {
+  content: '';
+  flex: 1;
+  min-width: 12px;
+  border-top: 2px dotted var(--track-hi);
+}
+.dl .dns-way > em:empty::after {
+  display: none;
+}
+.dl .dns-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 16px 40px;
+}
+.dl .dns-opts b,
+.dl .dns-opts span {
+  display: block;
+}
+.dl .dns-opts span {
+  margin-top: 2px;
+  font-size: 13px;
+}
+.dl .dns-opts .tg {
+  flex: none;
+}
+.dl .dns-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  padding: 12px 14px;
+  border: 1px solid var(--acc);
+  border-radius: 14px;
+  background: var(--dl-pop);
+  font-size: 13px;
+}
+.dl .dns-save > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dl .dns-save svg {
+  flex: none;
+}
+.dl .dns-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.2s;
+}
+.dl .dns-list.busy {
+  opacity: 0.6;
+}
+.dl .dns-list > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.dl .dns-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dl .dns-list > li.on .dns-name b {
+  color: var(--acc-text);
+}
+.dl .dns-name small {
+  flex-basis: 100%;
+  white-space: pre-wrap;
+  text-align: start;
+}
+.dl .dns-wait {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  align-items: baseline;
+  font-size: 12px;
+}
+.dl .dns-wait b {
+  font-size: 13px;
+  font-weight: 500;
+}
+.dl .dns-wait.used b {
+  font-weight: 700;
+}
+.dl .dns-wait b.none {
+  color: var(--mut);
+}
+.dl .dns-wait .warn {
+  grid-column: 1 / -1;
+  color: var(--warn-t);
+}
+.dl .dns-wait > i {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line-soft);
+}
+.dl .dns-wait > i > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mut);
+  opacity: 0.5;
+}
+.dl .dns-wait.used > i > i {
+  background: var(--acc);
+  opacity: 1;
+}
+.dl .dns-act {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dl .dns-own {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+@media (max-width: 760px) {
+  .dl .dns-save {
+    bottom: 100px;
+  }
+  .dl .dns-save > .row {
+    width: 100%;
+  }
+  .dl .dns-save .btn {
+    flex: 1;
+  }
+  .dl .dns-way {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .dl .dns-way > em {
+    flex: none;
+    min-height: 26px;
+    padding-inline-start: 22px;
+    border-inline-start: 2px dotted var(--track-hi);
+    margin-inline-start: 22px;
+  }
+  .dl .dns-way > em::before,
+  .dl .dns-way > em::after {
+    display: none;
+  }
+  .dl .dns-list {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .dl .dns-name,
+  .dl .dns-act {
+    grid-column: 1 / -1;
+  }
+  .dl .dns-act .btn {
+    flex: 1;
+  }
+  .dl .dns-own {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .dl .dns-own label {
+    grid-column: 1 / -1;
+  }
+}

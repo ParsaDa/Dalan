@@ -1,6 +1,8 @@
 package service
 
 import (
+	"errors"
+	"fmt"
 	"net"
 	"strconv"
 	"strings"
@@ -326,6 +328,34 @@ func TestTwoDirectTunnelsOnOneServerNeverShareAnAddressPair(t *testing.T) {
 	}
 	if one.Options["local_ip"] == "10.10.5.1/30" {
 		t.Fatalf("generated pair %v clashes with the first tunnel", one.Options["local_ip"])
+	}
+}
+
+func TestADirectTunnelGetsTheOnlyFreeAddressPair(t *testing.T) {
+	svc := newTunnelDB(t)
+	fakeBackpack(t)
+	var others []model.ServerTunnel
+	for third := 1; third <= 250; third++ {
+		if third == 77 {
+			continue
+		}
+		others = append(others, model.ServerTunnel{
+			Name: fmt.Sprintf("t%d", third), Role: model.TunnelRolePortal, Engine: model.TunnelEngineBackpack,
+			Mode: model.TunnelModeDirect, Address: "203.0.113.20", Port: 10000 + third,
+			Options: map[string]any{"local_ip": fmt.Sprintf("10.10.%d.1/30", third), "peer_ip": fmt.Sprintf("10.10.%d.2", third)},
+		})
+	}
+	if err := database.GetDB().CreateInBatches(others, 50).Error; err != nil {
+		t.Fatal(err)
+	}
+	made, err := svc.CreatePortal(directNodeSpecWithAddress(), nil)
+	if err != nil || made.Options["local_ip"] != "10.10.77.1/30" {
+		t.Fatalf("CreatePortal = %+v (%v), want the free pair 10.10.77.1/30", made, err)
+	}
+	last := directNodeSpecWithAddress()
+	last.Name, last.Port = "gm2", 9100
+	if _, err := svc.CreatePortal(last, nil); !errors.Is(err, tunnel.ErrNoLinkAddress) {
+		t.Fatalf("CreatePortal without a free pair = %v, want ErrNoLinkAddress", err)
 	}
 }
 

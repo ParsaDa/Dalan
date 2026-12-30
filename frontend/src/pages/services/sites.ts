@@ -2,15 +2,16 @@ import type { TFunction } from 'i18next';
 
 import type { SiteCheckColumn, SiteCheckPath, SiteResult } from '@/generated/zod';
 
-export type Outcome = 'ok' | 'warn' | 'bad';
+export type Outcome = 'ok' | 'warn' | 'bad' | 'off';
 
-export const CATEGORIES = ['games', 'ai', 'media', 'social', 'tools', 'custom'] as const;
+export const CATEGORIES = ['games', 'matches', 'ai', 'media', 'social', 'tools', 'custom'] as const;
 
 const TONE: Record<string, Outcome> = {
   open: 'ok',
   partial: 'warn',
   refused: 'bad',
   closed: 'bad',
+  unknown: 'off',
 };
 
 export function toneOf(result: SiteResult): Outcome {
@@ -19,6 +20,20 @@ export function toneOf(result: SiteResult): Outcome {
 
 export function resultsOf(column: SiteCheckColumn): Map<string, SiteResult> {
   return new Map(column.results.map((r) => [r.id, r]));
+}
+
+const PATH_ICON = { direct: 'server', node: 'nodes', tunnel: 'tunnel', reverse: 'tunnel' } as const;
+
+export function pathIcon(kind: string) {
+  return PATH_ICON[kind as keyof typeof PATH_ICON] ?? 'server';
+}
+
+/** A path without the servers that are only pinged, which say nothing about what opens over it. */
+export function openingOf(column: SiteCheckColumn, pinged: ReadonlySet<string>): SiteCheckColumn {
+  return {
+    ...column,
+    results: column.results.filter((r) => !pinged.has(r.id)),
+  };
 }
 
 export function pathName(t: TFunction, path: SiteCheckPath): string {
@@ -58,13 +73,6 @@ export function fastestPath(columns: readonly SiteCheckColumn[], id: string): st
     if (r.pingMs < lowest) [best, lowest] = [c.key, r.pingMs];
   }
   return measured > 1 ? best : '';
-}
-
-export function visitPath(t: TFunction, tag: string): string {
-  if (tag === 'direct') return t('services.visits.direct');
-  return tag.startsWith('tunnel-')
-    ? tag.slice('tunnel-'.length)
-    : tag || t('services.visits.direct');
 }
 
 /** The key of a failure's text: "other" is a plural form to go-i18n, which reads the same files. */

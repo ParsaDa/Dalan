@@ -39,7 +39,6 @@ const AREA_ICON: Record<string, IconName> = {
   host: 'hosts',
   tor: 'tor',
   cert: 'lock',
-  sites: 'eye',
   xray: 'xray',
   panel: 'refresh',
   settings: 'settings',

@@ -8,6 +8,7 @@ export type GeoKind = string;
 export type MasterClientCertProvider = unknown;
 export type MasterGuidProvider = unknown;
 export type OnlineAPISupport = number;
+export type PingFunc = unknown;
 export type ProcessState = string;
 export type Protocol = string;
 export type ReplicaRetireConflict = string;
@@ -652,6 +653,13 @@ export interface CertificateUse {
   name: string;
 }
 
+export interface Choice {
+  answer: boolean;
+  backup: string;
+  doh: boolean;
+  main: string;
+}
+
 export interface Client {
   adTag?: string;
   allowedIPs?: string[];
@@ -904,6 +912,52 @@ export interface CurrentUser {
   username: string;
 }
 
+export interface DNSPage {
+  providers: Provider[];
+  servers: DNSServer[];
+}
+
+export interface DNSServer {
+  key: string;
+  name: string;
+}
+
+export interface DNSState {
+  choice: Choice;
+  manual: boolean;
+}
+
+export interface DalanPortChoices {
+  https: PortChoice[];
+  pingError: string;
+  udp: PortChoice[];
+}
+
+export interface DalanStatus {
+  at: number;
+  limitKB: number;
+  ownCertificate: boolean;
+  receiving: string;
+  sending: string;
+  smart: boolean;
+  switch?: DalanSwitch | null;
+  ways: DalanWay[];
+}
+
+export interface DalanSwitch {
+  at: number;
+  from: string;
+  sending: boolean;
+  to: string;
+}
+
+export interface DalanWay {
+  connections: number;
+  latencyMs: number;
+  state: string;
+  way: string;
+}
+
 export interface DetachCandidate {
   comment: string;
   email: string;
@@ -936,6 +990,44 @@ export interface DetachSelectionResult {
   errors: number;
   nodePending?: boolean;
   skipped: number;
+}
+
+export interface DirectDownload {
+  clients: string;
+  days: number;
+  group: string;
+  inboundId: number;
+  port: number;
+  problem: string;
+  ready: boolean;
+}
+
+export interface DirectForm {
+  allClients: number;
+  clients: string;
+  days: number;
+  downloadAddress: string;
+  group: string;
+  groups: DirectGroup[];
+  on: boolean;
+  port: number;
+  remark: string;
+  totalGB: number;
+  values: DirectValues;
+}
+
+export interface DirectGroup {
+  clients: number;
+  name: string;
+}
+
+export interface DirectValues {
+  path: string;
+  privateKey: string;
+  publicKey: string;
+  serverName: string;
+  shortId: string;
+  target: string;
 }
 
 export interface DoctorCheck {
@@ -998,6 +1090,48 @@ export interface ForwardingTransport {
   id: string;
   label: string;
   reverse: boolean;
+}
+
+export interface GamePingAnswer {
+  target: string;
+  trips: Trip[];
+}
+
+export interface GamePlace {
+  id: string;
+  name: string;
+  pingMs: number;
+}
+
+export interface GameTestColumn {
+  echoes: number;
+  error: string;
+  host: string;
+  jitterMs: number;
+  key: string;
+  kind: string;
+  longestCutMs: number;
+  lossPercent: number;
+  name: string;
+  noUdp: boolean;
+  pingMs: number;
+  places: GamePlace[];
+  points: Point[];
+  spikes: number;
+  target: string;
+  verdict: string;
+  wayMs: number;
+}
+
+export interface GameTestState {
+  columns: GameTestColumn[];
+  finishedAt: number;
+  paths: SiteCheckPath[];
+  running: boolean;
+  seconds: number;
+  startedAt: number;
+  target: string;
+  targets: Site[];
 }
 
 export interface GeoCategory {
@@ -1810,6 +1944,18 @@ export interface PeerActivity {
   up: number;
 }
 
+export interface Point {
+  lossPercent: number;
+  pingMs: number;
+  worstMs: number;
+}
+
+export interface PortChoice {
+  by: string;
+  free: boolean;
+  ports: string;
+}
+
 export interface PortHolder {
   address?: string;
   kind: string;
@@ -1839,6 +1985,14 @@ export interface ProbeResultUI {
   xrayError: string;
   xrayState: string;
   xrayVersion: string;
+}
+
+export interface Provider {
+  doh: string;
+  id: string;
+  kind: string;
+  name: string;
+  plain: string[];
 }
 
 export interface Readiness {
@@ -1951,6 +2105,7 @@ export interface ServerSettings {
 export interface ServerTunnel {
   acceptUdp: boolean;
   address: string;
+  direct?: DirectDownload | null;
   down: number;
   enable: boolean;
   engine: string;
@@ -1967,6 +2122,7 @@ export interface ServerTunnel {
   port: number;
   rakhshPeerPublic: string;
   relayPort: number;
+  relayUdp: boolean;
   role: string;
   routeInbounds: string[];
   transport: string;
@@ -1990,6 +2146,7 @@ export interface Site {
   category: string;
   id: string;
   name: string;
+  pingOnly: boolean;
 }
 
 export interface SiteCheckColumn {
@@ -2016,36 +2173,6 @@ export interface SiteCheckState {
   startedAt: number;
 }
 
-export interface SiteCounts {
-  blocked: number;
-  failed: number;
-  opened: number;
-}
-
-export interface SiteLogEntry {
-  blocked: number;
-  email: string;
-  failed: number;
-  managed: boolean;
-  opened: number;
-  since: number;
-}
-
-export interface SiteNodeProblem {
-  error: string;
-  server: string;
-}
-
-export interface SiteReport {
-  clients: SiteLogEntry[];
-  page: number;
-  pageSize: number;
-  problems: SiteNodeProblem[];
-  services: SiteServiceTotal[];
-  total: number;
-  visits: SiteVisitRow[];
-}
-
 export interface SiteResult {
   detail: string;
   host: string;
@@ -2057,48 +2184,12 @@ export interface SiteResult {
   status: string;
 }
 
-export interface SiteServiceTotal {
-  blocked: number;
-  failed: number;
+export interface Speed {
+  dohMs: number;
+  dohReason: string;
   id: string;
-  opened: number;
-}
-
-export interface SiteSyncResult {
-  epoch: string;
-  rows: SiteVisit[];
-}
-
-export interface SiteVisit {
-  count: number;
-  email: string;
-  firstAt: number;
-  host: string;
-  hour: number;
-  id: number;
-  lastAt: number;
-  nodeId: number;
-  outcome: string;
-  path: string;
-  reason: string;
-  rev: number;
-}
-
-export interface SiteVisitRow {
-  count: number;
-  email: string;
-  firstAt: number;
-  host: string;
-  hour: number;
-  id: number;
-  lastAt: number;
-  nodeId: number;
-  outcome: string;
-  path: string;
-  reason: string;
-  rev: number;
-  server: string;
-  service: string;
+  plainMs: number;
+  plainReason: string;
 }
 
 export interface SpeedtestOverview {
@@ -2213,6 +2304,18 @@ export interface SubBalancerWithProblems {
   updatedAt: number;
 }
 
+export interface Summary {
+  echoes: number;
+  jitterMs: number;
+  longestCutMs: number;
+  lossPercent: number;
+  pingMs: number;
+  points: Point[];
+  spikes: number;
+  verdict: string;
+  wayMs: number;
+}
+
 export interface TgBotCapabilities {
   groupPrivacy: boolean;
   inlineEnabled: boolean;
@@ -2259,6 +2362,12 @@ export interface TrialResult {
   latencyMs: number;
   ok: boolean;
   reason: string;
+}
+
+export interface Trip {
+  lost?: boolean;
+  ms: number;
+  wayMs?: number;
 }
 
 export interface TuicClientSettings {

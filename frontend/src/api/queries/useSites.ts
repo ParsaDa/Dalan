@@ -1,21 +1,18 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import {
+  GameTestStateSchema,
   SiteCheckStateSchema,
-  SiteLogEntrySchema,
-  SiteReportSchema,
+  type GameTestState,
   type SiteCheckState,
-  type SiteReport,
 } from '@/generated/zod';
 import { HttpUtil } from '@/utils';
 import { parseMsg } from '@/utils/zodValidate';
 
 const CHECK_KEY = ['sites', 'check'] as const;
-const VISITS_KEY = ['sites', 'visits'] as const;
-const RECORDED_KEY = ['sites', 'recorded'] as const;
+const GAME_KEY = ['sites', 'game'] as const;
 const RUNNING_POLL_MS = 1_000;
-const VISITS_POLL_MS = 15_000;
 
 const json = { headers: { 'Content-Type': 'application/json' }, silent: true };
 
@@ -40,6 +37,8 @@ export function useSiteCheckMutations() {
       HttpUtil.post<SiteCheckState>(`/panel/api/sites/check/${path}`, body, json),
     onSuccess: (msg) => {
       if (msg?.success && msg.obj) qc.setQueryData(CHECK_KEY, msg.obj);
+      // An IP address added to the list is a match server the game test can use.
+      void qc.invalidateQueries({ queryKey: GAME_KEY });
     },
   });
   return {
@@ -50,37 +49,27 @@ export function useSiteCheckMutations() {
   };
 }
 
-export interface SiteVisitQuery {
-  email?: string;
-  service?: string;
-  outcome?: string;
-  search?: string;
-  page: number;
-  pageSize: number;
-}
-
-export function useSiteReport(params: SiteVisitQuery) {
-  return useQuery<SiteReport>({
-    queryKey: [...VISITS_KEY, params],
-    queryFn: () => read('/panel/api/sites/visits', SiteReportSchema, params),
-    refetchInterval: VISITS_POLL_MS,
-    placeholderData: keepPreviousData,
-  });
-}
-
-export function useRecordedClients(enabled = true) {
+export function useGameTest() {
   return useQuery({
-    queryKey: RECORDED_KEY,
-    enabled,
-    queryFn: () => read('/panel/api/sites/recorded', z.array(SiteLogEntrySchema)),
+    queryKey: GAME_KEY,
+    queryFn: () => read('/panel/api/sites/game', GameTestStateSchema),
+    refetchInterval: (query) => (query.state.data?.running ? RUNNING_POLL_MS : false),
   });
 }
 
-export function useRecordSites() {
+export function useGameTestMutations() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: { emails: string[]; enable: boolean }) =>
-      HttpUtil.post('/panel/api/sites/record', body, json),
-    onSettled: () => qc.invalidateQueries({ queryKey: ['sites'] }),
+  const { mutateAsync, isPending } = useMutation({
+    mutationFn: ({ path, body }: { path: string; body?: object }) =>
+      HttpUtil.post<GameTestState>(`/panel/api/sites/game/${path}`, body, json),
+    onSuccess: (msg) => {
+      if (msg?.success && msg.obj) qc.setQueryData(GAME_KEY, msg.obj);
+    },
   });
+  return {
+    pending: isPending,
+    start: (paths: string[], target: string) =>
+      mutateAsync({ path: 'start', body: { paths, target } }),
+    stop: () => mutateAsync({ path: 'stop', body: {} }),
+  };
 }

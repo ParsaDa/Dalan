@@ -3243,14 +3243,14 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/linktest',
         summary:
-          "State of the two-server connection test on this server: the engines it can test (BackPack, Rakhsh, C-Tunnel) with their methods and whether each is installed here, the entry end (its link, when it expires, the exit server testing against it and that test's rows) and the test this server runs as the exit end (status idle, running, done, failed or stopped, and one row per method with its step, ping, jitter, loss, speeds or the reason it failed).",
+          "State of the two-server connection test on this server: the engines it can test (Dalan Tunnel, BackPack, Rakhsh, C-Tunnel) with their methods and whether each is installed here, the entry end (its link, when it expires, the exit server testing against it and that test's rows) and the test this server runs as the exit end (status idle, running, done, failed or stopped, and one row per method with its step, ping, jitter, loss, speeds or the reason it failed).",
         responseSchema: 'LinkTestState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/linktest/responder/start',
         summary:
-          "Entry server: make a link for a connection test of one engine (backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP. The link works for 30 minutes and any number of tests.",
+          "Entry server: make a link for a connection test of one engine (dalan, backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP, and the UDP methods of the Dalan Tunnel also use UDP ports 19456-20479. The link works for 30 minutes and any number of tests.",
         body: '{\n  "engine": "backpack",\n  "host": "203.0.113.10",\n  "port": 7711\n}',
         responseSchema: 'LinkTestState',
       },
@@ -3307,6 +3307,28 @@ export const sections: readonly Section[] = [
           'The forwarding engines (the kernel carriers GRE, IPIP and VXLAN, and C-Tunnel with its gaming, stealth and port-only methods) with the release Dalan installs, the transports each can run and whether each runs in a reverse tunnel, a direct tunnel or both, and the settings each one reads. Send an engine id as engine and one of its transport ids as transport when adding a tunnel; settings go under options.',
         responseSchema: 'ForwardingEngine',
         responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dalan/ports',
+        summary:
+          'The ports to pick from for a Dalan tunnel that listens on this server, best first, with free=false and the holder in by for each one that is taken: https lists TCP ports, udp lists ranges for the way over rotating ports. pingError says why this server cannot use the ping way, which has no port. A port or range given in the query is checked too and listed last.',
+        params: [
+          { name: 'port', in: 'query', type: 'number', desc: 'One more TCP port to check.' },
+          {
+            name: 'udpPorts',
+            in: 'query',
+            type: 'string',
+            desc: 'One more range of UDP ports to check, such as 20480-21503 (1024 at most).',
+          },
+          {
+            name: 'except',
+            in: 'query',
+            type: 'number',
+            desc: 'ID of the tunnel being edited; its own ports count as free.',
+          },
+        ],
+        responseSchema: 'DalanPortChoices',
       },
       {
         method: 'GET',
@@ -3392,6 +3414,46 @@ export const sections: readonly Section[] = [
         responseSchema: 'ServerTunnel',
       },
       {
+        method: 'GET',
+        path: '/panel/api/tunnels/direct/:id',
+        summary:
+          'The direct download fields of a tunnel. While it is off they hold a port free on both servers and fresh XHTTP and REALITY values; while it is on they hold those of the inbound on the node. Direct download makes users upload through this server and the tunnel but download straight from the node. The tunnel must be an entry end whose other end was made from this panel.',
+        params: [
+          { name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' },
+          {
+            name: 'fresh',
+            in: 'query',
+            type: 'boolean',
+            desc: 'true answers with new XHTTP and REALITY values even while it is on. Nothing is saved.',
+          },
+        ],
+        responseSchema: 'DirectForm',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/direct/:id',
+        summary:
+          'Turn direct download on or change it: makes the inbound on the node and forwards its port through the tunnel. clients is all, group (with group) or none; totalGB and days are 0 for no limit. values left out keeps the inbound’s own, or makes fresh ones for a new inbound. When the node refuses, nothing is left behind. Clients are only added by the check that follows.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        body: '{\n  "remark": "Frankfurt direct",\n  "port": 2087,\n  "clients": "all",\n  "group": "",\n  "totalGB": 0,\n  "days": 0\n}',
+        responseSchema: 'DirectDownload',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/direct/:id/check',
+        summary:
+          'Test a direct download both ways, straight to the node and through the tunnel, for up to 15 seconds. The first time both answer, the chosen clients are added and ready turns true. problem says what failed: port (the node’s port is closed), tls (something else answers there), tunnel or tunnelTls (the tunnel does not bring the port), clients (some could not be added).',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        responseSchema: 'DirectDownload',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/direct/:id/off',
+        summary:
+          'Turn direct download off: deletes its inbound on the node and takes the port out of the tunnel. If the node is away, the port goes once it is back.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+      },
+      {
         method: 'POST',
         path: '/panel/api/tunnels/setEnable/:id',
         summary: 'Enable or disable a tunnel end.',
@@ -3431,16 +3493,63 @@ export const sections: readonly Section[] = [
   },
 
   {
-    id: 'sites',
-    title: 'Services and sites',
+    id: 'dns',
+    title: 'DNS',
     description:
-      'Which well-known services open from this server, from each node and through each tunnel, and which sites the clients chosen by the admin opened. All endpoints under /panel/api/sites.',
+      'The DNS each server uses to open sites for its users: the known resolvers, how fast each answers from a server, and the one in use. All endpoints under /panel/api/dns. server is direct for this server or node:<id>; a node is asked through this panel.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/dns/list',
+        summary:
+          'The known resolvers and the servers whose DNS can be chosen. kind is none (blocks nothing), ads, family or security (malware and phishing).',
+        responseSchema: 'DNSPage',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/dns/state',
+        summary:
+          'The DNS a server uses now. An empty main means nothing was chosen and the server uses the DNS of its system. manual tells that resolvers are listed by hand in the Xray config of that server.',
+        params: [
+          {
+            name: 'server',
+            in: 'query',
+            type: 'string',
+            desc: 'direct (default) or node:<id>.',
+          },
+        ],
+        responseSchema: 'DNSState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/dns/test',
+        summary:
+          'Ask every known resolver from a server, over plain DNS and over HTTPS, with up to 10 addresses of your own. plainMs and dohMs are the median time of an answer, 0 when there is none; the reasons are noAnswer, closed or changed (the network on the way changes the answers).',
+        body: '{\n  "server": "node:2",\n  "own": ["10.0.0.1:53"]\n}',
+        responseSchema: 'Speed',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/dns/choose',
+        summary:
+          'Choose the DNS of a server and restart its Xray. The main one is tried from that server first and refused if it does not answer. main and backup are ids from the list or an address of your own: an IP, IP:port or https:// URL. A backup has to block the same kind of things as a main one that filters. An empty main goes back to the DNS of the system.',
+        body: '{\n  "server": "node:2",\n  "choice": {\n    "main": "adguard",\n    "backup": "controld-ads",\n    "doh": true,\n    "answer": true\n  }\n}',
+        responseSchema: 'DNSState',
+      },
+    ],
+  },
+  {
+    id: 'sites',
+    title: 'Services',
+    description:
+      'Which well-known services open from this server, from each node and through each tunnel. All endpoints under /panel/api/sites.',
     endpoints: [
       {
         method: 'GET',
         path: '/panel/api/sites/check',
         summary:
-          'The last opening test, live while running is true, with the services and paths a new one can use. columns holds one path each (direct, tunnel:<id>, reverse:<tag> or node:<id>) with a result per service: status is open, partial (some of its addresses do not open), refused (the service turns this country or address away) or closed; reason is country, forbidden, filtered, dns, timeout, reset, connRefused, cert, siteError or other. pingMs is the median round trip to pingHost over that path (3 samples, 7 for games) and jitterMs how much it varied; 0 means it could not be measured.',
+          'The last opening test, live while running is true, with the services and paths a new one can use. columns holds one path each (direct, tunnel:<id>, reverse:<tag> or node:<id>) with a result per service: status is open, partial (some of its addresses do not open), refused (the service turns this country or address away), closed or unknown; reason is country, forbidden, filtered, dns, timeout, reset, connRefused, cert, siteError, noPing, exitOld or other. A service with pingOnly is a match server that is only pinged: it is open or unknown and says nothing about what opens. pingMs is the median round trip to pingHost over that path (3 samples, 7 for games) and jitterMs how much it varied; 0 means it could not be measured.',
         responseSchema: 'SiteCheckState',
       },
       {
@@ -3461,7 +3570,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/sites/check/custom',
         summary:
-          'Replace the addresses added to the built-in list, at most 30. An address is a domain, a URL or host:port.',
+          'Replace the addresses added to the built-in list, at most 30. An address is a domain, a URL, host:port, or an IPv4 address without a port, which is only pinged and can be used by the game test.',
         body: '{\n  "addresses": ["example.com", "203.0.113.10:8443"]\n}',
         responseSchema: 'SiteCheckState',
       },
@@ -3476,68 +3585,32 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
-        path: '/panel/api/sites/visits',
+        path: '/panel/api/sites/game',
         summary:
-          'What the recorded clients opened in the last seven days, on this server and its nodes: clients with their totals, totals per service, and one page of visits, newest first. A visit is one site within one hour over one path (an outbound tag), with outcome opened, blocked (by a routing rule) or failed. Only the name of a site is known, never what was done there. problems lists nodes whose visits could not be collected.',
-        params: [
-          {
-            name: 'email',
-            in: 'query',
-            type: 'string',
-            desc: 'Only this client.',
-          },
-          {
-            name: 'service',
-            in: 'query',
-            type: 'string',
-            desc: 'Only this service id, or other.',
-          },
-          {
-            name: 'outcome',
-            in: 'query',
-            type: 'string',
-            desc: 'opened, blocked or failed.',
-          },
-          {
-            name: 'search',
-            in: 'query',
-            type: 'string',
-            desc: 'Part of the site name.',
-          },
-          { name: 'page', in: 'query', type: 'number', desc: 'Page, from 1.' },
-          {
-            name: 'pageSize',
-            in: 'query',
-            type: 'number',
-            desc: 'Visits per page, 50 by default and at most 200.',
-          },
-        ],
-        responseSchema: 'SiteReport',
-      },
-      {
-        method: 'GET',
-        path: '/panel/api/sites/recorded',
-        summary:
-          'The clients whose sites are recorded. managed is true when the panel that manages this server asked for it.',
-        responseSchema: 'SiteLogEntry',
-        responseSchemaArray: true,
+          'The last game test, live while running is true, with the paths and match servers a new one can use. Each path is pinged ten times a second for five minutes. pingMs is the median, wayMs the part of it between this server and the exit server of a tunnel, jitterMs the mean step from one echo to the next, spikes the jumps of more than 50 ms, longestCutMs the longest time without any answer, and points one entry per five seconds. verdict is good, playable, bad, or empty while there is too little to tell. places are the countries whose match servers answered, the nearest first. noUdp marks a tunnel whose exit server runs a Dalan older than 0.9.0, which turns UDP away, so a match cannot run through it.',
+        responseSchema: 'GameTestState',
       },
       {
         method: 'POST',
-        path: '/panel/api/sites/record',
+        path: '/panel/api/sites/game/start',
         summary:
-          'Start or stop recording the sites of clients, here and on every node. Nothing from before the start is known. Stopping deletes what was recorded about them. Xray restarts when the first client is switched on and when the last one is switched off. Returns the recorded clients.',
-        body: '{\n  "emails": ["ali"],\n  "enable": true\n}',
-        responseSchema: 'SiteLogEntry',
-        responseSchemaArray: true,
+          'Start a game test over the given paths, or over all of them when paths is empty. target is the id of a match server from targets, or nearest to let every path test the one closest to it. One test runs at a time. Returns the state; poll GET /panel/api/sites/game for results.',
+        body: '{\n  "paths": ["tunnel:3", "node:2"],\n  "target": "nearest"\n}',
+        responseSchema: 'GameTestState',
       },
       {
         method: 'POST',
-        path: '/panel/api/sites/sync',
+        path: '/panel/api/sites/game/stop',
+        summary: 'Stop the running game test and keep what it measured so far.',
+        responseSchema: 'GameTestState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/game/run',
         summary:
-          'Node side of the record: takes the whole list of clients to record for the managing panel and returns the visits that changed after rev. A list not renewed for a day runs out. Needs an admin or node-admin token.',
-        body: '{\n  "emails": ["ali"],\n  "epoch": "9f0c1b2a3d4e5f60",\n  "rev": 1763600000000000\n}',
-        responseSchema: 'SiteSyncResult',
+          'Node side of the game test: ping the first of up to 16 public IPv4 addresses that answers, at most 200 times, 100 to 1000 ms apart. target is empty when none answered. Needs an admin or node-admin token.',
+        body: '{\n  "addrs": ["162.62.62.152"],\n  "count": 200,\n  "gapMs": 100\n}',
+        responseSchema: 'GamePingAnswer',
       },
     ],
   },

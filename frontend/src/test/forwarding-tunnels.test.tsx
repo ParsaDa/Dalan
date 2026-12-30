@@ -23,6 +23,31 @@ const carrierEngine = {
   options: [{ ...extra, key: 'dialerIp', label: 'Public IPv4 address', choices: [], kind: 'ip' }],
 };
 
+const dalanEngine = {
+  id: 'dalan',
+  label: 'Dalan Tunnel',
+  pinned: 'built in',
+  transports: [transport('auto', 'All ways', true, true), transport('ping', 'Ping', true, true)],
+  options: [
+    {
+      ...extra,
+      key: 'domain',
+      label: 'Domain',
+      choices: [],
+      kind: 'text',
+      methods: ['auto'],
+    },
+    { ...extra, key: 'udpPorts', label: 'UDP ports', choices: [], kind: 'text', optional: true },
+    {
+      ...extra,
+      key: 'connections',
+      label: 'Connections',
+      choices: ['4', '8'],
+      default: '8',
+    },
+  ],
+};
+
 const ctunnelEngine = {
   id: 'ctunnel',
   label: 'C-Tunnel gaming',
@@ -65,6 +90,8 @@ const carrierBridge = {
 };
 
 let listed: Record<string, unknown>[];
+let ways: Record<string, unknown> | undefined;
+let portQueries: unknown[];
 
 function openTunnels() {
   return renderWithProviders(
@@ -92,10 +119,30 @@ beforeEach(() => {
   // These tests read the table; the cards view has its own tests.
   localStorage.setItem('dalan.tunnelsView', 'table');
   listed = [];
-  vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) => {
+  ways = undefined;
+  portQueries = [];
+  vi.spyOn(HttpUtil, 'get').mockImplementation(async (url, params) => {
+    if (url === '/panel/api/tunnels/dalan/ports') {
+      portQueries.push(params);
+      const { port, udpPorts } = (params ?? {}) as { port?: number; udpPorts?: string };
+      const free = (ports: string) => ({ ports, free: true, by: '' });
+      return new Msg(true, '', {
+        https: [
+          { ports: '443', free: false, by: 'nginx (process 12)' },
+          free('8443'),
+          ...(port === 9000 ? [{ ports: '9000', free: false, by: 'the inbound "main"' }] : []),
+        ],
+        udp: [
+          free('20480-21503'),
+          free('21504-22527'),
+          ...(udpPorts?.startsWith('30') ? [free(udpPorts)] : []),
+        ],
+        pingError: '',
+      });
+    }
     if (url === '/panel/api/tunnels/list') return new Msg(true, '', listed);
     if (url === '/panel/api/tunnels/engines')
-      return new Msg(true, '', [carrierEngine, ctunnelEngine]);
+      return new Msg(true, '', [dalanEngine, carrierEngine, ctunnelEngine]);
     if (url === '/panel/api/tunnels/engine')
       return new Msg(true, '', { installed: true, version: 'v1.0.0', pinned: 'v1.0.0' });
     if (url === '/panel/api/inbounds/options')
@@ -109,6 +156,7 @@ beforeEach(() => {
         exitIp: '',
         exitLoc: '',
         error: '',
+        dalan: ways,
       });
     return new Msg(true, '', []);
   });
@@ -254,6 +302,117 @@ test('a tunnel already on a kernel carrier keeps the advanced engines in view', 
   expect(
     screen.getByRole('switch', { name: 'Advanced engines' }).getAttribute('aria-checked'),
   ).toBe('true');
+});
+
+test('a Dalan tunnel asks for its domain up front and has nothing to install', async () => {
+  openTunnels();
+  await startTunnel('ir1', 'Dalan Tunnel', 'All ways');
+  // Not behind the advanced list, which starts closed.
+  fireEvent.change(screen.getByLabelText('domain'), {
+    target: { value: 'tunnel.example.com' },
+  });
+  expect(screen.queryByRole('button', { name: 'Dalan Tunnel options' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
+
+  await waitFor(() =>
+    expect(HttpUtil.post).toHaveBeenCalledWith(
+      '/panel/api/tunnels/add',
+      expect.objectContaining({
+        engine: 'dalan',
+        transport: 'auto',
+        options: { domain: 'tunnel.example.com' },
+      }),
+      JSON_HEADERS,
+    ),
+  );
+});
+
+test('the ports of a Dalan tunnel are picked from free and busy buttons or typed', async () => {
+  openTunnels();
+  await startTunnel('ir1', 'Dalan Tunnel', 'All ways');
+  const busy = await screen.findByRole('button', { name: '443 is in use: nginx (process 12)' });
+  expect(busy).toHaveProperty('disabled', true);
+  expect(screen.getByText('443: nginx (process 12)')).toBeTruthy();
+  const https = screen.getByLabelText('HTTPS port') as HTMLInputElement;
+  // The best free port is filled in at first.
+  await waitFor(() => expect(https.value).toBe('8443'));
+
+  fireEvent.change(https, { target: { value: '9000' } });
+  expect(await screen.findByText('9000 is in use: the inbound "main"')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '8443 is free' }));
+  fireEvent.click(screen.getByRole('button', { name: '21504-22527 is free' }));
+  expect(screen.getByText('This server can use ping')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Create tunnel' }));
+
+  await waitFor(() =>
+    expect(HttpUtil.post).toHaveBeenCalledWith(
+      '/panel/api/tunnels/add',
+      expect.objectContaining({ port: 8443, options: { udpPorts: '21504-22527' } }),
+      JSON_HEADERS,
+    ),
+  );
+});
+
+test('ports that the other server opens are not called free or busy', async () => {
+  openTunnels();
+  await startTunnel('ir1', 'Dalan Tunnel', 'All ways');
+  await screen.findByRole('button', { name: '8443 is free' });
+  fireEvent.click(screen.getByRole('radio', { name: /Direct/ }));
+  expect(await screen.findByText(/The other server opens these ports/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /is free|is in use/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: '443' }));
+  expect((screen.getByLabelText('HTTPS port') as HTMLInputElement).value).toBe('443');
+});
+
+test('editing a Dalan tunnel checks its ports as its own', async () => {
+  listed = [
+    {
+      ...carrierPortal,
+      engine: 'dalan',
+      transport: 'auto',
+      port: 8443,
+      options: { udpPorts: '20480-21503' },
+    },
+  ];
+  openTunnels();
+  fireEvent.click((await screen.findAllByRole('button', { name: /^Edit/ }))[0]);
+  await screen.findByRole('button', { name: '20480-21503 is free' });
+  await waitFor(() =>
+    expect(portQueries).toContainEqual({ port: 8443, udpPorts: '20480-21503', except: 8 }),
+  );
+});
+
+test('a Dalan tunnel shows the way of each direction, the last change and a missing certificate', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  const way = (id: string, state: string) => ({
+    way: id,
+    state,
+    connections: 1,
+    latencyMs: 90,
+  });
+  listed = [{ ...carrierPortal, engine: 'dalan', transport: 'auto', name: 'ir1' }];
+  ways = {
+    at: 1,
+    sending: 'udp',
+    receiving: 'https',
+    ways: [way('https', 'inUse'), way('udp', 'inUse'), way('ping', 'ready')],
+    switch: {
+      at: Math.round(Date.now() / 1000) - 190,
+      from: 'https',
+      to: 'udp',
+      sending: true,
+    },
+    ownCertificate: true,
+    smart: true,
+    limitKB: 4608,
+  };
+  openTunnels();
+
+  const text = await screen.findByText(/Sends over UDP, receives over HTTPS/);
+  expect(text.textContent).toContain('Changed from HTTPS to UDP 3 min. ago');
+  expect(text.textContent).toContain('Ping · ready');
+  expect(text.textContent).toContain('has no certificate');
+  expect(text.textContent).toContain('cuts or slows each connection after about 4.5 MB');
 });
 
 test('a C-Tunnel tunnel can carry inbounds, and drops the settings of a method that was switched away from', async () => {

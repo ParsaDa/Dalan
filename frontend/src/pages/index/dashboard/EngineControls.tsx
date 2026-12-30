@@ -16,6 +16,7 @@ import type { IconName } from '@/components/dl/Icon';
 import { HttpUtil } from '@/utils';
 
 const ENGINES = [
+  { id: 'dalan', label: 'Dalan Tunnel' },
   { id: 'ctunnel', label: 'C-Tunnel' },
   { id: 'rakhsh', label: 'Rakhsh' },
   { id: 'backpack', label: 'BackPack' },
@@ -48,7 +49,7 @@ const DONE: Record<Action, string> = {
   restart: 'dashboard.tools.engineRestarted',
 };
 
-// Start, stop and restart for the processes of C-Tunnel, Rakhsh and BackPack, each after a confirmation.
+// Start, stop and restart for the processes of Dalan Tunnel, C-Tunnel, Rakhsh and BackPack, each after a confirmation.
 export function EngineControls() {
   const { t } = useTranslation();
   const toast = useToast();

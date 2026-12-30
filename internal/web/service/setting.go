@@ -143,6 +143,8 @@ var defaultValueMap = map[string]string{
 	"accent":                      "",
 	"speedtestHistory":            "[]",
 	"siteCheckLast":               "",
+	"serverDns":                   "",
+	"gameTestLast":                "",
 	"siteCheckCustom":             "[]",
 	"tunnelSpeedtestHistory":      "{}",
 	"setupDone":                   "false",

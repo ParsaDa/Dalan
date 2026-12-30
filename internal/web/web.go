@@ -349,7 +349,6 @@ const (
 	cadenceNodeHeartbeat = "@every 5s"
 	cadenceAlerts        = "@every 30s"
 	cadenceTunnelWatch   = "@every 30s"
-	cadenceSiteLog       = "@every 10s"
 	cadenceNodeTraffic   = "@every 5s"
 	cadenceOutboundSub   = "@every 5m"
 	cadenceReapOrphans   = "@every 5m"
@@ -410,7 +409,6 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	_, _ = s.cron.AddJob(cadenceNodeHeartbeat, s.nodeHeartbeatJob)
 	_, _ = s.cron.AddJob(cadenceAlerts, s.alertsJob)
 	_, _ = s.cron.AddJob(cadenceTunnelWatch, job.NewTunnelWatchJob())
-	_, _ = s.cron.AddJob(cadenceSiteLog, job.NewSiteLogJob())
 
 	s.nodeTrafficJob = job.NewNodeTrafficSyncJob()
 	_, _ = s.cron.AddJob(cadenceNodeTraffic, s.nodeTrafficJob)
@@ -743,9 +741,6 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 	}
 
 	portcheck.NameOf = service.PortOwner
-	if err := (&service.SiteLogService{}).Open(); err != nil {
-		logger.Warning("the sites of recorded clients will not be kept:", err)
-	}
 
 	s.alertsJob = job.NewAlertsJob()
 	s.bus.Subscribe("dashboard-alerts", s.alertsJob.HandleEvent)
@@ -934,7 +929,6 @@ func (s *Server) stop(ctx context.Context, stopXray bool, stopTgBot bool) error 
 		if err := s.xrayService.StopXrayFrom(service.XrayOriginPanelShutdown); err != nil && !errors.Is(err, service.ErrXrayNotRunning) {
 			err2 = common.Combine(err2, err)
 		}
-		(&service.SiteLogService{}).Close()
 	}
 	// Before the bus: its Telegram notifier may sit in a send only StopBot ends.
 	if stopTgBot && s.tgbotService.IsRunning() {

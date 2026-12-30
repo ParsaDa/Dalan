@@ -21,6 +21,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/carrier"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/dalan"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/engine"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/rakhsh"
@@ -139,11 +140,16 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 	if count > 0 {
 		return fmt.Errorf("a tunnel with the name %q already exists", t.Name)
 	}
-	if tunnel.ListensOnPort(*t) {
+	if tunnel.TakesPort(*t) {
 		if err := s.checkPortFree(t.Port, 0); err != nil {
 			return err
 		}
 		if err := heldByProgram(*t); err != nil {
+			return err
+		}
+	}
+	if tunnel.ListensOnPort(*t) {
+		if err := checkUDPRangeFree(*t, 0); err != nil {
 			return err
 		}
 	}
@@ -188,7 +194,7 @@ func tunnelOnPort(port, except int) (string, error) {
 	if err := database.GetDB().Where("id <> ? AND port = ? AND parent_id = 0", except, port).Find(&tunnels).Error; err != nil {
 		return "", err
 	}
-	if i := slices.IndexFunc(tunnels, tunnel.ListensOnPort); i >= 0 {
+	if i := slices.IndexFunc(tunnels, tunnel.TakesPort); i >= 0 {
 		return fmt.Sprintf("the tunnel %q", tunnels[i].Name), nil
 	}
 	return "", nil
@@ -215,8 +221,10 @@ func heldByProgram(t model.ServerTunnel) error {
 }
 
 // PortOwner names what this panel itself set up on a port, for the messages about a busy one.
-func PortOwner(port int) string {
-	owner, err := tunnelOnPort(port, 0)
+func PortOwner(port int) string { return portOwnerExcept(port, 0) }
+
+func portOwnerExcept(port, except int) string {
+	owner, err := tunnelOnPort(port, except)
 	if err == nil && owner == "" {
 		owner, err = inboundOnPort(port)
 	}
@@ -289,15 +297,9 @@ func (s *TunnelService) checkLinkAddressesFree(t *model.ServerTunnel, except int
 	if len(mine) == 0 {
 		return nil
 	}
-	var others []model.ServerTunnel
-	if err := database.GetDB().Where("id <> ?", except).Find(&others).Error; err != nil {
+	taken, err := takenLinkAddresses(except)
+	if err != nil {
 		return err
-	}
-	taken := map[string]bool{}
-	for _, o := range others {
-		for _, addr := range linkAddresses(o) {
-			taken[addrHost(addr)] = true
-		}
 	}
 	for _, addr := range mine {
 		if taken[addrHost(addr)] {
@@ -305,6 +307,20 @@ func (s *TunnelService) checkLinkAddressesFree(t *model.ServerTunnel, except int
 		}
 	}
 	return nil
+}
+
+func takenLinkAddresses(except int) (map[string]bool, error) {
+	var others []model.ServerTunnel
+	if err := database.GetDB().Where("id <> ?", except).Find(&others).Error; err != nil {
+		return nil, err
+	}
+	taken := map[string]bool{}
+	for _, o := range others {
+		for _, addr := range linkAddresses(o) {
+			taken[addrHost(addr)] = true
+		}
+	}
+	return taken, nil
 }
 
 func addrHost(addr string) string {
@@ -336,12 +352,20 @@ func linkAddresses(t model.ServerTunnel) []string {
 
 // CreatePortal makes the listening end of a tunnel; routeInbounds are the local inbound tags that leave through it.
 func (s *TunnelService) CreatePortal(spec tunnel.PortalSpec, routeInbounds []string) (*model.ServerTunnel, error) {
+	taken, err := takenLinkAddresses(0)
+	if err != nil {
+		return nil, err
+	}
+	spec.LinkAddressTaken = func(address string) bool { return taken[address] }
 	for attempt := 0; ; attempt++ {
 		portal, err := tunnel.NewPortal(spec)
 		if err != nil {
 			return nil, err
 		}
 		portal.RouteInbounds = routeInbounds
+		if err := chooseUDPRange(&portal, 0); err != nil {
+			return nil, err
+		}
 		err = s.create(&portal)
 		if errors.Is(err, errRelayPortTaken) && attempt < 5 {
 			continue
@@ -470,6 +494,11 @@ func (s *TunnelService) deleteLocal(t *model.ServerTunnel) error {
 	}
 	if err := database.GetDB().Delete(&model.ServerTunnel{}, t.Id).Error; err != nil {
 		return err
+	}
+	if directIsOn(t) {
+		if _, err := (&InboundService{}).DelInbound(t.Direct.InboundId); err != nil {
+			logger.Warning("tunnels: removing the direct download inbound of", t.Name, "failed:", err)
+		}
 	}
 	probeHistory.Forget(t.Id)
 	NewSpeedtestService().Forget(TunnelSpeedtest(t.Id))
@@ -728,11 +757,20 @@ func (s *TunnelService) forwarderStatus(t *model.ServerTunnel) tunnel.Status {
 	if !sup.Running(t.Name) {
 		return tunnel.Status{Error: kind.label + " is not running this tunnel"}
 	}
+	var ways *dalan.DalanStatus
+	if t.Engine == model.TunnelEngineDalan {
+		if ways, err = dalan.ReadStatus(forwarder.DalanStatusFile(sup.Dir, t.Name)); err != nil {
+			return tunnel.Status{Error: err.Error()}
+		}
+		if ways.Sending == "" && ways.Receiving == "" {
+			return tunnel.Status{Error: "no way to the other server is open: HTTPS, UDP and ping all wait for an answer", Dalan: ways}
+		}
+	}
 	rtt, ok := forwarder.Check(*t, sup.Running, forwarderStatusTimeout)
 	if !ok {
-		return tunnel.Status{Error: forwarder.AnswerHint}
+		return tunnel.Status{Error: forwarder.AnswerHint, Dalan: ways}
 	}
-	status := tunnel.Status{Connected: true}
+	status := tunnel.Status{Connected: true, Dalan: ways}
 	if rtt > 0 {
 		status.LatencyMs = max(rtt.Milliseconds(), 1)
 	}

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SiteCheckState, SiteReport, SiteResult } from '@/generated/zod';
+import type { SiteCheckState, SiteResult } from '@/generated/zod';
 import ServicesPage from '@/pages/services/ServicesPage';
 import { bestPath, fastestPath } from '@/pages/services/sites';
 import { HttpUtil, Msg } from '@/utils';
@@ -35,8 +35,19 @@ const state: SiteCheckState = {
     { key: 'node:2', kind: 'node', name: 'Amsterdam' },
   ],
   sites: [
-    { id: 'codm', name: 'Call of Duty Mobile', category: 'games' },
-    { id: 'youtube', name: 'YouTube', category: 'media' },
+    {
+      id: 'codm',
+      name: 'Call of Duty Mobile',
+      category: 'games',
+      pingOnly: false,
+    },
+    { id: 'youtube', name: 'YouTube', category: 'media', pingOnly: false },
+    {
+      id: 'codm-de',
+      name: 'CODM Germany',
+      category: 'matches',
+      pingOnly: true,
+    },
   ],
   columns: [
     {
@@ -44,44 +55,27 @@ const state: SiteCheckState = {
       kind: 'direct',
       name: '',
       error: '',
-      results: [result('codm', 180), closed('youtube', 'other')],
+      results: [result('codm', 180), closed('youtube', 'other'), result('codm-de', 61)],
     },
     {
       key: 'tunnel:1',
       kind: 'tunnel',
       name: 'de-main',
       error: '',
-      results: [result('codm', 23), result('youtube', 25)],
+      results: [
+        result('codm', 23),
+        result('youtube', 25),
+        result('codm-de', 0, { status: 'unknown', reason: 'exitOld' }),
+      ],
     },
-    { key: 'node:2', kind: 'node', name: 'Amsterdam', error: 'connection refused', results: [] },
-  ],
-};
-
-const report: SiteReport = {
-  clients: [{ email: 'ali', since: 1, opened: 1, blocked: 0, failed: 0, managed: false }],
-  services: [{ id: 'youtube', opened: 1, blocked: 0, failed: 0 }],
-  visits: [
     {
-      id: 1,
-      email: 'ali',
-      host: 'www.youtube.com',
-      service: 'youtube',
-      path: 'tunnel-de-main',
-      outcome: 'opened',
-      reason: '',
-      count: 3,
-      firstAt: 1,
-      lastAt: 2,
-      hour: 0,
-      nodeId: 0,
-      server: '',
-      rev: 1,
+      key: 'node:2',
+      kind: 'node',
+      name: 'Amsterdam',
+      error: 'connection refused',
+      results: [],
     },
   ],
-  total: 1,
-  page: 1,
-  pageSize: 50,
-  problems: [],
 };
 
 let post: ReturnType<typeof vi.spyOn>;
@@ -89,9 +83,6 @@ let post: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.spyOn(HttpUtil, 'get').mockImplementation(async (url) => {
     if (url === '/panel/api/sites/check') return new Msg(true, '', state);
-    if (url === '/panel/api/sites/visits') return new Msg(true, '', report);
-    if (url === '/panel/api/clients/userSuggestions')
-      return new Msg(true, '', { emails: ['ali', 'sara'] });
     return new Msg(false, `unexpected ${url}`);
   });
   post = vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', state));
@@ -122,6 +113,18 @@ describe('Services page', () => {
     expect(screen.getByText('connection refused')).toBeTruthy();
   });
 
+  it('pings the match servers without counting them as services that open or fail', async () => {
+    open('/services');
+    const match = (await screen.findByText('CODM Germany')).closest('tr') as HTMLElement;
+    expect(within(match).getByText('61 ms')).toBeTruthy();
+    expect(within(match).getByText('Update the exit').closest('.svc')?.className).toBe('svc off');
+    expect(screen.getByText('1 of 2 open')).toBeTruthy();
+    expect(screen.getByText('2 of 2 open')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Problems/ }));
+    expect(screen.queryByText('CODM Germany')).toBeNull();
+    expect(screen.getByText('YouTube')).toBeTruthy();
+  });
+
   it('tests only over the paths left on', async () => {
     open('/services');
     const from = await screen.findByRole('group', { name: 'Test from' });
@@ -131,36 +134,6 @@ describe('Services page', () => {
       expect(post).toHaveBeenCalledWith(
         '/panel/api/sites/check/start',
         { paths: ['direct', 'tunnel:1'] },
-        expect.anything(),
-      ),
-    );
-  });
-
-  it('asks before it stops recording, because the records are deleted', async () => {
-    open('/services?view=visits');
-    fireEvent.click(await screen.findByRole('switch', { name: 'Stop recording sites ali' }));
-    expect(post).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Stop and delete' }));
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        '/panel/api/sites/record',
-        { emails: ['ali'], enable: false },
-        expect.anything(),
-      ),
-    );
-  });
-
-  it('offers only clients that are not recorded yet', async () => {
-    open('/services?view=visits');
-    fireEvent.click(await screen.findByRole('button', { name: 'Record a client' }));
-    const dialog = screen.getByRole('dialog', { name: 'Record a client' });
-    fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'sara' }));
-    expect(within(dialog).queryByRole('checkbox', { name: 'ali' })).toBeNull();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Start recording' }));
-    await waitFor(() =>
-      expect(post).toHaveBeenCalledWith(
-        '/panel/api/sites/record',
-        { emails: ['sara'], enable: true },
         expect.anything(),
       ),
     );

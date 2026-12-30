@@ -115,7 +115,8 @@
     "health": "Server health",
     "certificates": "Certificates",
     "themes": "Themes",
-    "services": "Services"
+    "services": "Services",
+    "dns": "DNS"
   },
   "pages": {
     "login": {
@@ -2909,6 +2910,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
+          "dalan": "HTTPS, UDP dengan port berganti, dan ping. Untuk tes UDP, buka juga port UDP 19456-20479 di server yang mendengarkan.",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -2996,7 +2998,8 @@
         "created": "Tunnel created",
         "updated": "Tunnel saved",
         "imported": "Tunnel imported",
-        "deleted": "Tunnel deleted"
+        "deleted": "Tunnel deleted",
+        "direct": "Direct download"
       },
       "nodeEnd": "Create the other end on a node",
       "nodeEndHint": "This panel also sets up the exit end on the chosen node, so nothing needs to be copied or pasted. Deleting the tunnel removes both ends.",
@@ -3173,7 +3176,7 @@
     "services": {
       "toasts": {
         "check": "Service test",
-        "record": "Site report"
+        "game": "Game test"
       }
     }
   },
@@ -3743,12 +3746,6 @@
           "add": "<b>{who}</b> added certificate <b>{target}</b>",
           "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
           "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
-        },
-        "sites": {
-          "record": {
-            "enable": "<b>{who}</b> started recording the sites of <b>{target}</b>",
-            "disable": "<b>{who}</b> stopped recording the sites of <b>{target}</b>"
-          }
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -3999,6 +3996,7 @@
     "backpackBlurb": "Proved itself through long internet cuts. Reverse and direct, TCP and layer 3.",
     "rakhshBlurb": "Fast multiplexed transport. Good for gaming at low ping.",
     "blurb": {
+      "dalan": "Tunnel milik Dalan: HTTPS di domain Anda, UDP dengan port berganti bila diblokir, dan ping bila tidak ada lagi yang lewat. Pengguna tetap tersambung saat jalur berganti.",
       "carrier": "Kernel carriers: a GRE, IPIP or VXLAN link between the two servers with the ports relayed over it. Needs root on both and the ip command.",
       "ctunnel": "Game-tuned UDP, stealth and multiplexed methods that carry forwarded ports only, with no Xray relay. Needs root on both servers."
     },
@@ -4063,6 +4061,92 @@
       "passed": "site in {ms} ms, {when}",
       "testing": "Sending a real request through {name}…",
       "result": "{name} works: a site opened in {ms} ms, exit {exit}"
+    },
+    "ways": {
+      "split": "Mengirim lewat {out}, menerima lewat {in}",
+      "both": "Dua arah lewat {way}",
+      "switched": "Berganti dari {from} ke {to} {when}",
+      "ownCert": "Server ini tidak punya sertifikat untuk domain tunnel, jadi Dalan membuatnya sendiri. Tambahkan satu di Sertifikat agar lebih tersamar.",
+      "limit": "Smart: jalur ini memutus atau memperlambat tiap koneksi setelah sekitar {mb} MB, jadi Dalan menggantinya sebelum itu.",
+      "noLimit": "Smart aktif. Sejauh ini tidak ada batas yang ditemukan di jalur ini.",
+      "state": {
+        "inUse": "dipakai",
+        "ready": "siap",
+        "testing": "sedang diuji",
+        "stalled": "tidak menjawab",
+        "closed": "tertutup"
+      }
+    },
+    "ports": {
+      "https": "Port HTTPS",
+      "httpsHint": "443 pilihan terbaik karena dipakai situs biasa. Bila terpakai, gunakan 8443. Sisanya port HTTPS Cloudflare dan juga terlihat wajar.",
+      "udp": "Port UDP",
+      "udpHint": "Pilih rentang hijau dan buka untuk UDP di firewall server ini. Perlu banyak port karena tunnel terus menggantinya.",
+      "udpEmpty": "Kosong: Dalan memilih rentang yang bebas",
+      "ping": "Ping",
+      "pingHint": "Ping tidak punya port, jadi tidak ada yang dipilih. Cukup izinkan ping (ICMP) di firewall. Ini jalur terakhir saat HTTPS dan UDP diblokir.",
+      "pingReady": "Server ini bisa memakai ping",
+      "free": "{ports} bebas",
+      "busy": "{ports} sedang dipakai: {name}",
+      "best": "disarankan",
+      "otherServer": "Server lain yang membuka port ini, jadi panel ini tidak tahu apakah port itu bebas di sana."
+    },
+    "direct": {
+      "title": "Direct download",
+      "off": "Downloads pass through the Iran server.",
+      "noNode": "Needs a tunnel whose two ends were made from this panel.",
+      "oneUdp": "This tunnel type carries a single UDP port, so it cannot carry the uploads.",
+      "proxyHeader": "Turn off sending each user's real address (PROXY protocol) in this tunnel first.",
+      "making": "Making \"{name}\" on {city}…",
+      "checking": "Checking port {port} from outside…",
+      "untested": "Port {port} is not tested yet, so no client has it.",
+      "onAll": "\"{name}\" is on, port {port}, given to every subscription.",
+      "onGroup": "\"{name}\" is on, port {port}, given to the {group} group.",
+      "onNone": "\"{name}\" is on, port {port}, given to no client yet.",
+      "held": "No client has it yet.",
+      "testAgain": "Test again",
+      "edit": "Edit inbound",
+      "inboundOn": "Inbound on {city}",
+      "defaultRemark": "{city} direct",
+      "remark": "Remark",
+      "port": "Port",
+      "clients": "Clients",
+      "clientsAll": "All ({n})",
+      "clientsGroup": "{name} group ({n})",
+      "clientsNone": "None yet",
+      "total": "Total flow, GB",
+      "noLimit": "No limit",
+      "days": "Duration, days",
+      "never": "Never expires",
+      "filled": "Filled in by Dalan",
+      "newValues": "New values",
+      "network": "Network",
+      "path": "Path",
+      "security": "Security",
+      "target": "Target and SNI",
+      "publicKey": "Public key",
+      "shortId": "Short ID",
+      "address": "Download address",
+      "create": "Create and turn on",
+      "reconnects": "The tunnel reconnects once when its ports change.",
+      "errRemark": "Write a remark.",
+      "errPort": "The port must be between 1 and 65535.",
+      "errTotal": "Total flow must be a number.",
+      "errDays": "Duration must be a whole number of days.",
+      "offTitle": "Turn direct download off?",
+      "offText": "The inbound on {city} is deleted and its clients lose this config.",
+      "offDo": "Turn off",
+      "routeOn": "Downloads skip the Iran server",
+      "users": "Users",
+      "iran": "Iran",
+      "foot": "With direct download, users see the address of the server abroad, and its port must be open.",
+      "problem": {
+        "port": "Port {port} on {city} did not answer. Open it in that server's firewall.",
+        "tls": "Port {port} on {city} answered, but not as this inbound. Another program may use it, or that server cannot reach the target site.",
+        "tunnel": "Uploads do not get in: port {port} on the Iran server did not answer. Check that the tunnel is connected.",
+        "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
+        "clients": "The port works, but some clients could not be added. Test again to retry."
+      }
     }
   },
   "outbounds": {
@@ -4198,7 +4282,11 @@
     "colUsage": "Usage",
     "colExpires": "Expires",
     "loseAccess": "{names} lose access right away.",
-    "andMore": "{names} and {count} more"
+    "andMore": "{names} and {count} more",
+    "offlineMinutes": "Offline for {m} min",
+    "offlineHours": "Offline for {h} h {m} min",
+    "lastOnlineAt": "Last online {when} (Tehran)",
+    "neverOnline": "Never online"
   },
   "logs": {
     "subtitle": "Live log of this server. New lines appear at the top; pausing stops the stream.",
@@ -4476,17 +4564,13 @@
   },
   "services": {
     "sub": "Which apps and games open from each server and through each tunnel, and their ping.",
-    "tab": {
-      "test": "Opening test",
-      "visits": "Site report"
-    },
     "from": "Test from",
     "fromHint": "{n} services over every path you pick.",
     "lastRun": "Last test: {when}.",
     "start": "Start test",
     "stop": "Stop",
     "addresses": "My addresses",
-    "addressesHint": "One site or game server per line, with a port if it needs one. They are tested with the rest.",
+    "addressesHint": "One site or game server per line, with a port if it needs one. An IP address without a port is only pinged, like a match server. They are tested with the rest.",
     "byPath": "Results by path",
     "best": "Best",
     "openOf": "{open} of {total} open",
@@ -4506,13 +4590,15 @@
       "media": "Video and music",
       "social": "Social and chat",
       "tools": "Work and tools",
-      "custom": "My addresses"
+      "custom": "My addresses",
+      "matches": "Match servers"
     },
     "status": {
       "open": "Opens",
       "partial": "Opens partly",
       "refused": "Refused",
-      "closed": "Does not open"
+      "closed": "Does not open",
+      "unknown": "Not measured"
     },
     "reason": {
       "country": "Country blocked",
@@ -4525,7 +4611,9 @@
       "cert": "Wrong certificate",
       "siteError": "Site error",
       "unreachable": "Unreachable",
-      "unknown": "Failed"
+      "unknown": "Failed",
+      "noPing": "No ping answer",
+      "exitOld": "Update the exit"
     },
     "reasonLong": {
       "country": "The service does not serve this path's country. Try an exit in another country.",
@@ -4537,52 +4625,96 @@
       "connRefused": "The address answered, but does not take connections on this port.",
       "cert": "Something else answered in place of the service, with a certificate that is not its own.",
       "siteError": "The service was reached, but answered with an error of its own.",
-      "unknown": "The test did not get through."
-    },
-    "outcome": {
-      "opened": "opened",
-      "blocked": "blocked by rule",
-      "failed": "failed"
-    },
-    "visits": {
-      "sub": "Which sites each recorded user opened, when, through which path, and whether they opened.",
-      "recorded": "Recorded clients",
-      "scope": "Only site names are kept, never what was done there. Records are deleted after 7 days. Through a tunnel, a site that fails on the other server still shows as opened.",
-      "add": "Record a client",
-      "record": "Start recording",
-      "turnOn": "Record visited sites",
-      "turnOff": "Stop recording sites",
-      "stopAndDelete": "Stop and delete",
-      "turnedOn": "Recording is on",
-      "turnedOff": "Recording is off and its records are deleted",
-      "onHint": "From now on, the names of the sites this user opens are kept for 7 days and shown here. Let the user know they are recorded.",
-      "offHint": "Recording stops and everything recorded for this user is deleted. This cannot be undone.",
-      "restartHint": "Xray restarts once when the first client is switched on, so open connections drop for a moment.",
-      "findClient": "Find a client",
-      "noClient": "No client matches",
-      "managed": "Switched by the panel that manages this server",
-      "since": "Recording started {when}",
-      "nothingYet": "Nothing recorded yet",
-      "emptyTitle": "No client is recorded",
-      "emptyBody": "Recording is off for everyone until you switch it on for a client.",
-      "noneTitle": "No visits match",
-      "noneBody": "New visits show up here within a minute or so.",
-      "byService": "By service, last 7 days",
-      "otherSites": "Other sites",
-      "manySites": "Many other sites",
-      "findSite": "Find a site",
-      "site": "Site",
-      "client": "Client",
-      "when": "Last opened",
-      "path": "Path",
-      "result": "Result",
-      "count": "Times",
-      "times": "{n} times",
-      "direct": "Direct",
-      "nodeProblem": "{server} does not answer, or runs a version before 0.8.1. Its visits are not in this list."
+      "unknown": "The test did not get through.",
+      "noPing": "None of its addresses answered a ping. The game itself may still work.",
+      "exitOld": "The exit server of this tunnel runs an older Dalan, which cannot ping match servers. Update it and test again."
     },
     "notTested": "Not tested",
     "gamesPing": "Games ping: {n} ms",
-    "path": "Path"
+    "path": "Path",
+    "answersPing": "Answers ping",
+    "matchPingNote": "These are servers that real matches ran on. A ping through a tunnel is the way to its exit server plus the ping from there to the match server. The game can use another address next time; you can add it under My addresses.",
+    "tab": {
+      "opening": "Opening test",
+      "game": "Game test"
+    },
+    "game": {
+      "sub": "How a match feels over each path: ping, lost packets and jumps.",
+      "title": "Call of Duty Mobile",
+      "hint": "Five minutes against the servers matches really run on.",
+      "start": "Test for 5 minutes",
+      "server": "Match server",
+      "nearestOption": "Nearest to each path",
+      "progress": "{done} of {total}",
+      "finding": "Looking for the match servers in reach…",
+      "stopped": "Stopped before anything was measured.",
+      "msTo": "ms to {place}",
+      "legs": "{way} ms to the exit server, {rest} ms from there to the match",
+      "lost": "packets lost",
+      "swing": "ping swing",
+      "spikes": "lag spikes",
+      "cut": "longest cut",
+      "seconds": "{n} s",
+      "nearest": "Nearest (ms):",
+      "noUdp": "This tunnel does not carry UDP yet, so a match does not run through it. Update Dalan on its exit server. The numbers show how good the route is.",
+      "chart": "Ping over the five minutes; red where packets were lost",
+      "chartTop": "top {n} ms",
+      "point": "{at}: ping {ping} ms, slowest {worst} ms, {loss} % lost",
+      "emptyBody": "Pick the servers and tunnels above and start the test. It takes five minutes and uses very little traffic.",
+      "note": "Measured from your servers. A player's own ping adds the way from their phone to your server. Match servers answer only a ping, so that part is measured with pings.",
+      "verdict": {
+        "good": "Good for matches",
+        "playable": "Playable",
+        "bad": "Not for matches"
+      }
+    }
+  },
+  "dns": {
+    "sub": "DNS yang dipakai tiap server untuk membuka situs bagi pengguna Anda.",
+    "server": "Server",
+    "now": "DNS yang dipakai",
+    "turnOff": "Berhenti memakai",
+    "user": "Pengguna",
+    "off": "DNS milik server",
+    "offHint": "Belum ada yang dipilih, jadi server ini memakai DNS sistemnya. Pilih satu di bawah untuk mengubahnya.",
+    "backupIs": "Jika berhenti menjawab, {name} menggantikannya.",
+    "noBackup": "Tidak ada cadangan. Pilih satu di bawah agar situs tetap terbuka jika DNS ini berhenti menjawab.",
+    "manual": "Ada juga server yang ditulis manual di bagian DNS konfigurasi Xray; memilih DNS di sini menggantikannya.",
+    "manualReplaced": "Dipakai sebagai ganti server yang ditulis manual di konfigurasi Xray.",
+    "encrypted": "Terenkripsi",
+    "plain": "Tidak terenkripsi",
+    "doh": "DNS lewat HTTPS",
+    "dohHint": "Bertanya di dalam HTTPS, sehingga jaringan di jalan tidak bisa membaca atau mengubah jawaban.",
+    "answer": "Jawab DNS milik pengguna",
+    "answerHint": "DNS yang dikirim ponsel pengguna ke alamat mana pun juga dijawab oleh DNS ini.",
+    "applyNote": "Menerapkan akan memulai ulang Xray di server ini; koneksi terbuka terputus sebentar.",
+    "apply": "Uji dan terapkan",
+    "applying": "Menguji…",
+    "saved": "DNS {server} telah diubah",
+    "pick": "Pilih DNS",
+    "pickHint": "Waktu diukur dari {server}. Yang tercepat di atas.",
+    "test": "Uji semua lagi",
+    "testing": "Menguji…",
+    "kind": {
+      "label": "Jenis DNS",
+      "all": "Semua",
+      "none": "Tanpa filter",
+      "ads": "Tanpa iklan",
+      "family": "Keluarga",
+      "security": "Memblokir malware",
+      "own": "Milik Anda"
+    },
+    "reason": {
+      "noAnswer": "Tidak ada jawaban",
+      "closed": "Tertutup di sini",
+      "changed": "Jawaban diubah"
+    },
+    "plainDns": "Biasa",
+    "overHttps": "HTTPS",
+    "main": "Utama",
+    "backup": "Cadangan",
+    "weaker": "Ini memblokir hal yang berbeda dari DNS utama, jadi sebagai cadangan akan membuka yang diblokir DNS utama.",
+    "own": "Alamat Anda sendiri",
+    "add": "Tambah"
   }
 }

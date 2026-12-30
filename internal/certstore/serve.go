@@ -73,6 +73,31 @@ func ServerConfig(certFile, keyFile string) (*tls.Config, error) {
 	}}, nil
 }
 
+// Find gives the files of the pair, stored or in more, that covers a name for the longest time.
+func Find(name string, more ...Source) (src Source, ok bool) {
+	var pairs []*filePair
+	if p := stored.Load(); p != nil {
+		pairs = append(pairs, *p...)
+	}
+	for _, s := range more {
+		pairs = append(pairs, &filePair{src: s})
+	}
+	p, _ := best(pairs, name, time.Now())
+	if p == nil {
+		return Source{}, false
+	}
+	return p.src, true
+}
+
+func best(pairs []*filePair, name string, now time.Time) (longest *filePair, until time.Time) {
+	for _, p := range pairs {
+		if end, ok := p.covers(name, now); ok && end.After(until) {
+			longest, until = p, end
+		}
+	}
+	return longest, until
+}
+
 func pick(fallback *filePair, name string, now time.Time) (*tls.Certificate, error) {
 	if name == "" {
 		return fallback.load()
@@ -80,13 +105,10 @@ func pick(fallback *filePair, name string, now time.Time) (*tls.Certificate, err
 	if _, ok := fallback.covers(name, now); ok {
 		return fallback.load()
 	}
-	best, until := fallback, time.Time{}
 	if pairs := stored.Load(); pairs != nil {
-		for _, p := range *pairs {
-			if end, ok := p.covers(name, now); ok && end.After(until) {
-				best, until = p, end
-			}
+		if p, _ := best(*pairs, name, now); p != nil {
+			return p.load()
 		}
 	}
-	return best.load()
+	return fallback.load()
 }

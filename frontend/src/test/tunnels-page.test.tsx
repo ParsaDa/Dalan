@@ -1023,3 +1023,25 @@ test('Test on a card sends a request through that tunnel and says what came back
     expect(post.mock.calls.map((c) => c[0])).toContain('/panel/api/tunnels/check/1'),
   );
 });
+
+test('the picture of a direct download gives way to the broken beam when the tunnel is down', async () => {
+  localStorage.setItem('dalan.tunnelsView', 'cards');
+  const direct = {
+    inboundId: 9,
+    port: 2087,
+    clients: 'all',
+    group: '',
+    days: 0,
+    ready: true,
+    problem: '',
+  };
+  listed = [{ ...portal, direct }];
+  const up = openTunnels();
+  await waitFor(() => expect(up.container.querySelector('.direct-route')).not.toBeNull());
+  up.unmount();
+
+  statusOfPortal = { ...statusOfPortal, connected: false, error: 'dial tcp: timeout' };
+  const down = openTunnels();
+  await waitFor(() => expect(down.container.querySelector('.lane-cut')).not.toBeNull());
+  await waitFor(() => expect(down.container.querySelector('.direct-route')).toBeNull());
+});

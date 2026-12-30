@@ -6,10 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"time"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/gameping"
 	"github.com/mhsanaei/3x-ui/v3/internal/sitecheck"
-	"github.com/mhsanaei/3x-ui/v3/internal/sitelog"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
 )
 
@@ -45,31 +46,38 @@ func knownToNode(err error) error {
 	return err
 }
 
-// SiteSyncRequest is the whole list of clients to record on a node and how far its visits were already copied.
-type SiteSyncRequest struct {
-	Emails []string `json:"emails"`
-	Epoch  string   `json:"epoch"`
-	Rev    int64    `json:"rev"`
+// GamePingRequest asks a node to ping the first of some match servers that answers.
+type GamePingRequest struct {
+	Addrs []netip.Addr `json:"addrs"`
+	Count int          `json:"count"`
+	GapMs int          `json:"gapMs"`
 }
 
-// SiteSyncResult carries the visits that changed since; Epoch tells one installation of a node from the next.
-type SiteSyncResult struct {
-	Epoch string              `json:"epoch" example:"9f0c1b2a3d4e5f60"`
-	Rows  []sitelog.SiteVisit `json:"rows"`
+// GamePingAnswer holds the echoes; Target is empty when no address answered.
+type GamePingAnswer struct {
+	Target string          `json:"target" example:"162.62.62.152"`
+	Trips  []gameping.Trip `json:"trips"`
 }
 
-// SyncSites tells the node whose sites to record and collects what it recorded.
-func (r *Remote) SyncSites(ctx context.Context, request SiteSyncRequest) (*SiteSyncResult, error) {
-	env, err := r.do(ctx, http.MethodPost, "panel/api/sites/sync", request)
+// ErrNodeNoGame means the node runs a version without the game test.
+var ErrNodeNoGame = errors.New("this server runs an older Dalan without the game test; update it")
+
+// PingGame makes the node ping a match server from its own internet.
+func (r *Remote) PingGame(ctx context.Context, request GamePingRequest) (GamePingAnswer, error) {
+	length := time.Duration(request.Count*request.GapMs) * time.Millisecond
+	env, err := r.doWithTimeout(ctx, http.MethodPost, "panel/api/sites/game/run", request, length+siteCheckTimeout)
+	if nodeEndpointUnsupported(err) {
+		return GamePingAnswer{}, ErrNodeNoGame
+	}
 	if err != nil {
-		return nil, knownToNode(err)
+		return GamePingAnswer{}, err
 	}
-	var result SiteSyncResult
-	if err := json.Unmarshal(env.Obj, &result); err != nil {
-		return nil, fmt.Errorf("decode recorded sites: %w", err)
+	var answer GamePingAnswer
+	if err := json.Unmarshal(env.Obj, &answer); err != nil {
+		return GamePingAnswer{}, fmt.Errorf("decode game echoes: %w", err)
 	}
-	if len(result.Rows) > sitelog.MaxSync {
-		return nil, fmt.Errorf("the server sent %d recorded sites at once, more than %d", len(result.Rows), sitelog.MaxSync)
+	if len(answer.Trips) > request.Count {
+		return GamePingAnswer{}, errors.New("the node sent more echoes than it was asked for")
 	}
-	return &result, nil
+	return answer, nil
 }

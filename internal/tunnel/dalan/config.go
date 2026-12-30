@@ -1,0 +1,157 @@
+package dalan
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"slices"
+)
+
+const (
+	defaultConnections = 8
+	maxConnections     = 64
+	minSecret          = 16
+
+	pathHTTPS   = "https"
+	pathUDP     = "udp"
+	pathPing    = "ping"
+	maxPingMbit = 1000
+)
+
+// Forward is a port the entry end opens and the address the exit end delivers it to.
+type Forward struct {
+	Listen string `json:"listen,omitempty"`
+	Target string `json:"target,omitempty"`
+	UDP    bool   `json:"udp,omitempty"`
+}
+
+// Config is one end of a tunnel. The end with Listen waits for the end with Dial; either may be the entry.
+type Config struct {
+	Entry  bool   `json:"entry"`
+	Secret string `json:"secret"`
+	Listen string `json:"listen,omitempty"`
+	Cert   string `json:"cert,omitempty"`
+	Key    string `json:"key,omitempty"`
+	Dial   string `json:"dial,omitempty"`
+	Domain string `json:"domain,omitempty"`
+	// Connections is how many HTTPS connections the dialling end keeps; RotateMB replaces each after so much data.
+	Connections int `json:"connections,omitempty"`
+	RotateMB    int `json:"rotateMB,omitempty"`
+	// Smart learns after how much data the line cuts or slows a connection, and replaces each before that.
+	Smart    bool      `json:"smart,omitempty"`
+	Forwards []Forward `json:"forwards"`
+	// Paths are the ways through, best first; empty means every one that is set up.
+	Paths []string `json:"paths,omitempty"`
+	// UDPPorts is the range the listening end opens, "20000-21023"; UDPHop is how many packets one pair carries.
+	UDPPorts string `json:"udpPorts,omitempty"`
+	UDPHop   int    `json:"udpHop,omitempty"`
+	// PingMbit is how fast ping may send, since a flood of it draws attention; 0 leaves ping out.
+	PingMbit int `json:"pingMbit,omitempty"`
+	// Status is a file the tunnel keeps writing its state to; OwnCertificate is passed on in it.
+	Status         string `json:"status,omitempty"`
+	OwnCertificate bool   `json:"ownCertificate,omitempty"`
+}
+
+// Load reads the file of one end.
+func Load(path string) (Config, error) {
+	var c Config
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return c, err
+	}
+	if err := json.Unmarshal(b, &c); err != nil {
+		return c, fmt.Errorf("%s: %w", path, err)
+	}
+	if c.Connections == 0 {
+		c.Connections = defaultConnections
+	}
+	return c, c.Validate()
+}
+
+// Validate says what is missing before anything is opened.
+func (c Config) Validate() error {
+	if len(c.Secret) < minSecret {
+		return fmt.Errorf("the secret needs at least %d characters", minSecret)
+	}
+	if (c.Listen == "") == (c.Dial == "") {
+		return errors.New("one end listens and the other dials: set listen or dial")
+	}
+	for _, p := range c.Paths {
+		if p != pathHTTPS && p != pathUDP && p != pathPing {
+			return fmt.Errorf("unknown path %q", p)
+		}
+	}
+	if !c.uses(pathHTTPS) && !c.uses(pathUDP) && !c.uses(pathPing) {
+		return errors.New("the tunnel has no path")
+	}
+	if c.UDPPorts != "" {
+		if _, _, err := c.udpRange(); err != nil {
+			return err
+		}
+	}
+	if c.PingMbit < 0 || c.PingMbit > maxPingMbit {
+		return fmt.Errorf("pingMbit must be 0 to %d", maxPingMbit)
+	}
+	if c.UDPHop < 0 {
+		return errors.New("udpHop cannot be negative")
+	}
+	if c.Listen != "" && c.uses(pathHTTPS) && (c.Cert == "" || c.Key == "") {
+		return errors.New("the end that listens needs a certificate and its key")
+	}
+	if c.Dial != "" && c.uses(pathHTTPS) {
+		if c.Domain == "" {
+			return errors.New("the end that dials needs the domain of the other")
+		}
+		if c.Connections < 1 || c.Connections > maxConnections {
+			return fmt.Errorf("connections must be 1 to %d", maxConnections)
+		}
+		if c.RotateMB < 0 {
+			return errors.New("rotateMB cannot be negative")
+		}
+	}
+	if len(c.Forwards) == 0 {
+		return errors.New("the tunnel forwards no port")
+	}
+	for i, f := range c.Forwards {
+		addr := f.Target
+		if c.Entry {
+			addr = f.Listen
+		}
+		if _, _, err := net.SplitHostPort(addr); err != nil {
+			return fmt.Errorf("forward %d: %w", i+1, err)
+		}
+	}
+	return nil
+}
+
+func (c Config) uses(path string) bool {
+	if path == pathUDP && c.UDPPorts == "" || path == pathPing && c.PingMbit == 0 {
+		return false
+	}
+	return len(c.Paths) == 0 || slices.Contains(c.Paths, path)
+}
+
+func (c Config) udpRange() (first, count int, err error) {
+	first, last, err := ParseUDPPorts(c.UDPPorts)
+	return first, last - first + 1, err
+}
+
+// ParseUDPPorts reads a range of UDP ports that a tunnel may open.
+func ParseUDPPorts(s string) (first, last int, err error) {
+	if n, err := fmt.Sscanf(s, "%d-%d", &first, &last); n != 2 || err != nil {
+		return 0, 0, fmt.Errorf("udpPorts %q is not a range such as 20000-21023", s)
+	}
+	if first < 1 || last > 65535 || last < first || last-first >= maxPorts {
+		return 0, 0, fmt.Errorf("udpPorts must be 1 to %d ports", maxPorts)
+	}
+	return first, last, nil
+}
+
+func (c Config) hop() int {
+	if c.UDPHop == 0 {
+		return defaultHop
+	}
+	return c.UDPHop
+}

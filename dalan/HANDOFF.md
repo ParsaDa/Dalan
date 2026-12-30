@@ -30,7 +30,18 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 
 ## State of the repository
 
-**0.8.1** is the newest version; its list is in `dalan/RELEASE_NOTES_0.8.1.md`. What a maintainer needs beyond that:
+**0.9.0** is the version being prepared; its list is in `dalan/RELEASE_NOTES_0.9.0.md`. What a maintainer needs beyond that:
+
+- Dalan Tunnel: `internal/tunnel/dalan/`, design in `docs/superpowers/specs/2026-12-29-dalan-tunnel-design.md`. It runs as a child process, `x-ui dalan <file>`, so there is nothing to install. Smart is off by default at the owner's word. A connection found crawling hands what it holds to the others at once, at the end that found it: the word to let it go crawls along on that same connection.
+- Direct download: `service/tunnel_direct*.go`, design in `docs/superpowers/specs/2026-12-30-direct-download-design.md`. The inbound can be edited on the Inbounds page; `keepDirectLeg` then keeps its download part and `forgetDirectInbound` switches the tunnel's switch off when it is deleted. It cannot be moved to another node.
+- Match servers: `internal/sitecheck/match.go`, addresses captured from real play. They can change, and the user adds their own under My addresses.
+- Game test: `internal/gametest/`. **Owner's rule: only the five-minute test**, no "worst hours of the day".
+- DNS: `internal/dnspick/`. Xray asks the backup about every name the main DNS blocks, so a backup must block the same kind of things (`Choice.Validate`). A main DNS that does not answer from the server is refused. Nothing changes until somebody chooses. The choice is per server, because Xray has one DNS; blocking for one inbound has to come from routing lists, which is the next stage.
+- UDP through tunnels: the relay of the exit end is VLESS, with the older SOCKS relay behind it as its fallback on `127.0.0.2` (`tunnelroute/apply.go`), so older entry ends and the panel's own tests keep working. An entry end asks the exit every 30 s which one it has (`tunnelroute.ProbeRelay`, `followRelay`) and stores it in `ServerTunnel.RelayUDP`; it goes back to SOCKS only after three contradicting answers. UDP rides in a stream; sending it as datagrams over the Dalan Tunnel's UDP way is open work. UDP 443 is refused at the exit on purpose.
+- Not verified: direct download and the Dalan Tunnel's Smart mode across a real filtered link. Direct download ran over a Dalan Tunnel between two panels, not over the other three engines.
+- The site report of 0.8.1 was removed at the owner's word; the upgrade deletes its data (`migrateRemoveSiteReport`, `removeSiteReportFiles`). Do not bring it back.
+
+**0.8.1** came before it; its list is in `dalan/RELEASE_NOTES_0.8.1.md`. What a maintainer needs beyond that:
 
 - Connection test: `internal/tunnel/linktest/`. The exit server dials the entry server over TLS pinned to the link's token, and each method is a real tunnel made with the panel's own `tunnel.NewPortal` and `tunnel.SetupLink`, so a new engine method is covered without extra code. The picture above the results is `frontend/src/pages/tunnels/WayOut.tsx`; it is drawn from the same rows as the table, on both servers. Carriers that move only datagrams are measured over QUIC. `pck` and `faketcp` run on the third port because they cannot take one in TIME_WAIT.
 - Speed test: `internal/speedtest/` (`link.go` is the protocol between two servers; `U` is the counted upload, `u` the one older servers know). Reverse-tag tunnels are reached through `internal/tunnel/tunnelroute/reverse_speedtest.go`.
@@ -39,7 +50,6 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 - **Owner's rule: color follows the server being viewed**, so tunnel cards never take the color of the server at the other end.
 - Real tunnel test: `internal/tunnel/watch.go` and `service/tunnel_watch.go`, every 30 s from the entry server. Two misses in a row raise the alert. **Owner's rule: it never changes a route by itself.**
 - Services page: `internal/sitecheck/` holds the list (`catalog.go`) and the ping. Connect time through a tunnel is not a ping, because the relay answers before the exit dials; the ping is an HTTP/2 PING, or the time to the refusal of a request without a host name.
-- Site report: `internal/sitelog/`. **Owner's rules: off for every client until switched on, seven days at most, nothing kept for anyone else.** Switching off deletes the client's records. The core's log lines are its only source, so check `tracker.go` against the new wording on every Xray update. A failure behind a tunnel's exit cannot be seen from the entry server.
 - A busy port is explained by `internal/portcheck/inuse.go`; use `portcheck.Explain` for any new listener.
 - Not verified: either test across a real filtered link, and the service list against the real sites (the build machine cannot reach them; stand-ins were used).
 

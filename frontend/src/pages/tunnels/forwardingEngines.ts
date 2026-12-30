@@ -3,6 +3,7 @@ import type { TunnelMode, TunnelOption } from '@/api/queries/useTunnels';
 
 // Engines whose process Dalan runs with a file per end; the engine id is what the tunnel stores.
 export const FORWARDER_LABELS = {
+  dalan: 'Dalan Tunnel',
   carrier: 'Kernel carriers',
   ctunnel: 'C-Tunnel gaming',
 } as const;
@@ -11,8 +12,16 @@ export type ForwarderEngine = keyof typeof FORWARDER_LABELS;
 
 export const FORWARDER_ENGINES = Object.keys(FORWARDER_LABELS) as ForwarderEngine[];
 
-// Engines that are part of the panel itself: nothing to install, and kept behind the advanced switch.
-export const BUILT_IN_ENGINES: readonly ForwarderEngine[] = ['carrier'];
+// Engines that are part of the panel itself, so there is nothing to install.
+export const BUILT_IN_ENGINES: readonly ForwarderEngine[] = ['dalan', 'carrier'];
+
+// Settings worth seeing without opening the advanced list, though they may stay empty.
+const UP_FRONT: Partial<Record<string, string[]>> = { dalan: ['domain', 'smart'] };
+export const upFrontSettings = (engine: string | undefined) => UP_FRONT[engine ?? ''] ?? [];
+
+// Settings that a control of the engine's own takes care of.
+const OWN_CONTROLS: Partial<Record<string, string[]>> = { dalan: ['udpPorts'] };
+export const ownControls = (engine: string | undefined) => OWN_CONTROLS[engine ?? ''] ?? [];
 
 // engineLabel names a tunnel engine the way the panel shows it, for an engine id a tunnel stores.
 export function engineLabel(engine: string): string {
@@ -23,6 +32,11 @@ export function engineLabel(engine: string): string {
 
 export function isBuiltIn(engine: string | undefined): boolean {
   return BUILT_IN_ENGINES.some((id) => id === engine);
+}
+
+// Engines kept behind the advanced switch.
+export function isAdvanced(engine: string | undefined): boolean {
+  return engine === 'carrier';
 }
 
 export function isForwarder(engine: string | undefined): engine is ForwarderEngine {

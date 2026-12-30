@@ -52,11 +52,15 @@ func TestApplyKeepsTunnelRulesAheadOfOperatorRulesAndSkipsDisabledTunnels(t *tes
 	if err := json.Unmarshal(cfg.RouterConfig, &got); err != nil {
 		t.Fatalf("routing: %v", err)
 	}
-	if len(got.Rules) != 3 || got.Rules[0].OutboundTag != speedtestOutboundTag || got.Rules[1].OutboundTag != "warp" || got.Rules[2].OutboundTag != "blocked" {
-		t.Fatalf("rules = %+v, want the tunnel rules (speed test, then to warp) first, then the operator rule", got.Rules)
+	var order []string
+	for _, r := range got.Rules {
+		order = append(order, r.OutboundTag)
 	}
-	if len(got.Rules[1].InboundTag) != 1 || got.Rules[1].InboundTag[0] != "tunnel-bp-de1-relay" {
-		t.Fatalf("tunnel rule matches %v, want [tunnel-bp-de1-relay]", got.Rules[1].InboundTag)
+	if !slices.Equal(order, []string{speedtestOutboundTag, quicRefusedTag, "warp", "blocked"}) {
+		t.Fatalf("rules = %+v, want the tunnel rules (speed test, QUIC, then to warp) first, then the operator rule", got.Rules)
+	}
+	if want := []string{"tunnel-bp-de1-relay", "tunnel-bp-de1-relay-socks"}; !slices.Equal(got.Rules[2].InboundTag, want) {
+		t.Fatalf("tunnel rule matches %v, want %v", got.Rules[2].InboundTag, want)
 	}
 
 	untouched := &xray.Config{RouterConfig: []byte(routing), OutboundConfigs: []byte(outbounds)}
@@ -145,14 +149,15 @@ func TestABackpackExitEndAnswersOnLoopbackWithPasswordAndLeavesFromTheExitOutbou
 	if err := Apply(cfg, []model.ServerTunnel{end}); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
-	var relay *xray.InboundConfig
-	for i := range cfg.InboundConfigs {
-		if cfg.InboundConfigs[i].Port == 63500 {
-			relay = &cfg.InboundConfigs[i]
-		}
+	if len(cfg.InboundConfigs) != 2 {
+		t.Fatalf("inbounds = %+v, want the relay and the SOCKS door behind it", cfg.InboundConfigs)
 	}
-	if relay == nil || relay.Protocol != "socks" || string(relay.Listen) != `"127.0.0.1"` {
-		t.Fatalf("inbounds = %+v, want a socks inbound on 127.0.0.1:63500", cfg.InboundConfigs)
+	front, relay := cfg.InboundConfigs[0], cfg.InboundConfigs[1]
+	if front.Protocol != "vless" || front.Port != 63500 || string(front.Listen) != `"127.0.0.1"` {
+		t.Fatalf("front = %+v, want VLESS on 127.0.0.1:63500", front)
+	}
+	if relay.Protocol != "socks" || relay.Port != 63500 || string(relay.Listen) != `"127.0.0.2"` {
+		t.Fatalf("door = %+v, want SOCKS on 127.0.0.2:63500", relay)
 	}
 	var settings struct {
 		Auth     string `json:"auth"`
@@ -166,8 +171,8 @@ func TestABackpackExitEndAnswersOnLoopbackWithPasswordAndLeavesFromTheExitOutbou
 		t.Fatalf("relay settings = %+v, want password auth with the tunnel's credentials", settings)
 	}
 	rules := parsedRules(t, cfg)
-	if len(rules) != 2 || rules[1]["outboundTag"] != "direct" {
-		t.Fatalf("rules = %v, want the speed-test rule, then the relay's traffic leaving through direct", rules)
+	if len(rules) != 3 || rules[1]["network"] != "udp" || rules[1]["port"] != "443" || rules[2]["outboundTag"] != "direct" {
+		t.Fatalf("rules = %v, want the speed-test rule, QUIC refused, then the relay's traffic leaving through direct", rules)
 	}
 	buildWithXray(t, cfg)
 }
@@ -190,12 +195,13 @@ func TestTheExitEndLetsTheSpeedTestReachItsLoopbackResponder(t *testing.T) {
 	}
 	found := false
 	for _, o := range outbounds {
-		if o["tag"] == speedtestOutboundTag && o["protocol"] == "freedom" && o["settings"] == nil {
+		if o["tag"] == speedtestOutboundTag && o["protocol"] == "freedom" &&
+			fmt.Sprint(o["settings"]) == "map[finalRules:[map[action:allow ip:[127.0.0.1]]]]" {
 			found = true
 		}
 	}
 	if !found {
-		t.Fatalf("outbounds = %v, want a plain freedom %q with no private-address block", outbounds, speedtestOutboundTag)
+		t.Fatalf("outbounds = %v, want a freedom %q that may reach 127.0.0.1", outbounds, speedtestOutboundTag)
 	}
 	buildWithXray(t, cfg)
 }

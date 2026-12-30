@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"path/filepath"
 	"reflect"
@@ -22,13 +23,17 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/miekg/dns"
 	"github.com/robfig/cron/v3"
 	"gorm.io/gorm"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/dnspick"
+	"github.com/mhsanaei/3x-ui/v3/internal/gameping"
 	"github.com/mhsanaei/3x-ui/v3/internal/sitecheck"
+	"github.com/mhsanaei/3x-ui/v3/internal/speedtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/testpg"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/crypto"
@@ -822,7 +827,10 @@ var remoteMethodsOutsideContract = map[string]string{
 	"FetchEngineRelease":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"ListEngineReleases":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"CheckSites":                  "needs admin or node-admin, covered by TestMasterNodeSitesContract",
-	"SyncSites":                   "needs admin or node-admin, covered by TestMasterNodeSitesContract",
+	"PingGame":                    "needs admin or node-admin, covered by TestMasterNodeSitesContract",
+	"FetchDNS":                    "needs admin or node-admin, covered by TestMasterNodeDNSContract",
+	"TestDNS":                     "needs admin or node-admin, covered by TestMasterNodeDNSContract",
+	"ChooseDNS":                   "needs admin or node-admin, covered by TestMasterNodeDNSContract",
 }
 
 // A Remote method with no cell is how activeInbounds and bulkResetTraffic
@@ -920,8 +928,18 @@ func TestMasterNodeTunnelContract(t *testing.T) {
 	})
 }
 
-// Sites clients opened are private, so a node-sync token neither reads them nor makes the node ask services.
+// gamePingAllowed says whether this machine lets a program ping, and lets loopback stand in for the internet.
+func gamePingAllowed(t *testing.T) bool {
+	t.Helper()
+	_, err := gameping.Ping(t.Context(), []netip.Addr{netip.MustParseAddr("127.0.0.1")}, 1, time.Millisecond, func(gameping.Trip) {})
+	return err == nil
+}
+
+// A node-sync token may not make the node ask services.
 func TestMasterNodeSitesContract(t *testing.T) {
+	public := speedtest.Pingable
+	speedtest.Pingable = func(a netip.Addr) bool { return a.IsLoopback() || public(a) }
+	t.Cleanup(func() { speedtest.Pingable = public })
 	site := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer site.Close()
 	address := strings.TrimPrefix(site.URL, "http://")
@@ -929,11 +947,6 @@ func TestMasterNodeSitesContract(t *testing.T) {
 		t.Helper()
 		t.Setenv("XUI_DB_FOLDER", t.TempDir())
 		node := startContractNode(t)
-		sites := &service.SiteLogService{}
-		if err := sites.Open(); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(sites.Close)
 		return node, node.masterWithToken(t, scope)
 	}
 	ctx := context.Background()
@@ -944,16 +957,12 @@ func TestMasterNodeSitesContract(t *testing.T) {
 			if err != nil || len(results) != 1 || results[0].Id != "custom:"+address || results[0].Status != sitecheck.StatusOpen {
 				t.Fatalf("CheckSites = %+v (%v), want the address opened from the node", results, err)
 			}
-			if err := database.GetDB().Create(&model.ClientRecord{Email: "ali", SubID: "s1"}).Error; err != nil {
-				t.Fatal(err)
+			answer, err := master.PingGame(ctx, runtime.GamePingRequest{Addrs: []netip.Addr{netip.MustParseAddr("127.0.0.8")}, Count: 2, GapMs: 100})
+			if canPing := gamePingAllowed(t); canPing && (err != nil || answer.Target != "127.0.0.8" || len(answer.Trips) != 2 || answer.Trips[0].Lost) {
+				t.Fatalf("PingGame = %+v (%v), want two echoes", answer, err)
 			}
-			synced, err := master.SyncSites(ctx, runtime.SiteSyncRequest{Emails: []string{"ali"}})
-			if err != nil || synced.Epoch == "" {
-				t.Fatalf("SyncSites = %+v (%v), want the node's epoch", synced, err)
-			}
-			recorded, err := (&service.SiteLogService{}).Recorded()
-			if err != nil || len(recorded) != 1 || recorded[0].Email != "ali" || !recorded[0].Managed {
-				t.Fatalf("the node records %+v (%v), want ali on the manager's behalf", recorded, err)
+			if _, err := master.PingGame(ctx, runtime.GamePingRequest{Addrs: []netip.Addr{netip.MustParseAddr("10.0.0.1")}, Count: 2, GapMs: 100}); err == nil || !strings.Contains(err.Error(), "not a public address") {
+				t.Fatalf("PingGame of a private address = %v, want it refused", err)
 			}
 			if refused := node.takeRefused(); len(refused) != 0 {
 				t.Fatalf("node refused master requests: %v", refused)
@@ -965,8 +974,50 @@ func TestMasterNodeSitesContract(t *testing.T) {
 		if _, err := master.CheckSites(ctx, runtime.SiteCheckRequest{Custom: []string{address}}); err == nil {
 			t.Error("a node-sync token made the node ask a service")
 		}
-		if _, err := master.SyncSites(ctx, runtime.SiteSyncRequest{Emails: []string{"ali"}}); err == nil {
-			t.Error("a node-sync token was given the sites clients opened")
+		if _, err := master.PingGame(ctx, runtime.GamePingRequest{Addrs: []netip.Addr{netip.MustParseAddr("127.0.0.8")}, Count: 1, GapMs: 100}); err == nil {
+			t.Error("a node-sync token made the node ping")
+		}
+	})
+}
+
+func TestMasterNodeDNSContract(t *testing.T) {
+	conn, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	resolver := &dns.Server{PacketConn: conn, Handler: dns.HandlerFunc(func(w dns.ResponseWriter, q *dns.Msg) {
+		_ = w.WriteMsg(new(dns.Msg).SetReply(q))
+	})}
+	go func() { _ = resolver.ActivateAndServe() }()
+	address := conn.LocalAddr().String()
+	ctx := context.Background()
+	want := dnspick.Choice{Main: address, Answer: true}
+	for _, scope := range []string{model.ApiScopeAdmin, model.ApiScopeNodeAdmin} {
+		t.Run(scope, func(t *testing.T) {
+			node := startContractNode(t)
+			master := node.masterWithToken(t, scope)
+			speeds, err := master.TestDNS(ctx, []string{address})
+			if err != nil || len(speeds) != len(dnspick.Catalog)+1 || speeds[len(speeds)-1].Id != address || speeds[len(speeds)-1].PlainReason != "" {
+				t.Fatalf("TestDNS = %+v (%v), want the node to ask the address too", speeds, err)
+			}
+			if err := master.ChooseDNS(ctx, dnspick.Choice{Main: "127.0.0.1:1"}); err == nil || err.Error() != "127.0.0.1:1 does not answer from this server, so nothing was changed" {
+				t.Fatalf("choosing a DNS that does not answer = %v", err)
+			}
+			if err := master.ChooseDNS(ctx, want); err != nil {
+				t.Fatal(err)
+			}
+			if got, manual, err := master.FetchDNS(ctx); err != nil || got != want || manual {
+				t.Fatalf("FetchDNS = %+v %v (%v), want %+v", got, manual, err, want)
+			}
+			if refused := node.takeRefused(); len(refused) != 0 {
+				t.Fatalf("node refused master requests: %v", refused)
+			}
+		})
+	}
+	t.Run(model.ApiScopeNodeSync, func(t *testing.T) {
+		if err := startContractNode(t).masterWithToken(t, model.ApiScopeNodeSync).ChooseDNS(ctx, want); err == nil {
+			t.Error("a node-sync token changed the DNS of the node")
 		}
 	})
 }

@@ -29,6 +29,7 @@ const GroupsPage = lazy(() => import('@/pages/groups/GroupsPage'));
 const NodesPage = lazy(() => import('@/pages/nodes/NodesPage'));
 const TunnelsPage = lazy(() => import('@/pages/tunnels/TunnelsPage'));
 const ServicesPage = lazy(() => import('@/pages/services/ServicesPage'));
+const DnsPage = lazy(() => import('@/pages/dns/DnsPage'));
 const HostsPage = lazy(() => import('@/pages/hosts/HostsPage'));
 const ThemesPage = lazy(() => import('@/pages/themes/ThemesPage'));
 const CertificatesPage = lazy(() => import('@/pages/certificates/CertificatesPage'));
@@ -58,6 +59,7 @@ export const PANEL_ROUTES: PanelRoute[] = [
   { path: '/nodes', titleKey: 'menu.nodes', icon: ClusterOutlined, component: NodesPage },
   { path: '/tunnels', titleKey: 'menu.tunnels', icon: NodeIndexOutlined, component: TunnelsPage },
   { path: '/services', titleKey: 'menu.services', icon: AppstoreOutlined, component: ServicesPage },
+  { path: '/dns', titleKey: 'menu.dns', icon: GlobalOutlined, component: DnsPage },
   { path: '/hosts', titleKey: 'menu.hosts', icon: GlobalOutlined, component: HostsPage },
   { path: '/outbound', titleKey: 'menu.outbounds', icon: ExportOutlined, component: XrayPage },
   { path: '/routing', titleKey: 'menu.routing', icon: SwapOutlined, component: XrayPage },

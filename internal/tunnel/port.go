@@ -19,12 +19,18 @@ func ListensOnPort(t model.ServerTunnel) bool {
 	return t.Role == model.TunnelRolePortal && t.ParentId == 0
 }
 
+// TakesPort tells whether this end keeps the tunnel's port from others. The Dalan Tunnel opens it for HTTPS only.
+func TakesPort(t model.ServerTunnel) bool {
+	return ListensOnPort(t) && (t.Engine != model.TunnelEngineDalan || PortNetwork(t) != "")
+}
+
 // overTCP and overUDP are the methods whose listening end is an ordinary socket on the tunnel's port.
 var (
 	overTCP = map[string][]string{
 		model.TunnelEngineBackpack: {"tcp", "tcpmux", "stealth", "ws", "wss", "wsmux", "wssmux", "sudoku", "ledger", "tide", "chameleon", "vision", "xhttp", "native"},
 		model.TunnelEngineCTunnel:  {"tcp", "tcpmux", "ws", "wsmux", "wss", "wssmux", "stealth-tcp", "stealth-ws"},
 		model.TunnelEngineRakhsh:   {"tcp", "tls", "ws", "wss"},
+		model.TunnelEngineDalan:    {"auto", "https"},
 	}
 	overUDP = map[string][]string{
 		model.TunnelEngineBackpack: {"kcp", "quic", "udp", "masque", "awg"},

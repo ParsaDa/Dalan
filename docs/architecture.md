@@ -453,33 +453,32 @@ when the original legacy token binding can no longer be verified.
 
 All registered in `web.go` → `startTask()`. Each is a struct with a `Run()` method in `internal/web/job/`:
 
-| Schedule            | Job                                                                                              | Purpose / condition                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `@every 1s`         | `check_xray_running_job`                                                                         | Restart Xray if it died (2 consecutive down checks)                                   |
-| `@every 30s`        | (inline func in `startTask`)                                                                     | Debounced Xray restart — consumes the "need restart" flag (§5.1)                      |
-| `@every 30s`        | `tunnel_watch_job`                                                                               | Real request through each entry tunnel; publishes `tunnel.down` / `tunnel.up`         |
-| `@every 5s`         | `xray_traffic_job`                                                                               | Pull traffic stats from Xray (5s start delay)                                         |
-| `@every 5s`         | `node_heartbeat_job`                                                                             | Probe child nodes (online/offline)                                                    |
-| `@every 5s`         | `node_traffic_sync_job`                                                                          | Pull + merge node traffic; push reconciliation                                        |
-| `@every 10s`        | `check_client_ip_job`                                                                            | Record client IPs (30-min window) and enforce per-client IP limits                    |
-| `@every 10s`        | `mtproto_job`                                                                                    | Reconcile `mtg` sidecars against enabled MTProto inbounds                             |
-| `@every 10s`        | `amneziawg_job`                                                                                  | Reconcile embedded AmneziaWG interfaces against enabled local inbounds                |
-| `@every 10s`        | `site_log_job`                                                                                   | Store the sites of recorded clients; pull them from nodes once a minute               |
-| `@every 5m`         | `outbound_subscription_job`                                                                      | Refresh outbound provider configs                                                     |
-| `@every 5m`         | `reap_sync_orphans_job`                                                                          | Repair legacy activation expiries, then reap sync orphans and unowned history         |
-| `@every 10m`        | `clear_logs_job` (`PruneXrayLogsJob`)                                                            | Truncate Xray access/error logs once either exceeds 64 MiB                            |
-| `@hourly`           | `warp_ip_job`, `periodic_traffic_reset_job("hourly")`                                            | WARP IP rotation; traffic resets                                                      |
-| `@daily`            | `clear_logs_job`, `periodic_traffic_reset_job("daily")`, `periodic_traffic_reset_job("monthly")` | IP-limit and Xray access/error log cleanup; daily resets and due monthly resets       |
-| `@weekly`           | `periodic_traffic_reset_job("weekly")`                                                           | Weekly traffic resets                                                                 |
-| default `@every 1m` | `ldap_sync_job`                                                                                  | Only if LDAP enabled; schedule configurable                                           |
-| default `@daily`    | `stats_notify_job`                                                                               | Only if TG bot enabled; schedule configurable                                         |
-| default `@daily`    | `discord_notify_job`                                                                             | Only if Discord bot enabled; schedule configurable                                    |
-| `@every 2m`         | `check_hash_storage`                                                                             | Only if TG bot enabled; expires bot callback hashes                                   |
-| `@every 1m`         | `check_cpu_usage`                                                                                | Only if a CPU alarm is configured (TG, Discord, or email); publishes `cpu.high`       |
-| `@every 1m`         | `check_memory_usage`                                                                             | Only if a memory alarm is configured (TG, Discord, or email); publishes `memory.high` |
-| `@every 1m`         | `client_traffic_alert_job`                                                                       | Idle unless a notifier selected the event; publishes `client.traffic.high`            |
-| `17 3,9,15,21h`     | `certificate_job`                                                                                | Re-read watched certificate files; renew Let's Encrypt certificates that run out soon |
-| configurable        | `free_os_memory`                                                                                 | Only if `sys.MemoryReleaseIntervalMinutes() > 0`; returns heap to OS                  |
+| Schedule            | Job                                                                                              | Purpose / condition                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `@every 1s`         | `check_xray_running_job`                                                                         | Restart Xray if it died (2 consecutive down checks)                                                              |
+| `@every 30s`        | (inline func in `startTask`)                                                                     | Debounced Xray restart — consumes the "need restart" flag (§5.1)                                                 |
+| `@every 30s`        | `tunnel_watch_job`                                                                               | Real request through each entry tunnel; publishes `tunnel.down` / `tunnel.up`; retries a waiting direct download |
+| `@every 5s`         | `xray_traffic_job`                                                                               | Pull traffic stats from Xray (5s start delay)                                                                    |
+| `@every 5s`         | `node_heartbeat_job`                                                                             | Probe child nodes (online/offline)                                                                               |
+| `@every 5s`         | `node_traffic_sync_job`                                                                          | Pull + merge node traffic; push reconciliation                                                                   |
+| `@every 10s`        | `check_client_ip_job`                                                                            | Record client IPs (30-min window) and enforce per-client IP limits                                               |
+| `@every 10s`        | `mtproto_job`                                                                                    | Reconcile `mtg` sidecars against enabled MTProto inbounds                                                        |
+| `@every 10s`        | `amneziawg_job`                                                                                  | Reconcile embedded AmneziaWG interfaces against enabled local inbounds                                           |
+| `@every 5m`         | `outbound_subscription_job`                                                                      | Refresh outbound provider configs                                                                                |
+| `@every 5m`         | `reap_sync_orphans_job`                                                                          | Repair legacy activation expiries, then reap sync orphans and unowned history                                    |
+| `@every 10m`        | `clear_logs_job` (`PruneXrayLogsJob`)                                                            | Truncate Xray access/error logs once either exceeds 64 MiB                                                       |
+| `@hourly`           | `warp_ip_job`, `periodic_traffic_reset_job("hourly")`                                            | WARP IP rotation; traffic resets                                                                                 |
+| `@daily`            | `clear_logs_job`, `periodic_traffic_reset_job("daily")`, `periodic_traffic_reset_job("monthly")` | IP-limit and Xray access/error log cleanup; daily resets and due monthly resets                                  |
+| `@weekly`           | `periodic_traffic_reset_job("weekly")`                                                           | Weekly traffic resets                                                                                            |
+| default `@every 1m` | `ldap_sync_job`                                                                                  | Only if LDAP enabled; schedule configurable                                                                      |
+| default `@daily`    | `stats_notify_job`                                                                               | Only if TG bot enabled; schedule configurable                                                                    |
+| default `@daily`    | `discord_notify_job`                                                                             | Only if Discord bot enabled; schedule configurable                                                               |
+| `@every 2m`         | `check_hash_storage`                                                                             | Only if TG bot enabled; expires bot callback hashes                                                              |
+| `@every 1m`         | `check_cpu_usage`                                                                                | Only if a CPU alarm is configured (TG, Discord, or email); publishes `cpu.high`                                  |
+| `@every 1m`         | `check_memory_usage`                                                                             | Only if a memory alarm is configured (TG, Discord, or email); publishes `memory.high`                            |
+| `@every 1m`         | `client_traffic_alert_job`                                                                       | Idle unless a notifier selected the event; publishes `client.traffic.high`                                       |
+| `17 3,9,15,21h`     | `certificate_job`                                                                                | Re-read watched certificate files; renew Let's Encrypt certificates that run out soon                            |
+| configurable        | `free_os_memory`                                                                                 | Only if `sys.MemoryReleaseIntervalMinutes() > 0`; returns heap to OS                                             |
 
 To change _when_ something runs, edit `startTask()`. To change _what_ it does, edit the job file.
 
@@ -524,16 +523,30 @@ jobs, the client traffic alert job, node heartbeat, and login handling; consumer
 Telegram bot, the Discord bot (`service/discord/`), and the email notifier (`service/email/`). Use it for cross-cutting
 notifications instead of importing notification services into producers.
 
-### 5.7.1 Sites of recorded clients
-
-`service/site_log.go` + `internal/sitelog/`. While at least one client is recorded, `buildXrayConfig` sends the
-core's log at `info` through stdout (`xray.ReadEveryLine`), and `internal/xray/log_reading.go` writes only what
-the admin's own log settings ask for. `sitelog.Tracker` pairs the lines of each connection into a visit;
-`sitelog.Store` keeps seven days in `<db folder>/sites.db`, a file no backup carries. A master sends each node its
-list of clients and copies the new rows (`runtime.Remote.SyncSites`).
+### 5.7.1 Service test
 
 `service/site_check.go` + `internal/sitecheck/` test whether ~50 services open, and their ping, from this server,
-through each tunnel and from each node.
+through each tunnel and from each node. `internal/gameping/` sends the echoes: a tunnel carries none, so the exit
+server pings the target and each answer is added to an echo over the link sent at the same moment.
+
+`service/game_check.go` + `internal/gametest/` are the five-minute game test: ten echoes a second to a real match server
+over every path at once. A node is asked for one 20-second stretch after another. One test runs at a time and only
+its last result is kept, in the settings.
+
+### 5.7.2 DNS of a server
+
+`service/server_dns.go` + `internal/dnspick/` keep one choice per server in its own `serverDns` setting; the main panel
+reads, tests and sets that of a node through `runtime/remote_dns.go`. `dnspick.Apply` runs last in `GetXrayConfig`
+and never touches the stored template. It sets `dns.servers`, makes every freedom outbound use `ForceIP…` (the `Use…`
+strategies fall back to the system DNS and open blocked names), refuses the zero address, and with `answer` on
+catches port 53 only where the traffic leaves through this server. Xray restarts when the choice changes.
+
+### 5.7.3 Direct download
+
+`service/tunnel_direct.go` + `tunnel_direct_stream.go` keep one VLESS + XHTTP + REALITY inbound on the node of a tunnel.
+Users upload through the tunnel, which forwards the inbound's port, and download straight from the node
+(`xhttpSettings.downloadSettings`). Clients get it only after a TLS handshake passed on both ways;
+`ServerTunnel.Direct` holds the state and `tunnel_watch_job` tries again while it is not ready.
 
 ### 5.8 Tunnel health monitor
 

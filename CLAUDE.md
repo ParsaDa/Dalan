@@ -49,6 +49,10 @@ file locations when it can answer in one hop.
   over a gVisor userspace netstack, per-inbound reconcile manager, TCP/UDP
   relay into a loopback per-peer-auth SOCKS5 Xray inbound, port-forward
   listeners, per-peer IPv6 egress aliases.
+- `internal/tunnel/dalan/` — the Dalan Tunnel, the panel's own engine, run as `x-ui dalan <file>`: users' streams over
+  HTTPS, UDP on rotating ports and ping; its panel side is `internal/tunnel/forwarder/dalan.go`.
+- `internal/gameping/` + `internal/gametest/` — echoes to a game's match servers, and the five-minute game test on top.
+- `internal/dnspick/` — the DNS chosen for a server: known resolvers, their speed from here, and their place in the Xray config.
 - `internal/certstore/` — certificate checks, files under `<db folder>/certs`, SNI serving for
   panel/sub HTTPS, ACME over port 80. Stored certificates and keys never go to a node.
 - `internal/pia/` — PIA WireGuard protocol client (auth, signed server list, `/addKey`).
@@ -79,6 +83,7 @@ file locations when it can answer in one hop.
   into `frontend/src/generated/` from Go structs. The OpenAPI doc itself
   (`frontend/public/openapi.json`) is assembled from those + `endpoints.ts` by
   `frontend/scripts/build-openapi.mjs`.
+- `tools/enginetest/` — compares tunnel engines between two real servers without a panel; see its README.
 - `docs/` — separate Next.js/Fumadocs site (pnpm, own CI in `docs-ci.yml`,
   outside `make verify`). Holds its OWN independent implementation of
   link/subscription generation in `docs/lib/xray/` — check it whenever

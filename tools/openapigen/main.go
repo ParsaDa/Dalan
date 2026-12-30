@@ -43,6 +43,7 @@ func run(root, outDir string) error {
 				"InboundFallback",
 				"Host",
 				"ServerTunnel",
+				"DirectDownload",
 				"NodeEnrolment",
 				"SubBalancer",
 				"TorExit",
@@ -112,7 +113,7 @@ func run(root, outDir string) error {
 		},
 		{
 			Path:        resolveRel(root, "internal/web/runtime"),
-			StructAllow: setOf("NodeSnapshotInboundRef", "NodeSnapshotAttachment", "NodeSnapshotStructure", "NodeInboundTraffic", "NodeClientTraffic", "NodeTrafficSnapshotV1", "RemoteInboundOption", "SiteSyncResult"),
+			StructAllow: setOf("NodeSnapshotInboundRef", "NodeSnapshotAttachment", "NodeSnapshotStructure", "NodeInboundTraffic", "NodeClientTraffic", "NodeTrafficSnapshotV1", "RemoteInboundOption", "GamePingAnswer"),
 			Overrides: map[string][]walkOverride{
 				"NodeSnapshotStructure": {
 					{
@@ -142,6 +143,11 @@ func run(root, outDir string) error {
 			StructAllow: setOf(
 				"DoctorCheck",
 				"ConfigReverseTunnel",
+				"PortChoice",
+				"DalanPortChoices",
+				"DirectForm",
+				"DirectGroup",
+				"DirectValues",
 				"SpeedtestStatus",
 				"SpeedtestOverview",
 				"InboundOption",
@@ -223,7 +229,8 @@ func run(root, outDir string) error {
 				"SubBalancerProblem",
 				"OnlinePeak", "OnlinePeaks",
 				"SiteCheckPath", "SiteCheckColumn", "SiteCheckState",
-				"SiteCounts", "SiteLogEntry", "SiteServiceTotal", "SiteVisitRow", "SiteNodeProblem", "SiteReport",
+				"GamePlace", "GameTestColumn", "GameTestState",
+				"DNSServer", "DNSPage", "DNSState",
 			),
 			AliasAllow: setOf("ProcessState"),
 		},
@@ -254,6 +261,11 @@ func run(root, outDir string) error {
 			AliasAllow:  setOf(),
 		},
 		{
+			Path:        resolveRel(root, "internal/tunnel/dalan"),
+			StructAllow: setOf("DalanStatus", "DalanWay", "DalanSwitch"),
+			AliasAllow:  setOf(),
+		},
+		{
 			Path:        resolveRel(root, "internal/tunnel/forwarder"),
 			StructAllow: setOf("ForwardingEngine", "ForwardingTransport", "ForwardingSetting"),
 			AliasAllow:  setOf(),
@@ -273,8 +285,16 @@ func run(root, outDir string) error {
 			StructAllow: setOf("Site", "SiteResult"),
 		},
 		{
-			Path:        resolveRel(root, "internal/sitelog"),
-			StructAllow: setOf("SiteVisit"),
+			Path:        resolveRel(root, "internal/dnspick"),
+			StructAllow: setOf("Provider", "Choice", "Speed"),
+		},
+		{
+			Path:        resolveRel(root, "internal/gametest"),
+			StructAllow: setOf("Point", "Summary"),
+		},
+		{
+			Path:        resolveRel(root, "internal/gameping"),
+			StructAllow: setOf("Trip"),
 		},
 		{
 			Path:        resolveRel(root, "internal/portcheck"),

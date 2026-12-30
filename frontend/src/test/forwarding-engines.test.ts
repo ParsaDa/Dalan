@@ -153,6 +153,7 @@ describe('forwarding engines', () => {
 
   it('knows which engine is part of the panel and has nothing to install', () => {
     expect(isBuiltIn('carrier')).toBe(true);
+    expect(isBuiltIn('dalan')).toBe(true);
     expect(isBuiltIn('backpack')).toBe(false);
     expect(isBuiltIn(undefined)).toBe(false);
   });

@@ -672,13 +672,6 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 		return nil, err
 	}
 	xrayConfig.LogConfig = resolveXrayLogPaths(xrayConfig.LogConfig)
-	recorded, err := recordedClients(db)
-	if err != nil {
-		return nil, err
-	}
-	if len(recorded) > 0 {
-		xrayConfig.LogConfig = xray.ReadEveryLine(xrayConfig.LogConfig)
-	}
 	xrayConfig.API = ensureAPIServices(xrayConfig.API)
 	xrayConfig.Policy = ensureStatsPolicy(xrayConfig.Policy)
 	xrayConfig.RouterConfig = stripDisabledRules(xrayConfig.RouterConfig)
@@ -1065,6 +1058,14 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 		logger.Warning("read nodes for egress injection failed:", err)
 	} else {
 		injectNodeEgresses(xrayConfig, nodes)
+	}
+
+	// Last, so that every exit and every rule above is there to follow the chosen DNS.
+	if err := injectServerDNS(db, xrayConfig); err != nil {
+		if requireComplete {
+			return nil, err
+		}
+		logger.Warning("the chosen DNS is not applied:", err)
 	}
 
 	xrayConfig.RouterConfig = dropRefusedScript(xrayConfig.RouterConfig, "routing", routingScriptRefused)

@@ -19,6 +19,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/random"
 )
@@ -556,6 +557,18 @@ func (s *CertificateService) ExpiringCertificates(now time.Time) ([]model.Certif
 }
 
 func init() {
+	forwarder.DalanCertificate = func(name string) (string, string, bool) {
+		settings := SettingService{}
+		var own []certstore.Source
+		for _, pair := range []func() (string, error){settings.GetCertFile, settings.GetSubCertFile} {
+			certFile, _ := pair()
+			own = append(own, certstore.Source{CertFile: certFile})
+		}
+		own[0].KeyFile, _ = settings.GetKeyFile()
+		own[1].KeyFile, _ = settings.GetSubKeyFile()
+		src, ok := certstore.Find(name, own...)
+		return src.CertFile, src.KeyFile, ok
+	}
 	backpack.StoredCertificate = func(id int) (certPEM, keyPEM string, err error) {
 		c, err := new(CertificateService).get(id)
 		if err != nil {

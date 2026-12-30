@@ -718,6 +718,12 @@ export const EXAMPLES: Record<string, unknown> = {
     "kind": "inbound",
     "name": "Germany"
   },
+  "Choice": {
+    "answer": true,
+    "backup": "google",
+    "doh": true,
+    "main": "cloudflare"
+  },
   "Client": {
     "adTag": "0123456789abcdef0123456789abcdef",
     "allowedIPs": [
@@ -1065,6 +1071,85 @@ export const EXAMPLES: Record<string, unknown> = {
   "CurrentUser": {
     "username": "admin"
   },
+  "DNSPage": {
+    "providers": [
+      {
+        "doh": "https://cloudflare-dns.com/dns-query",
+        "id": "cloudflare",
+        "kind": "none",
+        "name": "Cloudflare",
+        "plain": [
+          "1.1.1.1",
+          "1.0.0.1"
+        ]
+      }
+    ],
+    "servers": [
+      {
+        "key": "node:2",
+        "name": "Frankfurt"
+      }
+    ]
+  },
+  "DNSServer": {
+    "key": "node:2",
+    "name": "Frankfurt"
+  },
+  "DNSState": {
+    "choice": {
+      "answer": true,
+      "backup": "google",
+      "doh": true,
+      "main": "cloudflare"
+    },
+    "manual": false
+  },
+  "DalanPortChoices": {
+    "https": [
+      {
+        "by": "the inbound \"main\"",
+        "free": false,
+        "ports": "443"
+      }
+    ],
+    "pingError": "",
+    "udp": [
+      {
+        "by": "the inbound \"main\"",
+        "free": false,
+        "ports": "443"
+      }
+    ]
+  },
+  "DalanStatus": {
+    "at": 1766966400,
+    "limitKB": 5120,
+    "ownCertificate": false,
+    "receiving": "udp",
+    "sending": "https",
+    "smart": true,
+    "switch": null,
+    "ways": [
+      {
+        "connections": 8,
+        "latencyMs": 92,
+        "state": "inUse",
+        "way": "https"
+      }
+    ]
+  },
+  "DalanSwitch": {
+    "at": 1766966400,
+    "from": "https",
+    "sending": true,
+    "to": "udp"
+  },
+  "DalanWay": {
+    "connections": 8,
+    "latencyMs": 92,
+    "state": "inUse",
+    "way": "https"
+  },
   "DetachCandidate": {
     "comment": "",
     "email": "",
@@ -1101,6 +1186,52 @@ export const EXAMPLES: Record<string, unknown> = {
     "errors": 0,
     "nodePending": false,
     "skipped": 0
+  },
+  "DirectDownload": {
+    "clients": "all",
+    "days": 0,
+    "group": "",
+    "inboundId": 12,
+    "port": 2087,
+    "problem": "",
+    "ready": true
+  },
+  "DirectForm": {
+    "allClients": 25,
+    "clients": "all",
+    "days": 0,
+    "downloadAddress": "203.0.113.20",
+    "group": "",
+    "groups": [
+      {
+        "clients": 8,
+        "name": "VIP"
+      }
+    ],
+    "on": false,
+    "port": 2087,
+    "remark": "Frankfurt direct",
+    "totalGB": 0,
+    "values": {
+      "path": "/k3v9x2m1qa",
+      "privateKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+      "publicKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+      "serverName": "www.speedtest.net",
+      "shortId": "5c1b4f0e",
+      "target": "www.speedtest.net:443"
+    }
+  },
+  "DirectGroup": {
+    "clients": 8,
+    "name": "VIP"
+  },
+  "DirectValues": {
+    "path": "/k3v9x2m1qa",
+    "privateKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+    "publicKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+    "serverName": "www.speedtest.net",
+    "shortId": "5c1b4f0e",
+    "target": "www.speedtest.net:443"
   },
   "DoctorCheck": {
     "detail": "address family not supported by protocol",
@@ -1187,6 +1318,107 @@ export const EXAMPLES: Record<string, unknown> = {
     "id": "wss",
     "label": "WebSocket over TLS",
     "reverse": true
+  },
+  "GamePingAnswer": {
+    "target": "162.62.62.152",
+    "trips": [
+      {
+        "lost": false,
+        "ms": 0,
+        "wayMs": 0
+      }
+    ]
+  },
+  "GamePlace": {
+    "id": "codm-de",
+    "name": "CODM Germany",
+    "pingMs": 54.2
+  },
+  "GameTestColumn": {
+    "echoes": 3000,
+    "error": "",
+    "host": "162.62.62.152",
+    "jitterMs": 3.1,
+    "key": "tunnel:3",
+    "kind": "tunnel",
+    "longestCutMs": 300,
+    "lossPercent": 0.2,
+    "name": "de-main",
+    "noUdp": false,
+    "pingMs": 54.2,
+    "places": [
+      {
+        "id": "codm-de",
+        "name": "CODM Germany",
+        "pingMs": 54.2
+      }
+    ],
+    "points": [
+      {
+        "lossPercent": 2,
+        "pingMs": 54.2,
+        "worstMs": 71.8
+      }
+    ],
+    "spikes": 4,
+    "target": "codm-de",
+    "verdict": "good",
+    "wayMs": 47.9
+  },
+  "GameTestState": {
+    "columns": [
+      {
+        "echoes": 3000,
+        "error": "",
+        "host": "162.62.62.152",
+        "jitterMs": 3.1,
+        "key": "tunnel:3",
+        "kind": "tunnel",
+        "longestCutMs": 300,
+        "lossPercent": 0.2,
+        "name": "de-main",
+        "noUdp": false,
+        "pingMs": 54.2,
+        "places": [
+          {
+            "id": "codm-de",
+            "name": "CODM Germany",
+            "pingMs": 54.2
+          }
+        ],
+        "points": [
+          {
+            "lossPercent": 2,
+            "pingMs": 54.2,
+            "worstMs": 71.8
+          }
+        ],
+        "spikes": 4,
+        "target": "codm-de",
+        "verdict": "good",
+        "wayMs": 47.9
+      }
+    ],
+    "finishedAt": 1763600300,
+    "paths": [
+      {
+        "key": "tunnel:3",
+        "kind": "tunnel",
+        "name": "de-main"
+      }
+    ],
+    "running": false,
+    "seconds": 300,
+    "startedAt": 1763600000,
+    "target": "nearest",
+    "targets": [
+      {
+        "category": "ai",
+        "id": "chatgpt",
+        "name": "ChatGPT",
+        "pingOnly": false
+      }
+    ]
   },
   "GeoCategory": {
     "attributes": [
@@ -2240,6 +2472,16 @@ export const EXAMPLES: Record<string, unknown> = {
     "tag": "inbound-51820",
     "up": 1048576
   },
+  "Point": {
+    "lossPercent": 2,
+    "pingMs": 54.2,
+    "worstMs": 71.8
+  },
+  "PortChoice": {
+    "by": "the inbound \"main\"",
+    "free": false,
+    "ports": "443"
+  },
   "PortHolder": {
     "address": "0.0.0.0",
     "kind": "inbound",
@@ -2277,6 +2519,16 @@ export const EXAMPLES: Record<string, unknown> = {
     "xrayError": "",
     "xrayState": "",
     "xrayVersion": "25.10.31"
+  },
+  "Provider": {
+    "doh": "https://cloudflare-dns.com/dns-query",
+    "id": "cloudflare",
+    "kind": "none",
+    "name": "Cloudflare",
+    "plain": [
+      "1.1.1.1",
+      "1.0.0.1"
+    ]
   },
   "Readiness": {
     "blockers": [
@@ -2401,6 +2653,7 @@ export const EXAMPLES: Record<string, unknown> = {
   "ServerTunnel": {
     "acceptUdp": false,
     "address": "203.0.113.10",
+    "direct": null,
     "down": 5242880,
     "enable": true,
     "engine": "backpack",
@@ -2421,6 +2674,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "port": 8443,
     "rakhshPeerPublic": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM=",
     "relayPort": 63500,
+    "relayUdp": true,
     "role": "portal",
     "routeInbounds": [
       ""
@@ -2454,7 +2708,8 @@ export const EXAMPLES: Record<string, unknown> = {
   "Site": {
     "category": "ai",
     "id": "chatgpt",
-    "name": "ChatGPT"
+    "name": "ChatGPT",
+    "pingOnly": false
   },
   "SiteCheckColumn": {
     "error": "",
@@ -2516,74 +2771,11 @@ export const EXAMPLES: Record<string, unknown> = {
       {
         "category": "ai",
         "id": "chatgpt",
-        "name": "ChatGPT"
+        "name": "ChatGPT",
+        "pingOnly": false
       }
     ],
     "startedAt": 1763600000
-  },
-  "SiteCounts": {
-    "blocked": 9,
-    "failed": 3,
-    "opened": 412
-  },
-  "SiteLogEntry": {
-    "blocked": 9,
-    "email": "ali",
-    "failed": 3,
-    "managed": false,
-    "opened": 412,
-    "since": 1763600000
-  },
-  "SiteNodeProblem": {
-    "error": "this server needs Dalan 0.8.1 or newer",
-    "server": "Germany"
-  },
-  "SiteReport": {
-    "clients": [
-      {
-        "blocked": 9,
-        "email": "ali",
-        "failed": 3,
-        "managed": false,
-        "opened": 412,
-        "since": 1763600000
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "problems": [
-      {
-        "error": "this server needs Dalan 0.8.1 or newer",
-        "server": "Germany"
-      }
-    ],
-    "services": [
-      {
-        "blocked": 9,
-        "failed": 3,
-        "id": "youtube",
-        "opened": 412
-      }
-    ],
-    "total": 128,
-    "visits": [
-      {
-        "count": 12,
-        "email": "ali",
-        "firstAt": 1763600460,
-        "host": "www.youtube.com",
-        "hour": 1763600400,
-        "id": 18,
-        "lastAt": 1763602920,
-        "nodeId": 0,
-        "outcome": "opened",
-        "path": "tunnel-de-main",
-        "reason": "",
-        "rev": 4021,
-        "server": "Germany",
-        "service": "youtube"
-      }
-    ]
   },
   "SiteResult": {
     "detail": "HTTP 403",
@@ -2595,60 +2787,12 @@ export const EXAMPLES: Record<string, unknown> = {
     "reason": "country",
     "status": "refused"
   },
-  "SiteServiceTotal": {
-    "blocked": 9,
-    "failed": 3,
-    "id": "youtube",
-    "opened": 412
-  },
-  "SiteSyncResult": {
-    "epoch": "9f0c1b2a3d4e5f60",
-    "rows": [
-      {
-        "count": 12,
-        "email": "ali",
-        "firstAt": 1763600460,
-        "host": "www.youtube.com",
-        "hour": 1763600400,
-        "id": 18,
-        "lastAt": 1763602920,
-        "nodeId": 0,
-        "outcome": "opened",
-        "path": "tunnel-de-main",
-        "reason": "",
-        "rev": 4021
-      }
-    ]
-  },
-  "SiteVisit": {
-    "count": 12,
-    "email": "ali",
-    "firstAt": 1763600460,
-    "host": "www.youtube.com",
-    "hour": 1763600400,
-    "id": 18,
-    "lastAt": 1763602920,
-    "nodeId": 0,
-    "outcome": "opened",
-    "path": "tunnel-de-main",
-    "reason": "",
-    "rev": 4021
-  },
-  "SiteVisitRow": {
-    "count": 12,
-    "email": "ali",
-    "firstAt": 1763600460,
-    "host": "www.youtube.com",
-    "hour": 1763600400,
-    "id": 18,
-    "lastAt": 1763602920,
-    "nodeId": 0,
-    "outcome": "opened",
-    "path": "tunnel-de-main",
-    "reason": "",
-    "rev": 4021,
-    "server": "Germany",
-    "service": "youtube"
+  "Speed": {
+    "dohMs": 12.1,
+    "dohReason": "",
+    "id": "cloudflare",
+    "plainMs": 9.4,
+    "plainReason": ""
   },
   "SpeedtestOverview": {
     "last": null,
@@ -2797,6 +2941,23 @@ export const EXAMPLES: Record<string, unknown> = {
     "strategy": "random",
     "updatedAt": 1710000000000
   },
+  "Summary": {
+    "echoes": 3000,
+    "jitterMs": 3.1,
+    "longestCutMs": 300,
+    "lossPercent": 0.2,
+    "pingMs": 54.2,
+    "points": [
+      {
+        "lossPercent": 2,
+        "pingMs": 54.2,
+        "worstMs": 71.8
+      }
+    ],
+    "spikes": 4,
+    "verdict": "good",
+    "wayMs": 47.9
+  },
   "TgBotCapabilities": {
     "groupPrivacy": false,
     "inlineEnabled": true,
@@ -2845,6 +3006,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "latencyMs": 1400,
     "ok": true,
     "reason": ""
+  },
+  "Trip": {
+    "lost": false,
+    "ms": 0,
+    "wayMs": 0
   },
   "TuicClientSettings": {
     "email": "",

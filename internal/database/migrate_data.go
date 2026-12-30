@@ -77,7 +77,6 @@ func migrationModels() []any {
 		&model.XrayTrafficReceipt{},
 		&model.ClientTrafficWindow{},
 		&model.ClientChangeLog{},
-		&model.SiteLogClient{},
 		&model.InboundMoveJob{},
 		&model.InboundMoveCheckpoint{},
 		&model.InboundMoveParticipant{},

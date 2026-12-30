@@ -35,8 +35,6 @@ function renderTable(rows: ClientRecord[], over: Partial<ClientTableProps> = {})
     isOnline: () => false,
     onSelect: vi.fn(),
     onSelectAll: vi.fn(),
-    recorded: new Set(),
-    onRecord: vi.fn(),
     onEdit: vi.fn(),
     onClone: vi.fn(),
     onShowQr: vi.fn(),
@@ -116,5 +114,23 @@ describe('client table', () => {
     const props = renderTable([client({ email: 'reza', group: 'Office' })]);
     fireEvent.click(screen.getByRole('button', { name: 'Office' }));
     expect(props.onGroup).toHaveBeenCalledWith('Office');
+  });
+
+  it('says beside the name how long an offline client has been away, in Tehran time after a day', () => {
+    const seen = (lastOnline?: number) => ({ lastOnline }) as ClientRecord['traffic'];
+    renderTable(
+      [
+        client({ email: 'here', traffic: seen(Date.now()) }),
+        client({ email: 'today', traffic: seen(Date.now() - (3 * 60 + 20) * 60_000) }),
+        client({ email: 'older', traffic: seen(Date.UTC(2026, 0, 5, 21, 0)) }),
+        client({ email: 'new' }),
+      ],
+      { isOnline: (email) => email === 'here' },
+    );
+    const nameCell = (email: string) => screen.getByText(email).closest('td')?.textContent;
+    expect(nameCell('here')).not.toContain('Offline');
+    expect(nameCell('today')).toContain('Offline for 3 h 20 min');
+    expect(nameCell('older')).toContain('Last online Jan 6, 2026, 00:30 (Tehran)');
+    expect(nameCell('new')).toContain('Never online');
   });
 });

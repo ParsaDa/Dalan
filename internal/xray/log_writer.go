@@ -5,7 +5,6 @@ import (
 	"runtime"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 )
@@ -29,8 +28,6 @@ type LogWriter struct {
 	pending  string
 	crash    strings.Builder
 	lastLine string
-	// kept is what the admin's own log settings ask for while every line is read here; nil otherwise.
-	kept *keptLog
 }
 
 // LastLine returns the most recently processed Xray log line. It is safe for
@@ -63,7 +60,7 @@ func (lw *LogWriter) Write(m []byte) (n int, err error) {
 			lw.pending = ""
 			break
 		}
-		lw.takeLineLocked(line)
+		lw.processLineLocked(line)
 	}
 	return len(m), nil
 }
@@ -76,11 +73,8 @@ func (lw *LogWriter) Flush() {
 	if rest := lw.pending; rest != "" {
 		lw.pending = ""
 		if !lw.startCrashLocked(rest) {
-			lw.takeLineLocked(rest)
+			lw.processLineLocked(rest)
 		}
-	}
-	if lw.kept != nil {
-		lw.kept.close()
 	}
 	if lw.crash.Len() == 0 {
 		return
@@ -103,12 +97,6 @@ func (lw *LogWriter) startCrashLocked(output string) bool {
 	lw.lastLine = strings.TrimSpace(header)
 	lw.crash.WriteString(output)
 	return true
-}
-
-func (lw *LogWriter) takeLineLocked(line string) {
-	if lw.kept == nil || lw.kept.take(line, time.Now()) {
-		lw.processLineLocked(line)
-	}
 }
 
 func (lw *LogWriter) processLineLocked(line string) {

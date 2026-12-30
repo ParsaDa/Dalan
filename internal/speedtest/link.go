@@ -23,7 +23,9 @@ const (
 	linkCounted byte = 'U'
 
 	linkMaxSession = 40 * time.Second
-	linkMaxConns   = 64
+	// linkMaxPings is longer, since a game test runs for minutes.
+	linkMaxPings = 6 * time.Minute
+	linkMaxConns = 64
 )
 
 // linkPingWait is how long one ping may wait for its echo; a variable so a test can shorten it.
@@ -83,6 +85,9 @@ func serveLinkConn(ctx context.Context, conn net.Conn) {
 	if _, err := io.ReadFull(conn, cmd[:]); err != nil {
 		return
 	}
+	if cmd[0] == linkPing || cmd[0] == linkGame {
+		_ = conn.SetDeadline(time.Now().Add(linkMaxPings))
+	}
 	switch cmd[0] {
 	case linkPing:
 		var b [1]byte
@@ -111,6 +116,8 @@ func serveLinkConn(ctx context.Context, conn net.Conn) {
 		_, _ = io.Copy(io.Discard, conn)
 	case linkCounted:
 		serveCounted(conn)
+	case linkGame:
+		serveGame(ctx, conn)
 	}
 }
 
@@ -171,6 +178,9 @@ func dialLink(ctx context.Context, cfg Config, cmd byte) (net.Conn, func(), erro
 	}
 	return conn, release, nil
 }
+
+// EchoRequest opens a ping session with the responder and asks for one echo, which is a single byte.
+var EchoRequest = []byte{linkPing, 0}
 
 // connectLink waits for the exit end to answer and measures the idle ping to it.
 func connectLink(ctx context.Context, cfg Config, emit func(Update)) (target, error) {

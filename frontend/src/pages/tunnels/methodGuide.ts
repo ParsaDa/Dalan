@@ -370,7 +370,31 @@ const CARRIER: EngineGuide = {
   ),
 };
 
+const DALAN: EngineGuide = {
+  auto: g(
+    'filtered',
+    'The one to start with: full speed over HTTPS, UDP when that is blocked, ping as the last way. Users keep their connections through the change.',
+    'با این شروع کنید: سرعت کامل روی HTTPS، اگر بسته شد UDP و در آخر پینگ. موقع عوض شدن راه، اتصال کاربرها قطع نمی‌شود.',
+  ),
+  https: g(
+    'web',
+    'Looks like a browser on an ordinary site. Best with your own domain and its certificate.',
+    'شبیه مرورگری است که یک سایت معمولی را باز کرده. با دامنه و سرتیفیکیت خودتان بهترین نتیجه را می‌دهد.',
+  ),
+  udp: g(
+    'lossy',
+    'Moves to another pair of ports every few packets and keeps its speed when packets are lost.',
+    'بعد از هر چند بسته روی یک جفت پورت دیگر می‌رود و وقتی بسته گم می‌شود سرعتش را نگه می‌دارد.',
+  ),
+  ping: g(
+    'raw',
+    'Hidden inside ping, for when only ping gets through. Slower, and capped on purpose.',
+    'پنهان در پینگ، برای وقتی که فقط پینگ رد می‌شود. کندتر است و عمداً سقف سرعت دارد.',
+  ),
+};
+
 const GUIDES: Record<string, EngineGuide> = {
+  dalan: DALAN,
   backpack: BACKPACK,
   rakhsh: RAKHSH,
   ctunnel: CTUNNEL,
