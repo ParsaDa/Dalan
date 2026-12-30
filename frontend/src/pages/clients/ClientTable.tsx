@@ -1,6 +1,9 @@
 import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useNum } from '@/components/dl/numbers';
+import { useNow } from '@/components/dl/shell/useFrameStatus';
+import { useDatepicker } from '@/hooks/useDatepicker';
 import { useSpeedFormatter } from '@/hooks/useSpeedUnit';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MoreMenu } from '@/components/dl/MoreMenu';
@@ -8,9 +11,11 @@ import { Badge, Bar, HIGH_USAGE, IconBtn, Pill } from '@/components/dl/primitive
 import type { InboundOption } from '@/hooks/useClients';
 import type { ClientRecord } from '@/schemas/client';
 import { IntlUtil, SizeFormatter } from '@/utils';
+import { offlineSince } from './offlineSince';
 import { isRowInfoClick } from './rowClick';
 
 const MERGE_COLUMNS_PX = 1500;
+const OFFLINE_TICK_MS = 30_000;
 
 export type Bucket = 'active' | 'deactive' | 'depleted' | 'expiring';
 
@@ -61,6 +66,25 @@ export function clientProtocols(
   return out;
 }
 
+function OfflineTime({ lastOnline }: { lastOnline?: number }) {
+  const { t } = useTranslation();
+  const { int } = useNum();
+  const { datepicker } = useDatepicker();
+  const since = offlineSince(lastOnline, useNow(OFFLINE_TICK_MS));
+  switch (since.kind) {
+    case 'never':
+      return t('clientsPage.neverOnline');
+    case 'minutes':
+      return t('clientsPage.offlineMinutes', { m: int(since.m) });
+    case 'hours':
+      return t('clientsPage.offlineHours', { h: int(since.h), m: int(since.m) });
+    case 'date':
+      return t('clientsPage.lastOnlineAt', {
+        when: IntlUtil.formatTehran(lastOnline ?? 0, datepicker),
+      });
+  }
+}
+
 function useCells(p: ClientTableProps, row: ClientRecord, merged = false) {
   const formatSpeed = useSpeedFormatter();
   const { t } = useTranslation();
@@ -92,7 +116,14 @@ function useCells(p: ClientTableProps, row: ClientRecord, merged = false) {
     <div className="who">
       <i>{initials(row.email)}</i>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontWeight: 750, overflowWrap: 'anywhere' }}>{row.email}</div>
+        <div className="row wrap" style={{ columnGap: 8, rowGap: 0 }}>
+          <span style={{ fontWeight: 750, overflowWrap: 'anywhere' }}>{row.email}</span>
+          {!p.isOnline(row.email) && (
+            <span className="mut num" style={{ fontSize: 12 }}>
+              <OfflineTime lastOnline={row.traffic?.lastOnline} />
+            </span>
+          )}
+        </div>
         <div className="mut" style={{ fontSize: 12 }}>
           {row.group ? (
             <button

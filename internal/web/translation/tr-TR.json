@@ -4222,7 +4222,11 @@
     "colUsage": "Usage",
     "colExpires": "Expires",
     "loseAccess": "{names} lose access right away.",
-    "andMore": "{names} and {count} more"
+    "andMore": "{names} and {count} more",
+    "offlineMinutes": "Offline for {m} min",
+    "offlineHours": "Offline for {h} h {m} min",
+    "lastOnlineAt": "Last online {when} (Tehran)",
+    "neverOnline": "Never online"
   },
   "logs": {
     "subtitle": "Live log of this server. New lines appear at the top; pausing stops the stream.",

@@ -4222,7 +4222,11 @@
     "colUsage": "مصرف",
     "colExpires": "پایان",
     "loseAccess": "{names} فوراً دسترسی را از دست می‌دهند.",
-    "andMore": "{names} و {count} نفر دیگر"
+    "andMore": "{names} و {count} نفر دیگر",
+    "offlineMinutes": "{m} دقیقه آفلاین",
+    "offlineHours": "{h} ساعت و {m} دقیقه آفلاین",
+    "lastOnlineAt": "آخرین اتصال {when} (تهران)",
+    "neverOnline": "هنوز وصل نشده"
   },
   "logs": {
     "subtitle": "لاگ زنده‌ی این سرور. خط‌های تازه بالا می‌آیند؛ با توقف، جریان می‌ایستد.",

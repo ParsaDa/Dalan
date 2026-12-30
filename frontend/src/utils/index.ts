@@ -1068,6 +1068,20 @@ export class IntlUtil {
     return intl.format(d);
   }
 
+  /** A moment on Tehran's clock, whatever time zone the browser is in. */
+  static formatTehran(date: number, calendar: CalendarKind = 'gregorian'): string {
+    const locale = calendar === 'jalalian' ? 'fa-IR' : LanguageManager.getLanguage();
+    return new Intl.DateTimeFormat(locale, {
+      timeZone: 'Asia/Tehran',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(date);
+  }
+
   static formatRelativeTime(date: number | null | undefined): string {
     if (date == null) return '';
     if (!isFinite(date)) return '';
