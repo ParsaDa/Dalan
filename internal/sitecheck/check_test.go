@@ -10,24 +10,6 @@ import (
 	"time"
 )
 
-func TestServiceOfTakesTheMostExactName(t *testing.T) {
-	for host, want := range map[string]string{
-		"play.google.com":                "googleplay",
-		"WWW.Google.com.":                "google",
-		"gemini.google.com":              "gemini",
-		"rr3---sn-x.googlevideo.com":     "youtube",
-		"west-midas.codm.activision.com": "codm",
-		"notgoogle.com":                  "",
-		"149.154.167.51":                 "telegram",
-		"[2001:67c:4e8:f002::a]":         "telegram",
-		"1.1.1.1":                        "",
-	} {
-		if got := ServiceOf(host); got != want {
-			t.Errorf("ServiceOf(%q) = %q, want %q", host, got, want)
-		}
-	}
-}
-
 func TestCheckTellsHowAServiceFails(t *testing.T) {
 	mux := http.NewServeMux()
 	site := httptest.NewServer(mux)

@@ -60,13 +60,6 @@ export function fastestPath(columns: readonly SiteCheckColumn[], id: string): st
   return measured > 1 ? best : '';
 }
 
-export function visitPath(t: TFunction, tag: string): string {
-  if (tag === 'direct') return t('services.visits.direct');
-  return tag.startsWith('tunnel-')
-    ? tag.slice('tunnel-'.length)
-    : tag || t('services.visits.direct');
-}
-
 /** The key of a failure's text: "other" is a plural form to go-i18n, which reads the same files. */
 export function reasonKey(reason: string): string {
   return reason === 'other' ? 'unknown' : reason;

@@ -822,7 +822,6 @@ var remoteMethodsOutsideContract = map[string]string{
 	"FetchEngineRelease":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"ListEngineReleases":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"CheckSites":                  "needs admin or node-admin, covered by TestMasterNodeSitesContract",
-	"SyncSites":                   "needs admin or node-admin, covered by TestMasterNodeSitesContract",
 }
 
 // A Remote method with no cell is how activeInbounds and bulkResetTraffic
@@ -920,7 +919,7 @@ func TestMasterNodeTunnelContract(t *testing.T) {
 	})
 }
 
-// Sites clients opened are private, so a node-sync token neither reads them nor makes the node ask services.
+// A node-sync token may not make the node ask services.
 func TestMasterNodeSitesContract(t *testing.T) {
 	site := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer site.Close()
@@ -929,11 +928,6 @@ func TestMasterNodeSitesContract(t *testing.T) {
 		t.Helper()
 		t.Setenv("XUI_DB_FOLDER", t.TempDir())
 		node := startContractNode(t)
-		sites := &service.SiteLogService{}
-		if err := sites.Open(); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(sites.Close)
 		return node, node.masterWithToken(t, scope)
 	}
 	ctx := context.Background()
@@ -944,17 +938,6 @@ func TestMasterNodeSitesContract(t *testing.T) {
 			if err != nil || len(results) != 1 || results[0].Id != "custom:"+address || results[0].Status != sitecheck.StatusOpen {
 				t.Fatalf("CheckSites = %+v (%v), want the address opened from the node", results, err)
 			}
-			if err := database.GetDB().Create(&model.ClientRecord{Email: "ali", SubID: "s1"}).Error; err != nil {
-				t.Fatal(err)
-			}
-			synced, err := master.SyncSites(ctx, runtime.SiteSyncRequest{Emails: []string{"ali"}})
-			if err != nil || synced.Epoch == "" {
-				t.Fatalf("SyncSites = %+v (%v), want the node's epoch", synced, err)
-			}
-			recorded, err := (&service.SiteLogService{}).Recorded()
-			if err != nil || len(recorded) != 1 || recorded[0].Email != "ali" || !recorded[0].Managed {
-				t.Fatalf("the node records %+v (%v), want ali on the manager's behalf", recorded, err)
-			}
 			if refused := node.takeRefused(); len(refused) != 0 {
 				t.Fatalf("node refused master requests: %v", refused)
 			}
@@ -964,9 +947,6 @@ func TestMasterNodeSitesContract(t *testing.T) {
 		_, master := start(t, model.ApiScopeNodeSync)
 		if _, err := master.CheckSites(ctx, runtime.SiteCheckRequest{Custom: []string{address}}); err == nil {
 			t.Error("a node-sync token made the node ask a service")
-		}
-		if _, err := master.SyncSites(ctx, runtime.SiteSyncRequest{Emails: []string{"ali"}}); err == nil {
-			t.Error("a node-sync token was given the sites clients opened")
 		}
 	})
 }

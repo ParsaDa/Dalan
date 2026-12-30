@@ -35,8 +35,6 @@ function renderTable(rows: ClientRecord[], over: Partial<ClientTableProps> = {})
     isOnline: () => false,
     onSelect: vi.fn(),
     onSelectAll: vi.fn(),
-    recorded: new Set(),
-    onRecord: vi.fn(),
     onEdit: vi.fn(),
     onClone: vi.fn(),
     onShowQr: vi.fn(),

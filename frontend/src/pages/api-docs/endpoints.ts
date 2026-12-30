@@ -3454,9 +3454,9 @@ export const sections: readonly Section[] = [
 
   {
     id: 'sites',
-    title: 'Services and sites',
+    title: 'Services',
     description:
-      'Which well-known services open from this server, from each node and through each tunnel, and which sites the clients chosen by the admin opened. All endpoints under /panel/api/sites.',
+      'Which well-known services open from this server, from each node and through each tunnel. All endpoints under /panel/api/sites.',
     endpoints: [
       {
         method: 'GET',
@@ -3495,71 +3495,6 @@ export const sections: readonly Section[] = [
         body: '{\n  "ids": ["chatgpt", "youtube"],\n  "custom": ["example.com"]\n}',
         responseSchema: 'SiteResult',
         responseSchemaArray: true,
-      },
-      {
-        method: 'GET',
-        path: '/panel/api/sites/visits',
-        summary:
-          'What the recorded clients opened in the last seven days, on this server and its nodes: clients with their totals, totals per service, and one page of visits, newest first. A visit is one site within one hour over one path (an outbound tag), with outcome opened, blocked (by a routing rule) or failed. Only the name of a site is known, never what was done there. problems lists nodes whose visits could not be collected.',
-        params: [
-          {
-            name: 'email',
-            in: 'query',
-            type: 'string',
-            desc: 'Only this client.',
-          },
-          {
-            name: 'service',
-            in: 'query',
-            type: 'string',
-            desc: 'Only this service id, or other.',
-          },
-          {
-            name: 'outcome',
-            in: 'query',
-            type: 'string',
-            desc: 'opened, blocked or failed.',
-          },
-          {
-            name: 'search',
-            in: 'query',
-            type: 'string',
-            desc: 'Part of the site name.',
-          },
-          { name: 'page', in: 'query', type: 'number', desc: 'Page, from 1.' },
-          {
-            name: 'pageSize',
-            in: 'query',
-            type: 'number',
-            desc: 'Visits per page, 50 by default and at most 200.',
-          },
-        ],
-        responseSchema: 'SiteReport',
-      },
-      {
-        method: 'GET',
-        path: '/panel/api/sites/recorded',
-        summary:
-          'The clients whose sites are recorded. managed is true when the panel that manages this server asked for it.',
-        responseSchema: 'SiteLogEntry',
-        responseSchemaArray: true,
-      },
-      {
-        method: 'POST',
-        path: '/panel/api/sites/record',
-        summary:
-          'Start or stop recording the sites of clients, here and on every node. Nothing from before the start is known. Stopping deletes what was recorded about them. Xray restarts when the first client is switched on and when the last one is switched off. Returns the recorded clients.',
-        body: '{\n  "emails": ["ali"],\n  "enable": true\n}',
-        responseSchema: 'SiteLogEntry',
-        responseSchemaArray: true,
-      },
-      {
-        method: 'POST',
-        path: '/panel/api/sites/sync',
-        summary:
-          'Node side of the record: takes the whole list of clients to record for the managing panel and returns the visits that changed after rev. A list not renewed for a day runs out. Needs an admin or node-admin token.',
-        body: '{\n  "emails": ["ali"],\n  "epoch": "9f0c1b2a3d4e5f60",\n  "rev": 1763600000000000\n}',
-        responseSchema: 'SiteSyncResult',
       },
     ],
   },

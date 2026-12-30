@@ -52,7 +52,6 @@ var activityRoutes = map[string]activityRoute{
 	"/hosts/add":                   {action: "host.add"},
 	"/hosts/update/:groupId":       {action: "host.update"},
 	"/hosts/del/:groupId":          {action: "host.delete"},
-	"/sites/record":                {action: "sites.record", toggle: true},
 	"/tor/add":                     {action: "tor.add"},
 	"/tor/del/:id":                 {action: "tor.delete"},
 	"/certificates/upload":         {action: "cert.add"},

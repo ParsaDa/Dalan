@@ -2237,40 +2237,6 @@ export const SiteCheckStateSchema = z.object({
 });
 export type SiteCheckState = z.infer<typeof SiteCheckStateSchema>;
 
-export const SiteCountsSchema = z.object({
-  blocked: z.number().int(),
-  failed: z.number().int(),
-  opened: z.number().int(),
-});
-export type SiteCounts = z.infer<typeof SiteCountsSchema>;
-
-export const SiteLogEntrySchema = z.object({
-  blocked: z.number().int(),
-  email: z.string(),
-  failed: z.number().int(),
-  managed: z.boolean(),
-  opened: z.number().int(),
-  since: z.number().int(),
-});
-export type SiteLogEntry = z.infer<typeof SiteLogEntrySchema>;
-
-export const SiteNodeProblemSchema = z.object({
-  error: z.string(),
-  server: z.string(),
-});
-export type SiteNodeProblem = z.infer<typeof SiteNodeProblemSchema>;
-
-export const SiteReportSchema = z.object({
-  clients: z.array(z.lazy(() => SiteLogEntrySchema)),
-  page: z.number().int(),
-  pageSize: z.number().int(),
-  problems: z.array(z.lazy(() => SiteNodeProblemSchema)),
-  services: z.array(z.lazy(() => SiteServiceTotalSchema)),
-  total: z.number().int(),
-  visits: z.array(z.lazy(() => SiteVisitRowSchema)),
-});
-export type SiteReport = z.infer<typeof SiteReportSchema>;
-
 export const SiteResultSchema = z.object({
   detail: z.string(),
   host: z.string(),
@@ -2282,54 +2248,6 @@ export const SiteResultSchema = z.object({
   status: z.string(),
 });
 export type SiteResult = z.infer<typeof SiteResultSchema>;
-
-export const SiteServiceTotalSchema = z.object({
-  blocked: z.number().int(),
-  failed: z.number().int(),
-  id: z.string(),
-  opened: z.number().int(),
-});
-export type SiteServiceTotal = z.infer<typeof SiteServiceTotalSchema>;
-
-export const SiteSyncResultSchema = z.object({
-  epoch: z.string(),
-  rows: z.array(z.lazy(() => SiteVisitSchema)),
-});
-export type SiteSyncResult = z.infer<typeof SiteSyncResultSchema>;
-
-export const SiteVisitSchema = z.object({
-  count: z.number().int(),
-  email: z.string(),
-  firstAt: z.number().int(),
-  host: z.string(),
-  hour: z.number().int(),
-  id: z.number().int(),
-  lastAt: z.number().int(),
-  nodeId: z.number().int(),
-  outcome: z.string(),
-  path: z.string(),
-  reason: z.string(),
-  rev: z.number().int(),
-});
-export type SiteVisit = z.infer<typeof SiteVisitSchema>;
-
-export const SiteVisitRowSchema = z.object({
-  count: z.number().int(),
-  email: z.string(),
-  firstAt: z.number().int(),
-  host: z.string(),
-  hour: z.number().int(),
-  id: z.number().int(),
-  lastAt: z.number().int(),
-  nodeId: z.number().int(),
-  outcome: z.string(),
-  path: z.string(),
-  reason: z.string(),
-  rev: z.number().int(),
-  server: z.string(),
-  service: z.string(),
-});
-export type SiteVisitRow = z.infer<typeof SiteVisitRowSchema>;
 
 export const SpeedtestOverviewSchema = z.object({
   last: z.lazy(() => SpeedtestResultSchema).nullable().optional(),

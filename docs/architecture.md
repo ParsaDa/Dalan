@@ -464,7 +464,6 @@ All registered in `web.go` → `startTask()`. Each is a struct with a `Run()` me
 | `@every 10s`        | `check_client_ip_job`                                                                            | Record client IPs (30-min window) and enforce per-client IP limits                    |
 | `@every 10s`        | `mtproto_job`                                                                                    | Reconcile `mtg` sidecars against enabled MTProto inbounds                             |
 | `@every 10s`        | `amneziawg_job`                                                                                  | Reconcile embedded AmneziaWG interfaces against enabled local inbounds                |
-| `@every 10s`        | `site_log_job`                                                                                   | Store the sites of recorded clients; pull them from nodes once a minute               |
 | `@every 5m`         | `outbound_subscription_job`                                                                      | Refresh outbound provider configs                                                     |
 | `@every 5m`         | `reap_sync_orphans_job`                                                                          | Repair legacy activation expiries, then reap sync orphans and unowned history         |
 | `@every 10m`        | `clear_logs_job` (`PruneXrayLogsJob`)                                                            | Truncate Xray access/error logs once either exceeds 64 MiB                            |
@@ -524,13 +523,7 @@ jobs, the client traffic alert job, node heartbeat, and login handling; consumer
 Telegram bot, the Discord bot (`service/discord/`), and the email notifier (`service/email/`). Use it for cross-cutting
 notifications instead of importing notification services into producers.
 
-### 5.7.1 Sites of recorded clients
-
-`service/site_log.go` + `internal/sitelog/`. While at least one client is recorded, `buildXrayConfig` sends the
-core's log at `info` through stdout (`xray.ReadEveryLine`), and `internal/xray/log_reading.go` writes only what
-the admin's own log settings ask for. `sitelog.Tracker` pairs the lines of each connection into a visit;
-`sitelog.Store` keeps seven days in `<db folder>/sites.db`, a file no backup carries. A master sends each node its
-list of clients and copies the new rows (`runtime.Remote.SyncSites`).
+### 5.7.1 Service test
 
 `service/site_check.go` + `internal/sitecheck/` test whether ~50 services open, and their ping, from this server,
 through each tunnel and from each node.

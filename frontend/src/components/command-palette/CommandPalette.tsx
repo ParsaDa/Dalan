@@ -109,7 +109,6 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
     'youtube',
     'chatgpt',
     'blocked',
-    'visited sites',
   ],
   '/activity': ['activity', 'audit log', 'history', 'who changed', 'events'],
   '/logs': ['logs', 'log', 'errors', 'access log', 'journal'],

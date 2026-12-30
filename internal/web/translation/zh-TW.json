@@ -3173,8 +3173,7 @@
     },
     "services": {
       "toasts": {
-        "check": "Service test",
-        "record": "Site report"
+        "check": "Service test"
       }
     }
   },
@@ -3744,12 +3743,6 @@
           "add": "<b>{who}</b> added certificate <b>{target}</b>",
           "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
           "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
-        },
-        "sites": {
-          "record": {
-            "enable": "<b>{who}</b> started recording the sites of <b>{target}</b>",
-            "disable": "<b>{who}</b> stopped recording the sites of <b>{target}</b>"
-          }
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -4507,10 +4500,6 @@
   },
   "services": {
     "sub": "Which apps and games open from each server and through each tunnel, and their ping.",
-    "tab": {
-      "test": "Opening test",
-      "visits": "Site report"
-    },
     "from": "Test from",
     "fromHint": "{n} services over every path you pick.",
     "lastRun": "Last test: {when}.",
@@ -4569,48 +4558,6 @@
       "cert": "Something else answered in place of the service, with a certificate that is not its own.",
       "siteError": "The service was reached, but answered with an error of its own.",
       "unknown": "The test did not get through."
-    },
-    "outcome": {
-      "opened": "opened",
-      "blocked": "blocked by rule",
-      "failed": "failed"
-    },
-    "visits": {
-      "sub": "Which sites each recorded user opened, when, through which path, and whether they opened.",
-      "recorded": "Recorded clients",
-      "scope": "Only site names are kept, never what was done there. Records are deleted after 7 days. Through a tunnel, a site that fails on the other server still shows as opened.",
-      "add": "Record a client",
-      "record": "Start recording",
-      "turnOn": "Record visited sites",
-      "turnOff": "Stop recording sites",
-      "stopAndDelete": "Stop and delete",
-      "turnedOn": "Recording is on",
-      "turnedOff": "Recording is off and its records are deleted",
-      "onHint": "From now on, the names of the sites this user opens are kept for 7 days and shown here. Let the user know they are recorded.",
-      "offHint": "Recording stops and everything recorded for this user is deleted. This cannot be undone.",
-      "restartHint": "Xray restarts once when the first client is switched on, so open connections drop for a moment.",
-      "findClient": "Find a client",
-      "noClient": "No client matches",
-      "managed": "Switched by the panel that manages this server",
-      "since": "Recording started {when}",
-      "nothingYet": "Nothing recorded yet",
-      "emptyTitle": "No client is recorded",
-      "emptyBody": "Recording is off for everyone until you switch it on for a client.",
-      "noneTitle": "No visits match",
-      "noneBody": "New visits show up here within a minute or so.",
-      "byService": "By service, last 7 days",
-      "otherSites": "Other sites",
-      "manySites": "Many other sites",
-      "findSite": "Find a site",
-      "site": "Site",
-      "client": "Client",
-      "when": "Last opened",
-      "path": "Path",
-      "result": "Result",
-      "count": "Times",
-      "times": "{n} times",
-      "direct": "Direct",
-      "nodeProblem": "{server} does not answer, or runs a version before 0.8.1. Its visits are not in this list."
     },
     "notTested": "Not tested",
     "gamesPing": "Games ping: {n} ms",

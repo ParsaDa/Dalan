@@ -39,7 +39,7 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 - **Owner's rule: color follows the server being viewed**, so tunnel cards never take the color of the server at the other end.
 - Real tunnel test: `internal/tunnel/watch.go` and `service/tunnel_watch.go`, every 30 s from the entry server. Two misses in a row raise the alert. **Owner's rule: it never changes a route by itself.**
 - Services page: `internal/sitecheck/` holds the list (`catalog.go`) and the ping. Connect time through a tunnel is not a ping, because the relay answers before the exit dials; the ping is an HTTP/2 PING, or the time to the refusal of a request without a host name.
-- Site report: `internal/sitelog/`. **Owner's rules: off for every client until switched on, seven days at most, nothing kept for anyone else.** Switching off deletes the client's records. The core's log lines are its only source, so check `tracker.go` against the new wording on every Xray update. A failure behind a tunnel's exit cannot be seen from the entry server.
+- The site report of 0.8.1 was removed in the next version at the owner's word; the upgrade deletes its data (`migrateRemoveSiteReport`, `removeSiteReportFiles`). Do not bring it back.
 - A busy port is explained by `internal/portcheck/inuse.go`; use `portcheck.Explain` for any new listener.
 - Not verified: either test across a real filtered link, and the service list against the real sites (the build machine cannot reach them; stand-ins were used).
 

@@ -2053,36 +2053,6 @@ export interface SiteCheckState {
   startedAt: number;
 }
 
-export interface SiteCounts {
-  blocked: number;
-  failed: number;
-  opened: number;
-}
-
-export interface SiteLogEntry {
-  blocked: number;
-  email: string;
-  failed: number;
-  managed: boolean;
-  opened: number;
-  since: number;
-}
-
-export interface SiteNodeProblem {
-  error: string;
-  server: string;
-}
-
-export interface SiteReport {
-  clients: SiteLogEntry[];
-  page: number;
-  pageSize: number;
-  problems: SiteNodeProblem[];
-  services: SiteServiceTotal[];
-  total: number;
-  visits: SiteVisitRow[];
-}
-
 export interface SiteResult {
   detail: string;
   host: string;
@@ -2092,50 +2062,6 @@ export interface SiteResult {
   pingMs: number;
   reason: string;
   status: string;
-}
-
-export interface SiteServiceTotal {
-  blocked: number;
-  failed: number;
-  id: string;
-  opened: number;
-}
-
-export interface SiteSyncResult {
-  epoch: string;
-  rows: SiteVisit[];
-}
-
-export interface SiteVisit {
-  count: number;
-  email: string;
-  firstAt: number;
-  host: string;
-  hour: number;
-  id: number;
-  lastAt: number;
-  nodeId: number;
-  outcome: string;
-  path: string;
-  reason: string;
-  rev: number;
-}
-
-export interface SiteVisitRow {
-  count: number;
-  email: string;
-  firstAt: number;
-  host: string;
-  hour: number;
-  id: number;
-  lastAt: number;
-  nodeId: number;
-  outcome: string;
-  path: string;
-  reason: string;
-  rev: number;
-  server: string;
-  service: string;
 }
 
 export interface SpeedtestOverview {

@@ -2572,70 +2572,6 @@ export const EXAMPLES: Record<string, unknown> = {
     ],
     "startedAt": 1763600000
   },
-  "SiteCounts": {
-    "blocked": 9,
-    "failed": 3,
-    "opened": 412
-  },
-  "SiteLogEntry": {
-    "blocked": 9,
-    "email": "ali",
-    "failed": 3,
-    "managed": false,
-    "opened": 412,
-    "since": 1763600000
-  },
-  "SiteNodeProblem": {
-    "error": "this server needs Dalan 0.8.1 or newer",
-    "server": "Germany"
-  },
-  "SiteReport": {
-    "clients": [
-      {
-        "blocked": 9,
-        "email": "ali",
-        "failed": 3,
-        "managed": false,
-        "opened": 412,
-        "since": 1763600000
-      }
-    ],
-    "page": 1,
-    "pageSize": 50,
-    "problems": [
-      {
-        "error": "this server needs Dalan 0.8.1 or newer",
-        "server": "Germany"
-      }
-    ],
-    "services": [
-      {
-        "blocked": 9,
-        "failed": 3,
-        "id": "youtube",
-        "opened": 412
-      }
-    ],
-    "total": 128,
-    "visits": [
-      {
-        "count": 12,
-        "email": "ali",
-        "firstAt": 1763600460,
-        "host": "www.youtube.com",
-        "hour": 1763600400,
-        "id": 18,
-        "lastAt": 1763602920,
-        "nodeId": 0,
-        "outcome": "opened",
-        "path": "tunnel-de-main",
-        "reason": "",
-        "rev": 4021,
-        "server": "Germany",
-        "service": "youtube"
-      }
-    ]
-  },
   "SiteResult": {
     "detail": "HTTP 403",
     "host": "api.openai.com",
@@ -2645,61 +2581,6 @@ export const EXAMPLES: Record<string, unknown> = {
     "pingMs": 96.4,
     "reason": "country",
     "status": "refused"
-  },
-  "SiteServiceTotal": {
-    "blocked": 9,
-    "failed": 3,
-    "id": "youtube",
-    "opened": 412
-  },
-  "SiteSyncResult": {
-    "epoch": "9f0c1b2a3d4e5f60",
-    "rows": [
-      {
-        "count": 12,
-        "email": "ali",
-        "firstAt": 1763600460,
-        "host": "www.youtube.com",
-        "hour": 1763600400,
-        "id": 18,
-        "lastAt": 1763602920,
-        "nodeId": 0,
-        "outcome": "opened",
-        "path": "tunnel-de-main",
-        "reason": "",
-        "rev": 4021
-      }
-    ]
-  },
-  "SiteVisit": {
-    "count": 12,
-    "email": "ali",
-    "firstAt": 1763600460,
-    "host": "www.youtube.com",
-    "hour": 1763600400,
-    "id": 18,
-    "lastAt": 1763602920,
-    "nodeId": 0,
-    "outcome": "opened",
-    "path": "tunnel-de-main",
-    "reason": "",
-    "rev": 4021
-  },
-  "SiteVisitRow": {
-    "count": 12,
-    "email": "ali",
-    "firstAt": 1763600460,
-    "host": "www.youtube.com",
-    "hour": 1763600400,
-    "id": 18,
-    "lastAt": 1763602920,
-    "nodeId": 0,
-    "outcome": "opened",
-    "path": "tunnel-de-main",
-    "reason": "",
-    "rev": 4021,
-    "server": "Germany",
-    "service": "youtube"
   },
   "SpeedtestOverview": {
     "last": null,
