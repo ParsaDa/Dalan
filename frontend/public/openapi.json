@@ -4196,6 +4196,168 @@
         ],
         "type": "object"
       },
+      "DirectDownload": {
+        "description": "DirectDownload ties a tunnel to the inbound on its node that serves downloads straight to the users.",
+        "properties": {
+          "clients": {
+            "example": "all",
+            "type": "string"
+          },
+          "days": {
+            "example": 0,
+            "type": "integer"
+          },
+          "group": {
+            "type": "string"
+          },
+          "inboundId": {
+            "description": "InboundId turns zero when the inbound was deleted elsewhere and only its forwarded port is left to remove.",
+            "example": 12,
+            "type": "integer"
+          },
+          "port": {
+            "example": 2087,
+            "type": "integer"
+          },
+          "problem": {
+            "description": "Problem is why the last test failed: port, tls, tunnel, tunnelTls or clients. Empty when it passed.",
+            "type": "string"
+          },
+          "ready": {
+            "description": "Ready turns true once the port answered from outside and the clients were added.",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clients",
+          "days",
+          "group",
+          "inboundId",
+          "port",
+          "problem",
+          "ready"
+        ],
+        "type": "object"
+      },
+      "DirectForm": {
+        "description": "DirectForm is what the tunnel card shows when its direct download fields open.",
+        "properties": {
+          "allClients": {
+            "example": 25,
+            "type": "integer"
+          },
+          "clients": {
+            "example": "all",
+            "type": "string"
+          },
+          "days": {
+            "example": 0,
+            "type": "integer"
+          },
+          "downloadAddress": {
+            "example": "203.0.113.20",
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/DirectGroup"
+            },
+            "type": "array"
+          },
+          "on": {
+            "example": false,
+            "type": "boolean"
+          },
+          "port": {
+            "example": 2087,
+            "type": "integer"
+          },
+          "remark": {
+            "example": "Frankfurt direct",
+            "type": "string"
+          },
+          "totalGB": {
+            "example": 0,
+            "type": "number"
+          },
+          "values": {
+            "$ref": "#/components/schemas/DirectValues"
+          }
+        },
+        "required": [
+          "allClients",
+          "clients",
+          "days",
+          "downloadAddress",
+          "group",
+          "groups",
+          "on",
+          "port",
+          "remark",
+          "totalGB",
+          "values"
+        ],
+        "type": "object"
+      },
+      "DirectGroup": {
+        "properties": {
+          "clients": {
+            "example": 8,
+            "type": "integer"
+          },
+          "name": {
+            "example": "VIP",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clients",
+          "name"
+        ],
+        "type": "object"
+      },
+      "DirectValues": {
+        "description": "DirectValues is the XHTTP and REALITY part of a direct download inbound, which Dalan fills in.",
+        "properties": {
+          "path": {
+            "example": "/k3v9x2m1qa",
+            "type": "string"
+          },
+          "privateKey": {
+            "example": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+            "type": "string"
+          },
+          "publicKey": {
+            "example": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+            "type": "string"
+          },
+          "serverName": {
+            "example": "www.speedtest.net",
+            "type": "string"
+          },
+          "shortId": {
+            "example": "5c1b4f0e",
+            "type": "string"
+          },
+          "target": {
+            "example": "www.speedtest.net:443",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "privateKey",
+          "publicKey",
+          "serverName",
+          "shortId",
+          "target"
+        ],
+        "type": "object"
+      },
       "DoctorCheck": {
         "description": "DoctorCheck is one thing tunnels need from this server: ok, warn (works, with less) or bad, with the\nreason and, when the panel can fix it, the action (install:<engine>).",
         "properties": {
@@ -8998,6 +9160,21 @@
           "address": {
             "example": "203.0.113.10",
             "type": "string"
+          },
+          "direct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DirectDownload"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "Direct (portal) is the inbound abroad whose downloads skip this server; nil when it is off."
           },
           "down": {
             "example": 5242880,
@@ -23258,6 +23435,7 @@
                     {
                       "acceptUdp": false,
                       "address": "203.0.113.10",
+                      "direct": null,
                       "down": 5242880,
                       "enable": true,
                       "engine": "backpack",
@@ -25212,6 +25390,7 @@
                   "obj": {
                     "acceptUdp": false,
                     "address": "203.0.113.10",
+                    "direct": null,
                     "down": 5242880,
                     "enable": true,
                     "engine": "backpack",
@@ -25310,6 +25489,7 @@
                   "obj": {
                     "acceptUdp": false,
                     "address": "203.0.113.10",
+                    "direct": null,
                     "down": 5242880,
                     "enable": true,
                     "engine": "backpack",
@@ -25390,6 +25570,7 @@
                   "obj": {
                     "acceptUdp": false,
                     "address": "203.0.113.10",
+                    "direct": null,
                     "down": 5242880,
                     "enable": true,
                     "engine": "backpack",
@@ -25417,6 +25598,253 @@
                     "transport": "wssmux",
                     "up": 1048576,
                     "uuid": "8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/direct/{id}": {
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "The direct download fields of a tunnel. While it is off they hold a port free on both servers and fresh XHTTP and REALITY values; while it is on they hold those of the inbound on the node. Direct download makes users upload through this server and the tunnel but download straight from the node. The tunnel must be an entry end whose other end was made from this panel.",
+        "operationId": "get_panel_api_tunnels_direct_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Tunnel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "fresh",
+            "in": "query",
+            "required": true,
+            "description": "true answers with new XHTTP and REALITY values even while it is on. Nothing is saved.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DirectForm"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "allClients": 25,
+                    "clients": "all",
+                    "days": 0,
+                    "downloadAddress": "203.0.113.20",
+                    "group": "",
+                    "groups": [
+                      {
+                        "clients": 8,
+                        "name": "VIP"
+                      }
+                    ],
+                    "on": false,
+                    "port": 2087,
+                    "remark": "Frankfurt direct",
+                    "totalGB": 0,
+                    "values": {
+                      "path": "/k3v9x2m1qa",
+                      "privateKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+                      "publicKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+                      "serverName": "www.speedtest.net",
+                      "shortId": "5c1b4f0e",
+                      "target": "www.speedtest.net:443"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Turn direct download on or change it: makes the inbound on the node and forwards its port through the tunnel. clients is all, group (with group) or none; totalGB and days are 0 for no limit. values left out keeps the inbound’s own, or makes fresh ones for a new inbound. When the node refuses, nothing is left behind. Clients are only added by the check that follows.",
+        "operationId": "post_panel_api_tunnels_direct_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Tunnel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "remark": "Frankfurt direct",
+                "port": 2087,
+                "clients": "all",
+                "group": "",
+                "totalGB": 0,
+                "days": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DirectDownload"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "clients": "all",
+                    "days": 0,
+                    "group": "",
+                    "inboundId": 12,
+                    "port": 2087,
+                    "problem": "",
+                    "ready": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/direct/{id}/check": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Test a direct download both ways, straight to the node and through the tunnel, for up to 15 seconds. The first time both answer, the chosen clients are added and ready turns true. problem says what failed: port (the node’s port is closed), tls (something else answers there), tunnel or tunnelTls (the tunnel does not bring the port), clients (some could not be added).",
+        "operationId": "post_panel_api_tunnels_direct_id_check",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Tunnel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DirectDownload"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "clients": "all",
+                    "days": 0,
+                    "group": "",
+                    "inboundId": 12,
+                    "port": 2087,
+                    "problem": "",
+                    "ready": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/direct/{id}/off": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Turn direct download off: deletes its inbound on the node and takes the port out of the tunnel. If the node is away, the port goes once it is back.",
+        "operationId": "post_panel_api_tunnels_direct_id_off",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Tunnel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
                   }
                 }
               }

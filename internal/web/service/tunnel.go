@@ -482,6 +482,11 @@ func (s *TunnelService) deleteLocal(t *model.ServerTunnel) error {
 	if err := database.GetDB().Delete(&model.ServerTunnel{}, t.Id).Error; err != nil {
 		return err
 	}
+	if directIsOn(t) {
+		if _, err := (&InboundService{}).DelInbound(t.Direct.InboundId); err != nil {
+			logger.Warning("tunnels: removing the direct download inbound of", t.Name, "failed:", err)
+		}
+	}
 	probeHistory.Forget(t.Id)
 	NewSpeedtestService().Forget(TunnelSpeedtest(t.Id))
 	s.applyChange()

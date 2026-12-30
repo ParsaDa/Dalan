@@ -75,4 +75,26 @@ type ServerTunnel struct {
 	Down int64 `json:"down" gorm:"-" example:"5242880"`
 	// ManageTarget is the node panel port a BackPack parent delivers its management forward to.
 	ManageTarget int `json:"-" gorm:"column:manage_target;default:0"`
+	// Direct (portal) is the inbound abroad whose downloads skip this server; nil when it is off.
+	Direct *DirectDownload `json:"direct" gorm:"serializer:json;column:direct"`
+}
+
+const (
+	DirectClientsAll   = "all"
+	DirectClientsGroup = "group"
+	DirectClientsNone  = "none"
+)
+
+// DirectDownload ties a tunnel to the inbound on its node that serves downloads straight to the users.
+type DirectDownload struct {
+	// InboundId turns zero when the inbound was deleted elsewhere and only its forwarded port is left to remove.
+	InboundId int    `json:"inboundId" example:"12"`
+	Port      int    `json:"port" example:"2087"`
+	Clients   string `json:"clients" example:"all"`
+	Group     string `json:"group" example:""`
+	Days      int    `json:"days" example:"0"`
+	// Ready turns true once the port answered from outside and the clients were added.
+	Ready bool `json:"ready" example:"true"`
+	// Problem is why the last test failed: port, tls, tunnel, tunnelTls or clients. Empty when it passed.
+	Problem string `json:"problem" example:""`
 }

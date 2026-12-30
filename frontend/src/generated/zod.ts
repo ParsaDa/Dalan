@@ -1057,6 +1057,48 @@ export const DetachSelectionResultSchema = z.object({
 });
 export type DetachSelectionResult = z.infer<typeof DetachSelectionResultSchema>;
 
+export const DirectDownloadSchema = z.object({
+  clients: z.string(),
+  days: z.number().int(),
+  group: z.string(),
+  inboundId: z.number().int(),
+  port: z.number().int(),
+  problem: z.string(),
+  ready: z.boolean(),
+});
+export type DirectDownload = z.infer<typeof DirectDownloadSchema>;
+
+export const DirectFormSchema = z.object({
+  allClients: z.number().int(),
+  clients: z.string(),
+  days: z.number().int(),
+  downloadAddress: z.string(),
+  group: z.string(),
+  groups: z.array(z.lazy(() => DirectGroupSchema)),
+  on: z.boolean(),
+  port: z.number().int(),
+  remark: z.string(),
+  totalGB: z.number(),
+  values: z.lazy(() => DirectValuesSchema),
+});
+export type DirectForm = z.infer<typeof DirectFormSchema>;
+
+export const DirectGroupSchema = z.object({
+  clients: z.number().int(),
+  name: z.string(),
+});
+export type DirectGroup = z.infer<typeof DirectGroupSchema>;
+
+export const DirectValuesSchema = z.object({
+  path: z.string(),
+  privateKey: z.string(),
+  publicKey: z.string(),
+  serverName: z.string(),
+  shortId: z.string(),
+  target: z.string(),
+});
+export type DirectValues = z.infer<typeof DirectValuesSchema>;
+
 export const DoctorCheckSchema = z.object({
   detail: z.string(),
   fix: z.string().optional(),
@@ -2221,6 +2263,7 @@ export type ServerSettings = z.infer<typeof ServerSettingsSchema>;
 export const ServerTunnelSchema = z.object({
   acceptUdp: z.boolean(),
   address: z.string(),
+  direct: z.lazy(() => DirectDownloadSchema).nullable().optional(),
   down: z.number().int(),
   enable: z.boolean(),
   engine: z.string(),

@@ -3414,6 +3414,46 @@ export const sections: readonly Section[] = [
         responseSchema: 'ServerTunnel',
       },
       {
+        method: 'GET',
+        path: '/panel/api/tunnels/direct/:id',
+        summary:
+          'The direct download fields of a tunnel. While it is off they hold a port free on both servers and fresh XHTTP and REALITY values; while it is on they hold those of the inbound on the node. Direct download makes users upload through this server and the tunnel but download straight from the node. The tunnel must be an entry end whose other end was made from this panel.',
+        params: [
+          { name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' },
+          {
+            name: 'fresh',
+            in: 'query',
+            type: 'boolean',
+            desc: 'true answers with new XHTTP and REALITY values even while it is on. Nothing is saved.',
+          },
+        ],
+        responseSchema: 'DirectForm',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/direct/:id',
+        summary:
+          'Turn direct download on or change it: makes the inbound on the node and forwards its port through the tunnel. clients is all, group (with group) or none; totalGB and days are 0 for no limit. values left out keeps the inbound’s own, or makes fresh ones for a new inbound. When the node refuses, nothing is left behind. Clients are only added by the check that follows.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        body: '{\n  "remark": "Frankfurt direct",\n  "port": 2087,\n  "clients": "all",\n  "group": "",\n  "totalGB": 0,\n  "days": 0\n}',
+        responseSchema: 'DirectDownload',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/direct/:id/check',
+        summary:
+          'Test a direct download both ways, straight to the node and through the tunnel, for up to 15 seconds. The first time both answer, the chosen clients are added and ready turns true. problem says what failed: port (the node’s port is closed), tls (something else answers there), tunnel or tunnelTls (the tunnel does not bring the port), clients (some could not be added).',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        responseSchema: 'DirectDownload',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/direct/:id/off',
+        summary:
+          'Turn direct download off: deletes its inbound on the node and takes the port out of the tunnel. If the node is away, the port goes once it is back.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+      },
+      {
         method: 'POST',
         path: '/panel/api/tunnels/setEnable/:id',
         summary: 'Enable or disable a tunnel end.',

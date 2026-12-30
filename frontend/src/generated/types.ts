@@ -970,6 +970,44 @@ export interface DetachSelectionResult {
   skipped: number;
 }
 
+export interface DirectDownload {
+  clients: string;
+  days: number;
+  group: string;
+  inboundId: number;
+  port: number;
+  problem: string;
+  ready: boolean;
+}
+
+export interface DirectForm {
+  allClients: number;
+  clients: string;
+  days: number;
+  downloadAddress: string;
+  group: string;
+  groups: DirectGroup[];
+  on: boolean;
+  port: number;
+  remark: string;
+  totalGB: number;
+  values: DirectValues;
+}
+
+export interface DirectGroup {
+  clients: number;
+  name: string;
+}
+
+export interface DirectValues {
+  path: string;
+  privateKey: string;
+  publicKey: string;
+  serverName: string;
+  shortId: string;
+  target: string;
+}
+
 export interface DoctorCheck {
   detail: string;
   fix?: string;
@@ -2037,6 +2075,7 @@ export interface ServerSettings {
 export interface ServerTunnel {
   acceptUdp: boolean;
   address: string;
+  direct?: DirectDownload | null;
   down: number;
   enable: boolean;
   engine: string;

@@ -55,6 +55,11 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.GET("/reverse/speedtest/history", a.speedtestHistory)
 	g.GET("/linktest", a.linkTestState)
 
+	g.GET("/direct/:id", a.directForm)
+
+	g.POST("/direct/:id", a.directSave)
+	g.POST("/direct/:id/check", a.directCheck)
+	g.POST("/direct/:id/off", a.directOff)
 	g.POST("/add", a.add)
 	g.POST("/import", a.importLink)
 	g.POST("/engine/install", a.installEngine)

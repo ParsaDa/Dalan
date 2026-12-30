@@ -44,6 +44,8 @@ var activityRoutes = map[string]activityRoute{
 	"/tunnels/add":                 {action: "tunnel.add"},
 	"/tunnels/update/:id":          {action: "tunnel.update"},
 	"/tunnels/del/:id":             {action: "tunnel.delete"},
+	"/tunnels/direct/:id":          {action: "tunnel.update"},
+	"/tunnels/direct/:id/off":      {action: "tunnel.update"},
 	"/tunnels/setEnable/:id":       {action: "tunnel", toggle: true},
 	"/nodes/add":                   {action: "node.add"},
 	"/nodes/update/:id":            {action: "node.update", nodeParam: true},

@@ -2023,6 +2023,9 @@ func (s *InboundService) deleteInboundRow(tx *gorm.DB, id int) error {
 	if err := tx.Delete(model.Inbound{}, id).Error; err != nil {
 		return err
 	}
+	if err := forgetDirectInbound(tx, id); err != nil {
+		return err
+	}
 	if _, err := database.DeleteHosts(tx, "inbound_id = ?", id); err != nil {
 		return err
 	}
@@ -2354,6 +2357,9 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 	inbound.TrafficResetDay = normalizeTrafficResetDay(inbound.TrafficResetDay)
 	// Normalize streamSettings based on protocol
 	s.normalizeStreamSettings(inbound)
+	if err := keepDirectLeg(inbound); err != nil {
+		return inbound, false, err
+	}
 	if err := validateFinalMaskRealityCombo(inbound.StreamSettings); err != nil {
 		return inbound, false, err
 	}

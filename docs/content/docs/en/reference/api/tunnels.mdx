@@ -255,6 +255,35 @@ _openapi:
         is sent.
       url: '#create-the-exit-end-of-a-tunnel-from-the-setup-link-of-an-entry-server-exitoutbound-is-the-local-outbound-traffic-leaves-from-empty-means-direct-a-link-for-a-tunnel-name-that-is-already-an-exit-end-here-updates-that-end-in-place-and-keeps-its-exit-outbound-unless-a-new-one-is-sent'
     - depth: 2
+      title: The direct download fields of a tunnel. While it is off they hold a port
+        free on both servers and fresh XHTTP and REALITY values; while it is on
+        they hold those of the inbound on the node. Direct download makes users
+        upload through this server and the tunnel but download straight from the
+        node. The tunnel must be an entry end whose other end was made from this
+        panel.
+      url: '#the-direct-download-fields-of-a-tunnel-while-it-is-off-they-hold-a-port-free-on-both-servers-and-fresh-xhttp-and-reality-values-while-it-is-on-they-hold-those-of-the-inbound-on-the-node-direct-download-makes-users-upload-through-this-server-and-the-tunnel-but-download-straight-from-the-node-the-tunnel-must-be-an-entry-end-whose-other-end-was-made-from-this-panel'
+    - depth: 2
+      title: 'Turn direct download on or change it: makes the inbound on the node and
+        forwards its port through the tunnel. clients is all, group (with group)
+        or none; totalGB and days are 0 for no limit. values left out keeps the
+        inbound’s own, or makes fresh ones for a new inbound. When the node
+        refuses, nothing is left behind. Clients are only added by the check
+        that follows.'
+      url: '#turn-direct-download-on-or-change-it-makes-the-inbound-on-the-node-and-forwards-its-port-through-the-tunnel-clients-is-all-group-with-group-or-none-totalgb-and-days-are-0-for-no-limit-values-left-out-keeps-the-inbounds-own-or-makes-fresh-ones-for-a-new-inbound-when-the-node-refuses-nothing-is-left-behind-clients-are-only-added-by-the-check-that-follows'
+    - depth: 2
+      title: 'Test a direct download both ways, straight to the node and through the
+        tunnel, for up to 15 seconds. The first time both answer, the chosen
+        clients are added and ready turns true. problem says what failed: port
+        (the node’s port is closed), tls (something else answers there), tunnel
+        or tunnelTls (the tunnel does not bring the port), clients (some could
+        not be added).'
+      url: '#test-a-direct-download-both-ways-straight-to-the-node-and-through-the-tunnel-for-up-to-15-seconds-the-first-time-both-answer-the-chosen-clients-are-added-and-ready-turns-true-problem-says-what-failed-port-the-nodes-port-is-closed-tls-something-else-answers-there-tunnel-or-tunneltls-the-tunnel-does-not-bring-the-port-clients-some-could-not-be-added'
+    - depth: 2
+      title: 'Turn direct download off: deletes its inbound on the node and takes the
+        port out of the tunnel. If the node is away, the port goes once it is
+        back.'
+      url: '#turn-direct-download-off-deletes-its-inbound-on-the-node-and-takes-the-port-out-of-the-tunnel-if-the-node-is-away-the-port-goes-once-it-is-back'
+    - depth: 2
       title: Enable or disable a tunnel end.
       url: '#enable-or-disable-a-tunnel-end'
     - depth: 2
@@ -493,6 +522,31 @@ _openapi:
           updates that end in place and keeps its exit outbound unless a new one
           is sent.
         id: create-the-exit-end-of-a-tunnel-from-the-setup-link-of-an-entry-server-exitoutbound-is-the-local-outbound-traffic-leaves-from-empty-means-direct-a-link-for-a-tunnel-name-that-is-already-an-exit-end-here-updates-that-end-in-place-and-keeps-its-exit-outbound-unless-a-new-one-is-sent
+      - content: The direct download fields of a tunnel. While it is off they hold a
+          port free on both servers and fresh XHTTP and REALITY values; while it
+          is on they hold those of the inbound on the node. Direct download
+          makes users upload through this server and the tunnel but download
+          straight from the node. The tunnel must be an entry end whose other
+          end was made from this panel.
+        id: the-direct-download-fields-of-a-tunnel-while-it-is-off-they-hold-a-port-free-on-both-servers-and-fresh-xhttp-and-reality-values-while-it-is-on-they-hold-those-of-the-inbound-on-the-node-direct-download-makes-users-upload-through-this-server-and-the-tunnel-but-download-straight-from-the-node-the-tunnel-must-be-an-entry-end-whose-other-end-was-made-from-this-panel
+      - content: 'Turn direct download on or change it: makes the inbound on the node
+          and forwards its port through the tunnel. clients is all, group (with
+          group) or none; totalGB and days are 0 for no limit. values left out
+          keeps the inbound’s own, or makes fresh ones for a new inbound. When
+          the node refuses, nothing is left behind. Clients are only added by
+          the check that follows.'
+        id: turn-direct-download-on-or-change-it-makes-the-inbound-on-the-node-and-forwards-its-port-through-the-tunnel-clients-is-all-group-with-group-or-none-totalgb-and-days-are-0-for-no-limit-values-left-out-keeps-the-inbounds-own-or-makes-fresh-ones-for-a-new-inbound-when-the-node-refuses-nothing-is-left-behind-clients-are-only-added-by-the-check-that-follows
+      - content: 'Test a direct download both ways, straight to the node and through the
+          tunnel, for up to 15 seconds. The first time both answer, the chosen
+          clients are added and ready turns true. problem says what failed: port
+          (the node’s port is closed), tls (something else answers there),
+          tunnel or tunnelTls (the tunnel does not bring the port), clients
+          (some could not be added).'
+        id: test-a-direct-download-both-ways-straight-to-the-node-and-through-the-tunnel-for-up-to-15-seconds-the-first-time-both-answer-the-chosen-clients-are-added-and-ready-turns-true-problem-says-what-failed-port-the-nodes-port-is-closed-tls-something-else-answers-there-tunnel-or-tunneltls-the-tunnel-does-not-bring-the-port-clients-some-could-not-be-added
+      - content: 'Turn direct download off: deletes its inbound on the node and takes
+          the port out of the tunnel. If the node is away, the port goes once it
+          is back.'
+        id: turn-direct-download-off-deletes-its-inbound-on-the-node-and-takes-the-port-out-of-the-tunnel-if-the-node-is-away-the-port-goes-once-it-is-back
       - content: Enable or disable a tunnel end.
         id: enable-or-disable-a-tunnel-end
       - content: Find out which TCP ports a node can reach on this server. The panel
@@ -520,7 +574,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/reverse","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/check/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/stop/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/overview","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/start","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/stop","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/status","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/history","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/dalan/ports","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/reverse","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/check/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/stop/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/overview","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/start","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/stop","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/status","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/history","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/dalan/ports","method":"get"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/direct/{id}","method":"get"},{"path":"/panel/api/tunnels/direct/{id}","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/check","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/off","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
     </>
   );
 }

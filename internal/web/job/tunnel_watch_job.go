@@ -15,6 +15,7 @@ type TunnelWatchJob struct {
 func NewTunnelWatchJob() *TunnelWatchJob { return &TunnelWatchJob{} }
 
 func (j *TunnelWatchJob) Run() {
+	j.tunnels.SweepDirect()
 	changes, err := j.tunnels.CheckTunnels()
 	if err != nil {
 		logger.Warning("tunnel watch: read tunnels failed:", err)

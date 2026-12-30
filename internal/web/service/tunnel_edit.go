@@ -33,6 +33,8 @@ type TunnelEdit struct {
 // Update changes a tunnel in place. An entry end made for a node sends the node its end first, so a refusal
 // there leaves both ends as they were.
 func (s *TunnelService) Update(id int, edit TunnelEdit) (*model.ServerTunnel, error) {
+	directMu.Lock()
+	defer directMu.Unlock()
 	t, err := s.get(id)
 	if err != nil {
 		return nil, err
@@ -50,21 +52,30 @@ func (s *TunnelService) Update(id int, edit TunnelEdit) (*model.ServerTunnel, er
 	if err != nil {
 		return nil, err
 	}
-	if t.Role == model.TunnelRolePortal && t.NodeId > 0 {
-		if err := s.pushToNode(&next); err != nil {
-			return nil, fmt.Errorf("the node did not take the change to tunnel %q: %w", t.Name, err)
+	if err := s.commitEdit(t, &next); err != nil {
+		return nil, err
+	}
+	return &next, nil
+}
+
+// commitEdit stores a changed tunnel, the node's end first when this panel made both.
+func (s *TunnelService) commitEdit(old, next *model.ServerTunnel) error {
+	both := old.Role == model.TunnelRolePortal && old.NodeId > 0
+	if both {
+		if err := s.pushToNode(next); err != nil {
+			return fmt.Errorf("the node did not take the change to tunnel %q: %w", old.Name, err)
 		}
 	}
-	if err := database.GetDB().Save(&next).Error; err != nil {
-		if t.Role == model.TunnelRolePortal && t.NodeId > 0 {
-			if pushErr := s.pushToNode(t); pushErr != nil {
+	if err := database.GetDB().Save(next).Error; err != nil {
+		if both {
+			if pushErr := s.pushToNode(old); pushErr != nil {
 				logger.Warning("tunnels: could not put back the node's end after a failed save:", pushErr)
 			}
 		}
-		return nil, err
+		return err
 	}
 	s.applyChange()
-	return &next, nil
+	return nil
 }
 
 func applyExitEdit(old, next *model.ServerTunnel, edit TunnelEdit) error {
@@ -115,6 +126,10 @@ func (s *TunnelService) applyEntryEdit(old, next *model.ServerTunnel, edit Tunne
 		return fmt.Errorf("tunnel port %d is out of range", next.Port)
 	}
 	next.RouteInbounds = edit.RouteInbounds
+	// The port of a direct download belongs to its switch, so an edit of the tunnel cannot drop or repeat it.
+	if old.Direct != nil {
+		edit.ForwardPorts = withDirectForward(edit.ForwardPorts, old.Direct, old.Direct)
+	}
 	switch next.Engine {
 	case model.TunnelEngineRakhsh:
 		next.ForwardPorts, next.Options = edit.ForwardPorts, maps.Clone(edit.Options)
@@ -150,6 +165,11 @@ func (s *TunnelService) applyEntryEdit(old, next *model.ServerTunnel, edit Tunne
 	}
 	if next.Engine == model.TunnelEngineBackpack {
 		if _, err := backpack.RenderConfig(*next, ""); err != nil {
+			return err
+		}
+	}
+	if old.Direct != nil {
+		if err := directBlocked(next); err != nil {
 			return err
 		}
 	}

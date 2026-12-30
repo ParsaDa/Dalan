@@ -4170,6 +4170,168 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DirectDownload": {
+    "description": "DirectDownload ties a tunnel to the inbound on its node that serves downloads straight to the users.",
+    "properties": {
+      "clients": {
+        "example": "all",
+        "type": "string"
+      },
+      "days": {
+        "example": 0,
+        "type": "integer"
+      },
+      "group": {
+        "type": "string"
+      },
+      "inboundId": {
+        "description": "InboundId turns zero when the inbound was deleted elsewhere and only its forwarded port is left to remove.",
+        "example": 12,
+        "type": "integer"
+      },
+      "port": {
+        "example": 2087,
+        "type": "integer"
+      },
+      "problem": {
+        "description": "Problem is why the last test failed: port, tls, tunnel, tunnelTls or clients. Empty when it passed.",
+        "type": "string"
+      },
+      "ready": {
+        "description": "Ready turns true once the port answered from outside and the clients were added.",
+        "example": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "clients",
+      "days",
+      "group",
+      "inboundId",
+      "port",
+      "problem",
+      "ready"
+    ],
+    "type": "object"
+  },
+  "DirectForm": {
+    "description": "DirectForm is what the tunnel card shows when its direct download fields open.",
+    "properties": {
+      "allClients": {
+        "example": 25,
+        "type": "integer"
+      },
+      "clients": {
+        "example": "all",
+        "type": "string"
+      },
+      "days": {
+        "example": 0,
+        "type": "integer"
+      },
+      "downloadAddress": {
+        "example": "203.0.113.20",
+        "type": "string"
+      },
+      "group": {
+        "type": "string"
+      },
+      "groups": {
+        "items": {
+          "$ref": "#/components/schemas/DirectGroup"
+        },
+        "type": "array"
+      },
+      "on": {
+        "example": false,
+        "type": "boolean"
+      },
+      "port": {
+        "example": 2087,
+        "type": "integer"
+      },
+      "remark": {
+        "example": "Frankfurt direct",
+        "type": "string"
+      },
+      "totalGB": {
+        "example": 0,
+        "type": "number"
+      },
+      "values": {
+        "$ref": "#/components/schemas/DirectValues"
+      }
+    },
+    "required": [
+      "allClients",
+      "clients",
+      "days",
+      "downloadAddress",
+      "group",
+      "groups",
+      "on",
+      "port",
+      "remark",
+      "totalGB",
+      "values"
+    ],
+    "type": "object"
+  },
+  "DirectGroup": {
+    "properties": {
+      "clients": {
+        "example": 8,
+        "type": "integer"
+      },
+      "name": {
+        "example": "VIP",
+        "type": "string"
+      }
+    },
+    "required": [
+      "clients",
+      "name"
+    ],
+    "type": "object"
+  },
+  "DirectValues": {
+    "description": "DirectValues is the XHTTP and REALITY part of a direct download inbound, which Dalan fills in.",
+    "properties": {
+      "path": {
+        "example": "/k3v9x2m1qa",
+        "type": "string"
+      },
+      "privateKey": {
+        "example": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+        "type": "string"
+      },
+      "publicKey": {
+        "example": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+        "type": "string"
+      },
+      "serverName": {
+        "example": "www.speedtest.net",
+        "type": "string"
+      },
+      "shortId": {
+        "example": "5c1b4f0e",
+        "type": "string"
+      },
+      "target": {
+        "example": "www.speedtest.net:443",
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "privateKey",
+      "publicKey",
+      "serverName",
+      "shortId",
+      "target"
+    ],
+    "type": "object"
+  },
   "DoctorCheck": {
     "description": "DoctorCheck is one thing tunnels need from this server: ok, warn (works, with less) or bad, with the\nreason and, when the panel can fix it, the action (install:\u003cengine\u003e).",
     "properties": {
@@ -8972,6 +9134,21 @@ export const SCHEMAS: Record<string, unknown> = {
       "address": {
         "example": "203.0.113.10",
         "type": "string"
+      },
+      "direct": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DirectDownload"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ],
+        "description": "Direct (portal) is the inbound abroad whose downloads skip this server; nil when it is off."
       },
       "down": {
         "example": 5242880,

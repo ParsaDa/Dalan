@@ -20,6 +20,7 @@ import {
 import { useTunnelRate } from '@/api/tunnelRates';
 import { LaneBeam } from '@/pages/tunnels/LaneBeam';
 import { tunnelRow, type NodeRef } from '@/pages/index/dashboard/tunnelRow';
+import { DirectDownload, DirectRoute } from '@/pages/tunnels/DirectDownload';
 import { DalanWays } from '@/pages/tunnels/DalanWays';
 import { FORWARDER_LABELS, isForwarder } from '@/pages/tunnels/forwardingEngines';
 import Icon from '@/components/dl/Icon';
@@ -413,7 +414,11 @@ export function TunnelLane(p: RowProps) {
           onChange={p.onToggle}
         />
       </div>
-      <LaneBeam state={state} rate={counted ? rate : null} />
+      {row.direct?.ready ? (
+        <DirectRoute city={x.info.to} />
+      ) : (
+        <LaneBeam state={state} rate={counted ? rate : null} />
+      )}
       <div className="lane-foot">
         <b
           className="num"
@@ -425,6 +430,7 @@ export function TunnelLane(p: RowProps) {
         <MoreMenu label={`${t('pages.nodes.actions')} ${row.name}`} actions={menu} />
       </div>
       <DalanWays status={status?.dalan} />
+      {own && row.role === 'portal' && <DirectDownload row={row} city={x.info.to} />}
       <SpeedtestModal
         target={speedtest ? { kind: 'tunnel', id: row.id, name: row.name } : null}
         block={tunnelBlock(row)}

@@ -1148,6 +1148,52 @@ export const EXAMPLES: Record<string, unknown> = {
     "nodePending": false,
     "skipped": 0
   },
+  "DirectDownload": {
+    "clients": "all",
+    "days": 0,
+    "group": "",
+    "inboundId": 12,
+    "port": 2087,
+    "problem": "",
+    "ready": true
+  },
+  "DirectForm": {
+    "allClients": 25,
+    "clients": "all",
+    "days": 0,
+    "downloadAddress": "203.0.113.20",
+    "group": "",
+    "groups": [
+      {
+        "clients": 8,
+        "name": "VIP"
+      }
+    ],
+    "on": false,
+    "port": 2087,
+    "remark": "Frankfurt direct",
+    "totalGB": 0,
+    "values": {
+      "path": "/k3v9x2m1qa",
+      "privateKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+      "publicKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+      "serverName": "www.speedtest.net",
+      "shortId": "5c1b4f0e",
+      "target": "www.speedtest.net:443"
+    }
+  },
+  "DirectGroup": {
+    "clients": 8,
+    "name": "VIP"
+  },
+  "DirectValues": {
+    "path": "/k3v9x2m1qa",
+    "privateKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+    "publicKey": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM",
+    "serverName": "www.speedtest.net",
+    "shortId": "5c1b4f0e",
+    "target": "www.speedtest.net:443"
+  },
   "DoctorCheck": {
     "detail": "address family not supported by protocol",
     "fix": "install:ctunnel",
@@ -2558,6 +2604,7 @@ export const EXAMPLES: Record<string, unknown> = {
   "ServerTunnel": {
     "acceptUdp": false,
     "address": "203.0.113.10",
+    "direct": null,
     "down": 5242880,
     "enable": true,
     "engine": "backpack",

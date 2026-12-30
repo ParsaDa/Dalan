@@ -19,7 +19,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
 )
 
-var ErrMoveDependencies = errors.New("inbound has a fallback relationship that cannot move to another host")
+var ErrMoveDependencies = errors.New("inbound has a fallback relationship or serves a tunnel's direct download, so it cannot move to another host")
 
 type InboundMovePreview struct {
 	InboundID      int    `json:"inboundId" example:"42"`
@@ -62,10 +62,13 @@ func (s *InboundService) previewDisabledMove(ctx context.Context, userID, inboun
 			Where("master_id = ? OR child_id = ?", row.Id, row.Id).Count(&count).Error; err != nil {
 			return err
 		}
-		if count > 0 {
+		direct, err := tunnelOfDirectInbound(tx, row.Id)
+		if err != nil {
+			return err
+		}
+		if count > 0 || direct != nil {
 			return ErrMoveDependencies
 		}
-		var err error
 		clients, err = s.clientService.ListForInbound(tx, row.Id)
 		return err
 	}); err != nil {
