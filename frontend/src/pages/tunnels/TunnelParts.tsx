@@ -414,7 +414,7 @@ export function TunnelLane(p: RowProps) {
           onChange={p.onToggle}
         />
       </div>
-      {row.direct?.ready ? (
+      {row.direct?.ready && state === 'ok' ? (
         <DirectRoute city={x.info.to} />
       ) : (
         <LaneBeam state={state} rate={counted ? rate : null} />

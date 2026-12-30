@@ -230,7 +230,7 @@
   animation-play-state: paused;
 }
 .dl .direct-route .spot {
-  fill: var(--inp);
+  fill: var(--surf);
   stroke: var(--ctl-b);
   stroke-width: 1.5;
 }
