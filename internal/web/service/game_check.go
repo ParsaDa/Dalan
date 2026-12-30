@@ -188,12 +188,13 @@ func (s *SiteCheckService) runGame(ctx context.Context, cancel context.CancelFun
 	}
 	wg.Wait()
 
+	// Stored before the test counts as over, so nobody can find it finished but not kept.
 	gameTests.mu.Lock()
+	defer gameTests.mu.Unlock()
 	gameTests.last.Columns = gameColumns()
 	gameTests.last.FinishedAt = time.Now().Unix()
 	gameTests.running, gameTests.trips, gameTests.cancel = false, nil, nil
 	raw, err := json.Marshal(gameTests.last)
-	gameTests.mu.Unlock()
 	if err == nil {
 		err = s.settings.saveSetting(gameTestLastKey, string(raw))
 	}

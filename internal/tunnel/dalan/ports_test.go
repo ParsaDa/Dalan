@@ -32,7 +32,7 @@ func TestPairsAreNotReused(t *testing.T) {
 // freeRange finds ports nobody uses; count of them in a row.
 func freeRange(t *testing.T, count int) int {
 	t.Helper()
-	for first := 21000; first < 60000; first += count {
+	for first := 24000; first < 60000; first += count {
 		p, err := openPorts(context.Background(), "127.0.0.1", first, count, func([]byte, netip.AddrPort) bool { return true })
 		if err != nil {
 			continue

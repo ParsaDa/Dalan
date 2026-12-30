@@ -531,7 +531,7 @@ server pings the target and each answer is added to an echo over the link sent a
 
 `service/game_check.go` + `internal/gametest/` are the five-minute game test: ten echoes a second to a real match server
 over every path at once. A node is asked for one 20-second stretch after another. One test runs at a time and only
-its last result is kept, in memory.
+its last result is kept, in the settings.
 
 ### 5.7.2 Direct download
 
