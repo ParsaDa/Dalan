@@ -15,8 +15,13 @@ type wayEcho struct {
 	answered chan time.Duration
 }
 
-// wait gives up on an echo as late as a ping would.
+// wait gives up on an echo as late as a ping would. An answer that is already here counts however late it is read.
 func (e wayEcho) wait(ctx context.Context) (time.Duration, bool) {
+	select {
+	case took := <-e.answered:
+		return took, took <= gameping.AnswerWait
+	default:
+	}
 	timer := time.NewTimer(time.Until(e.sent.Add(gameping.AnswerWait)))
 	defer timer.Stop()
 	select {

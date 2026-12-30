@@ -187,8 +187,10 @@ func Ping(ctx context.Context, addrs []netip.Addr, count int, gap time.Duration,
 	sent := make(chan (<-chan Trip), count)
 	go func() {
 		defer close(sent)
+		start := time.Now()
 		for i := range count {
-			if i > 0 && !sleep(ctx, gap) {
+			// Counted from the start, so the small delay of each sleep does not add up over minutes.
+			if i > 0 && !sleep(ctx, time.Until(start.Add(time.Duration(i)*gap))) {
 				return
 			}
 			sent <- p.send(ctx, target)

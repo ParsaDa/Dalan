@@ -74,3 +74,16 @@ func TestTwoPingsAtOnceDoNotTakeEachOthersAnswers(t *testing.T) {
 		}
 	}
 }
+
+// The way over a tunnel is measured by a clock of its own, so a pace that falls behind pairs the wrong echoes.
+func TestPingKeepsItsPace(t *testing.T) {
+	openPing(t)
+	const count, gap = 400, 2 * time.Millisecond
+	start := time.Now()
+	if _, err := Ping(t.Context(), addrs("127.0.0.1"), count, gap, func(Trip) {}); err != nil {
+		t.Fatal(err)
+	}
+	if took, want := time.Since(start), (count-1)*gap; took < want || took > want+40*time.Millisecond {
+		t.Errorf("%d echoes took %v, want %v", count, took, want)
+	}
+}
