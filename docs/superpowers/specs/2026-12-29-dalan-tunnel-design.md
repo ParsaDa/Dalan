@@ -6,11 +6,12 @@ Approved by the owner on 2026-12-29 (Persian original: https://claude.ai/artifac
 through by itself when filtering tightens, without cutting users' connections.
 
 **Default behaviour**
+
 1. HTTPS: the server abroad opens several connections to the Iran server's domain and carries everything there.
 2. UDP on rotating ports when HTTPS does not connect or its data does not arrive.
 3. ICMP echo when UDP is blocked too, kept slow on purpose.
-Better paths are retried and taken back when they open. Upload and download choose separately. This works with
-Smart off. Smart is an option, off by default: it measures the filter's limit and changes connection before it.
+   Better paths are retried and taken back when they open. Upload and download choose separately. This works with
+   Smart off. Smart is an option, off by default: it measures the filter's limit and changes connection before it.
 
 **Structure.** User data is cut into numbered chunks that belong to no path. Each server reports what arrived;
 what a dead path did not deliver goes again over another. Small packets go over two paths, first arrival wins.
@@ -28,6 +29,7 @@ the connection test, speed test and logs every engine has. The card shows the pa
 engines (each switch cuts users).
 
 **Stages, each judged in the tunnel lab**
+
 1. Chunks and HTTPS: at least as fast as the fastest engine today; a download survives losing a connection.
 2. Rotating UDP: a download continues within 2 s when HTTPS is blocked under it.
 3. ICMP: the same when only ping is open.
