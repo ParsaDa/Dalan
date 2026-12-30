@@ -667,7 +667,8 @@ func (p *path) measure(d time.Duration) {
 func (s *Session) retire(p *path) {
 	if !p.retired {
 		p.retired = true
-		if p.left = p.worn; p.left { // what waits on it would hold up everything behind
+		if p.worn && !p.left { // what waits on it would hold up everything behind
+			p.left = true
 			s.resend(p)
 		}
 		s.wake.Broadcast()

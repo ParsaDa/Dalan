@@ -182,7 +182,7 @@ func (s *Session) unfill() {
 		return
 	}
 	for _, p := range s.paths {
-		p.full, p.freed = false, p.freed || p.full
+		p.full, p.freed, p.left = false, p.freed || p.full, false
 	}
 }
 
@@ -194,7 +194,8 @@ func (s *Session) wear(p *path, bytes int64, now time.Time) {
 	// Far from a known limit it is rather the line that is slow, and a new connection would not help.
 	p.worn = bytes >= s.limitKB()<<10/2
 	if p.worn && s.choices() > 1 {
-		p.full = true
+		p.full, p.left = true, true
+		s.resend(p) // the word to let it go may crawl along on p itself, far behind what waits there
 	}
 	if s.dials {
 		if s.smart {

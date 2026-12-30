@@ -32,7 +32,7 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 
 **0.9.0** is the version being prepared; its list is in `dalan/RELEASE_NOTES_0.9.0.md`. What a maintainer needs beyond that:
 
-- Dalan Tunnel: `internal/tunnel/dalan/`, design in `docs/superpowers/specs/2026-12-29-dalan-tunnel-design.md`. It runs as a child process, `x-ui dalan <file>`, so there is nothing to install. Smart is off by default at the owner's word.
+- Dalan Tunnel: `internal/tunnel/dalan/`, design in `docs/superpowers/specs/2026-12-29-dalan-tunnel-design.md`. It runs as a child process, `x-ui dalan <file>`, so there is nothing to install. Smart is off by default at the owner's word. A connection found crawling hands what it holds to the others at once, at the end that found it: the word to let it go crawls along on that same connection.
 - Direct download: `service/tunnel_direct*.go`, design in `docs/superpowers/specs/2026-12-30-direct-download-design.md`. The inbound can be edited on the Inbounds page; `keepDirectLeg` then keeps its download part and `forgetDirectInbound` switches the tunnel's switch off when it is deleted. It cannot be moved to another node.
 - Match servers: `internal/sitecheck/match.go`, addresses captured from real play. They can change, and the user adds their own under My addresses.
 - Game test: `internal/gametest/`. **Owner's rule: only the five-minute test**, no "worst hours of the day".

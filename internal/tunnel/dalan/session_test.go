@@ -7,6 +7,7 @@ import (
 	"io"
 	"math/rand/v2"
 	"net"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -346,4 +347,58 @@ func TestFreshConnectionsDoNotHideAWayThatIsCut(t *testing.T) {
 		}
 	}
 	t.Fatal("data stayed on connections that all go silent")
+}
+
+// crawling is an end with a full send buffer, whose data trickles once slow is set without ever falling silent.
+type crawling struct {
+	net.Conn
+	buffer chan []byte
+}
+
+func newCrawling(conn net.Conn, slow *atomic.Bool) crawling {
+	c := crawling{conn, make(chan []byte, 32)}
+	go func() {
+		for b := range c.buffer {
+			for piece := range slices.Chunk(b, 4<<10) {
+				if slow.Load() {
+					time.Sleep(4 * time.Second / 60)
+				}
+				if _, err := conn.Write(piece); err != nil {
+					return
+				}
+			}
+		}
+	}()
+	return c
+}
+
+func (c crawling) Write(p []byte) (int, error) {
+	select {
+	case c.buffer <- bytes.Clone(p):
+		return len(p), nil
+	case <-time.After(20 * time.Second):
+		return 0, errClosed
+	}
+}
+
+// The word that a crawling connection is replaced crawls along on it, so what it holds must not wait for that.
+func TestDataLeavesACrawlingPathBeforeItIsLetGo(t *testing.T) {
+	p := newPair(t, echo, nil)
+	slow := new(atomic.Bool)
+	for id := uint32(1); id <= 4; id++ {
+		a, b := tcpPair(t)
+		p.entry.Attach(id, a)
+		if id == 2 {
+			p.exit.Attach(id, newCrawling(b, slow))
+		} else {
+			p.exit.Attach(id, b)
+		}
+	}
+	roundTrip(t, p, noise(8<<20), nil)
+	slow.Store(true)
+	begin := time.Now()
+	roundTrip(t, p, noise(24<<20), nil)
+	if d := time.Since(begin); d > 5*time.Second {
+		t.Fatalf("one crawling path of 4 held the data up for %v", d)
+	}
 }
