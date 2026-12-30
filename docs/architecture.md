@@ -533,7 +533,15 @@ server pings the target and each answer is added to an echo over the link sent a
 over every path at once. A node is asked for one 20-second stretch after another. One test runs at a time and only
 its last result is kept, in the settings.
 
-### 5.7.2 Direct download
+### 5.7.2 DNS of a server
+
+`service/server_dns.go` + `internal/dnspick/` keep one choice per server in its own `serverDns` setting; the main panel
+reads, tests and sets that of a node through `runtime/remote_dns.go`. `dnspick.Apply` runs last in `GetXrayConfig`
+and never touches the stored template. It sets `dns.servers`, makes every freedom outbound use `ForceIP…` (the `Use…`
+strategies fall back to the system DNS and open blocked names), refuses the zero address, and with `answer` on
+catches port 53 only where the traffic leaves through this server. Xray restarts when the choice changes.
+
+### 5.7.3 Direct download
 
 `service/tunnel_direct.go` + `tunnel_direct_stream.go` keep one VLESS + XHTTP + REALITY inbound on the node of a tunnel.
 Users upload through the tunnel, which forwards the inbound's port, and download straight from the node

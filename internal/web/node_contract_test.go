@@ -23,12 +23,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/miekg/dns"
 	"github.com/robfig/cron/v3"
 	"gorm.io/gorm"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/dnspick"
 	"github.com/mhsanaei/3x-ui/v3/internal/gameping"
 	"github.com/mhsanaei/3x-ui/v3/internal/sitecheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/speedtest"
@@ -826,6 +828,9 @@ var remoteMethodsOutsideContract = map[string]string{
 	"ListEngineReleases":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"CheckSites":                  "needs admin or node-admin, covered by TestMasterNodeSitesContract",
 	"PingGame":                    "needs admin or node-admin, covered by TestMasterNodeSitesContract",
+	"FetchDNS":                    "needs admin or node-admin, covered by TestMasterNodeDNSContract",
+	"TestDNS":                     "needs admin or node-admin, covered by TestMasterNodeDNSContract",
+	"ChooseDNS":                   "needs admin or node-admin, covered by TestMasterNodeDNSContract",
 }
 
 // A Remote method with no cell is how activeInbounds and bulkResetTraffic
@@ -971,6 +976,48 @@ func TestMasterNodeSitesContract(t *testing.T) {
 		}
 		if _, err := master.PingGame(ctx, runtime.GamePingRequest{Addrs: []netip.Addr{netip.MustParseAddr("127.0.0.8")}, Count: 1, GapMs: 100}); err == nil {
 			t.Error("a node-sync token made the node ping")
+		}
+	})
+}
+
+func TestMasterNodeDNSContract(t *testing.T) {
+	conn, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	resolver := &dns.Server{PacketConn: conn, Handler: dns.HandlerFunc(func(w dns.ResponseWriter, q *dns.Msg) {
+		_ = w.WriteMsg(new(dns.Msg).SetReply(q))
+	})}
+	go func() { _ = resolver.ActivateAndServe() }()
+	address := conn.LocalAddr().String()
+	ctx := context.Background()
+	want := dnspick.Choice{Main: address, Answer: true}
+	for _, scope := range []string{model.ApiScopeAdmin, model.ApiScopeNodeAdmin} {
+		t.Run(scope, func(t *testing.T) {
+			node := startContractNode(t)
+			master := node.masterWithToken(t, scope)
+			speeds, err := master.TestDNS(ctx, []string{address})
+			if err != nil || len(speeds) != len(dnspick.Catalog)+1 || speeds[len(speeds)-1].Id != address || speeds[len(speeds)-1].PlainReason != "" {
+				t.Fatalf("TestDNS = %+v (%v), want the node to ask the address too", speeds, err)
+			}
+			if err := master.ChooseDNS(ctx, dnspick.Choice{Main: "127.0.0.1:1"}); err == nil || err.Error() != "127.0.0.1:1 does not answer from this server, so nothing was changed" {
+				t.Fatalf("choosing a DNS that does not answer = %v", err)
+			}
+			if err := master.ChooseDNS(ctx, want); err != nil {
+				t.Fatal(err)
+			}
+			if got, manual, err := master.FetchDNS(ctx); err != nil || got != want || manual {
+				t.Fatalf("FetchDNS = %+v %v (%v), want %+v", got, manual, err, want)
+			}
+			if refused := node.takeRefused(); len(refused) != 0 {
+				t.Fatalf("node refused master requests: %v", refused)
+			}
+		})
+	}
+	t.Run(model.ApiScopeNodeSync, func(t *testing.T) {
+		if err := startContractNode(t).masterWithToken(t, model.ApiScopeNodeSync).ChooseDNS(ctx, want); err == nil {
+			t.Error("a node-sync token changed the DNS of the node")
 		}
 	})
 }

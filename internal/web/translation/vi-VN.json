@@ -115,7 +115,8 @@
     "health": "Server health",
     "certificates": "Certificates",
     "themes": "Themes",
-    "services": "Services"
+    "services": "Services",
+    "dns": "DNS"
   },
   "pages": {
     "login": {
@@ -4667,5 +4668,53 @@
         "bad": "Not for matches"
       }
     }
+  },
+  "dns": {
+    "sub": "DNS mà mỗi máy chủ dùng để mở trang web cho người dùng của bạn.",
+    "server": "Máy chủ",
+    "now": "DNS đang dùng",
+    "turnOff": "Ngừng dùng",
+    "user": "Người dùng",
+    "off": "DNS riêng của máy chủ",
+    "offHint": "Chưa chọn gì nên máy chủ này dùng DNS của hệ thống. Chọn một mục bên dưới để thay đổi.",
+    "backupIs": "Nếu nó ngừng trả lời, {name} sẽ thay thế.",
+    "noBackup": "Không có dự phòng. Hãy chọn một mục bên dưới để trang web vẫn mở nếu DNS này ngừng trả lời.",
+    "manual": "Phần DNS trong cấu hình Xray cũng có máy chủ ghi thủ công; chọn DNS ở đây sẽ thay chúng.",
+    "manualReplaced": "Được dùng thay cho các máy chủ ghi thủ công trong cấu hình Xray.",
+    "encrypted": "Có mã hóa",
+    "plain": "Không mã hóa",
+    "doh": "DNS qua HTTPS",
+    "dohHint": "Hỏi bên trong HTTPS nên mạng trên đường đi không thể đọc hoặc sửa câu trả lời.",
+    "answer": "Trả lời DNS của người dùng",
+    "answerHint": "DNS mà điện thoại người dùng gửi đến bất kỳ địa chỉ nào cũng được DNS này trả lời.",
+    "applyNote": "Áp dụng sẽ khởi động lại Xray trên máy chủ này; các kết nối đang mở bị ngắt trong giây lát.",
+    "apply": "Kiểm tra và áp dụng",
+    "applying": "Đang kiểm tra…",
+    "saved": "Đã đổi DNS của {server}",
+    "pick": "Chọn DNS",
+    "pickHint": "Thời gian được đo từ {server}. Nhanh nhất ở trên cùng.",
+    "test": "Kiểm tra lại tất cả",
+    "testing": "Đang kiểm tra…",
+    "kind": {
+      "label": "Loại DNS",
+      "all": "Tất cả",
+      "none": "Không lọc",
+      "ads": "Không quảng cáo",
+      "family": "Gia đình",
+      "security": "Chặn mã độc",
+      "own": "Của bạn"
+    },
+    "reason": {
+      "noAnswer": "Không trả lời",
+      "closed": "Bị chặn ở đây",
+      "changed": "Câu trả lời bị sửa"
+    },
+    "plainDns": "Thường",
+    "overHttps": "HTTPS",
+    "main": "Chính",
+    "backup": "Dự phòng",
+    "weaker": "DNS này chặn những thứ khác với DNS chính, nên nếu làm dự phòng sẽ mở thứ DNS chính đã chặn.",
+    "own": "Địa chỉ của bạn",
+    "add": "Thêm"
   }
 }

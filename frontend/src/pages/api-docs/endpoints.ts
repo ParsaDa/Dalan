@@ -3493,6 +3493,53 @@ export const sections: readonly Section[] = [
   },
 
   {
+    id: 'dns',
+    title: 'DNS',
+    description:
+      'The DNS each server uses to open sites for its users: the known resolvers, how fast each answers from a server, and the one in use. All endpoints under /panel/api/dns. server is direct for this server or node:<id>; a node is asked through this panel.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/dns/list',
+        summary:
+          'The known resolvers and the servers whose DNS can be chosen. kind is none (blocks nothing), ads, family or security (malware and phishing).',
+        responseSchema: 'DNSPage',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/dns/state',
+        summary:
+          'The DNS a server uses now. An empty main means nothing was chosen and the server uses the DNS of its system. manual tells that resolvers are listed by hand in the Xray config of that server.',
+        params: [
+          {
+            name: 'server',
+            in: 'query',
+            type: 'string',
+            desc: 'direct (default) or node:<id>.',
+          },
+        ],
+        responseSchema: 'DNSState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/dns/test',
+        summary:
+          'Ask every known resolver from a server, over plain DNS and over HTTPS, with up to 10 addresses of your own. plainMs and dohMs are the median time of an answer, 0 when there is none; the reasons are noAnswer, closed or changed (the network on the way changes the answers).',
+        body: '{\n  "server": "node:2",\n  "own": ["10.0.0.1:53"]\n}',
+        responseSchema: 'Speed',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/dns/choose',
+        summary:
+          'Choose the DNS of a server and restart its Xray. The main one is tried from that server first and refused if it does not answer. main and backup are ids from the list or an address of your own: an IP, IP:port or https:// URL. A backup has to block the same kind of things as a main one that filters. An empty main goes back to the DNS of the system.',
+        body: '{\n  "server": "node:2",\n  "choice": {\n    "main": "adguard",\n    "backup": "controld-ads",\n    "doh": true,\n    "answer": true\n  }\n}',
+        responseSchema: 'DNSState',
+      },
+    ],
+  },
+  {
     id: 'sites',
     title: 'Services',
     description:

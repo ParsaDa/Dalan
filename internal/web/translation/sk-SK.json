@@ -115,7 +115,8 @@
     "health": "Server health",
     "certificates": "Certificates",
     "themes": "Themes",
-    "services": "Services"
+    "services": "Services",
+    "dns": "DNS"
   },
   "pages": {
     "login": {
@@ -4667,5 +4668,53 @@
         "bad": "Not for matches"
       }
     }
+  },
+  "dns": {
+    "sub": "DNS, ktorý každý server používa na otváranie stránok vašim používateľom.",
+    "server": "Server",
+    "now": "Používaný DNS",
+    "turnOff": "Prestať používať",
+    "user": "Používateľ",
+    "off": "Vlastný DNS servera",
+    "offHint": "Nič nie je vybrané, server preto používa DNS svojho systému. Ak to chcete zmeniť, vyberte nižšie.",
+    "backupIs": "Ak prestane odpovedať, nahradí ho {name}.",
+    "noBackup": "Záloha chýba. Vyberte ju nižšie, aby sa stránky otvárali, aj keď tento DNS prestane odpovedať.",
+    "manual": "V časti DNS konfigurácie Xray sú aj ručne zapísané servery; výber DNS tu ich nahradí.",
+    "manualReplaced": "Používa sa namiesto serverov zapísaných ručne v konfigurácii Xray.",
+    "encrypted": "Šifrované",
+    "plain": "Nešifrované",
+    "doh": "DNS cez HTTPS",
+    "dohHint": "Pýta sa vnútri HTTPS, takže sieť po ceste nemôže čítať ani meniť odpovede.",
+    "answer": "Odpovedať na DNS používateľov",
+    "answerHint": "Aj na DNS, ktorý telefón používateľa pošle na akúkoľvek adresu, odpovie tento.",
+    "applyNote": "Použitie reštartuje Xray na tomto serveri; otvorené spojenia na chvíľu vypadnú.",
+    "apply": "Otestovať a použiť",
+    "applying": "Testuje sa…",
+    "saved": "DNS servera {server} bol zmenený",
+    "pick": "Vyberte DNS",
+    "pickHint": "Časy sú merané zo servera {server}. Najrýchlejší je hore.",
+    "test": "Otestovať všetko znova",
+    "testing": "Testuje sa…",
+    "kind": {
+      "label": "Druh DNS",
+      "all": "Všetky",
+      "none": "Bez filtra",
+      "ads": "Bez reklám",
+      "family": "Rodinný",
+      "security": "Blokuje malvér",
+      "own": "Vlastný"
+    },
+    "reason": {
+      "noAnswer": "Žiadna odpoveď",
+      "closed": "Odtiaľto zatvorené",
+      "changed": "Odpovede sa menia"
+    },
+    "plainDns": "Bežný",
+    "overHttps": "HTTPS",
+    "main": "Hlavný",
+    "backup": "Záloha",
+    "weaker": "Blokuje iné veci ako hlavný DNS, ako záloha by otvoril to, čo hlavný blokuje.",
+    "own": "Vlastná adresa",
+    "add": "Pridať"
   }
 }

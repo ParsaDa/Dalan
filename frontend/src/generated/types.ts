@@ -653,6 +653,13 @@ export interface CertificateUse {
   name: string;
 }
 
+export interface Choice {
+  answer: boolean;
+  backup: string;
+  doh: boolean;
+  main: string;
+}
+
 export interface Client {
   adTag?: string;
   allowedIPs?: string[];
@@ -903,6 +910,21 @@ export interface ConfigReverseTunnel {
 
 export interface CurrentUser {
   username: string;
+}
+
+export interface DNSPage {
+  providers: Provider[];
+  servers: DNSServer[];
+}
+
+export interface DNSServer {
+  key: string;
+  name: string;
+}
+
+export interface DNSState {
+  choice: Choice;
+  manual: boolean;
 }
 
 export interface DalanPortChoices {
@@ -1965,6 +1987,14 @@ export interface ProbeResultUI {
   xrayVersion: string;
 }
 
+export interface Provider {
+  doh: string;
+  id: string;
+  kind: string;
+  name: string;
+  plain: string[];
+}
+
 export interface Readiness {
   blockers: Blocker[];
   installCommand: string;
@@ -2152,6 +2182,14 @@ export interface SiteResult {
   pingMs: number;
   reason: string;
   status: string;
+}
+
+export interface Speed {
+  dohMs: number;
+  dohReason: string;
+  id: string;
+  plainMs: number;
+  plainReason: string;
 }
 
 export interface SpeedtestOverview {

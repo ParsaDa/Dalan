@@ -54,6 +54,7 @@ Dalan features live in new files and packages, so a conflict means upstream chan
 | `frontend/src/pages/api-docs/endpoints.ts` | Tunnels and Node enrolment sections |
 | `frontend/src/pages/xray/outbounds/` (`OutboundsTab.tsx`, `useOutboundColumns.tsx`, `OutboundCardList.tsx`, `outbounds-tab-types.ts`, `outbounds-tab-helpers.ts`) | tunnel rows in the outbounds table and cards, read-only, with a Reverse tag |
 | `internal/web/service/setting.go`, `xray_setting.go` | the `torBridges` setting and the Tor exits payload of the Xray settings |
+| `internal/web/service/xray.go` | the last block before the `dropRefusedScript` calls applies the chosen DNS (`injectServerDNS`) |
 | `internal/web/service/xray.go` | a second block injects the Tor exit outbounds (`tor.Apply`) |
 | `internal/web/web.go`, `controller/api.go`, `database/db.go`, `migrate_data.go` | start and stop Tor exits with the panel, mount `/tor`, register `TorExit` |
 | `frontend/src/pages/xray/XrayPage.tsx`, `hooks/useXraySetting.ts`, `lib/xray/injected-outbound-tags.ts` | Tor window state, Tor status data, `tor-` tags counted as injected outbounds |

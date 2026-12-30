@@ -2710,6 +2710,37 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "Choice": {
+    "description": "Choice is the DNS of one server. An empty Main leaves everything to the server's own DNS, as before.",
+    "properties": {
+      "answer": {
+        "description": "Answer makes the server answer the plain DNS its users send to any resolver.",
+        "example": true,
+        "type": "boolean"
+      },
+      "backup": {
+        "example": "google",
+        "type": "string"
+      },
+      "doh": {
+        "description": "Doh asks the resolvers of the catalog over HTTPS; an address of the admin's own is asked as it is typed.",
+        "example": true,
+        "type": "boolean"
+      },
+      "main": {
+        "description": "Main and Backup are ids of the catalog, or an address of the admin's own: an IP, IP:port or https:// URL.",
+        "example": "cloudflare",
+        "type": "string"
+      }
+    },
+    "required": [
+      "answer",
+      "backup",
+      "doh",
+      "main"
+    ],
+    "type": "object"
+  },
   "Client": {
     "description": "Client represents a client configuration for Xray inbounds with traffic limits and settings.",
     "properties": {
@@ -3894,6 +3925,65 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "username"
+    ],
+    "type": "object"
+  },
+  "DNSPage": {
+    "description": "DNSPage is what the DNS page shows before anything is measured.",
+    "properties": {
+      "providers": {
+        "items": {
+          "$ref": "#/components/schemas/Provider"
+        },
+        "type": "array"
+      },
+      "servers": {
+        "items": {
+          "$ref": "#/components/schemas/DNSServer"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "providers",
+      "servers"
+    ],
+    "type": "object"
+  },
+  "DNSServer": {
+    "description": "DNSServer is a server whose DNS can be chosen: this one, or a node it manages.",
+    "properties": {
+      "key": {
+        "example": "node:2",
+        "type": "string"
+      },
+      "name": {
+        "description": "Name is empty for this server.",
+        "example": "Frankfurt",
+        "type": "string"
+      }
+    },
+    "required": [
+      "key",
+      "name"
+    ],
+    "type": "object"
+  },
+  "DNSState": {
+    "description": "DNSState is the DNS one server uses now.",
+    "properties": {
+      "choice": {
+        "$ref": "#/components/schemas/Choice"
+      },
+      "manual": {
+        "description": "Manual tells that the admin listed resolvers in the Xray config, which a choice here takes the place of.",
+        "example": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "choice",
+      "manual"
     ],
     "type": "object"
   },
@@ -8663,6 +8753,45 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "Provider": {
+    "description": "Provider is a public resolver with its addresses as its owner publishes them.",
+    "properties": {
+      "doh": {
+        "example": "https://cloudflare-dns.com/dns-query",
+        "type": "string"
+      },
+      "id": {
+        "example": "cloudflare",
+        "type": "string"
+      },
+      "kind": {
+        "example": "none",
+        "type": "string"
+      },
+      "name": {
+        "example": "Cloudflare",
+        "type": "string"
+      },
+      "plain": {
+        "example": [
+          "1.1.1.1",
+          "1.0.0.1"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "doh",
+      "id",
+      "kind",
+      "name",
+      "plain"
+    ],
+    "type": "object"
+  },
   "Readiness": {
     "description": "Readiness is the host's ability to run any kernel-mode inbound at all.",
     "properties": {
@@ -9532,6 +9661,37 @@ export const SCHEMAS: Record<string, unknown> = {
       "pingMs",
       "reason",
       "status"
+    ],
+    "type": "object"
+  },
+  "Speed": {
+    "description": "Speed is how a resolver answers from this server: 0 ms with a reason when it does not.",
+    "properties": {
+      "dohMs": {
+        "example": 12.1,
+        "type": "number"
+      },
+      "dohReason": {
+        "type": "string"
+      },
+      "id": {
+        "example": "cloudflare",
+        "type": "string"
+      },
+      "plainMs": {
+        "example": 9.4,
+        "type": "number"
+      },
+      "plainReason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "dohMs",
+      "dohReason",
+      "id",
+      "plainMs",
+      "plainReason"
     ],
     "type": "object"
   },

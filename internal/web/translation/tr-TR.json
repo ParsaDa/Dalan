@@ -115,7 +115,8 @@
     "health": "Server health",
     "certificates": "Certificates",
     "themes": "Themes",
-    "services": "Services"
+    "services": "Services",
+    "dns": "DNS"
   },
   "pages": {
     "login": {
@@ -4667,5 +4668,53 @@
         "bad": "Not for matches"
       }
     }
+  },
+  "dns": {
+    "sub": "Her sunucunun kullanıcılarınıza siteleri açmak için kullandığı DNS.",
+    "server": "Sunucu",
+    "now": "Kullanılan DNS",
+    "turnOff": "Kullanmayı bırak",
+    "user": "Kullanıcı",
+    "off": "Sunucunun kendi DNS'i",
+    "offHint": "Hiçbir şey seçilmedi, bu yüzden sunucu kendi sisteminin DNS'ini kullanıyor. Değiştirmek için aşağıdan seçin.",
+    "backupIs": "Yanıt vermezse yerine {name} geçer.",
+    "noBackup": "Yedek yok. Bu DNS yanıt vermezse sitelerin açılması için aşağıdan bir yedek seçin.",
+    "manual": "Xray yapılandırmasının DNS bölümünde elle yazılmış sunucular da var; burada DNS seçmek onların yerine geçer.",
+    "manualReplaced": "Xray yapılandırmasına elle yazılmış sunucuların yerine kullanılır.",
+    "encrypted": "Şifreli",
+    "plain": "Şifresiz",
+    "doh": "HTTPS üzerinden DNS",
+    "dohHint": "HTTPS içinde sorar, böylece yoldaki ağ yanıtları okuyamaz ve değiştiremez.",
+    "answer": "Kullanıcıların DNS'ini yanıtla",
+    "answerHint": "Kullanıcının telefonunun herhangi bir adrese gönderdiği DNS de bununla yanıtlanır.",
+    "applyNote": "Uygulamak bu sunucuda Xray'i yeniden başlatır; açık bağlantılar bir an kopar.",
+    "apply": "Test et ve uygula",
+    "applying": "Test ediliyor…",
+    "saved": "{server} DNS'i değiştirildi",
+    "pick": "DNS seçin",
+    "pickHint": "Süreler {server} üzerinden ölçülür. En hızlısı üsttedir.",
+    "test": "Hepsini yeniden test et",
+    "testing": "Test ediliyor…",
+    "kind": {
+      "label": "DNS türü",
+      "all": "Tümü",
+      "none": "Filtresiz",
+      "ads": "Reklamsız",
+      "family": "Aile",
+      "security": "Zararlıları engeller",
+      "own": "Sizin"
+    },
+    "reason": {
+      "noAnswer": "Yanıt yok",
+      "closed": "Buradan kapalı",
+      "changed": "Yanıtlar değiştiriliyor"
+    },
+    "plainDns": "Düz",
+    "overHttps": "HTTPS",
+    "main": "Ana",
+    "backup": "Yedek",
+    "weaker": "Bu, ana DNS'ten farklı şeyleri engeller; yedek olursa ananın engellediğini açar.",
+    "own": "Kendi adresiniz",
+    "add": "Ekle"
   }
 }

@@ -115,7 +115,8 @@
     "health": "Server health",
     "certificates": "Certificates",
     "themes": "Themes",
-    "services": "Services"
+    "services": "Services",
+    "dns": "DNS"
   },
   "pages": {
     "login": {
@@ -4667,5 +4668,53 @@
         "bad": "Not for matches"
       }
     }
+  },
+  "dns": {
+    "sub": "El DNS que usa cada servidor para abrir sitios a tus usuarios.",
+    "server": "Servidor",
+    "now": "DNS en uso",
+    "turnOff": "Dejar de usar",
+    "user": "Usuario",
+    "off": "El DNS propio del servidor",
+    "offHint": "No hay nada elegido, así que este servidor usa el DNS de su sistema. Elige uno abajo para cambiarlo.",
+    "backupIs": "Si deja de responder, {name} lo sustituye.",
+    "noBackup": "No hay reserva. Elige una abajo para que los sitios sigan abriendo si este DNS deja de responder.",
+    "manual": "También hay servidores escritos a mano en la parte DNS de la configuración de Xray; elegir un DNS aquí los sustituye.",
+    "manualReplaced": "Se usa en lugar de los servidores escritos a mano en la configuración de Xray.",
+    "encrypted": "Cifrado",
+    "plain": "Sin cifrar",
+    "doh": "DNS sobre HTTPS",
+    "dohHint": "Pregunta dentro de HTTPS, así la red intermedia no puede leer ni cambiar las respuestas.",
+    "answer": "Responder el DNS de los usuarios",
+    "answerHint": "El DNS que el móvil de un usuario envía a cualquier dirección también lo responde este.",
+    "applyNote": "Al aplicar se reinicia Xray en este servidor; las conexiones abiertas se cortan un momento.",
+    "apply": "Probar y aplicar",
+    "applying": "Probando…",
+    "saved": "Se cambió el DNS de {server}",
+    "pick": "Elige un DNS",
+    "pickHint": "Los tiempos se miden desde {server}. El más rápido va arriba.",
+    "test": "Probar todo otra vez",
+    "testing": "Probando…",
+    "kind": {
+      "label": "Tipo de DNS",
+      "all": "Todos",
+      "none": "Sin filtro",
+      "ads": "Sin anuncios",
+      "family": "Familiar",
+      "security": "Bloquea malware",
+      "own": "Propio"
+    },
+    "reason": {
+      "noAnswer": "Sin respuesta",
+      "closed": "Cerrado aquí",
+      "changed": "Cambian las respuestas"
+    },
+    "plainDns": "Normal",
+    "overHttps": "HTTPS",
+    "main": "Principal",
+    "backup": "Reserva",
+    "weaker": "Bloquea cosas distintas que el DNS principal; como reserva abriría lo que el principal bloquea.",
+    "own": "Tu propia dirección",
+    "add": "Añadir"
   }
 }

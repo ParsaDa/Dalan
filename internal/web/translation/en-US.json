@@ -115,7 +115,8 @@
     "health": "Server health",
     "certificates": "Certificates",
     "themes": "Themes",
-    "services": "Services"
+    "services": "Services",
+    "dns": "DNS"
   },
   "pages": {
     "login": {
@@ -4667,5 +4668,53 @@
         "bad": "Not for matches"
       }
     }
+  },
+  "dns": {
+    "sub": "The DNS each server uses to open sites for your users.",
+    "server": "Server",
+    "now": "DNS in use",
+    "turnOff": "Stop using",
+    "user": "User",
+    "off": "The server's own DNS",
+    "offHint": "Nothing is chosen, so this server uses the DNS set in its own system. Pick one below to change that.",
+    "backupIs": "If it stops answering, {name} takes over.",
+    "noBackup": "There is no backup. Pick one below so sites keep opening if this DNS stops answering.",
+    "manual": "Servers are also listed by hand in the DNS part of the Xray config; choosing a DNS here takes their place.",
+    "manualReplaced": "It is used instead of the servers listed by hand in the Xray config.",
+    "encrypted": "Encrypted",
+    "plain": "Not encrypted",
+    "doh": "DNS over HTTPS",
+    "dohHint": "Asks inside HTTPS, so the network on the way cannot read or change the answers.",
+    "answer": "Answer users' own DNS",
+    "answerHint": "DNS that a user's phone sends to any address is answered by this one too.",
+    "applyNote": "Applying restarts Xray on this server; open connections drop for a moment.",
+    "apply": "Test and apply",
+    "applying": "Testing…",
+    "saved": "DNS changed: {server}",
+    "pick": "Choose a DNS",
+    "pickHint": "Measured from: {server}. The fastest is on top.",
+    "test": "Test all again",
+    "testing": "Testing…",
+    "kind": {
+      "label": "Kind of DNS",
+      "all": "All",
+      "none": "No filter",
+      "ads": "No ads",
+      "family": "Family",
+      "security": "Blocks malware",
+      "own": "Your own"
+    },
+    "reason": {
+      "noAnswer": "No answer",
+      "closed": "Closed here",
+      "changed": "Answers are changed"
+    },
+    "plainDns": "Plain",
+    "overHttps": "HTTPS",
+    "main": "Main",
+    "backup": "Backup",
+    "weaker": "This blocks different things than the main DNS, so as a backup it would open what the main one blocks.",
+    "own": "Your own address",
+    "add": "Add"
   }
 }

@@ -230,6 +230,7 @@ func run(root, outDir string) error {
 				"OnlinePeak", "OnlinePeaks",
 				"SiteCheckPath", "SiteCheckColumn", "SiteCheckState",
 				"GamePlace", "GameTestColumn", "GameTestState",
+				"DNSServer", "DNSPage", "DNSState",
 			),
 			AliasAllow: setOf("ProcessState"),
 		},
@@ -282,6 +283,10 @@ func run(root, outDir string) error {
 		{
 			Path:        resolveRel(root, "internal/sitecheck"),
 			StructAllow: setOf("Site", "SiteResult"),
+		},
+		{
+			Path:        resolveRel(root, "internal/dnspick"),
+			StructAllow: setOf("Provider", "Choice", "Speed"),
 		},
 		{
 			Path:        resolveRel(root, "internal/gametest"),

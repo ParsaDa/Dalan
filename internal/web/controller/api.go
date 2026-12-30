@@ -169,6 +169,9 @@ var nodeAdminScopeAllow = map[string]map[string]struct{}{
 	"/tunnels/engine/releases": {http.MethodPost: {}},
 	"/sites/check/run":         {http.MethodPost: {}},
 	"/sites/game/run":          {http.MethodPost: {}},
+	"/dns/state":               {http.MethodGet: {}},
+	"/dns/test":                {http.MethodPost: {}},
+	"/dns/choose":              {http.MethodPost: {}},
 }
 
 func scopeAllows(allow map[string]map[string]struct{}, path, method string) bool {
@@ -283,6 +286,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	NewTorController(api.Group("/tor"))
 	// Sites API — which services open from where
 	NewSitesController(api.Group("/sites"))
+	NewDNSController(api.Group("/dns"))
 	NewCertificateController(api.Group("/certificates"))
 	NewEnrolmentController(api.Group("/enrolments"), g)
 

@@ -115,7 +115,8 @@
     "health": "Server health",
     "certificates": "Certificates",
     "themes": "Themes",
-    "services": "Services"
+    "services": "Services",
+    "dns": "DNS"
   },
   "pages": {
     "login": {
@@ -4667,5 +4668,53 @@
         "bad": "Not for matches"
       }
     }
+  },
+  "dns": {
+    "sub": "DNS yang dipakai tiap server untuk membuka situs bagi pengguna Anda.",
+    "server": "Server",
+    "now": "DNS yang dipakai",
+    "turnOff": "Berhenti memakai",
+    "user": "Pengguna",
+    "off": "DNS milik server",
+    "offHint": "Belum ada yang dipilih, jadi server ini memakai DNS sistemnya. Pilih satu di bawah untuk mengubahnya.",
+    "backupIs": "Jika berhenti menjawab, {name} menggantikannya.",
+    "noBackup": "Tidak ada cadangan. Pilih satu di bawah agar situs tetap terbuka jika DNS ini berhenti menjawab.",
+    "manual": "Ada juga server yang ditulis manual di bagian DNS konfigurasi Xray; memilih DNS di sini menggantikannya.",
+    "manualReplaced": "Dipakai sebagai ganti server yang ditulis manual di konfigurasi Xray.",
+    "encrypted": "Terenkripsi",
+    "plain": "Tidak terenkripsi",
+    "doh": "DNS lewat HTTPS",
+    "dohHint": "Bertanya di dalam HTTPS, sehingga jaringan di jalan tidak bisa membaca atau mengubah jawaban.",
+    "answer": "Jawab DNS milik pengguna",
+    "answerHint": "DNS yang dikirim ponsel pengguna ke alamat mana pun juga dijawab oleh DNS ini.",
+    "applyNote": "Menerapkan akan memulai ulang Xray di server ini; koneksi terbuka terputus sebentar.",
+    "apply": "Uji dan terapkan",
+    "applying": "Menguji…",
+    "saved": "DNS {server} telah diubah",
+    "pick": "Pilih DNS",
+    "pickHint": "Waktu diukur dari {server}. Yang tercepat di atas.",
+    "test": "Uji semua lagi",
+    "testing": "Menguji…",
+    "kind": {
+      "label": "Jenis DNS",
+      "all": "Semua",
+      "none": "Tanpa filter",
+      "ads": "Tanpa iklan",
+      "family": "Keluarga",
+      "security": "Memblokir malware",
+      "own": "Milik Anda"
+    },
+    "reason": {
+      "noAnswer": "Tidak ada jawaban",
+      "closed": "Tertutup di sini",
+      "changed": "Jawaban diubah"
+    },
+    "plainDns": "Biasa",
+    "overHttps": "HTTPS",
+    "main": "Utama",
+    "backup": "Cadangan",
+    "weaker": "Ini memblokir hal yang berbeda dari DNS utama, jadi sebagai cadangan akan membuka yang diblokir DNS utama.",
+    "own": "Alamat Anda sendiri",
+    "add": "Tambah"
   }
 }

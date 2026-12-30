@@ -110,6 +110,7 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
     'chatgpt',
     'blocked',
   ],
+  '/dns': ['dns', 'doh', 'resolver', 'adguard', 'cloudflare', 'ads', 'family'],
   '/activity': ['activity', 'audit log', 'history', 'who changed', 'events'],
   '/logs': ['logs', 'log', 'errors', 'access log', 'journal'],
   '/health': ['health', 'doctor', 'check', 'root', 'af_packet', 'tun', 'engines', 'install'],

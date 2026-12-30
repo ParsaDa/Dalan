@@ -12,6 +12,8 @@ Dalan's own tunnel, downloads that skip the Iran server, a five-minute game test
 
 - **Games and calls through a tunnel.** Tunnels now carry the UDP of users, on every engine. Before, a tunnel that works as an outbound turned it away, so a match could not run through it. Each tunnel switches by itself within a minute after both servers run 0.9.0, and its open connections reconnect once.
 
+- **DNS, a page of its own.** Choose the DNS each server uses to open sites: 20 known ones, among them no-ads, family and anti-malware, or an address of your own, with a backup. Every server measures them itself, over plain DNS and over HTTPS, and shows which are closed there. It can also answer the DNS that users' phones send to any address. A DNS that does not answer from a server is refused, so nobody loses internet. Until you choose one, nothing changes.
+
 ## Removed
 
 - **The report of the sites each client opened.** The upgrade deletes the records it kept.
@@ -27,11 +29,12 @@ Dalan's own tunnel, downloads that skip the Iran server, a five-minute game test
 - UDP inside a tunnel travels in a reliable stream, so a packet lost on the way shows up as a short delay, not as a loss. On a bad line a direct route can still feel better in a match; the game test compares them.
 - QUIC (UDP port 443) is still turned away at the exit server, so browsers use TCP, which is faster inside a tunnel.
 - A match can run on an address that is not in the list. The list comes from matches we recorded.
+- Changing the DNS restarts Xray on that server, so open connections drop for a moment.
 
 ## Not included
 
-- The new texts of this version are in Persian and English; the other languages show them in English.
+- The new texts of this version are in Persian and English; the other languages show them in English, except on the DNS page, which has all 14.
 
 ## Tested
 
-Automated tests, plus two real panels on a simulated line between two servers: the Dalan Tunnel, a direct download of 50 MB with a real client, its port closed and opened again, and the game test. The engine of the Dalan Tunnel also ran on two real servers. Direct download has not run across a real filtered link yet.
+Automated tests, plus two real panels on a simulated line between two servers: the Dalan Tunnel, a direct download of 50 MB with a real client, its port closed and opened again, the game test, and a DNS chosen for the server abroad from the main panel. The engine of the Dalan Tunnel also ran on two real servers. Direct download has not run across a real filtered link yet.

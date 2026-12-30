@@ -711,6 +711,14 @@ export const CertificateUseSchema = z.object({
 });
 export type CertificateUse = z.infer<typeof CertificateUseSchema>;
 
+export const ChoiceSchema = z.object({
+  answer: z.boolean(),
+  backup: z.string(),
+  doh: z.boolean(),
+  main: z.string(),
+});
+export type Choice = z.infer<typeof ChoiceSchema>;
+
 export const ClientSchema = z.object({
   adTag: z.string().optional(),
   allowedIPs: z.array(z.string()).optional(),
@@ -982,6 +990,24 @@ export const CurrentUserSchema = z.object({
   username: z.string(),
 });
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
+
+export const DNSPageSchema = z.object({
+  providers: z.array(z.lazy(() => ProviderSchema)),
+  servers: z.array(z.lazy(() => DNSServerSchema)),
+});
+export type DNSPage = z.infer<typeof DNSPageSchema>;
+
+export const DNSServerSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+});
+export type DNSServer = z.infer<typeof DNSServerSchema>;
+
+export const DNSStateSchema = z.object({
+  choice: z.lazy(() => ChoiceSchema),
+  manual: z.boolean(),
+});
+export type DNSState = z.infer<typeof DNSStateSchema>;
 
 export const DalanPortChoicesSchema = z.object({
   https: z.array(z.lazy(() => PortChoiceSchema)),
@@ -2146,6 +2172,15 @@ export const ProbeResultUISchema = z.object({
 });
 export type ProbeResultUI = z.infer<typeof ProbeResultUISchema>;
 
+export const ProviderSchema = z.object({
+  doh: z.string(),
+  id: z.string(),
+  kind: z.string(),
+  name: z.string(),
+  plain: z.array(z.string()),
+});
+export type Provider = z.infer<typeof ProviderSchema>;
+
 export const ReadinessSchema = z.object({
   blockers: z.array(z.lazy(() => BlockerSchema)),
   installCommand: z.string(),
@@ -2349,6 +2384,15 @@ export const SiteResultSchema = z.object({
   status: z.string(),
 });
 export type SiteResult = z.infer<typeof SiteResultSchema>;
+
+export const SpeedSchema = z.object({
+  dohMs: z.number(),
+  dohReason: z.string(),
+  id: z.string(),
+  plainMs: z.number(),
+  plainReason: z.string(),
+});
+export type Speed = z.infer<typeof SpeedSchema>;
 
 export const SpeedtestOverviewSchema = z.object({
   last: z.lazy(() => SpeedtestResultSchema).nullable().optional(),

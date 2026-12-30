@@ -718,6 +718,12 @@ export const EXAMPLES: Record<string, unknown> = {
     "kind": "inbound",
     "name": "Germany"
   },
+  "Choice": {
+    "answer": true,
+    "backup": "google",
+    "doh": true,
+    "main": "cloudflare"
+  },
   "Client": {
     "adTag": "0123456789abcdef0123456789abcdef",
     "allowedIPs": [
@@ -1064,6 +1070,39 @@ export const EXAMPLES: Record<string, unknown> = {
   },
   "CurrentUser": {
     "username": "admin"
+  },
+  "DNSPage": {
+    "providers": [
+      {
+        "doh": "https://cloudflare-dns.com/dns-query",
+        "id": "cloudflare",
+        "kind": "none",
+        "name": "Cloudflare",
+        "plain": [
+          "1.1.1.1",
+          "1.0.0.1"
+        ]
+      }
+    ],
+    "servers": [
+      {
+        "key": "node:2",
+        "name": "Frankfurt"
+      }
+    ]
+  },
+  "DNSServer": {
+    "key": "node:2",
+    "name": "Frankfurt"
+  },
+  "DNSState": {
+    "choice": {
+      "answer": true,
+      "backup": "google",
+      "doh": true,
+      "main": "cloudflare"
+    },
+    "manual": false
   },
   "DalanPortChoices": {
     "https": [
@@ -2481,6 +2520,16 @@ export const EXAMPLES: Record<string, unknown> = {
     "xrayState": "",
     "xrayVersion": "25.10.31"
   },
+  "Provider": {
+    "doh": "https://cloudflare-dns.com/dns-query",
+    "id": "cloudflare",
+    "kind": "none",
+    "name": "Cloudflare",
+    "plain": [
+      "1.1.1.1",
+      "1.0.0.1"
+    ]
+  },
   "Readiness": {
     "blockers": [
       {
@@ -2737,6 +2786,13 @@ export const EXAMPLES: Record<string, unknown> = {
     "pingMs": 96.4,
     "reason": "country",
     "status": "refused"
+  },
+  "Speed": {
+    "dohMs": 12.1,
+    "dohReason": "",
+    "id": "cloudflare",
+    "plainMs": 9.4,
+    "plainReason": ""
   },
   "SpeedtestOverview": {
     "last": null,

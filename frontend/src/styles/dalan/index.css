@@ -11,6 +11,7 @@
 @import './corridor.css';
 @import './themes-page.css';
 @import './services.css';
+@import './dns.css';
 
 body {
   font-family: var(--dl-font);

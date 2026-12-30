@@ -1060,6 +1060,14 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 		injectNodeEgresses(xrayConfig, nodes)
 	}
 
+	// Last, so that every exit and every rule above is there to follow the chosen DNS.
+	if err := injectServerDNS(db, xrayConfig); err != nil {
+		if requireComplete {
+			return nil, err
+		}
+		logger.Warning("the chosen DNS is not applied:", err)
+	}
+
 	xrayConfig.RouterConfig = dropRefusedScript(xrayConfig.RouterConfig, "routing", routingScriptRefused)
 	xrayConfig.DNSConfig = dropRefusedScript(xrayConfig.DNSConfig, "dns", dnsScriptRefused)
 	if excludedClients > 0 {

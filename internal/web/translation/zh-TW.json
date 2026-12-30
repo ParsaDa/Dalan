@@ -115,7 +115,8 @@
     "health": "Server health",
     "certificates": "Certificates",
     "themes": "Themes",
-    "services": "Services"
+    "services": "Services",
+    "dns": "DNS"
   },
   "pages": {
     "login": {
@@ -4667,5 +4668,53 @@
         "bad": "Not for matches"
       }
     }
+  },
+  "dns": {
+    "sub": "每台伺服器為使用者開啟網站時使用的 DNS。",
+    "server": "伺服器",
+    "now": "使用中的 DNS",
+    "turnOff": "停止使用",
+    "user": "使用者",
+    "off": "伺服器自己的 DNS",
+    "offHint": "還沒有選擇，這台伺服器使用系統的 DNS。要變更，請在下方選擇。",
+    "backupIs": "如果它不再回應，由 {name} 接替。",
+    "noBackup": "沒有備用。請在下方選一個，這樣目前的 DNS 停止回應時網站仍能開啟。",
+    "manual": "Xray 設定的 DNS 部分也有手動填寫的伺服器；在這裡選擇 DNS 會取代它們。",
+    "manualReplaced": "它會取代 Xray 設定中手動填寫的伺服器。",
+    "encrypted": "已加密",
+    "plain": "未加密",
+    "doh": "DNS over HTTPS",
+    "dohHint": "在 HTTPS 內查詢，途中的網路無法讀取或變更結果。",
+    "answer": "回應使用者自己的 DNS",
+    "answerHint": "使用者手機傳往任何位址的 DNS 也由它回應。",
+    "applyNote": "套用時會重新啟動這台伺服器上的 Xray，已有連線會短暫中斷。",
+    "apply": "測試並套用",
+    "applying": "測試中…",
+    "saved": "{server} 的 DNS 已變更",
+    "pick": "選擇 DNS",
+    "pickHint": "時間從 {server} 測得，最快的在最上面。",
+    "test": "重新測試全部",
+    "testing": "測試中…",
+    "kind": {
+      "label": "DNS 類型",
+      "all": "全部",
+      "none": "無過濾",
+      "ads": "無廣告",
+      "family": "家庭",
+      "security": "攔截惡意軟體",
+      "own": "自訂"
+    },
+    "reason": {
+      "noAnswer": "無回應",
+      "closed": "此處不通",
+      "changed": "結果被竄改"
+    },
+    "plainDns": "一般",
+    "overHttps": "HTTPS",
+    "main": "主要",
+    "backup": "備用",
+    "weaker": "它攔截的內容與主要 DNS 不同，作為備用會開啟主要 DNS 攔截的內容。",
+    "own": "自己的位址",
+    "add": "新增"
   }
 }

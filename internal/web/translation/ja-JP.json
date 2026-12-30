@@ -115,7 +115,8 @@
     "health": "Server health",
     "certificates": "Certificates",
     "themes": "Themes",
-    "services": "Services"
+    "services": "Services",
+    "dns": "DNS"
   },
   "pages": {
     "login": {
@@ -4667,5 +4668,53 @@
         "bad": "Not for matches"
       }
     }
+  },
+  "dns": {
+    "sub": "各サーバーがユーザーのサイトを開くために使う DNS です。",
+    "server": "サーバー",
+    "now": "使用中の DNS",
+    "turnOff": "使用をやめる",
+    "user": "ユーザー",
+    "off": "サーバー自身の DNS",
+    "offHint": "何も選ばれていないため、このサーバーはシステムの DNS を使います。変えるには下から選んでください。",
+    "backupIs": "応答しなくなると {name} が代わります。",
+    "noBackup": "予備がありません。この DNS が止まってもサイトが開くように、下から選んでください。",
+    "manual": "Xray 設定の DNS にも手動で書かれたサーバーがあります。ここで DNS を選ぶとそれらに代わります。",
+    "manualReplaced": "Xray 設定に手動で書かれたサーバーの代わりに使われます。",
+    "encrypted": "暗号化",
+    "plain": "暗号化なし",
+    "doh": "DNS over HTTPS",
+    "dohHint": "HTTPS の中で問い合わせるため、途中のネットワークは応答を読んだり変えたりできません。",
+    "answer": "ユーザー自身の DNS に応答",
+    "answerHint": "ユーザーの端末がどのアドレスに送った DNS にも、この DNS が応答します。",
+    "applyNote": "適用するとこのサーバーの Xray が再起動し、接続が一瞬切れます。",
+    "apply": "テストして適用",
+    "applying": "テスト中…",
+    "saved": "{server} の DNS を変更しました",
+    "pick": "DNS を選ぶ",
+    "pickHint": "時間は {server} から測っています。最速が一番上です。",
+    "test": "すべて再テスト",
+    "testing": "テスト中…",
+    "kind": {
+      "label": "DNS の種類",
+      "all": "すべて",
+      "none": "フィルターなし",
+      "ads": "広告なし",
+      "family": "ファミリー",
+      "security": "マルウェアをブロック",
+      "own": "自分の"
+    },
+    "reason": {
+      "noAnswer": "応答なし",
+      "closed": "ここでは閉じています",
+      "changed": "応答が書き換えられます"
+    },
+    "plainDns": "通常",
+    "overHttps": "HTTPS",
+    "main": "メイン",
+    "backup": "予備",
+    "weaker": "メインの DNS とブロック対象が違うため、予備にするとメインがブロックしたものを開いてしまいます。",
+    "own": "自分のアドレス",
+    "add": "追加"
   }
 }
