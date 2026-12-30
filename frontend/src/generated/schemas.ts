@@ -8947,12 +8947,18 @@ export const SCHEMAS: Record<string, unknown> = {
       "name": {
         "example": "ChatGPT",
         "type": "string"
+      },
+      "pingOnly": {
+        "description": "PingOnly marks a server that is only pinged, so it says nothing about what opens.",
+        "example": false,
+        "type": "boolean"
       }
     },
     "required": [
       "category",
       "id",
-      "name"
+      "name",
+      "pingOnly"
     ],
     "type": "object"
   },

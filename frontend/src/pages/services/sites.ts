@@ -2,15 +2,16 @@ import type { TFunction } from 'i18next';
 
 import type { SiteCheckColumn, SiteCheckPath, SiteResult } from '@/generated/zod';
 
-export type Outcome = 'ok' | 'warn' | 'bad';
+export type Outcome = 'ok' | 'warn' | 'bad' | 'off';
 
-export const CATEGORIES = ['games', 'ai', 'media', 'social', 'tools', 'custom'] as const;
+export const CATEGORIES = ['games', 'matches', 'ai', 'media', 'social', 'tools', 'custom'] as const;
 
 const TONE: Record<string, Outcome> = {
   open: 'ok',
   partial: 'warn',
   refused: 'bad',
   closed: 'bad',
+  unknown: 'off',
 };
 
 export function toneOf(result: SiteResult): Outcome {
@@ -19,6 +20,14 @@ export function toneOf(result: SiteResult): Outcome {
 
 export function resultsOf(column: SiteCheckColumn): Map<string, SiteResult> {
   return new Map(column.results.map((r) => [r.id, r]));
+}
+
+/** A path without the servers that are only pinged, which say nothing about what opens over it. */
+export function openingOf(column: SiteCheckColumn, pinged: ReadonlySet<string>): SiteCheckColumn {
+  return {
+    ...column,
+    results: column.results.filter((r) => !pinged.has(r.id)),
+  };
 }
 
 export function pathName(t: TFunction, path: SiteCheckPath): string {

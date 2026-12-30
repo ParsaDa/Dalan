@@ -4510,7 +4510,7 @@
     "start": "Start test",
     "stop": "Stop",
     "addresses": "My addresses",
-    "addressesHint": "One site or game server per line, with a port if it needs one. They are tested with the rest.",
+    "addressesHint": "One site or game server per line, with a port if it needs one. An IP address without a port is only pinged, like a match server. They are tested with the rest.",
     "byPath": "Results by path",
     "best": "Best",
     "openOf": "{open} of {total} open",
@@ -4530,13 +4530,15 @@
       "media": "Video and music",
       "social": "Social and chat",
       "tools": "Work and tools",
-      "custom": "My addresses"
+      "custom": "My addresses",
+      "matches": "Match servers"
     },
     "status": {
       "open": "Opens",
       "partial": "Opens partly",
       "refused": "Refused",
-      "closed": "Does not open"
+      "closed": "Does not open",
+      "unknown": "Not measured"
     },
     "reason": {
       "country": "Country blocked",
@@ -4549,7 +4551,9 @@
       "cert": "Wrong certificate",
       "siteError": "Site error",
       "unreachable": "Unreachable",
-      "unknown": "Failed"
+      "unknown": "Failed",
+      "noPing": "No ping answer",
+      "exitOld": "Update the exit"
     },
     "reasonLong": {
       "country": "The service does not serve this path's country. Try an exit in another country.",
@@ -4561,10 +4565,14 @@
       "connRefused": "The address answered, but does not take connections on this port.",
       "cert": "Something else answered in place of the service, with a certificate that is not its own.",
       "siteError": "The service was reached, but answered with an error of its own.",
-      "unknown": "The test did not get through."
+      "unknown": "The test did not get through.",
+      "noPing": "None of its addresses answered a ping. The game itself may still work.",
+      "exitOld": "The exit server of this tunnel runs an older Dalan, which cannot ping match servers. Update it and test again."
     },
     "notTested": "Not tested",
     "gamesPing": "Games ping: {n} ms",
-    "path": "Path"
+    "path": "Path",
+    "answersPing": "Answers ping",
+    "matchPingNote": "These are servers that real matches ran on. A ping through a tunnel is the way to its exit server plus the ping from there to the match server. The game can use another address next time; you can add it under My addresses."
   }
 }

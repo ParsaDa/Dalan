@@ -35,8 +35,19 @@ const state: SiteCheckState = {
     { key: 'node:2', kind: 'node', name: 'Amsterdam' },
   ],
   sites: [
-    { id: 'codm', name: 'Call of Duty Mobile', category: 'games' },
-    { id: 'youtube', name: 'YouTube', category: 'media' },
+    {
+      id: 'codm',
+      name: 'Call of Duty Mobile',
+      category: 'games',
+      pingOnly: false,
+    },
+    { id: 'youtube', name: 'YouTube', category: 'media', pingOnly: false },
+    {
+      id: 'codm-de',
+      name: 'CODM Germany',
+      category: 'matches',
+      pingOnly: true,
+    },
   ],
   columns: [
     {
@@ -44,16 +55,26 @@ const state: SiteCheckState = {
       kind: 'direct',
       name: '',
       error: '',
-      results: [result('codm', 180), closed('youtube', 'other')],
+      results: [result('codm', 180), closed('youtube', 'other'), result('codm-de', 61)],
     },
     {
       key: 'tunnel:1',
       kind: 'tunnel',
       name: 'de-main',
       error: '',
-      results: [result('codm', 23), result('youtube', 25)],
+      results: [
+        result('codm', 23),
+        result('youtube', 25),
+        result('codm-de', 0, { status: 'unknown', reason: 'exitOld' }),
+      ],
     },
-    { key: 'node:2', kind: 'node', name: 'Amsterdam', error: 'connection refused', results: [] },
+    {
+      key: 'node:2',
+      kind: 'node',
+      name: 'Amsterdam',
+      error: 'connection refused',
+      results: [],
+    },
   ],
 };
 
@@ -90,6 +111,18 @@ describe('Services page', () => {
     expect(within(youtube).getByText('Failed')).toBeTruthy();
     expect(screen.queryByRole('columnheader', { name: 'Amsterdam' })).toBeNull();
     expect(screen.getByText('connection refused')).toBeTruthy();
+  });
+
+  it('pings the match servers without counting them as services that open or fail', async () => {
+    open('/services');
+    const match = (await screen.findByText('CODM Germany')).closest('tr') as HTMLElement;
+    expect(within(match).getByText('61 ms')).toBeTruthy();
+    expect(within(match).getByText('Update the exit').closest('.svc')?.className).toBe('svc off');
+    expect(screen.getByText('1 of 2 open')).toBeTruthy();
+    expect(screen.getByText('2 of 2 open')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Problems/ }));
+    expect(screen.queryByText('CODM Germany')).toBeNull();
+    expect(screen.getByText('YouTube')).toBeTruthy();
   });
 
   it('tests only over the paths left on', async () => {

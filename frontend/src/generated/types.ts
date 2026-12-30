@@ -8,6 +8,7 @@ export type GeoKind = string;
 export type MasterClientCertProvider = unknown;
 export type MasterGuidProvider = unknown;
 export type OnlineAPISupport = number;
+export type PingFunc = unknown;
 export type ProcessState = string;
 export type Protocol = string;
 export type ReplicaRetireConflict = string;
@@ -2027,6 +2028,7 @@ export interface Site {
   category: string;
   id: string;
   name: string;
+  pingOnly: boolean;
 }
 
 export interface SiteCheckColumn {

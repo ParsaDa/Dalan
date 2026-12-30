@@ -27,6 +27,9 @@ export type MasterGuidProvider = z.infer<typeof MasterGuidProviderSchema>;
 export const OnlineAPISupportSchema = z.number().int();
 export type OnlineAPISupport = z.infer<typeof OnlineAPISupportSchema>;
 
+export const PingFuncSchema = z.unknown();
+export type PingFunc = z.infer<typeof PingFuncSchema>;
+
 export const ProcessStateSchema = z.string();
 export type ProcessState = z.infer<typeof ProcessStateSchema>;
 
@@ -2207,6 +2210,7 @@ export const SiteSchema = z.object({
   category: z.string(),
   id: z.string(),
   name: z.string(),
+  pingOnly: z.boolean(),
 });
 export type Site = z.infer<typeof SiteSchema>;
 

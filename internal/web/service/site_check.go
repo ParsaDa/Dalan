@@ -263,6 +263,10 @@ func (s *SiteCheckService) run(ctx context.Context, cancel context.CancelFunc, p
 	}
 }
 
+func ownInternet() sitecheck.Path {
+	return sitecheck.Path{Dial: (&net.Dialer{}).DialContext, Ping: sitecheck.PingHere}
+}
+
 func (s *SiteCheckService) runPath(ctx context.Context, p SiteCheckPath, custom []string, add func(...sitecheck.SiteResult)) error {
 	_, ref, _ := strings.Cut(p.Key, ":")
 	switch p.Kind {
@@ -277,19 +281,19 @@ func (s *SiteCheckService) runPath(ctx context.Context, p SiteCheckPath, custom 
 		if err != nil {
 			return err
 		}
-		dial, err := s.tunnels.SpeedtestDial(id)
+		dial, linkAddr, err := s.tunnels.SpeedtestLink(id)
 		if err != nil {
 			return err
 		}
-		sitecheck.Run(ctx, dial, siteList(custom), func(r sitecheck.SiteResult) { add(r) })
+		sitecheck.Run(ctx, sitecheck.Through(dial, linkAddr), siteList(custom), func(r sitecheck.SiteResult) { add(r) })
 	case SitePathReverse:
-		dial, _, err := s.tunnels.SpeedtestReverse(ref)
+		dial, linkAddr, err := s.tunnels.SpeedtestReverse(ref)
 		if err != nil {
 			return err
 		}
-		sitecheck.Run(ctx, dial, siteList(custom), func(r sitecheck.SiteResult) { add(r) })
+		sitecheck.Run(ctx, sitecheck.Through(dial, linkAddr), siteList(custom), func(r sitecheck.SiteResult) { add(r) })
 	default:
-		sitecheck.Run(ctx, (&net.Dialer{}).DialContext, siteList(custom), func(r sitecheck.SiteResult) { add(r) })
+		sitecheck.Run(ctx, ownInternet(), siteList(custom), func(r sitecheck.SiteResult) { add(r) })
 	}
 	return nil
 }
@@ -351,7 +355,7 @@ func (s *SiteCheckService) CheckHere(ctx context.Context, request runtime.SiteCh
 	}
 	var mu sync.Mutex
 	results := []sitecheck.SiteResult{}
-	sitecheck.Run(ctx, (&net.Dialer{}).DialContext, sites, func(r sitecheck.SiteResult) {
+	sitecheck.Run(ctx, ownInternet(), sites, func(r sitecheck.SiteResult) {
 		mu.Lock()
 		defer mu.Unlock()
 		results = append(results, r)

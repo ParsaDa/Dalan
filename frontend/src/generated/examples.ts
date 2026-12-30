@@ -2505,7 +2505,8 @@ export const EXAMPLES: Record<string, unknown> = {
   "Site": {
     "category": "ai",
     "id": "chatgpt",
-    "name": "ChatGPT"
+    "name": "ChatGPT",
+    "pingOnly": false
   },
   "SiteCheckColumn": {
     "error": "",
@@ -2567,7 +2568,8 @@ export const EXAMPLES: Record<string, unknown> = {
       {
         "category": "ai",
         "id": "chatgpt",
-        "name": "ChatGPT"
+        "name": "ChatGPT",
+        "pingOnly": false
       }
     ],
     "startedAt": 1763600000

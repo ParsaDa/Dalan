@@ -23,6 +23,8 @@ const (
 	StatusPartial = "partial"
 	StatusRefused = "refused"
 	StatusClosed  = "closed"
+	// StatusUnknown is a ping that got no answer, which happens to servers that work.
+	StatusUnknown = "unknown"
 
 	ReasonCountry   = "country"
 	ReasonForbidden = "forbidden"
@@ -33,6 +35,8 @@ const (
 	ReasonRefused   = "connRefused"
 	ReasonCert      = "cert"
 	ReasonSiteError = "siteError"
+	ReasonNoPing    = "noPing"
+	ReasonExitOld   = "exitOld"
 	ReasonOther     = "other"
 
 	targetTimeout = 8 * time.Second
@@ -68,6 +72,9 @@ type DialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 // Custom turns an address the admin typed into a site of the list.
 func Custom(address string) (Site, error) {
 	address = strings.ToLower(strings.TrimSpace(address))
+	if ip, err := netip.ParseAddr(address); err == nil && ip.Is4() {
+		return Site{Id: "custom:" + address, Name: address, Category: CategoryCustom, PingOnly: true, pings: []netip.Addr{ip}}, nil
+	}
 	raw := address
 	if !strings.Contains(raw, "://") {
 		raw = "https://" + raw
@@ -84,8 +91,8 @@ func Custom(address string) (Site, error) {
 	return Site{Id: "custom:" + name, Name: name, Category: CategoryCustom, targets: []string{u.String()}, anyProtocol: u.Port() != ""}, nil
 }
 
-// Run checks every site over dial, a few at a time, and hands each result over as it arrives.
-func Run(ctx context.Context, dial DialFunc, sites []Site, done func(SiteResult)) {
+// Run checks every site over the path, a few at a time, and hands each result over as it arrives.
+func Run(ctx context.Context, path Path, sites []Site, done func(SiteResult)) {
 	slots := make(chan struct{}, parallel)
 	var wg sync.WaitGroup
 	for _, site := range sites {
@@ -97,7 +104,7 @@ func Run(ctx context.Context, dial DialFunc, sites []Site, done func(SiteResult)
 		}
 		wg.Go(func() {
 			defer func() { <-slots }()
-			result := check(ctx, dial, site)
+			result := check(ctx, path, site)
 			if ctx.Err() == nil {
 				done(result)
 			}
@@ -111,11 +118,14 @@ type answer struct {
 }
 
 // check asks every target at once. The service counts by its first target; an app host that fails makes it partial.
-func check(ctx context.Context, dial DialFunc, site Site) SiteResult {
+func check(ctx context.Context, path Path, site Site) SiteResult {
+	if site.PingOnly {
+		return pingOnly(ctx, path, site)
+	}
 	answers := make([]answer, len(site.targets))
 	var wg sync.WaitGroup
 	for i, target := range site.targets {
-		wg.Go(func() { answers[i] = ask(ctx, dial, site, target) })
+		wg.Go(func() { answers[i] = ask(ctx, path.Dial, site, target) })
 	}
 	wg.Wait()
 	pick := answers[0]
@@ -129,7 +139,7 @@ func check(ctx context.Context, dial DialFunc, site Site) SiteResult {
 	}
 	r := SiteResult{Id: site.Id, Status: pick.status, Reason: pick.reason, Host: pick.host, Detail: pick.detail}
 	if answers[0].status != StatusClosed {
-		measurePing(ctx, dial, site, &r)
+		measurePing(ctx, path.Dial, site, &r)
 	}
 	return r
 }

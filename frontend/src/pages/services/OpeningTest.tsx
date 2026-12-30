@@ -18,6 +18,7 @@ import {
   fastestPath,
   gamePing,
   openCount,
+  openingOf,
   pathName,
   reasonKey,
   resultsOf,
@@ -29,6 +30,13 @@ const PATH_ICON = {
   node: 'nodes',
   tunnel: 'tunnel',
   reverse: 'tunnel',
+} as const;
+
+const TONE_ICON = {
+  ok: 'okc',
+  warn: 'alert',
+  bad: 'offc',
+  off: 'info',
 } as const;
 
 type Filter = 'all' | 'problems' | (typeof CATEGORIES)[number];
@@ -45,14 +53,18 @@ function Cell({ result, fastest }: { result?: SiteResult; fastest: boolean }) {
   const reason = result.reason && t(`services.reason.${reasonKey(result.reason)}`);
   return (
     <span className={`svc ${tone}`} data-status={result.status}>
-      <Icon name={tone === 'ok' ? 'okc' : tone === 'warn' ? 'alert' : 'offc'} size={16} />
+      <Icon name={TONE_ICON[tone]} size={16} />
       <span>
         {result.pingMs > 0 && tone !== 'bad' ? (
           <b className={`num${fastest ? ' acc' : ''}`}>
-            <bdi>{t('tunnels.ms', { n: dec(result.pingMs, result.pingMs < 10 ? 1 : 0) })}</bdi>
+            <bdi>
+              {t('tunnels.ms', {
+                n: dec(result.pingMs, result.pingMs < 10 ? 1 : 0),
+              })}
+            </bdi>
           </b>
         ) : (
-          tone !== 'bad' && <b>{t(`services.status.${result.status}`)}</b>
+          (tone === 'ok' || tone === 'warn') && <b>{t(`services.status.${result.status}`)}</b>
         )}
         {reason && <small>{reason}</small>}
       </span>
@@ -92,7 +104,13 @@ function ServiceDetails({
               <div className="f1 col" style={{ gap: 4, minWidth: 0 }}>
                 <div className="row wrap" style={{ gap: 8 }}>
                   <b>{pathName(t, c)}</b>
-                  <Pill status={toneOf(r)}>{t(`services.status.${r.status}`)}</Pill>
+                  <Pill status={toneOf(r)}>
+                    {t(
+                      site.pingOnly && r.status === 'open'
+                        ? 'services.answersPing'
+                        : `services.status.${r.status}`,
+                    )}
+                  </Pill>
                 </div>
                 {r.reason && <span>{t(`services.reasonLong.${reasonKey(r.reason)}`)}</span>}
                 {r.pingMs > 0 && (
@@ -118,9 +136,9 @@ function ServiceDetails({
           );
         })}
       </div>
-      {site.category === 'games' && (
+      {(site.category === 'games' || site.category === 'matches') && (
         <p className="mut" style={{ margin: 0, fontSize: 13 }}>
-          {t('services.gamePingNote')}
+          {t(site.category === 'games' ? 'services.gamePingNote' : 'services.matchPingNote')}
         </p>
       )}
     </Modal>
@@ -166,7 +184,7 @@ function AddressForm({ custom, onClose }: { custom: readonly string[]; onClose: 
           dir="ltr"
           rows={7}
           value={text}
-          placeholder={'example.com\ngame.example.com:8443'}
+          placeholder={'example.com\ngame.example.com:8443\n162.62.62.152'}
           onChange={(e) => setText(e.target.value)}
         />
       </label>
@@ -207,7 +225,10 @@ function PathSummary({
       ) : (
         <>
           <span className="num mut" style={{ fontSize: 12 }}>
-            {t('services.openOf', { open: int(openCount(column)), total: int(total) })}
+            {t('services.openOf', {
+              open: int(openCount(column)),
+              total: int(total),
+            })}
           </span>
           {Number.isFinite(ping) && (
             <span className="num">{t('services.gamesPing', { n: int(ping) })}</span>
@@ -239,12 +260,14 @@ function Results({ state }: { state: SiteCheckState }) {
   const hasProblem = (s: Site) =>
     byColumn.some((c) => {
       const r = c.get(s.id);
-      return r !== undefined && toneOf(r) !== 'ok';
+      return r !== undefined && ['warn', 'bad'].includes(toneOf(r));
     });
   const matches = (s: Site, f: Filter) =>
     f === 'all' || (f === 'problems' ? hasProblem(s) : s.category === f);
   const filters: Filter[] = ['all', 'problems', ...CATEGORIES];
-  const best = state.running ? '' : bestPath(columns, games);
+  const pinged = useMemo(() => new Set(sites.filter((s) => s.pingOnly).map((s) => s.id)), [sites]);
+  const opening = state.columns.map((c) => openingOf(c, pinged));
+  const best = state.running ? '' : bestPath(opening, games);
   const shownColumns = phone
     ? [
         Math.max(
@@ -270,11 +293,11 @@ function Results({ state }: { state: SiteCheckState }) {
           </>
         )}
         <div className="svc-paths">
-          {state.columns.map((c) => (
+          {opening.map((c) => (
             <PathSummary
               key={c.key}
               column={c}
-              total={tested.length}
+              total={tested.filter((s) => !s.pingOnly).length}
               best={c.key === best}
               games={games}
             />
@@ -298,7 +321,10 @@ function Results({ state }: { state: SiteCheckState }) {
             label={t('services.path')}
             value={columns[shownColumns[0]].key}
             onChange={setPhonePath}
-            options={columns.map((c) => ({ value: c.key, label: pathName(t, c) }))}
+            options={columns.map((c) => ({
+              value: c.key,
+              label: pathName(t, c),
+            }))}
           />
         )}
         <div className="tblbox">

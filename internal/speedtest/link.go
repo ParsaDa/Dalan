@@ -111,6 +111,8 @@ func serveLinkConn(ctx context.Context, conn net.Conn) {
 		_, _ = io.Copy(io.Discard, conn)
 	case linkCounted:
 		serveCounted(conn)
+	case linkGame:
+		serveGame(ctx, conn)
 	}
 }
 

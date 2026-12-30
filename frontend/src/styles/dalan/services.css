@@ -61,6 +61,9 @@
 .dl .svc.bad > svg {
   color: var(--bad-t);
 }
+.dl .svc.off > svg {
+  color: var(--mut);
+}
 .dl .svc b {
   display: block;
   font-size: 15px;
