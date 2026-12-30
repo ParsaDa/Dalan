@@ -127,6 +127,27 @@ Settings: **Public IPv4 address of the end that dials**, **Profile** (`eco`, `tu
 - Open the ports of the method in the firewall of both servers. From 0.8.0 a C-Tunnel tunnel is an Xray outbound like the others, with the speed test between the two servers. Both servers need Dalan 0.8.0; for a tunnel made with an older version, copy the setup link again and import it on the exit server. Its own status is only whether its process is running.
 - The methods that need only the kernel (`6to4`, `ipip`, `gre`, `vxlan`, `eoip`, `xgre` and similar) are not offered as C-Tunnel tunnels, because Dalan needs a long-running process to supervise; the **Kernel carriers** engine already covers GRE, IPIP and VXLAN.
 
+## Dalan Tunnel
+
+Dalan's own engine; it is part of the panel, so nothing has to be installed. It carries the traffic over three ways: **HTTPS**, **UDP on ports that keep changing** and **ping**. **Automatic** uses HTTPS while it passes and moves to the next way when it is blocked, without dropping users; you can also hold it to one way.
+
+- **Ports**: one HTTPS port and a range of UDP ports on the server that listens. The form shows which are free and what holds the busy ones. A firewall there must let the UDP range in.
+- **Smart** is off by default. Switch it on for a line that slows each connection down after a few megabytes: the tunnel learns the limit and changes connections before reaching it. The card shows the limit it found.
+- The way over ping needs root on both servers and is capped at the speed you set.
+
+## Direct download
+
+The switch **Direct download** on a tunnel's card makes one inbound on the server abroad. Users upload through the tunnel and download straight from that server, so the download uses none of the Iran server's traffic.
+
+1. Turn the switch on. Type the remark, port, clients, total flow and duration, or leave them as they are. Dalan fills in the rest.
+2. Dalan makes the inbound, sends its port through the tunnel and tests it both ways from this server. Clients get the config only after both answer.
+3. When the test fails, the card says what to do, and Dalan keeps trying by itself.
+
+- The port must be open on the server abroad. Users see that server's address.
+- The tunnel reconnects once when the port changes.
+- It shows only on a tunnel that ends on a node of this panel and can forward ports.
+- Turning it off, or deleting the tunnel, removes the inbound.
+
 ## Connection test
 
 **Connection test** on the Tunnels page finds which methods get through between two servers, and how good each one is, before you make a tunnel. It asks which engine to test: **BackPack**, **Rakhsh** or **C-Tunnel** (before 0.8.1 it tested C-Tunnel only). For every method it builds a real tunnel with that engine, measures through it, removes it and goes on to the next. It changes none of your tunnels.
@@ -289,3 +310,7 @@ Update **both** servers. Version 0.8.0 removes tunnel pools and the dashboard's 
 ## Upgrading to 0.8.1
 
 Update **both** servers: the new connection test and the speed test of reverse-tag tunnels need 0.8.1 on both, and the upload figure is exact only then. No tunnel changes and nothing has to be made again. A connection test link from an older version does not work any more; make a new one.
+
+## Upgrading to 0.9.0
+
+Update **both** servers. The Dalan Tunnel, direct download and the ping of match servers through a tunnel need 0.9.0 on both. No tunnel changes and nothing has to be made again.

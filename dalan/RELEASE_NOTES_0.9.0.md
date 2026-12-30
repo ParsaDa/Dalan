@@ -1,0 +1,34 @@
+# Dalan 0.9.0 — release notes
+
+Dalan's own tunnel, downloads that skip the Iran server, a five-minute game test against real match servers, and how long each client has been away. Update every server, nodes included.
+
+## New
+
+- **Dalan Tunnel, our own engine.** It carries traffic over HTTPS, over UDP on ports that keep changing, and over ping. When one way is blocked it moves to the next without dropping users. There is nothing to install: it is part of Dalan. **Smart**, off by default, learns where a line starts to slow each connection down and changes connections before that. The form shows which ports are free and what holds the busy ones.
+- **Direct download, a switch on the tunnel's card.** Uploads go through the tunnel and downloads come straight from the server abroad, so they use none of the Iran server's traffic. Dalan makes the inbound, fills in XHTTP and REALITY, tests the port both ways, and only then gives it to the clients you chose.
+- **Game test, in Services.** Five minutes, ten pings a second, against a server that real Call of Duty Mobile matches ran on, over every path at once: from this server, from each node and through each tunnel. It shows ping, lost packets, swing, spikes, the longest cut, a chart and a plain verdict, with the nearest game country of every path.
+- **Ping of real match servers** in the opening test, one row per country in 15 countries. An IP address you add under **My addresses** is pinged the same way.
+- **How long a client has been away,** next to the name: hours up to a day, after that the date and time of the last visit, in Tehran time.
+
+## Removed
+
+- **The report of the sites each client opened.** The upgrade deletes the records it kept.
+
+## Upgrading
+
+- Update both ends of a tunnel. No tunnel has to be made again.
+- Open these on the listening server's firewall when you use them: the UDP range of a Dalan Tunnel, and the port of a direct download on the server abroad.
+
+## Good to know
+
+- With direct download, users see the address of the server abroad.
+- **Games and calls need UDP.** A tunnel that works as an outbound does not carry the UDP of users yet, whatever its engine, so a match cannot run through it. The game test says so on the card.
+- A match can run on an address that is not in the list. The list comes from matches we recorded.
+
+## Not included
+
+- The new texts of this version are in Persian and English; the other languages show them in English.
+
+## Tested
+
+Automated tests, plus two real panels on a simulated line between two servers: the Dalan Tunnel, a direct download of 50 MB with a real client, its port closed and opened again, and the game test. The engine of the Dalan Tunnel also ran on two real servers. Direct download has not run across a real filtered link yet.

@@ -58,6 +58,9 @@ Dalan features live in new files and packages, so a conflict means upstream chan
 | `internal/web/web.go`, `controller/api.go`, `database/db.go`, `migrate_data.go` | start and stop Tor exits with the panel, mount `/tor`, register `TorExit` |
 | `frontend/src/pages/xray/XrayPage.tsx`, `hooks/useXraySetting.ts`, `lib/xray/injected-outbound-tags.ts` | Tor window state, Tor status data, `tor-` tags counted as injected outbounds |
 | `frontend/src/api/websocketBridge.ts` | the `outbounds` push also refreshes the tunnels' traffic in the query cache |
+| `internal/web/service/inbound.go` | `UpdateInboundContext` calls `keepDirectLeg` and `deleteInboundRow` calls `forgetDirectInbound` (direct download) |
+| `internal/web/service/inbound_move_driver.go` | refuses to move the inbound of a direct download |
+| `frontend/src/pages/clients/` | how long an offline client has been away, next to the name |
 | `internal/web/translation/*.json` | `menu.tunnels`, `pages.tunnels`, `pages.enrolments` and `pages.tor` |
 
 Keep upstream's change and re-apply the Dalan line on top.

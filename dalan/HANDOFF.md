@@ -30,7 +30,17 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 
 ## State of the repository
 
-**0.8.1** is the newest version; its list is in `dalan/RELEASE_NOTES_0.8.1.md`. What a maintainer needs beyond that:
+**0.9.0** is the version being prepared; its list is in `dalan/RELEASE_NOTES_0.9.0.md`. What a maintainer needs beyond that:
+
+- Dalan Tunnel: `internal/tunnel/dalan/`, design in `docs/superpowers/specs/2026-12-29-dalan-tunnel-design.md`. It runs as a child process, `x-ui dalan <file>`, so there is nothing to install. Smart is off by default at the owner's word.
+- Direct download: `service/tunnel_direct*.go`, design in `docs/superpowers/specs/2026-12-30-direct-download-design.md`. The inbound can be edited on the Inbounds page; `keepDirectLeg` then keeps its download part and `forgetDirectInbound` switches the tunnel's switch off when it is deleted. It cannot be moved to another node.
+- Match servers: `internal/sitecheck/match.go`, addresses captured from real play. They can change, and the user adds their own under My addresses.
+- Game test: `internal/gametest/`. **Owner's rule: only the five-minute test**, no "worst hours of the day".
+- **Known limit:** tunnels wired as an Xray outbound go through a SOCKS relay with UDP off, so games, calls and QUIC cannot pass them. The game test says so (`noUdp`). A port-forward tunnel is not affected. Carrying UDP through the relay is open work.
+- Not verified: direct download and the Dalan Tunnel's Smart mode across a real filtered link. Direct download ran over a Dalan Tunnel between two panels, not over the other three engines.
+- The site report of 0.8.1 was removed at the owner's word; the upgrade deletes its data (`migrateRemoveSiteReport`, `removeSiteReportFiles`). Do not bring it back.
+
+**0.8.1** came before it; its list is in `dalan/RELEASE_NOTES_0.8.1.md`. What a maintainer needs beyond that:
 
 - Connection test: `internal/tunnel/linktest/`. The exit server dials the entry server over TLS pinned to the link's token, and each method is a real tunnel made with the panel's own `tunnel.NewPortal` and `tunnel.SetupLink`, so a new engine method is covered without extra code. The picture above the results is `frontend/src/pages/tunnels/WayOut.tsx`; it is drawn from the same rows as the table, on both servers. Carriers that move only datagrams are measured over QUIC. `pck` and `faketcp` run on the third port because they cannot take one in TIME_WAIT.
 - Speed test: `internal/speedtest/` (`link.go` is the protocol between two servers; `U` is the counted upload, `u` the one older servers know). Reverse-tag tunnels are reached through `internal/tunnel/tunnelroute/reverse_speedtest.go`.
@@ -39,7 +49,6 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 - **Owner's rule: color follows the server being viewed**, so tunnel cards never take the color of the server at the other end.
 - Real tunnel test: `internal/tunnel/watch.go` and `service/tunnel_watch.go`, every 30 s from the entry server. Two misses in a row raise the alert. **Owner's rule: it never changes a route by itself.**
 - Services page: `internal/sitecheck/` holds the list (`catalog.go`) and the ping. Connect time through a tunnel is not a ping, because the relay answers before the exit dials; the ping is an HTTP/2 PING, or the time to the refusal of a request without a host name.
-- The site report of 0.8.1 was removed in the next version at the owner's word; the upgrade deletes its data (`migrateRemoveSiteReport`, `removeSiteReportFiles`). Do not bring it back.
 - A busy port is explained by `internal/portcheck/inuse.go`; use `portcheck.Explain` for any new listener.
 - Not verified: either test across a real filtered link, and the service list against the real sites (the build machine cannot reach them; stand-ins were used).
 

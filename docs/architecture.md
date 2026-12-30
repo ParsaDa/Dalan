@@ -457,7 +457,7 @@ All registered in `web.go` → `startTask()`. Each is a struct with a `Run()` me
 | ------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | `@every 1s`         | `check_xray_running_job`                                                                         | Restart Xray if it died (2 consecutive down checks)                                   |
 | `@every 30s`        | (inline func in `startTask`)                                                                     | Debounced Xray restart — consumes the "need restart" flag (§5.1)                      |
-| `@every 30s`        | `tunnel_watch_job`                                                                               | Real request through each entry tunnel; publishes `tunnel.down` / `tunnel.up`         |
+| `@every 30s`        | `tunnel_watch_job`                                                                               | Real request through each entry tunnel; publishes `tunnel.down` / `tunnel.up`; retries a waiting direct download |
 | `@every 5s`         | `xray_traffic_job`                                                                               | Pull traffic stats from Xray (5s start delay)                                         |
 | `@every 5s`         | `node_heartbeat_job`                                                                             | Probe child nodes (online/offline)                                                    |
 | `@every 5s`         | `node_traffic_sync_job`                                                                          | Pull + merge node traffic; push reconciliation                                        |
@@ -526,7 +526,19 @@ notifications instead of importing notification services into producers.
 ### 5.7.1 Service test
 
 `service/site_check.go` + `internal/sitecheck/` test whether ~50 services open, and their ping, from this server,
-through each tunnel and from each node.
+through each tunnel and from each node. `internal/gameping/` sends the echoes: a tunnel carries none, so the exit
+server pings the target and each answer is added to an echo over the link sent at the same moment.
+
+`service/game_check.go` + `internal/gametest/` are the five-minute game test: ten echoes a second to a real match server
+over every path at once. A node is asked for one 20-second stretch after another. One test runs at a time and only
+its last result is kept, in memory.
+
+### 5.7.2 Direct download
+
+`service/tunnel_direct.go` + `tunnel_direct_stream.go` keep one VLESS + XHTTP + REALITY inbound on the node of a tunnel.
+Users upload through the tunnel, which forwards the inbound's port, and download straight from the node
+(`xhttpSettings.downloadSettings`). Clients get it only after a TLS handshake passed on both ways;
+`ServerTunnel.Direct` holds the state and `tunnel_watch_job` tries again while it is not ready.
 
 ### 5.8 Tunnel health monitor
 
