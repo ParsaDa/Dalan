@@ -13,7 +13,7 @@ const (
 const (
 	testSize     = 1200
 	testsPerTick = 8
-	pingSize     = 6 // rank, the limit in KB as uint32, 1 for a path that may pass it
+	pingSize     = 10 // rank, the limit in KB as uint32, 1 for a path that may pass it, number as uint32
 	firstTests   = 64
 	moreTests    = 4
 	lastTests    = 4096

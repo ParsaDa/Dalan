@@ -106,9 +106,11 @@ type Session struct {
 	level    int
 	// peerLevel is the rank the other end sends over, as its pings say.
 	peerLevel int
-	used      [2]used
-	switched  *DalanSwitch
-	trust     [ranks]trust
+	// pings numbers the pings sent; peerPings is the newest one that came.
+	pings, peerPings uint32
+	used             [2]used
+	switched         *DalanSwitch
+	trust            [ranks]trust
 	// smart learns the limit of the line; dials is true at the end that opens the connections.
 	smart, dials bool
 	learner      learner
@@ -308,6 +310,8 @@ func (s *Session) pingRecord(p *path, size int) []byte {
 	if s.learner.probe == p {
 		b[recHead+5] = 1
 	}
+	s.pings++
+	binary.BigEndian.PutUint32(b[recHead+6:], s.pings)
 	return seal(b)
 }
 
@@ -540,18 +544,24 @@ func (s *Session) arrive(p *path, kind byte, body []byte) bool {
 }
 
 func (s *Session) handle(p *path, kind byte, b []byte) (after func(), ok bool) {
-	need := map[byte]int{recAck: 12, recOpen: 6, recData: 12, recFin: 12, recReset: 4, recWindow: 12, recDatagram: 14, recWorn: 12}[kind]
+	need := map[byte]int{recPing: pingSize, recAck: 12, recOpen: 6, recData: 12, recFin: 12, recReset: 4, recWindow: 12, recDatagram: 14, recWorn: 12}[kind]
 	if len(b) < need {
 		return nil, false
 	}
 	switch kind {
 	case recPing:
-		if len(b) > 0 && b[0] <= ranks {
-			s.peerLevel = int(b[0])
-			s.moved(false, s.peerLevel)
+		// Pings take different paths, so one that comes late says what is no longer true.
+		if n := binary.BigEndian.Uint32(b[6:]); int32(n-s.peerPings) > 0 {
+			s.peerPings = n
+			if b[0] <= ranks {
+				s.peerLevel = int(b[0])
+				s.moved(false, s.peerLevel)
+			}
+			if !s.dials {
+				s.peerLimitKB = int64(binary.BigEndian.Uint32(b[1:]))
+			}
 		}
-		if len(b) >= pingSize && !s.dials {
-			s.peerLimitKB = int64(binary.BigEndian.Uint32(b[1:]))
+		if !s.dials {
 			p.freed = p.freed || b[5] == 1
 			p.full = p.full && !p.freed
 		}

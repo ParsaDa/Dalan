@@ -53,3 +53,22 @@ func TestStatusNamesTheWayOfEachDirection(t *testing.T) {
 		t.Fatal("a tunnel that stopped still has a status")
 	}
 }
+
+// Pings travel over different connections, so an old one may come in last. It must not look like a change of way.
+func TestALatePingChangesNoWay(t *testing.T) {
+	p := newPair(t, echo, nil)
+	from, over := p.entry, newPath(1, rankHTTPS)
+	ping := func(level int) []byte {
+		from.level = level
+		return from.pingRecord(over, pingSize)[recHead:]
+	}
+	first, late, last := ping(rankHTTPS), ping(rankUDP), ping(rankHTTPS)
+	for _, b := range [][]byte{first, last, late} {
+		if _, ok := p.exit.handle(newPath(2, rankUDP), recPing, b); !ok {
+			t.Fatal("a ping was refused")
+		}
+	}
+	if st := p.exit.Ways(func(string) bool { return true }); st.Receiving != pathHTTPS || st.Switch != nil {
+		t.Fatalf("receiving %s, switch %+v, want %s and none", st.Receiving, st.Switch, pathHTTPS)
+	}
+}
