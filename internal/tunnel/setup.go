@@ -34,6 +34,11 @@ const (
 	setupLinkForwarder = 5
 )
 
+// ErrNoLinkAddress means every address pair the panel hands out is in use.
+var ErrNoLinkAddress = errors.New("no free pair of tunnel addresses is left; type one in the tunnel's options")
+
+const linkAddressPairs = 250
+
 var errNotASetupLink = errors.New("not a Dalan tunnel link")
 
 // Names become engine tags, so they are kept to what a tag and a file name both accept.
@@ -54,6 +59,8 @@ type PortalSpec struct {
 	// Mode is "reverse" when empty. A direct tunnel needs the BackPack engine and a carrier in Options.
 	Mode    string
 	Options map[string]any
+	// LinkAddressTaken tells which addresses other tunnels of this server hold; nil when there are none.
+	LinkAddressTaken func(address string) bool
 }
 
 type setupPayload struct {
@@ -104,19 +111,25 @@ func validateBackpackTransports(transport string, fallbacks []string) error {
 	return nil
 }
 
-// addDirectAddresses gives a direct tunnel a /30 of its own in 10.10.0.0/16 unless the options already name one.
-func addDirectAddresses(options map[string]any) error {
+// addDirectAddresses gives a direct tunnel a free /30 in 10.10.0.0/16 unless the options already name one.
+func addDirectAddresses(options map[string]any, taken func(string) bool) error {
 	if _, named := options["local_ip"]; named {
 		return nil
 	}
-	n, err := rand.Int(rand.Reader, big.NewInt(250))
+	n, err := rand.Int(rand.Reader, big.NewInt(linkAddressPairs))
 	if err != nil {
 		return err
 	}
-	third := 1 + n.Int64()
-	options["local_ip"] = fmt.Sprintf("10.10.%d.1/30", third)
-	options["peer_ip"] = fmt.Sprintf("10.10.%d.2", third)
-	return nil
+	for step := range int64(linkAddressPairs) {
+		third := 1 + (n.Int64()+step)%linkAddressPairs
+		local, peer := fmt.Sprintf("10.10.%d.1", third), fmt.Sprintf("10.10.%d.2", third)
+		if taken != nil && (taken(local) || taken(peer)) {
+			continue
+		}
+		options["local_ip"], options["peer_ip"] = local+"/30", peer
+		return nil
+	}
+	return ErrNoLinkAddress
 }
 
 // mirrorDirectAddresses turns the entry end's address pair into the exit end's: each takes the other's address.
@@ -158,7 +171,7 @@ func NewPortal(spec PortalSpec) (model.ServerTunnel, error) {
 			if portal.Options == nil {
 				portal.Options = map[string]any{}
 			}
-			if err := addDirectAddresses(portal.Options); err != nil {
+			if err := addDirectAddresses(portal.Options, spec.LinkAddressTaken); err != nil {
 				return model.ServerTunnel{}, err
 			}
 		default:

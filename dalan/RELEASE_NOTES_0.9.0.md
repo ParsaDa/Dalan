@@ -14,6 +14,10 @@ Dalan's own tunnel, downloads that skip the Iran server, a five-minute game test
 
 - **DNS, a page of its own.** Choose the DNS each server uses to open sites: 20 known ones, among them no-ads, family and anti-malware, or an address of your own, with a backup. Every server measures them itself, over plain DNS and over HTTPS, and shows which are closed there. It can also answer the DNS that users' phones send to any address. A DNS that does not answer from a server is refused, so nobody loses internet. Until you choose one, nothing changes.
 
+## Fixed
+
+- **Making a direct tunnel** could be refused for no reason, because the panel sometimes picked link addresses that another tunnel already had. It now picks free ones.
+
 ## Removed
 
 - **The report of the sites each client opened.** The upgrade deletes the records it kept.

@@ -297,15 +297,9 @@ func (s *TunnelService) checkLinkAddressesFree(t *model.ServerTunnel, except int
 	if len(mine) == 0 {
 		return nil
 	}
-	var others []model.ServerTunnel
-	if err := database.GetDB().Where("id <> ?", except).Find(&others).Error; err != nil {
+	taken, err := takenLinkAddresses(except)
+	if err != nil {
 		return err
-	}
-	taken := map[string]bool{}
-	for _, o := range others {
-		for _, addr := range linkAddresses(o) {
-			taken[addrHost(addr)] = true
-		}
 	}
 	for _, addr := range mine {
 		if taken[addrHost(addr)] {
@@ -313,6 +307,20 @@ func (s *TunnelService) checkLinkAddressesFree(t *model.ServerTunnel, except int
 		}
 	}
 	return nil
+}
+
+func takenLinkAddresses(except int) (map[string]bool, error) {
+	var others []model.ServerTunnel
+	if err := database.GetDB().Where("id <> ?", except).Find(&others).Error; err != nil {
+		return nil, err
+	}
+	taken := map[string]bool{}
+	for _, o := range others {
+		for _, addr := range linkAddresses(o) {
+			taken[addrHost(addr)] = true
+		}
+	}
+	return taken, nil
 }
 
 func addrHost(addr string) string {
@@ -344,6 +352,11 @@ func linkAddresses(t model.ServerTunnel) []string {
 
 // CreatePortal makes the listening end of a tunnel; routeInbounds are the local inbound tags that leave through it.
 func (s *TunnelService) CreatePortal(spec tunnel.PortalSpec, routeInbounds []string) (*model.ServerTunnel, error) {
+	taken, err := takenLinkAddresses(0)
+	if err != nil {
+		return nil, err
+	}
+	spec.LinkAddressTaken = func(address string) bool { return taken[address] }
 	for attempt := 0; ; attempt++ {
 		portal, err := tunnel.NewPortal(spec)
 		if err != nil {
