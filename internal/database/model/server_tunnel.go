@@ -9,6 +9,7 @@ const (
 	TunnelEngineCarrier  = "carrier"
 	TunnelEngineCTunnel  = "ctunnel"
 	TunnelEngineDalan    = "dalan"
+	TunnelEngineDNS      = "dns"
 
 	TunnelModeReverse = "reverse"
 	TunnelModeDirect  = "direct"
@@ -74,6 +75,10 @@ type ServerTunnel struct {
 	NodeId int `json:"nodeId" gorm:"column:node_id;default:0" example:"0"`
 	// Backups (portal) are the tunnels that take over the users of this one while it is down, by id, best first.
 	Backups []int `json:"backups" gorm:"serializer:json;column:backups"`
+	// DNS (portal) is what the entry end of a DNS tunnel keeps to itself; nil reads as the defaults.
+	DNS *DNSSettings `json:"dns" gorm:"serializer:json;column:dns"`
+	// Carrying (DNS portal) are the inbounds it has taken over while their usual tunnel is down.
+	Carrying []string `json:"-" gorm:"-"`
 	// StandIn is the backup whose relay the outbound of this tunnel leads to now; nil when it uses its own.
 	StandIn *ServerTunnel `json:"-" gorm:"-"`
 	// Up and Down are bytes that left and came back through the entry outbound; read from the stats, never stored.
@@ -103,4 +108,29 @@ type DirectDownload struct {
 	Ready bool `json:"ready" example:"true"`
 	// Problem is why the last test failed: port, tls, tunnel, tunnelTls or clients. Empty when it passed.
 	Problem string `json:"problem" example:""`
+}
+
+const (
+	DNSWhenAlways = "always"
+	DNSWhenDown   = "down"
+)
+
+// DNSSettings can change while the server abroad cannot be reached, which is when they matter.
+type DNSSettings struct {
+	// When is "always", or "down" to take an inbound only while the tunnel it usually leaves through is down.
+	When string `json:"when" example:"always"`
+	// Resolvers are the operator's own; OnlyOwn leaves the built-in list out.
+	Resolvers []string `json:"resolvers"`
+	OnlyOwn   bool     `json:"onlyOwn" example:"false"`
+	// Socks opens a SOCKS door on SocksPort of this server's loopback.
+	Socks     bool `json:"socks" example:"true"`
+	SocksPort int  `json:"socksPort" example:"10853"`
+}
+
+// DNSOrDefault gives the settings of a DNS tunnel, the defaults when none are stored.
+func (t ServerTunnel) DNSOrDefault() DNSSettings {
+	if t.DNS == nil {
+		return DNSSettings{When: DNSWhenAlways}
+	}
+	return *t.DNS
 }

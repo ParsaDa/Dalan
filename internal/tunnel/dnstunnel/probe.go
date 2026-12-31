@@ -165,3 +165,9 @@ func ask(ctx context.Context, resolver, secret, domain string, rrType uint16, si
 	}
 	return rtt, checkProbe(secret, nonce, size, r.Answer)
 }
+
+// Ask proves that the exit of a tunnel answers for domain through a DNS server, which can be the exit itself.
+func Ask(ctx context.Context, server, secret, domain string) error {
+	_, err := ask(ctx, server, secret, domain, dns.TypeTXT, smallAnswer)
+	return err
+}

@@ -40,6 +40,11 @@ func TakenPorts(t model.ServerTunnel) []int {
 	return []int{t.Port}
 }
 
+// SharesPort tells whether the tunnels of an engine answer on one port together, since one process runs them all.
+func SharesPort(engine string) bool {
+	return engine == model.TunnelEngineDalan || engine == model.TunnelEngineDNS
+}
+
 // overTCP and overUDP are the methods whose listening end is an ordinary socket on the tunnel's port.
 var (
 	overTCP = map[string][]string{
@@ -52,6 +57,7 @@ var (
 		model.TunnelEngineBackpack: {"kcp", "quic", "udp", "masque", "awg"},
 		model.TunnelEngineCTunnel:  {"game-udp", "game-fec", "game-dup", "game-dtls", "quic-datagram", "udp", "udpmux", "game-kcp", "wg-stealth", "rudp-fec"},
 		model.TunnelEngineRakhsh:   {"quic", "quicv2", "kcp", "shabdiz-udp"},
+		model.TunnelEngineDNS:      {"both", "master", "vay"},
 	}
 )
 

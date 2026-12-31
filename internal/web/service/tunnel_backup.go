@@ -113,7 +113,8 @@ func (s *standInTable) record(tunnels []model.ServerTunnel, up map[int]bool, now
 	return changed
 }
 
-// FollowBackups sends the users of every Dalan tunnel that is down over its first backup that is up, and back.
+// FollowBackups sends the users of every Dalan tunnel that is down over its first backup that is up, and back,
+// and inbounds over DNS while their usual tunnel is down.
 func (s *TunnelService) FollowBackups() error { return s.followBackups(time.Now()) }
 
 func (s *TunnelService) followBackups(now time.Time) error {
@@ -121,9 +122,17 @@ func (s *TunnelService) followBackups(now time.Time) error {
 	if err != nil {
 		return err
 	}
+	moved := s.followDalanBackups(tunnels, now)
+	if s.followDNS(tunnels, now) || moved {
+		s.xrayService.ReconcileNow()
+	}
+	return nil
+}
+
+func (s *TunnelService) followDalanBackups(tunnels []model.ServerTunnel, now time.Time) (moved bool) {
 	if !slices.ContainsFunc(tunnels, func(t model.ServerTunnel) bool { return len(t.Backups) > 0 }) {
 		standIns.reset()
-		return nil
+		return false
 	}
 	up := map[int]bool{}
 	for _, t := range tunnels {
@@ -139,10 +148,7 @@ func (s *TunnelService) followBackups(now time.Time) error {
 			logger.Infof("tunnel %s carries its own users again", t.Name)
 		}
 	}
-	if len(changed) > 0 {
-		s.xrayService.ReconcileNow()
-	}
-	return nil
+	return len(changed) > 0
 }
 
 // dalanUp says whether both directions of a tunnel have a way, and whether requests through it still get out.

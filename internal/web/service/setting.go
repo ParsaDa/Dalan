@@ -241,6 +241,7 @@ var defaultValueMap = map[string]string{
 	"warpUpdateInterval":          "0",
 	"nord":                        "",
 	"pia":                         "",
+	cloudflareTokenKey:            "",
 	"externalTrafficInformEnable": "false",
 	"externalTrafficInformURI":    "",
 

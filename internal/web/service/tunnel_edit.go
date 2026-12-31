@@ -92,6 +92,9 @@ func onlyLocal(old, next model.ServerTunnel) bool {
 		return false
 	}
 	next.Backups, next.RouteInbounds = old.Backups, old.RouteInbounds
+	if old.Engine == model.TunnelEngineDNS {
+		next.DNS, next.Transport = old.DNS, old.Transport
+	}
 	return before == fmt.Sprint(next)
 }
 

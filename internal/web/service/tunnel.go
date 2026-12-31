@@ -167,7 +167,7 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 }
 
 // checkPortsFree refuses ports of a listening end that something else on this server has, such as an inbound.
-// Dalan tunnels share theirs, because one process answers for all of them.
+// Dalan tunnels share theirs, and so do DNS tunnels, because one process answers for all of them.
 func (s *TunnelService) checkPortsFree(t model.ServerTunnel, ports []int) error {
 	for _, port := range ports {
 		on, err := tunnelsOnPort(port, t.Id)
@@ -175,7 +175,7 @@ func (s *TunnelService) checkPortsFree(t model.ServerTunnel, ports []int) error 
 			return err
 		}
 		owner := ""
-		if t.Engine != model.TunnelEngineDalan {
+		if !tunnel.SharesPort(t.Engine) {
 			owner = nameOfFirst(on)
 		} else if i := slices.IndexFunc(on, func(o model.ServerTunnel) bool { return o.Engine != t.Engine }); i >= 0 {
 			owner = nameOfFirst(on[i:])
@@ -189,6 +189,12 @@ func (s *TunnelService) checkPortsFree(t model.ServerTunnel, ports []int) error 
 			return fmt.Errorf("port %d is already used on this server by %s", port, owner)
 		}
 		if len(on) > 0 { // the Dalan tunnels already there hold it, and this one joins them
+			continue
+		}
+		if t.Engine == model.TunnelEngineDNS { // it gets along with a resolver on loopback, which most servers have
+			if err := checkDNSPort(); err != nil {
+				return err
+			}
 			continue
 		}
 		if held := portcheck.Held(tunnel.PortNetwork(t), port); held != nil {
@@ -772,6 +778,9 @@ func (s *TunnelService) forwarderStatus(t *model.ServerTunnel) tunnel.Status {
 	}
 	if !sup.Running(t.FileName()) {
 		return tunnel.Status{Error: kind.label + " is not running this tunnel"}
+	}
+	if t.Engine == model.TunnelEngineDNS {
+		return dnsTunnelStatus(t, sup)
 	}
 	var ways *dalan.DalanStatus
 	if t.Engine == model.TunnelEngineDalan {

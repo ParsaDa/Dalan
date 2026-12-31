@@ -1082,7 +1082,7 @@ func injectTunnels(db *gorm.DB, cfg *xray.Config) error {
 	if err != nil {
 		return err
 	}
-	if err := tunnelroute.Apply(cfg, standIns.over(tunnels)); err != nil {
+	if err := tunnelroute.Apply(cfg, dnsStandIns.over(standIns.over(tunnels))); err != nil {
 		return err
 	}
 	if err := tunnelroute.ApplyReverseSpeedtest(cfg); err != nil {

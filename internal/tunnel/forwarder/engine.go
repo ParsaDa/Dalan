@@ -298,4 +298,4 @@ func ByID(id string) (Engine, bool) {
 	return Engine{}, false
 }
 
-var registry = []Engine{dalanEngine, carrierEngine, ctunnelEngine}
+var registry = []Engine{dalanEngine, carrierEngine, ctunnelEngine, dnsEngine}

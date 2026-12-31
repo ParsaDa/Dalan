@@ -33,6 +33,9 @@ func (e Engine) NewSupervisor(binary, dir string) *engine.Supervisor {
 			return []string{filepath.Join(dir, name+".crt"), filepath.Join(dir, name+".key"), DalanStatusFile(dir, name)}
 		},
 	}
+	if e.ID == model.TunnelEngineDNS {
+		sup.Leftovers = func(dir, name string) []string { return []string{DalanStatusFile(dir, name), dnsKnownFile(dir, name)} }
+	}
 	if e.Files != nil {
 		sup.Files = func(t model.ServerTunnel) (map[string]string, error) {
 			p, err := e.PlanFor(t, dir)

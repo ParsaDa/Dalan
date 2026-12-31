@@ -298,3 +298,23 @@ func TestCommonRecordTakesTheTypeThatMostPass(t *testing.T) {
 		}
 	}
 }
+
+func TestExitsShareOnePortAndComeAndGo(t *testing.T) {
+	listen := freeAddr(t, "udp")
+	conf := func(n string) Config {
+		return Config{Name: n, Secret: testSecret + n, MasterDomain: "m" + n + ".example.com", VayDomain: "v" + n + ".example.com", Relay: "127.0.0.1:1", Listen: listen}
+	}
+	answers := func(n string) bool {
+		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+		defer cancel()
+		return Ask(ctx, listen, testSecret+n, "m"+n+".example.com") == nil && Ask(ctx, listen, testSecret+n, "v"+n+".example.com") == nil
+	}
+	h := newHub(context.Background(), quick)
+	defer h.close()
+	h.apply(map[string]Config{"a": conf("1")})
+	waitFor(t, 5*time.Second, "the first exit", func() bool { return answers("1") })
+	h.apply(map[string]Config{"a": conf("1"), "b": conf("2")})
+	waitFor(t, 5*time.Second, "the second exit", func() bool { return answers("1") && answers("2") })
+	h.apply(map[string]Config{"b": conf("2")})
+	waitFor(t, 5*time.Second, "the end of the first exit", func() bool { return !answers("1") && answers("2") })
+}

@@ -51,9 +51,15 @@ func Apply(cfg *xray.Config, tunnels []model.ServerTunnel) error {
 	}
 	existing, _ := routing["rules"].([]any)
 	var rules []any
-	changed, exitOuts := false, false
+	changed, exitOuts, refused := false, false, false
+	refuse := func() {
+		if !refused {
+			outbounds = append(outbounds, map[string]any{"tag": quicRefusedTag, "protocol": "blackhole"})
+			refused = true
+		}
+	}
 
-	for _, t := range tunnels {
+	for _, t := range dnsFirst(tunnels) {
 		if !t.Enable || t.ParentId > 0 || t.RelayPort == 0 || !hasRelay(t.Engine) {
 			continue
 		}
@@ -61,6 +67,14 @@ func Apply(cfg *xray.Config, tunnels []model.ServerTunnel) error {
 		switch t.Role {
 		case model.TunnelRolePortal:
 			outbounds = append(outbounds, relayOutbound(t))
+			if t.Engine == model.TunnelEngineDNS {
+				in, own := dnsEntry(t)
+				if len(own) > 0 {
+					refuse()
+				}
+				cfg.InboundConfigs, rules = append(cfg.InboundConfigs, in...), append(rules, own...)
+				continue
+			}
 			if len(t.RouteInbounds) > 0 {
 				rules = append(rules, map[string]any{
 					"type": "field", "inboundTag": t.RouteInbounds, "outboundTag": PortalOutboundTag(t.Name),
@@ -73,9 +87,13 @@ func Apply(cfg *xray.Config, tunnels []model.ServerTunnel) error {
 					// Without a rule of its own, freedom refuses loopback to whoever came in over VLESS.
 					map[string]any{"tag": speedtestOutboundTag, "protocol": "freedom", "settings": map[string]any{
 						"finalRules": []any{map[string]any{"action": "allow", "ip": []string{"127.0.0.1"}}},
-					}},
-					map[string]any{"tag": quicRefusedTag, "protocol": "blackhole"})
+					}})
+				refuse()
 				exitOuts = true
+			}
+			udp := "443"
+			if t.Engine == model.TunnelEngineDNS {
+				udp = notDNS
 			}
 			relay := []string{relayInboundTag(t.Name), relaySocksTag(t.Name)}
 			rules = append(rules, map[string]any{
@@ -83,7 +101,7 @@ func Apply(cfg *xray.Config, tunnels []model.ServerTunnel) error {
 				"ip": []string{"127.0.0.1"}, "port": strconv.Itoa(backpack.ThroughputPort(t.RelayPort)),
 				"outboundTag": speedtestOutboundTag,
 			}, map[string]any{
-				"type": "field", "inboundTag": relay, "network": "udp", "port": "443", "outboundTag": quicRefusedTag,
+				"type": "field", "inboundTag": relay, "network": "udp", "port": udp, "outboundTag": quicRefusedTag,
 			})
 			exit := t.ExitOutbound
 			if exit == "" {
@@ -213,7 +231,8 @@ func Routable(t model.ServerTunnel) bool {
 
 // hasRelay leaves out the rows of an engine this version no longer has.
 func hasRelay(engine string) bool {
-	return model.ExternalEngine(engine) || engine == model.TunnelEngineCTunnel || engine == model.TunnelEngineDalan
+	return model.ExternalEngine(engine) || engine == model.TunnelEngineCTunnel || engine == model.TunnelEngineDalan ||
+		engine == model.TunnelEngineDNS
 }
 
 func hasEntry(tunnels []model.ServerTunnel) bool {

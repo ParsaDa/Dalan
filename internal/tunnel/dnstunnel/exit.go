@@ -65,6 +65,16 @@ func openDoor(addr string) (*door, error) {
 	return d, nil
 }
 
+// CheckPort says why the exit of a DNS tunnel could not open port 53 here, nil when it can.
+func CheckPort() error {
+	d, err := openDoor(":53")
+	if err != nil {
+		return err
+	}
+	d.Close()
+	return nil
+}
+
 func explainBusy(err error) error {
 	if errors.Is(err, syscall.EADDRINUSE) {
 		return fmt.Errorf("another DNS program on this server uses it; stop that program first (%w)", err)

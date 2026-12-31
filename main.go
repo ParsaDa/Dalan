@@ -761,6 +761,8 @@ func main() {
 		runCarrier(os.Args[2:])
 	case "dalan":
 		runDalanTunnel(os.Args[2:])
+	case "dnstunnel":
+		runDNSTunnel(os.Args[2:])
 	case files.HelperCommand:
 		if err := files.RunHelper(os.Stdin, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, err)
