@@ -140,10 +140,8 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 	if count > 0 {
 		return fmt.Errorf("a tunnel with the name %q already exists", t.Name)
 	}
-	if tunnel.TakesPort(*t) {
-		if err := s.checkPortsFree(*t, tunnel.TakenPorts(*t)); err != nil {
-			return err
-		}
+	if err := s.checkPortsFree(*t, tunnel.TakenPorts(*t)); err != nil {
+		return err
 	}
 	if tunnel.ListensOnPort(*t) {
 		if err := checkUDPRangeFree(*t, 0); err != nil {
@@ -202,8 +200,8 @@ func (s *TunnelService) checkPortsFree(t model.ServerTunnel, ports []int) error 
 
 // tunnelsOnPort lists the tunnels that keep a port of this server, except the one with the id except.
 func tunnelsOnPort(port, except int) ([]model.ServerTunnel, error) {
-	tunnels, err := listeningTunnels(database.GetDB(), except)
-	if err != nil {
+	var tunnels []model.ServerTunnel
+	if err := database.GetDB().Where("id <> ? AND parent_id = 0", except).Order("id asc").Find(&tunnels).Error; err != nil {
 		return nil, err
 	}
 	return slices.DeleteFunc(tunnels, func(t model.ServerTunnel) bool { return !slices.Contains(tunnel.TakenPorts(t), port) }), nil

@@ -12,9 +12,10 @@ import (
 )
 
 const (
-	maxPorts   = 1024
-	dialPorts  = 256
-	defaultHop = 8
+	maxPorts  = 1024
+	dialPorts = 256
+	// A filter seen on 2026-12-31 ends every flow after six packets.
+	defaultHop = 4
 	udpBuffer  = 1 << 20
 )
 

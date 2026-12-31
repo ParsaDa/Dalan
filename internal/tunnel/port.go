@@ -25,9 +25,13 @@ func TakesPort(t model.ServerTunnel) bool {
 	return ListensOnPort(t) && (t.Engine != model.TunnelEngineDalan || PortNetwork(t) != "")
 }
 
-// TakenPorts are the ports this end keeps from others: the tunnel's own and the backup port of a Dalan Tunnel.
+// TakenPorts are the ports this end keeps from others. A Dalan Tunnel can have a backup port, and one that connects
+// from both servers keeps a port at the end that dials as well.
 func TakenPorts(t model.ServerTunnel) []int {
 	if !TakesPort(t) {
+		if back := forwarder.DalanBackPort(t); back > 0 && !ListensOnPort(t) && t.ParentId == 0 {
+			return []int{back}
+		}
 		return nil
 	}
 	if backup := forwarder.DalanBackupPort(t); backup > 0 {

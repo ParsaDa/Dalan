@@ -56,7 +56,7 @@ type DalanStatus struct {
 	Problem string `json:"problem" example:""`
 }
 
-var wayNames = [ranks]string{pathHTTPS, pathBackup, pathUDP, pathPing}
+var wayNames = [ranks]string{pathHTTPS, pathBack, pathBackup, pathCDN, pathUDP, pathPing, pathPingBack}
 
 func wayName(rank int) string {
 	if rank < 0 || rank >= ranks {

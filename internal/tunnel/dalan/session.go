@@ -83,6 +83,7 @@ type path struct {
 // Session is what both ends keep of one tunnel while its connections come and go.
 type Session struct {
 	id         [16]byte
+	born       time.Time
 	onStream   func(*Stream)
 	onDatagram func(flow uint32, forward uint16, p []byte)
 
@@ -102,6 +103,7 @@ type Session struct {
 	ackNow   bool
 	ackTimer bool
 	inFlight int
+	hold     hold
 	alone    time.Time
 	level    int
 	// peerLevel is the rank the other end sends over, as its pings say.
@@ -122,7 +124,7 @@ type Session struct {
 
 func newSession(id [16]byte, onStream func(*Stream), onDatagram func(uint32, uint16, []byte)) *Session {
 	s := &Session{
-		id: id, onStream: onStream, onDatagram: onDatagram, paths: map[uint32]*path{}, streams: map[uint32]*Stream{},
+		id: id, born: time.Now(), onStream: onStream, onDatagram: onDatagram, paths: map[uint32]*path{}, streams: map[uint32]*Stream{},
 		acks: map[uint32]*path{}, alone: time.Now(), level: ranks, peerLevel: ranks, used: [2]used{{ranks, ranks}, {ranks, ranks}}, done: make(chan struct{}),
 	}
 	s.arrived.bits = make([]uint64, dgramRemembered/64)
@@ -417,6 +419,9 @@ func (s *Session) next(p *path, batch []byte, recs []outgoing) ([]byte, []outgoi
 		full = linkQueue
 	}
 	for size < full && s.inFlight < maxInFlight {
+		if p != quiet && s.hold.limit > 0 && s.inFlight >= s.hold.limit && p.link == nil { // a link paces itself
+			break
+		}
 		st := s.pick(p == quiet)
 		if st == nil {
 			break
@@ -427,6 +432,7 @@ func (s *Session) next(p *path, batch []byte, recs []outgoing) ([]byte, []outgoi
 			continue
 		}
 		s.inFlight += len(f.buf)
+		s.hold.most = max(s.hold.most, s.inFlight)
 		give(f)
 		if len(f.buf) <= smallChunk && len(st.out) == 0 && s.choices() > 1 {
 			s.copies = append(s.copies, f)
@@ -620,6 +626,10 @@ func (s *Session) confirm(p *path, count uint64) bool {
 			p.waiting--
 			p.tested++
 			p.measure(now.Sub(e.at))
+			if s.carries(p) {
+				s.hold.sample(now.Sub(e.at))
+				s.hold.arrived += e.size
+			}
 		}
 		p.done += int64(e.size)
 		s.settle(e.f)
@@ -734,6 +744,7 @@ func (s *Session) check(now time.Time, ping bool) bool {
 		return now.Sub(s.alone) < grace
 	}
 	s.unfill()
+	s.hold.step(now)
 	for _, p := range s.paths {
 		p.pingDue = p.pingDue || ping
 		if p.link == nil && p.retired && !p.left && p.late(lateAfter, now) { // it went past the limit before it was let go

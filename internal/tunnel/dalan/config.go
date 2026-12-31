@@ -19,6 +19,10 @@ const (
 	pathUDP     = "udp"
 	pathPing    = "ping"
 	maxPingMbit = 1000
+	// Through a site that stands before the listening end, and two ways opened by the end that otherwise listens.
+	pathCDN      = "cdn"
+	pathBack     = "back"
+	pathPingBack = "pingBack"
 )
 
 // Forward is a port the entry end opens and the address the exit end delivers it to.
@@ -42,6 +46,13 @@ type Config struct {
 	// BackupListen and BackupDial are a second HTTPS port, used while the first is blocked; empty means none.
 	BackupListen string `json:"backupListen,omitempty"`
 	BackupDial   string `json:"backupDial,omitempty"`
+	// BackListen is where the dialling end waits for the other one to dial it in turn, and BackDial is that address
+	// at the listening end; without a host it is wherever the other end came from. A filter may stop one direction only.
+	BackListen string `json:"backListen,omitempty"`
+	BackDial   string `json:"backDial,omitempty"`
+	BackDomain string `json:"backDomain,omitempty"`
+	// CDN is a domain, with a port or for 443, whose CDN passes visitors on to the HTTPS port of the listening end.
+	CDN string `json:"cdn,omitempty"`
 	// Connections is how many HTTPS connections the dialling end keeps; RotateMB replaces each after so much data.
 	Connections int `json:"connections,omitempty"`
 	RotateMB    int `json:"rotateMB,omitempty"`
@@ -127,6 +138,12 @@ func (c Config) Validate() error {
 	if c.BackupListen != "" && c.Listen == "" || c.BackupDial != "" && c.Dial == "" {
 		return errors.New("a backup port needs the first port at the same end")
 	}
+	if c.BackListen != "" && c.Dial == "" || c.BackDial != "" && c.Listen == "" {
+		return errors.New("backListen belongs to the end that dials and backDial to the end that listens")
+	}
+	if c.BackListen != "" && c.uses(pathHTTPS) && (c.Cert == "" || c.Key == "") {
+		return errors.New("the end that is dialled in turn needs a certificate and its key")
+	}
 	if len(c.Forwards) == 0 {
 		return errors.New("the tunnel forwards no port")
 	}
@@ -142,7 +159,17 @@ func (c Config) Validate() error {
 	return nil
 }
 
+func (c Config) bothWays() bool { return c.BackListen+c.BackDial != "" }
+
 func (c Config) uses(path string) bool {
+	switch path {
+	case pathCDN:
+		return c.CDN != "" && c.uses(pathHTTPS)
+	case pathBack:
+		return c.bothWays() && c.uses(pathHTTPS)
+	case pathPingBack:
+		return c.bothWays() && c.uses(pathPing)
+	}
 	if path == pathBackup {
 		return c.BackupListen+c.BackupDial != "" && c.uses(pathHTTPS)
 	}

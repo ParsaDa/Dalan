@@ -192,3 +192,34 @@ func TestDalanTunnelsShareTheirPortsAndNobodyElseGetsThem(t *testing.T) {
 		}
 	}
 }
+
+func TestTheExitKeepsThePortItIsDialledOn(t *testing.T) {
+	svc := newTunnelDB(t)
+	fakeForwarder(t, model.TunnelEngineDalan, true)
+	spec := dalanSpec("ir1", 8443)
+	spec.Options = map[string]any{"bothWays": "on", "backPort": "2083"}
+	portal, err := tunnel.NewPortal(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := tunnel.SetupLink(portal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := &model.Inbound{Port: 2083, Remark: "main", Tag: "in-2083", Protocol: model.VLESS}
+	if err := database.GetDB().Create(in).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Import(link, "direct"); err == nil || !strings.Contains(err.Error(), `port 2083 is already used on this server by the inbound "main"`) {
+		t.Fatalf("the exit was made on the port of an inbound: %v", err)
+	}
+	if err := database.GetDB().Delete(in).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Import(link, "direct"); err != nil {
+		t.Fatal(err)
+	}
+	if owner := PortOwner(2083); owner != `the tunnel "ir1"` {
+		t.Errorf("port 2083 belongs to %q, want the tunnel that listens there", owner)
+	}
+}

@@ -5,14 +5,17 @@ import "time"
 // The ways through, best first. New data goes to the best rank that has a path passing data.
 const (
 	rankHTTPS  = iota
+	rankBack   // HTTPS dialled by the end that otherwise listens
 	rankBackup // HTTPS on the backup port
+	rankCDN    // WebSocket through a CDN, which costs money and time
 	rankUDP
 	rankPing
+	rankPingBack
 	ranks
 )
 
-// wireRanks are the ranks as pings name them: the numbers of a version without a backup port, and a new one.
-var wireRanks = [ranks + 1]byte{rankHTTPS: 0, rankBackup: 4, rankUDP: 1, rankPing: 2, ranks: 3}
+// wireRanks are the ranks as pings name them: the numbers of 0.8.2, and new ones.
+var wireRanks = [ranks + 1]byte{rankHTTPS: 0, rankBack: 5, rankBackup: 4, rankCDN: 7, rankUDP: 1, rankPing: 2, rankPingBack: 6, ranks: 3}
 
 const (
 	testSize     = 1200
@@ -60,7 +63,7 @@ func (s *Session) relevel() {
 		}
 	}
 	if best != s.level {
-		s.level = best
+		s.level, s.hold = best, hold{} // another way has another delay
 		s.moved(true, best)
 		for _, p := range s.paths {
 			p.pingDue = true

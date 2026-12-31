@@ -258,7 +258,7 @@ type answerer struct {
 	mu       sync.Mutex
 	greeters []*greeter
 	pending  []pendingRoute
-	salts    [2]map[string]struct{}
+	salts    seenSalts
 }
 
 type pendingRoute struct {
@@ -268,7 +268,7 @@ type pendingRoute struct {
 }
 
 func newAnswerer(open func(taker) (wires, error)) (*answerer, error) {
-	u := &answerer{salts: [2]map[string]struct{}{{}, {}}}
+	u := &answerer{}
 	ready := make(chan struct{})
 	var err error
 	u.own, err = open(func(b []byte, from netip.AddrPort) bool {
@@ -308,7 +308,7 @@ func (u *answerer) take(b []byte, from netip.AddrPort) bool {
 		if !ok {
 			continue
 		}
-		if !u.fresh(salt) {
+		if !u.salts.fresh(salt) {
 			return false
 		}
 		u.reply(g, salt, plain, from)
@@ -329,20 +329,25 @@ func (u *answerer) promote(b []byte) *pendingRoute {
 	return nil
 }
 
-// fresh says whether a salt is new; a greeting that somebody recorded is not answered again.
-func (u *answerer) fresh(salt []byte) bool {
+// seenSalts remembers the greetings that came; one that somebody recorded is not answered again.
+type seenSalts struct {
+	mu   sync.Mutex
+	kept [2]map[string]struct{}
+}
+
+func (u *seenSalts) fresh(salt []byte) bool {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	k := string(salt)
-	for _, m := range u.salts {
+	for _, m := range u.kept {
 		if _, old := m[k]; old {
 			return false
 		}
 	}
-	if len(u.salts[0]) >= saltsKept {
-		u.salts[0], u.salts[1] = map[string]struct{}{}, u.salts[0]
+	if u.kept[0] == nil || len(u.kept[0]) >= saltsKept {
+		u.kept[0], u.kept[1] = map[string]struct{}{}, u.kept[0]
 	}
-	u.salts[0][k] = struct{}{}
+	u.kept[0][k] = struct{}{}
 	return true
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/hmac"
 	stdtls "crypto/tls"
+	"io"
 	"net"
 	"net/http"
 	"slices"
@@ -28,12 +29,14 @@ type httpsGuest struct {
 	secret, domain string
 	conf           *stdtls.Config
 	join           func(hello) func(net.Conn)
+	joinCDN        func(hello) func(io.ReadWriteCloser) // nil without a CDN
 }
 
 type httpsDoor struct {
 	srv    *http.Server
 	mu     sync.RWMutex
 	guests []*httpsGuest
+	salts  seenSalts
 }
 
 // enterHTTPS adds a guest to the port at addr, which opens with its first guest and closes with its last.
@@ -47,7 +50,7 @@ func (d *doors) enterHTTPS(addr string, g *httpsGuest) (leave func(), err error)
 			return nil, err
 		}
 		door = &httpsDoor{}
-		door.srv = newHTTPSServer(&stdtls.Config{GetConfigForClient: door.conf}, door.find)
+		door.srv = newHTTPSServer(&stdtls.Config{GetConfigForClient: door.conf}, door)
 		d.https[addr] = door
 		go func() { _ = door.srv.ServeTLS(l, "", "") }()
 	}
