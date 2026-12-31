@@ -4591,6 +4591,466 @@
         ],
         "type": "object"
       },
+      "FileEntry": {
+        "description": "FileEntry is one file or folder of a server.",
+        "properties": {
+          "count": {
+            "description": "Count is how many entries a folder holds, at most 1000.",
+            "example": 0,
+            "type": "integer"
+          },
+          "dir": {
+            "example": false,
+            "type": "boolean"
+          },
+          "kind": {
+            "example": "documents",
+            "type": "string"
+          },
+          "link": {
+            "description": "Link tells that this only points to another place.",
+            "example": false,
+            "type": "boolean"
+          },
+          "locked": {
+            "description": "Locked folders and files need the panel password before a change.",
+            "example": false,
+            "type": "boolean"
+          },
+          "modTime": {
+            "description": "ModTime is Unix seconds.",
+            "example": 1798700000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "mode": {
+            "description": "Mode is the three octal digits of owner, group and everyone.",
+            "example": "644",
+            "type": "string"
+          },
+          "name": {
+            "example": "client-guide.pdf",
+            "type": "string"
+          },
+          "path": {
+            "example": "/srv/files/client-guide.pdf",
+            "type": "string"
+          },
+          "private": {
+            "description": "Private things hold passwords or keys and can't be shared.",
+            "example": false,
+            "type": "boolean"
+          },
+          "size": {
+            "example": 2516582,
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "description": "Text files are small enough to open in the editor.",
+            "example": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "count",
+          "dir",
+          "kind",
+          "link",
+          "locked",
+          "modTime",
+          "mode",
+          "name",
+          "path",
+          "private",
+          "size",
+          "text"
+        ],
+        "type": "object"
+      },
+      "FileJob": {
+        "description": "FileJob is a change that may take longer than one request.",
+        "properties": {
+          "done": {
+            "example": 1048576,
+            "format": "int64",
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "id": {
+            "example": "p4k8s2m1",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Kind is the kind of the change, upload, or send for a copy to another server.",
+            "example": "fetch",
+            "type": "string"
+          },
+          "name": {
+            "example": "geoip.dat",
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/FileResult"
+          },
+          "state": {
+            "description": "State is running, done or failed.",
+            "example": "running",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total is 0 while it is not known.",
+            "example": 4194304,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "error",
+          "id",
+          "kind",
+          "name",
+          "result",
+          "state",
+          "total"
+        ],
+        "type": "object"
+      },
+      "FileListing": {
+        "description": "FileListing is one folder of a server.",
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/FileEntry"
+            },
+            "type": "array"
+          },
+          "fixed": {
+            "description": "Fixed folders stay closed also after the unlock: they are the panel's or the kernel's.",
+            "example": false,
+            "type": "boolean"
+          },
+          "home": {
+            "example": "/srv/files",
+            "type": "string"
+          },
+          "locked": {
+            "description": "Locked tells that nothing can be put in this folder now.",
+            "example": false,
+            "type": "boolean"
+          },
+          "more": {
+            "description": "More tells that the folder holds more than the entries listed.",
+            "example": false,
+            "type": "boolean"
+          },
+          "path": {
+            "example": "/srv/files",
+            "type": "string"
+          },
+          "unlockedFor": {
+            "description": "UnlockedFor is how many more seconds the system folders can be changed.",
+            "example": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "fixed",
+          "home",
+          "locked",
+          "more",
+          "path",
+          "unlockedFor"
+        ],
+        "type": "object"
+      },
+      "FileMove": {
+        "description": "FileMove is an entry that is somewhere else now; To is empty when it is gone.",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "FileResult": {
+        "description": "FileResult is what a finished change left behind.",
+        "properties": {
+          "made": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "moved": {
+            "items": {
+              "$ref": "#/components/schemas/FileMove"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "made",
+          "moved"
+        ],
+        "type": "object"
+      },
+      "FileShare": {
+        "description": "FileShare is a download link to a file or folder of a server.",
+        "properties": {
+          "createdAt": {
+            "description": "CreatedAt and ExpiresAt are Unix seconds; ExpiresAt 0 never ends.",
+            "example": 1798700000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "dir": {
+            "example": false,
+            "type": "boolean"
+          },
+          "downloads": {
+            "example": 1,
+            "type": "integer"
+          },
+          "expiresAt": {
+            "example": 1798786400,
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "example": 1,
+            "type": "integer"
+          },
+          "maxDownloads": {
+            "description": "MaxDownloads 0 is no limit.",
+            "example": 5,
+            "type": "integer"
+          },
+          "name": {
+            "example": "client-guide.pdf",
+            "type": "string"
+          },
+          "path": {
+            "example": "/srv/files/client-guide.pdf",
+            "type": "string"
+          },
+          "size": {
+            "example": 2516582,
+            "format": "int64",
+            "type": "integer"
+          },
+          "straight": {
+            "description": "Straight links are served by the node itself, which keeps the link under RemoteId.",
+            "example": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "createdAt",
+          "dir",
+          "downloads",
+          "expiresAt",
+          "id",
+          "maxDownloads",
+          "name",
+          "path",
+          "size",
+          "straight"
+        ],
+        "type": "object"
+      },
+      "FileShareView": {
+        "description": "FileShareView is a link as the panel shows it.",
+        "properties": {
+          "createdAt": {
+            "description": "CreatedAt and ExpiresAt are Unix seconds; ExpiresAt 0 never ends.",
+            "example": 1798700000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "dir": {
+            "example": false,
+            "type": "boolean"
+          },
+          "downloads": {
+            "example": 1,
+            "type": "integer"
+          },
+          "expiresAt": {
+            "example": 1798786400,
+            "format": "int64",
+            "type": "integer"
+          },
+          "hasPassword": {
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "example": 1,
+            "type": "integer"
+          },
+          "maxDownloads": {
+            "description": "MaxDownloads 0 is no limit.",
+            "example": 5,
+            "type": "integer"
+          },
+          "name": {
+            "example": "client-guide.pdf",
+            "type": "string"
+          },
+          "over": {
+            "description": "Over tells that the link ended or used up its downloads.",
+            "example": false,
+            "type": "boolean"
+          },
+          "password": {
+            "description": "Password is only told once, when the link is made.",
+            "example": "cedar-86-cloud",
+            "type": "string"
+          },
+          "path": {
+            "example": "/srv/files/client-guide.pdf",
+            "type": "string"
+          },
+          "server": {
+            "example": "direct",
+            "type": "string"
+          },
+          "size": {
+            "example": 2516582,
+            "format": "int64",
+            "type": "integer"
+          },
+          "straight": {
+            "description": "Straight links are served by the node itself, which keeps the link under RemoteId.",
+            "example": false,
+            "type": "boolean"
+          },
+          "url": {
+            "example": "https://sub.example.com:2096/f/q7Xv2mKd9RtLw4Zs8NcBx1aQ",
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "dir",
+          "downloads",
+          "expiresAt",
+          "hasPassword",
+          "id",
+          "maxDownloads",
+          "name",
+          "over",
+          "password",
+          "path",
+          "server",
+          "size",
+          "straight",
+          "url"
+        ],
+        "type": "object"
+      },
+      "FileSpace": {
+        "description": "FileSpace is the disk of a server and what My files put on it.",
+        "properties": {
+          "free": {
+            "example": 12025908428,
+            "format": "int64",
+            "type": "integer"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/FileSpaceKind"
+            },
+            "type": "array"
+          },
+          "total": {
+            "example": 26843545600,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "free",
+          "kinds",
+          "total"
+        ],
+        "type": "object"
+      },
+      "FileSpaceKind": {
+        "description": "FileSpaceKind is the room one kind of file takes.",
+        "properties": {
+          "bytes": {
+            "example": 4939212390,
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "example": "video",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bytes",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "FileText": {
+        "description": "FileText is the content of a small text file.",
+        "properties": {
+          "locked": {
+            "example": false,
+            "type": "boolean"
+          },
+          "modTime": {
+            "description": "ModTime goes back with the save, so a change made meanwhile is not lost.",
+            "example": 1798700000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "example": "hello",
+            "type": "string"
+          }
+        },
+        "required": [
+          "locked",
+          "modTime",
+          "text"
+        ],
+        "type": "object"
+      },
+      "FileUpload": {
+        "description": "FileUpload is how much of a file has arrived. The same plan finds the same upload again.",
+        "properties": {
+          "id": {
+            "example": "5f2b7c0e9d1a4b36",
+            "type": "string"
+          },
+          "received": {
+            "example": 8388608,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "received"
+        ],
+        "type": "object"
+      },
       "ForwardingEngine": {
         "description": "ForwardingEngine is an engine as the panel's forms and API list it.",
         "properties": {
@@ -10524,6 +10984,48 @@
         ],
         "type": "object"
       },
+      "TrashedFile": {
+        "description": "TrashedFile is something deleted that can still be put back.",
+        "properties": {
+          "at": {
+            "description": "At is when it was deleted, Unix seconds.",
+            "example": 1798700000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "dir": {
+            "example": false,
+            "type": "boolean"
+          },
+          "from": {
+            "description": "From is the folder it was deleted from.",
+            "example": "/srv/files",
+            "type": "string"
+          },
+          "id": {
+            "example": "k3v9x2ab4c5d",
+            "type": "string"
+          },
+          "name": {
+            "example": "old-backup.zip",
+            "type": "string"
+          },
+          "size": {
+            "example": 16882073,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "dir",
+          "from",
+          "id",
+          "name",
+          "size"
+        ],
+        "type": "object"
+      },
       "TrialResult": {
         "description": "TrialResult is what a throwaway Tor learned about one country.",
         "properties": {
@@ -10972,6 +11474,10 @@
     {
       "name": "DNS",
       "description": "The DNS each server uses to open sites for its users: the known resolvers, how fast each answers from a server, and the one in use. All endpoints under /panel/api/dns. server is direct for this server or node:<id>; a node is asked through this panel."
+    },
+    {
+      "name": "Files",
+      "description": "The files of this server and its nodes, and the download links to them. All endpoints under /panel/api/files. server is direct for this server or node:<id>; a node is asked through this panel. Not reachable through the MCP server."
     },
     {
       "name": "Services",
@@ -26522,6 +27028,1334 @@
                       "main": "cloudflare"
                     },
                     "manual": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/servers": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "The servers whose files can be managed: this one and the enabled nodes.",
+        "operationId": "get_panel_api_files_servers",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DNSServer"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "key": "node:2",
+                      "name": "Frankfurt"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/list": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "One folder of a server. An empty path is My files. locked means nothing can be put there now; unlockedFor is how many more seconds the system folders can be changed. At most 5000 entries are listed.",
+        "operationId": "get_panel_api_files_list",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "Absolute path of the folder.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileListing"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "entries": [
+                      {
+                        "count": 0,
+                        "dir": false,
+                        "kind": "documents",
+                        "link": false,
+                        "locked": false,
+                        "modTime": 1798700000,
+                        "mode": "644",
+                        "name": "client-guide.pdf",
+                        "path": "/srv/files/client-guide.pdf",
+                        "private": false,
+                        "size": 2516582,
+                        "text": false
+                      }
+                    ],
+                    "fixed": false,
+                    "home": "/srv/files",
+                    "locked": false,
+                    "more": false,
+                    "path": "/srv/files",
+                    "unlockedFor": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/stat": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "One file or folder; the size of a folder is that of everything in it.",
+        "operationId": "get_panel_api_files_stat",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "Absolute path.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "share",
+            "in": "query",
+            "required": true,
+            "description": "Refuse what holds passwords or keys, as a link would.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileEntry"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "count": 0,
+                    "dir": false,
+                    "kind": "documents",
+                    "link": false,
+                    "locked": false,
+                    "modTime": 1798700000,
+                    "mode": "644",
+                    "name": "client-guide.pdf",
+                    "path": "/srv/files/client-guide.pdf",
+                    "private": false,
+                    "size": 2516582,
+                    "text": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/find": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "The files of one kind in My files, newest first, at most 500.",
+        "operationId": "get_panel_api_files_find",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "description": "video, photos, apps, archives or documents.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FileEntry"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "count": 0,
+                      "dir": false,
+                      "kind": "documents",
+                      "link": false,
+                      "locked": false,
+                      "modTime": 1798700000,
+                      "mode": "644",
+                      "name": "client-guide.pdf",
+                      "path": "/srv/files/client-guide.pdf",
+                      "private": false,
+                      "size": 2516582,
+                      "text": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/space": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "The disk that holds My files, and how much of it each kind of file takes. system is everything outside My files.",
+        "operationId": "get_panel_api_files_space",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileSpace"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "free": 12025908428,
+                    "kinds": [
+                      {
+                        "bytes": 4939212390,
+                        "kind": "video"
+                      }
+                    ],
+                    "total": 26843545600
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/text": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "The content of a text file of up to 1 MB.",
+        "operationId": "get_panel_api_files_text",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "Absolute path.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileText"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "locked": false,
+                    "modTime": 1798700000,
+                    "text": "hello"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/thumb": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "A small copy of a photo, as an image. Answers 422 when there is none.",
+        "operationId": "get_panel_api_files_thumb",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "Absolute path.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/download": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "The file itself, which can be resumed with a Range header. A folder, or path given several times, comes as one zip. Answers 422 with the usual envelope when it can not be sent.",
+        "operationId": "get_panel_api_files_download",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "Absolute path; may be repeated.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flat",
+            "in": "query",
+            "required": true,
+            "description": "Leave the name of the folder out of its zip.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "share",
+            "in": "query",
+            "required": true,
+            "description": "Refuse what holds passwords or keys, as a link would.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/trash": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "What was deleted in the last 30 days and can be put back.",
+        "operationId": "get_panel_api_files_trash",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TrashedFile"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "at": 1798700000,
+                      "dir": false,
+                      "from": "/srv/files",
+                      "id": "k3v9x2ab4c5d",
+                      "name": "old-backup.zip",
+                      "size": 16882073
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/jobs": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "The changes that are running, and those that ended in the last 10 minutes.",
+        "operationId": "get_panel_api_files_jobs",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FileJob"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "done": 1048576,
+                      "error": "",
+                      "id": "p4k8s2m1",
+                      "kind": "fetch",
+                      "name": "geoip.dat",
+                      "result": {
+                        "made": [
+                          ""
+                        ],
+                        "moved": [
+                          {
+                            "from": "",
+                            "to": ""
+                          }
+                        ]
+                      },
+                      "state": "running",
+                      "total": 4194304
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/jobs/cancel": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Stop a running change.",
+        "operationId": "post_panel_api_files_jobs_cancel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "server": "direct",
+                "id": "p4k8s2m1x7q3"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/change": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Change something. kind is folder (to, name), rename (paths, name), move and copy (paths, to), delete (paths, into the trash), text (paths, text, modTime), mode (paths, mode), unzip (paths), restore and purge (paths are ids in the trash) or fetch (url, to: the server downloads a link itself). Answers with the job: done or failed when it ended within a moment, otherwise running; poll jobs for the rest.",
+        "operationId": "post_panel_api_files_change",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "server": "node:2",
+                "change": {
+                  "kind": "rename",
+                  "paths": [
+                    "/srv/files/old.txt"
+                  ],
+                  "name": "new.txt"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "done": 1048576,
+                    "error": "",
+                    "id": "p4k8s2m1",
+                    "kind": "fetch",
+                    "name": "geoip.dat",
+                    "result": {
+                      "made": [
+                        ""
+                      ],
+                      "moved": [
+                        {
+                          "from": "",
+                          "to": ""
+                        }
+                      ]
+                    },
+                    "state": "running",
+                    "total": 4194304
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/send": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Copy files and folders to a folder of another server. The job runs on this server.",
+        "operationId": "post_panel_api_files_send",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "server": "direct",
+                "paths": [
+                  "/srv/files/apps"
+                ],
+                "toServer": "node:2",
+                "to": "/srv/files"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "done": 1048576,
+                    "error": "",
+                    "id": "p4k8s2m1",
+                    "kind": "fetch",
+                    "name": "geoip.dat",
+                    "result": {
+                      "made": [
+                        ""
+                      ],
+                      "moved": [
+                        {
+                          "from": "",
+                          "to": ""
+                        }
+                      ]
+                    },
+                    "state": "running",
+                    "total": 4194304
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/upload/start": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Begin an upload, or find how much of the same file has already arrived.",
+        "operationId": "post_panel_api_files_upload_start",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "server": "direct",
+                "plan": {
+                  "dir": "/srv/files",
+                  "name": "holiday-video.mp4",
+                  "size": 671088640,
+                  "modified": 1798700000000
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileUpload"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "id": "5f2b7c0e9d1a4b36",
+                    "received": 8388608
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/upload/chunk": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "The next part of an upload as raw bytes, at most 4 MB. When offset is not where the file ends, nothing is written; go on from received in the answer.",
+        "operationId": "post_panel_api_files_upload_chunk",
+        "parameters": [
+          {
+            "name": "server",
+            "in": "query",
+            "required": true,
+            "description": "direct (default) or node:<id>.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "Id of the upload.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": true,
+            "description": "Where this part begins.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileUpload"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "id": "5f2b7c0e9d1a4b36",
+                    "received": 8388608
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/upload/finish": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Put a complete upload in its folder. A name that is taken gets a number. path is only for the activity log.",
+        "operationId": "post_panel_api_files_upload_finish",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "server": "direct",
+                "id": "5f2b7c0e9d1a4b365f2b7c0e9d1a4b36",
+                "path": "/srv/files/holiday-video.mp4"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileJob"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "done": 1048576,
+                    "error": "",
+                    "id": "p4k8s2m1",
+                    "kind": "fetch",
+                    "name": "geoip.dat",
+                    "result": {
+                      "made": [
+                        ""
+                      ],
+                      "moved": [
+                        {
+                          "from": "",
+                          "to": ""
+                        }
+                      ]
+                    },
+                    "state": "running",
+                    "total": 4194304
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/upload/cancel": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Forget an upload.",
+        "operationId": "post_panel_api_files_upload_cancel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "server": "direct",
+                "id": "5f2b7c0e9d1a4b365f2b7c0e9d1a4b36"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/unlock": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Open the system folders of a server for changes for 15 minutes. Needs the password of the panel; calls with an API token do not.",
+        "operationId": "post_panel_api_files_unlock",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "server": "direct",
+                "password": "your panel password"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/lock": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Close the system folders again.",
+        "operationId": "post_panel_api_files_lock",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "server": "direct"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/shares": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "The download links made here. over means that a link ended or used up its downloads.",
+        "operationId": "get_panel_api_files_shares",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FileShareView"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "createdAt": 1798700000,
+                      "dir": false,
+                      "downloads": 1,
+                      "expiresAt": 1798786400,
+                      "hasPassword": true,
+                      "id": 1,
+                      "maxDownloads": 5,
+                      "name": "client-guide.pdf",
+                      "over": false,
+                      "password": "cedar-86-cloud",
+                      "path": "/srv/files/client-guide.pdf",
+                      "server": "direct",
+                      "size": 2516582,
+                      "straight": false,
+                      "url": "https://sub.example.com:2096/f/q7Xv2mKd9RtLw4Zs8NcBx1aQ"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/share": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Make a download link on the address of the subscription server. hours 0 never ends and maxDownloads 0 is no limit. straight has a node serve its file itself. The password is only told in this answer.",
+        "operationId": "post_panel_api_files_share",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "server": "direct",
+                "path": "/srv/files/client-guide.pdf",
+                "hours": 24,
+                "maxDownloads": 5,
+                "password": true,
+                "straight": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/FileShareView"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "createdAt": 1798700000,
+                    "dir": false,
+                    "downloads": 1,
+                    "expiresAt": 1798786400,
+                    "hasPassword": true,
+                    "id": 1,
+                    "maxDownloads": 5,
+                    "name": "client-guide.pdf",
+                    "over": false,
+                    "password": "cedar-86-cloud",
+                    "path": "/srv/files/client-guide.pdf",
+                    "server": "direct",
+                    "size": 2516582,
+                    "straight": false,
+                    "url": "https://sub.example.com:2096/f/q7Xv2mKd9RtLw4Zs8NcBx1aQ"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/files/share/stop": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Stop a link at once.",
+        "operationId": "post_panel_api_files_share_stop",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "id": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
                   }
                 }
               }

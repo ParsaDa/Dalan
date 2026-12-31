@@ -319,7 +319,7 @@ func TestDispatcherRefusesMCPEndpoint(t *testing.T) {
 
 func TestCallAPIRejectsPathsOutsideAPI(t *testing.T) {
 	p := newTestPanel(t)
-	for _, path := range []string{"/mcp", "/mcp/", "//mcp", "/inbounds/../mcp", "/../login", "inbounds/list", "/inbounds/list?x=1", "/%6dcp", "/inbounds/%2e%2e/mcp", "/%256dcp", "/inbounds/list%3Fx=1"} {
+	for _, path := range []string{"/mcp", "/mcp/", "/files/list", "/clients/../files/list", "//mcp", "/inbounds/../mcp", "/../login", "inbounds/list", "/inbounds/list?x=1", "/%6dcp", "/inbounds/%2e%2e/mcp", "/%256dcp", "/inbounds/list%3Fx=1"} {
 		t.Run(path, func(t *testing.T) {
 			p.requests = nil
 			text, isErr := p.callTool(t, "call_api", map[string]any{"method": "GET", "path": path})

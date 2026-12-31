@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{.Lang}}"{{if .RTL}} dir="rtl"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{if .Locked}}{{call .Say "password"}}{{else}}{{.Name}}{{end}}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:8vh 20px 60px;background:#f3f4f6;color:#16181d;font:500 16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Vazirmatn,Tahoma,sans-serif}
+main{margin:0 auto;max-width:440px;padding:28px;border-radius:24px;background:#fff;overflow:hidden;box-shadow:0 24px 60px rgba(22,24,29,.13);display:flex;flex-direction:column;gap:20px}
+.art{margin:-28px -28px 0}
+.art svg{display:block;width:100%;aspect-ratio:200/118}
+h1{margin:0;font-size:26px;line-height:1.25;font-weight:800;overflow-wrap:anywhere;unicode-bidi:plaintext;text-align:start}
+p{margin:8px 0 0;color:#4b5563}
+p.hint{margin:0;font-size:14px}
+form{display:flex;flex-direction:column;gap:8px}
+label{font-weight:700}
+input{height:50px;border:1px solid #9aa0ab;border-radius:12px;padding:0 14px;font:inherit;font-size:17px;background:#fff;color:#16181d;direction:ltr}
+.problem{min-height:25px;color:#b91c1c;font-weight:650}
+.go{display:grid;place-items:center;min-height:52px;border:0;border-radius:14px;background:#16181d;color:#fff;font:inherit;font-weight:750;text-decoration:none;cursor:pointer}
+.go:hover{background:#2b2f38}
+:focus-visible{outline:3px solid #4c8dff;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+{{if .Locked}}<h1>{{call .Say "locked"}}</h1>
+<form method="post">
+<label for="pw">{{call .Say "password"}}</label>
+<input id="pw" name="password" autocomplete="off" autocapitalize="none" spellcheck="false" required autofocus>
+<div class="problem" role="alert">{{if .Problem}}{{call .Say .Problem}}{{end}}</div>
+<button class="go">{{call .Say "continue"}}</button>
+</form>
+{{else}}<div class="art" aria-hidden="true">{{.Art}}</div>
+<div><h1>{{.Name}}</h1>
+<p><bdi>{{.Size}}</bdi>{{if .Left}} · {{call .Say "left"}}: {{.Left}} {{call .Say .Unit}}{{end}}</p></div>
+<a class="go" href="{{.Href}}">{{call .Say "download"}}</a>
+<p class="hint">{{call .Say "resume"}}</p>
+{{end}}</main>
+</body>
+</html>

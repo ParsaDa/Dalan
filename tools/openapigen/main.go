@@ -44,6 +44,7 @@ func run(root, outDir string) error {
 				"Host",
 				"ServerTunnel",
 				"DirectDownload",
+				"FileShare",
 				"NodeEnrolment",
 				"SubBalancer",
 				"TorExit",
@@ -231,6 +232,7 @@ func run(root, outDir string) error {
 				"SiteCheckPath", "SiteCheckColumn", "SiteCheckState",
 				"GamePlace", "GameTestColumn", "GameTestState",
 				"DNSServer", "DNSPage", "DNSState",
+				"FileShareView",
 			),
 			AliasAllow: setOf("ProcessState"),
 		},
@@ -283,6 +285,10 @@ func run(root, outDir string) error {
 		{
 			Path:        resolveRel(root, "internal/sitecheck"),
 			StructAllow: setOf("Site", "SiteResult"),
+		},
+		{
+			Path:        resolveRel(root, "internal/files"),
+			StructAllow: setOf("FileEntry", "FileListing", "FileSpace", "FileSpaceKind", "FileText", "FileJob", "FileResult", "FileMove", "FileUpload", "TrashedFile"),
 		},
 		{
 			Path:        resolveRel(root, "internal/dnspick"),

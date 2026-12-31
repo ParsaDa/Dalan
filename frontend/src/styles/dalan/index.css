@@ -13,6 +13,7 @@
 @import './themes-page.css';
 @import './services.css';
 @import './dns.css';
+@import './files.css';
 
 body {
   font-family: var(--dl-font);

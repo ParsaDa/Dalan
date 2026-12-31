@@ -17,8 +17,8 @@ import { activityIcon, activitySentence, relTime } from '@/pages/index/dashboard
 import { HttpUtil, FileManager } from '@/utils';
 
 const PAGE_SIZE = 25;
-type Area = '' | 'client' | 'tunnel' | 'node' | 'session' | 'system';
-const AREAS: Area[] = ['', 'client', 'tunnel', 'node', 'session', 'system'];
+type Area = '' | 'client' | 'tunnel' | 'node' | 'file' | 'session' | 'system';
+const AREAS: Area[] = ['', 'client', 'tunnel', 'node', 'file', 'session', 'system'];
 
 function csvCell(v: string | number): string {
   const s = String(v);

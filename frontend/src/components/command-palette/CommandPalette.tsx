@@ -114,6 +114,7 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
   '/activity': ['activity', 'audit log', 'history', 'who changed', 'events'],
   '/logs': ['logs', 'log', 'errors', 'access log', 'journal'],
   '/health': ['health', 'doctor', 'check', 'root', 'af_packet', 'tun', 'engines', 'install'],
+  '/files': ['files', 'file manager', 'upload', 'download', 'share link', 'folder', 'trash', 'zip'],
   '/hosts': ['hosts', 'sni', 'domains'],
   '/themes': ['theme', 'look', 'background', 'photo', 'orosi', 'day', 'night', 'glow'],
   '/certificates': ['certificates', 'ssl', 'tls', 'domains', 'acme', "let's encrypt"],

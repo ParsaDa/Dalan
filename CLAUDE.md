@@ -53,6 +53,8 @@ file locations when it can answer in one hop.
   HTTPS, UDP on rotating ports and ping; its panel side is `internal/tunnel/forwarder/dalan.go`.
 - `internal/gameping/` + `internal/gametest/` — echoes to a game's match servers, and the five-minute game test on top.
 - `internal/dnspick/` — the DNS chosen for a server: known resolvers, their speed from here, and their place in the Xray config.
+- `internal/files/` — the file manager of one server: what may be read, changed and shared, resumable uploads, zips, trash,
+  and the `files-helper` command that changes system folders outside the service's sandbox.
 - `internal/certstore/` — certificate checks, files under `<db folder>/certs`, SNI serving for
   panel/sub HTTPS, ACME over port 80. Stored certificates and keys never go to a node.
 - `internal/pia/` — PIA WireGuard protocol client (auth, signed server list, `/addKey`).

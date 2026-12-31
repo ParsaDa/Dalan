@@ -18,6 +18,8 @@ const STATUS_KEY = {
   off: 'shell.status.paused',
 } as const;
 const PHONE_VISIBLE = 3;
+// Pages that show one server at a time, so a tab changes the server and not the page.
+const PER_SERVER = ['/files'];
 
 export default function NodeTabs({ phone }: { phone?: boolean }) {
   const { t } = useTranslation();
@@ -30,7 +32,8 @@ export default function NodeTabs({ phone }: { phone?: boolean }) {
 
   const pick = (id: number | null) => {
     if (pathname !== '/') {
-      navigate(id === null ? '/' : `/?node=${id}`);
+      const page = PER_SERVER.includes(pathname) ? pathname : '/';
+      navigate(id === null ? page : `${page}?node=${id}`);
       return;
     }
     select(id);

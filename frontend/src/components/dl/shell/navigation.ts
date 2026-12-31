@@ -49,6 +49,7 @@ const NODES: NavItem = {
 const XRAY: NavItem = { path: '/xray', icon: 'xray', labelKey: 'menu.xray' };
 const LOGS: NavItem = { path: '/logs', icon: 'logs', labelKey: 'menu.logs' };
 const HEALTH: NavItem = { path: '/health', icon: 'shield', labelKey: 'menu.health' };
+const FILES: NavItem = { path: '/files', icon: 'folder', labelKey: 'menu.files' };
 const CERTIFICATES: NavItem = {
   path: '/certificates',
   icon: 'lock',
@@ -61,13 +62,16 @@ export const ADVANCED_NAV: NavGroup[] = [
   { titleKey: 'shell.nav.overview', items: [DASHBOARD, ACTIVITY] },
   { titleKey: 'shell.nav.usersAccess', items: [INBOUNDS, CLIENTS, GROUPS, HOSTS] },
   { titleKey: 'shell.nav.network', items: [TUNNELS, OUTBOUNDS, ROUTING, DNS, NODES, SERVICES] },
-  { titleKey: 'shell.nav.system', items: [HEALTH, CERTIFICATES, THEMES, XRAY, LOGS, SETTINGS] },
+  {
+    titleKey: 'shell.nav.system',
+    items: [HEALTH, FILES, CERTIFICATES, THEMES, XRAY, LOGS, SETTINGS],
+  },
 ];
 
 // Simple mode: plain names, raw Xray options hidden; everything stays reachable from search.
 export const SIMPLE_NAV: NavGroup[] = [
   { titleKey: '', items: [DASHBOARD, CLIENTS, INBOUNDS, NODES, TUNNELS, SERVICES, DNS] },
-  { titleKey: '', items: [ACTIVITY, THEMES, SETTINGS] },
+  { titleKey: '', items: [ACTIVITY, FILES, THEMES, SETTINGS] },
 ];
 
 export function navFor(simple: boolean, routed: ReadonlySet<string>): NavGroup[] {
