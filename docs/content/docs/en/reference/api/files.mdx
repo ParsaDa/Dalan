@@ -1,0 +1,176 @@
+---
+title: Files
+description: The files of this server and its nodes, and the download links to
+  them. All endpoints under /panel/api/files. server is direct for this server
+  or node:<id>; a node is asked through this panel. Not reachable through the
+  MCP server.
+full: true
+_openapi:
+  preload:
+    - ./public/openapi.json
+  toc:
+    - depth: 2
+      title: 'The servers whose files can be managed: this one and the enabled nodes.'
+      url: '#the-servers-whose-files-can-be-managed-this-one-and-the-enabled-nodes'
+    - depth: 2
+      title: One folder of a server. An empty path is My files. locked means nothing
+        can be put there now; unlockedFor is how many more seconds the system
+        folders can be changed. At most 5000 entries are listed.
+      url: '#one-folder-of-a-server-an-empty-path-is-my-files-locked-means-nothing-can-be-put-there-now-unlockedfor-is-how-many-more-seconds-the-system-folders-can-be-changed-at-most-5000-entries-are-listed'
+    - depth: 2
+      title: One file or folder; the size of a folder is that of everything in it.
+      url: '#one-file-or-folder-the-size-of-a-folder-is-that-of-everything-in-it'
+    - depth: 2
+      title: The files of one kind in My files, newest first, at most 500.
+      url: '#the-files-of-one-kind-in-my-files-newest-first-at-most-500'
+    - depth: 2
+      title: The disk that holds My files, and how much of it each kind of file takes.
+        system is everything outside My files.
+      url: '#the-disk-that-holds-my-files-and-how-much-of-it-each-kind-of-file-takes-system-is-everything-outside-my-files'
+    - depth: 2
+      title: The content of a text file of up to 1 MB.
+      url: '#the-content-of-a-text-file-of-up-to-1-mb'
+    - depth: 2
+      title: A small copy of a photo, as an image. Answers 422 when there is none.
+      url: '#a-small-copy-of-a-photo-as-an-image-answers-422-when-there-is-none'
+    - depth: 2
+      title: The file itself, which can be resumed with a Range header. A folder, or
+        path given several times, comes as one zip. Answers 422 with the usual
+        envelope when it can not be sent.
+      url: '#the-file-itself-which-can-be-resumed-with-a-range-header-a-folder-or-path-given-several-times-comes-as-one-zip-answers-422-with-the-usual-envelope-when-it-can-not-be-sent'
+    - depth: 2
+      title: What was deleted in the last 30 days and can be put back.
+      url: '#what-was-deleted-in-the-last-30-days-and-can-be-put-back'
+    - depth: 2
+      title: The changes that are running, and those that ended in the last 10
+        minutes.
+      url: '#the-changes-that-are-running-and-those-that-ended-in-the-last-10-minutes'
+    - depth: 2
+      title: Stop a running change.
+      url: '#stop-a-running-change'
+    - depth: 2
+      title: 'Change something. kind is folder (to, name), rename (paths, name), move
+        and copy (paths, to), delete (paths, into the trash), text (paths, text,
+        modTime), mode (paths, mode), unzip (paths), restore and purge (paths
+        are ids in the trash) or fetch (url, to: the server downloads a link
+        itself). Answers with the job: done or failed when it ended within a
+        moment, otherwise running; poll jobs for the rest.'
+      url: '#change-something-kind-is-folder-to-name-rename-paths-name-move-and-copy-paths-to-delete-paths-into-the-trash-text-paths-text-modtime-mode-paths-mode-unzip-paths-restore-and-purge-paths-are-ids-in-the-trash-or-fetch-url-to-the-server-downloads-a-link-itself-answers-with-the-job-done-or-failed-when-it-ended-within-a-moment-otherwise-running-poll-jobs-for-the-rest'
+    - depth: 2
+      title: Copy files and folders to a folder of another server. The job runs on
+        this server.
+      url: '#copy-files-and-folders-to-a-folder-of-another-server-the-job-runs-on-this-server'
+    - depth: 2
+      title: Begin an upload, or find how much of the same file has already arrived.
+      url: '#begin-an-upload-or-find-how-much-of-the-same-file-has-already-arrived'
+    - depth: 2
+      title: The next part of an upload as raw bytes, at most 4 MB. When offset is not
+        where the file ends, nothing is written; go on from received in the
+        answer.
+      url: '#the-next-part-of-an-upload-as-raw-bytes-at-most-4-mb-when-offset-is-not-where-the-file-ends-nothing-is-written-go-on-from-received-in-the-answer'
+    - depth: 2
+      title: Put a complete upload in its folder. A name that is taken gets a number.
+        path is only for the activity log.
+      url: '#put-a-complete-upload-in-its-folder-a-name-that-is-taken-gets-a-number-path-is-only-for-the-activity-log'
+    - depth: 2
+      title: Forget an upload.
+      url: '#forget-an-upload'
+    - depth: 2
+      title: Open the system folders of a server for changes for 15 minutes. Needs the
+        password of the panel; calls with an API token do not.
+      url: '#open-the-system-folders-of-a-server-for-changes-for-15-minutes-needs-the-password-of-the-panel-calls-with-an-api-token-do-not'
+    - depth: 2
+      title: Close the system folders again.
+      url: '#close-the-system-folders-again'
+    - depth: 2
+      title: The download links made here. over means that a link ended or used up its
+        downloads.
+      url: '#the-download-links-made-here-over-means-that-a-link-ended-or-used-up-its-downloads'
+    - depth: 2
+      title: Make a download link on the address of the subscription server. hours 0
+        never ends and maxDownloads 0 is no limit. straight has a node serve its
+        file itself. The password is only told in this answer.
+      url: '#make-a-download-link-on-the-address-of-the-subscription-server-hours-0-never-ends-and-maxdownloads-0-is-no-limit-straight-has-a-node-serve-its-file-itself-the-password-is-only-told-in-this-answer'
+    - depth: 2
+      title: Stop a link at once.
+      url: '#stop-a-link-at-once'
+  structuredData:
+    headings:
+      - content: 'The servers whose files can be managed: this one and the enabled
+          nodes.'
+        id: the-servers-whose-files-can-be-managed-this-one-and-the-enabled-nodes
+      - content: One folder of a server. An empty path is My files. locked means nothing
+          can be put there now; unlockedFor is how many more seconds the system
+          folders can be changed. At most 5000 entries are listed.
+        id: one-folder-of-a-server-an-empty-path-is-my-files-locked-means-nothing-can-be-put-there-now-unlockedfor-is-how-many-more-seconds-the-system-folders-can-be-changed-at-most-5000-entries-are-listed
+      - content: One file or folder; the size of a folder is that of everything in it.
+        id: one-file-or-folder-the-size-of-a-folder-is-that-of-everything-in-it
+      - content: The files of one kind in My files, newest first, at most 500.
+        id: the-files-of-one-kind-in-my-files-newest-first-at-most-500
+      - content: The disk that holds My files, and how much of it each kind of file
+          takes. system is everything outside My files.
+        id: the-disk-that-holds-my-files-and-how-much-of-it-each-kind-of-file-takes-system-is-everything-outside-my-files
+      - content: The content of a text file of up to 1 MB.
+        id: the-content-of-a-text-file-of-up-to-1-mb
+      - content: A small copy of a photo, as an image. Answers 422 when there is none.
+        id: a-small-copy-of-a-photo-as-an-image-answers-422-when-there-is-none
+      - content: The file itself, which can be resumed with a Range header. A folder, or
+          path given several times, comes as one zip. Answers 422 with the usual
+          envelope when it can not be sent.
+        id: the-file-itself-which-can-be-resumed-with-a-range-header-a-folder-or-path-given-several-times-comes-as-one-zip-answers-422-with-the-usual-envelope-when-it-can-not-be-sent
+      - content: What was deleted in the last 30 days and can be put back.
+        id: what-was-deleted-in-the-last-30-days-and-can-be-put-back
+      - content: The changes that are running, and those that ended in the last 10
+          minutes.
+        id: the-changes-that-are-running-and-those-that-ended-in-the-last-10-minutes
+      - content: Stop a running change.
+        id: stop-a-running-change
+      - content: 'Change something. kind is folder (to, name), rename (paths, name),
+          move and copy (paths, to), delete (paths, into the trash), text
+          (paths, text, modTime), mode (paths, mode), unzip (paths), restore and
+          purge (paths are ids in the trash) or fetch (url, to: the server
+          downloads a link itself). Answers with the job: done or failed when it
+          ended within a moment, otherwise running; poll jobs for the rest.'
+        id: change-something-kind-is-folder-to-name-rename-paths-name-move-and-copy-paths-to-delete-paths-into-the-trash-text-paths-text-modtime-mode-paths-mode-unzip-paths-restore-and-purge-paths-are-ids-in-the-trash-or-fetch-url-to-the-server-downloads-a-link-itself-answers-with-the-job-done-or-failed-when-it-ended-within-a-moment-otherwise-running-poll-jobs-for-the-rest
+      - content: Copy files and folders to a folder of another server. The job runs on
+          this server.
+        id: copy-files-and-folders-to-a-folder-of-another-server-the-job-runs-on-this-server
+      - content: Begin an upload, or find how much of the same file has already arrived.
+        id: begin-an-upload-or-find-how-much-of-the-same-file-has-already-arrived
+      - content: The next part of an upload as raw bytes, at most 4 MB. When offset is
+          not where the file ends, nothing is written; go on from received in
+          the answer.
+        id: the-next-part-of-an-upload-as-raw-bytes-at-most-4-mb-when-offset-is-not-where-the-file-ends-nothing-is-written-go-on-from-received-in-the-answer
+      - content: Put a complete upload in its folder. A name that is taken gets a
+          number. path is only for the activity log.
+        id: put-a-complete-upload-in-its-folder-a-name-that-is-taken-gets-a-number-path-is-only-for-the-activity-log
+      - content: Forget an upload.
+        id: forget-an-upload
+      - content: Open the system folders of a server for changes for 15 minutes. Needs
+          the password of the panel; calls with an API token do not.
+        id: open-the-system-folders-of-a-server-for-changes-for-15-minutes-needs-the-password-of-the-panel-calls-with-an-api-token-do-not
+      - content: Close the system folders again.
+        id: close-the-system-folders-again
+      - content: The download links made here. over means that a link ended or used up
+          its downloads.
+        id: the-download-links-made-here-over-means-that-a-link-ended-or-used-up-its-downloads
+      - content: Make a download link on the address of the subscription server. hours 0
+          never ends and maxDownloads 0 is no limit. straight has a node serve
+          its file itself. The password is only told in this answer.
+        id: make-a-download-link-on-the-address-of-the-subscription-server-hours-0-never-ends-and-maxdownloads-0-is-no-limit-straight-has-a-node-serve-its-file-itself-the-password-is-only-told-in-this-answer
+      - content: Stop a link at once.
+        id: stop-a-link-at-once
+    contents: []
+---
+
+{/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
+
+export default function Layout(props) {
+  const { OpenAPIPage } = props.components ?? {};
+  return (
+    <>
+      {props.children}
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/files/servers","method":"get"},{"path":"/panel/api/files/list","method":"get"},{"path":"/panel/api/files/stat","method":"get"},{"path":"/panel/api/files/find","method":"get"},{"path":"/panel/api/files/space","method":"get"},{"path":"/panel/api/files/text","method":"get"},{"path":"/panel/api/files/thumb","method":"get"},{"path":"/panel/api/files/download","method":"get"},{"path":"/panel/api/files/trash","method":"get"},{"path":"/panel/api/files/jobs","method":"get"},{"path":"/panel/api/files/jobs/cancel","method":"post"},{"path":"/panel/api/files/change","method":"post"},{"path":"/panel/api/files/send","method":"post"},{"path":"/panel/api/files/upload/start","method":"post"},{"path":"/panel/api/files/upload/chunk","method":"post"},{"path":"/panel/api/files/upload/finish","method":"post"},{"path":"/panel/api/files/upload/cancel","method":"post"},{"path":"/panel/api/files/unlock","method":"post"},{"path":"/panel/api/files/lock","method":"post"},{"path":"/panel/api/files/shares","method":"get"},{"path":"/panel/api/files/share","method":"post"},{"path":"/panel/api/files/share/stop","method":"post"}]} showTitle />
+    </>
+  );
+}

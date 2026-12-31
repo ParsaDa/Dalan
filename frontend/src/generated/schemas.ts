@@ -4560,6 +4560,466 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "FileEntry": {
+    "description": "FileEntry is one file or folder of a server.",
+    "properties": {
+      "count": {
+        "description": "Count is how many entries a folder holds, at most 1000.",
+        "example": 0,
+        "type": "integer"
+      },
+      "dir": {
+        "example": false,
+        "type": "boolean"
+      },
+      "kind": {
+        "example": "documents",
+        "type": "string"
+      },
+      "link": {
+        "description": "Link tells that this only points to another place.",
+        "example": false,
+        "type": "boolean"
+      },
+      "locked": {
+        "description": "Locked folders and files need the panel password before a change.",
+        "example": false,
+        "type": "boolean"
+      },
+      "modTime": {
+        "description": "ModTime is Unix seconds.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "mode": {
+        "description": "Mode is the three octal digits of owner, group and everyone.",
+        "example": "644",
+        "type": "string"
+      },
+      "name": {
+        "example": "client-guide.pdf",
+        "type": "string"
+      },
+      "path": {
+        "example": "/srv/files/client-guide.pdf",
+        "type": "string"
+      },
+      "private": {
+        "description": "Private things hold passwords or keys and can't be shared.",
+        "example": false,
+        "type": "boolean"
+      },
+      "size": {
+        "example": 2516582,
+        "format": "int64",
+        "type": "integer"
+      },
+      "text": {
+        "description": "Text files are small enough to open in the editor.",
+        "example": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "count",
+      "dir",
+      "kind",
+      "link",
+      "locked",
+      "modTime",
+      "mode",
+      "name",
+      "path",
+      "private",
+      "size",
+      "text"
+    ],
+    "type": "object"
+  },
+  "FileJob": {
+    "description": "FileJob is a change that may take longer than one request.",
+    "properties": {
+      "done": {
+        "example": 1048576,
+        "format": "int64",
+        "type": "integer"
+      },
+      "error": {
+        "type": "string"
+      },
+      "id": {
+        "example": "p4k8s2m1",
+        "type": "string"
+      },
+      "kind": {
+        "description": "Kind is the kind of the change, upload, or send for a copy to another server.",
+        "example": "fetch",
+        "type": "string"
+      },
+      "name": {
+        "example": "geoip.dat",
+        "type": "string"
+      },
+      "result": {
+        "$ref": "#/components/schemas/FileResult"
+      },
+      "state": {
+        "description": "State is running, done or failed.",
+        "example": "running",
+        "type": "string"
+      },
+      "total": {
+        "description": "Total is 0 while it is not known.",
+        "example": 4194304,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "done",
+      "error",
+      "id",
+      "kind",
+      "name",
+      "result",
+      "state",
+      "total"
+    ],
+    "type": "object"
+  },
+  "FileListing": {
+    "description": "FileListing is one folder of a server.",
+    "properties": {
+      "entries": {
+        "items": {
+          "$ref": "#/components/schemas/FileEntry"
+        },
+        "type": "array"
+      },
+      "fixed": {
+        "description": "Fixed folders stay closed also after the unlock: they are the panel's or the kernel's.",
+        "example": false,
+        "type": "boolean"
+      },
+      "home": {
+        "example": "/srv/files",
+        "type": "string"
+      },
+      "locked": {
+        "description": "Locked tells that nothing can be put in this folder now.",
+        "example": false,
+        "type": "boolean"
+      },
+      "more": {
+        "description": "More tells that the folder holds more than the entries listed.",
+        "example": false,
+        "type": "boolean"
+      },
+      "path": {
+        "example": "/srv/files",
+        "type": "string"
+      },
+      "unlockedFor": {
+        "description": "UnlockedFor is how many more seconds the system folders can be changed.",
+        "example": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "entries",
+      "fixed",
+      "home",
+      "locked",
+      "more",
+      "path",
+      "unlockedFor"
+    ],
+    "type": "object"
+  },
+  "FileMove": {
+    "description": "FileMove is an entry that is somewhere else now; To is empty when it is gone.",
+    "properties": {
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "from",
+      "to"
+    ],
+    "type": "object"
+  },
+  "FileResult": {
+    "description": "FileResult is what a finished change left behind.",
+    "properties": {
+      "made": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "moved": {
+        "items": {
+          "$ref": "#/components/schemas/FileMove"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "made",
+      "moved"
+    ],
+    "type": "object"
+  },
+  "FileShare": {
+    "description": "FileShare is a download link to a file or folder of a server.",
+    "properties": {
+      "createdAt": {
+        "description": "CreatedAt and ExpiresAt are Unix seconds; ExpiresAt 0 never ends.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "dir": {
+        "example": false,
+        "type": "boolean"
+      },
+      "downloads": {
+        "example": 1,
+        "type": "integer"
+      },
+      "expiresAt": {
+        "example": 1798786400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "maxDownloads": {
+        "description": "MaxDownloads 0 is no limit.",
+        "example": 5,
+        "type": "integer"
+      },
+      "name": {
+        "example": "client-guide.pdf",
+        "type": "string"
+      },
+      "path": {
+        "example": "/srv/files/client-guide.pdf",
+        "type": "string"
+      },
+      "size": {
+        "example": 2516582,
+        "format": "int64",
+        "type": "integer"
+      },
+      "straight": {
+        "description": "Straight links are served by the node itself, which keeps the link under RemoteId.",
+        "example": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "createdAt",
+      "dir",
+      "downloads",
+      "expiresAt",
+      "id",
+      "maxDownloads",
+      "name",
+      "path",
+      "size",
+      "straight"
+    ],
+    "type": "object"
+  },
+  "FileShareView": {
+    "description": "FileShareView is a link as the panel shows it.",
+    "properties": {
+      "createdAt": {
+        "description": "CreatedAt and ExpiresAt are Unix seconds; ExpiresAt 0 never ends.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "dir": {
+        "example": false,
+        "type": "boolean"
+      },
+      "downloads": {
+        "example": 1,
+        "type": "integer"
+      },
+      "expiresAt": {
+        "example": 1798786400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "hasPassword": {
+        "example": true,
+        "type": "boolean"
+      },
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "maxDownloads": {
+        "description": "MaxDownloads 0 is no limit.",
+        "example": 5,
+        "type": "integer"
+      },
+      "name": {
+        "example": "client-guide.pdf",
+        "type": "string"
+      },
+      "over": {
+        "description": "Over tells that the link ended or used up its downloads.",
+        "example": false,
+        "type": "boolean"
+      },
+      "password": {
+        "description": "Password is only told once, when the link is made.",
+        "example": "cedar-86-cloud",
+        "type": "string"
+      },
+      "path": {
+        "example": "/srv/files/client-guide.pdf",
+        "type": "string"
+      },
+      "server": {
+        "example": "direct",
+        "type": "string"
+      },
+      "size": {
+        "example": 2516582,
+        "format": "int64",
+        "type": "integer"
+      },
+      "straight": {
+        "description": "Straight links are served by the node itself, which keeps the link under RemoteId.",
+        "example": false,
+        "type": "boolean"
+      },
+      "url": {
+        "example": "https://sub.example.com:2096/f/q7Xv2mKd9RtLw4Zs8NcBx1aQ",
+        "type": "string"
+      }
+    },
+    "required": [
+      "createdAt",
+      "dir",
+      "downloads",
+      "expiresAt",
+      "hasPassword",
+      "id",
+      "maxDownloads",
+      "name",
+      "over",
+      "password",
+      "path",
+      "server",
+      "size",
+      "straight",
+      "url"
+    ],
+    "type": "object"
+  },
+  "FileSpace": {
+    "description": "FileSpace is the disk of a server and what My files put on it.",
+    "properties": {
+      "free": {
+        "example": 12025908428,
+        "format": "int64",
+        "type": "integer"
+      },
+      "kinds": {
+        "items": {
+          "$ref": "#/components/schemas/FileSpaceKind"
+        },
+        "type": "array"
+      },
+      "total": {
+        "example": 26843545600,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "free",
+      "kinds",
+      "total"
+    ],
+    "type": "object"
+  },
+  "FileSpaceKind": {
+    "description": "FileSpaceKind is the room one kind of file takes.",
+    "properties": {
+      "bytes": {
+        "example": 4939212390,
+        "format": "int64",
+        "type": "integer"
+      },
+      "kind": {
+        "example": "video",
+        "type": "string"
+      }
+    },
+    "required": [
+      "bytes",
+      "kind"
+    ],
+    "type": "object"
+  },
+  "FileText": {
+    "description": "FileText is the content of a small text file.",
+    "properties": {
+      "locked": {
+        "example": false,
+        "type": "boolean"
+      },
+      "modTime": {
+        "description": "ModTime goes back with the save, so a change made meanwhile is not lost.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "text": {
+        "example": "hello",
+        "type": "string"
+      }
+    },
+    "required": [
+      "locked",
+      "modTime",
+      "text"
+    ],
+    "type": "object"
+  },
+  "FileUpload": {
+    "description": "FileUpload is how much of a file has arrived. The same plan finds the same upload again.",
+    "properties": {
+      "id": {
+        "example": "5f2b7c0e9d1a4b36",
+        "type": "string"
+      },
+      "received": {
+        "example": 8388608,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "received"
+    ],
+    "type": "object"
+  },
   "ForwardingEngine": {
     "description": "ForwardingEngine is an engine as the panel's forms and API list it.",
     "properties": {
@@ -10470,6 +10930,48 @@ export const SCHEMAS: Record<string, unknown> = {
       "nextReset",
       "periodStart",
       "resetDay"
+    ],
+    "type": "object"
+  },
+  "TrashedFile": {
+    "description": "TrashedFile is something deleted that can still be put back.",
+    "properties": {
+      "at": {
+        "description": "At is when it was deleted, Unix seconds.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "dir": {
+        "example": false,
+        "type": "boolean"
+      },
+      "from": {
+        "description": "From is the folder it was deleted from.",
+        "example": "/srv/files",
+        "type": "string"
+      },
+      "id": {
+        "example": "k3v9x2ab4c5d",
+        "type": "string"
+      },
+      "name": {
+        "example": "old-backup.zip",
+        "type": "string"
+      },
+      "size": {
+        "example": 16882073,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "at",
+      "dir",
+      "from",
+      "id",
+      "name",
+      "size"
     ],
     "type": "object"
   },

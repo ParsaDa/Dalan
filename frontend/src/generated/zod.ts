@@ -48,6 +48,12 @@ export type SpeedtestCode = z.infer<typeof SpeedtestCodeSchema>;
 export const SpeedtestPhaseSchema = z.string();
 export type SpeedtestPhase = z.infer<typeof SpeedtestPhaseSchema>;
 
+export const progressSchema = z.unknown();
+export type progress = z.infer<typeof progressSchema>;
+
+export const readerFuncSchema = z.unknown();
+export type readerFunc = z.infer<typeof readerFuncSchema>;
+
 export const ActivitySchema = z.object({
   action: z.string(),
   actor: z.string(),
@@ -1165,6 +1171,116 @@ export const FallbackParentInfoSchema = z.object({
   path: z.string().optional(),
 });
 export type FallbackParentInfo = z.infer<typeof FallbackParentInfoSchema>;
+
+export const FileEntrySchema = z.object({
+  count: z.number().int(),
+  dir: z.boolean(),
+  kind: z.string(),
+  link: z.boolean(),
+  locked: z.boolean(),
+  modTime: z.number().int(),
+  mode: z.string(),
+  name: z.string(),
+  path: z.string(),
+  private: z.boolean(),
+  size: z.number().int(),
+  text: z.boolean(),
+});
+export type FileEntry = z.infer<typeof FileEntrySchema>;
+
+export const FileJobSchema = z.object({
+  done: z.number().int(),
+  error: z.string(),
+  id: z.string(),
+  kind: z.string(),
+  name: z.string(),
+  result: z.lazy(() => FileResultSchema),
+  state: z.string(),
+  total: z.number().int(),
+});
+export type FileJob = z.infer<typeof FileJobSchema>;
+
+export const FileListingSchema = z.object({
+  entries: z.array(z.lazy(() => FileEntrySchema)),
+  fixed: z.boolean(),
+  home: z.string(),
+  locked: z.boolean(),
+  more: z.boolean(),
+  path: z.string(),
+  unlockedFor: z.number().int(),
+});
+export type FileListing = z.infer<typeof FileListingSchema>;
+
+export const FileMoveSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+});
+export type FileMove = z.infer<typeof FileMoveSchema>;
+
+export const FileResultSchema = z.object({
+  made: z.array(z.string()),
+  moved: z.array(z.lazy(() => FileMoveSchema)),
+});
+export type FileResult = z.infer<typeof FileResultSchema>;
+
+export const FileShareSchema = z.object({
+  createdAt: z.number().int(),
+  dir: z.boolean(),
+  downloads: z.number().int(),
+  expiresAt: z.number().int(),
+  id: z.number().int(),
+  maxDownloads: z.number().int(),
+  name: z.string(),
+  path: z.string(),
+  size: z.number().int(),
+  straight: z.boolean(),
+});
+export type FileShare = z.infer<typeof FileShareSchema>;
+
+export const FileShareViewSchema = z.object({
+  createdAt: z.number().int(),
+  dir: z.boolean(),
+  downloads: z.number().int(),
+  expiresAt: z.number().int(),
+  hasPassword: z.boolean(),
+  id: z.number().int(),
+  maxDownloads: z.number().int(),
+  name: z.string(),
+  over: z.boolean(),
+  password: z.string(),
+  path: z.string(),
+  server: z.string(),
+  size: z.number().int(),
+  straight: z.boolean(),
+  url: z.string(),
+});
+export type FileShareView = z.infer<typeof FileShareViewSchema>;
+
+export const FileSpaceSchema = z.object({
+  free: z.number().int(),
+  kinds: z.array(z.lazy(() => FileSpaceKindSchema)),
+  total: z.number().int(),
+});
+export type FileSpace = z.infer<typeof FileSpaceSchema>;
+
+export const FileSpaceKindSchema = z.object({
+  bytes: z.number().int(),
+  kind: z.string(),
+});
+export type FileSpaceKind = z.infer<typeof FileSpaceKindSchema>;
+
+export const FileTextSchema = z.object({
+  locked: z.boolean(),
+  modTime: z.number().int(),
+  text: z.string(),
+});
+export type FileText = z.infer<typeof FileTextSchema>;
+
+export const FileUploadSchema = z.object({
+  id: z.string(),
+  received: z.number().int(),
+});
+export type FileUpload = z.infer<typeof FileUploadSchema>;
 
 export const ForwardingEngineSchema = z.object({
   id: z.string(),
@@ -2571,6 +2687,16 @@ export const TrafficUsageSchema = z.object({
   resetDay: z.number().int(),
 });
 export type TrafficUsage = z.infer<typeof TrafficUsageSchema>;
+
+export const TrashedFileSchema = z.object({
+  at: z.number().int(),
+  dir: z.boolean(),
+  from: z.string(),
+  id: z.string(),
+  name: z.string(),
+  size: z.number().int(),
+});
+export type TrashedFile = z.infer<typeof TrashedFileSchema>;
 
 export const TrialResultSchema = z.object({
   error: z.string(),

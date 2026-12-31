@@ -9,6 +9,7 @@ import {
   NodeIndexOutlined,
   DashboardOutlined,
   FileTextOutlined,
+  FolderOpenOutlined,
   ExportOutlined,
   GlobalOutlined,
   HistoryOutlined,
@@ -30,6 +31,7 @@ const NodesPage = lazy(() => import('@/pages/nodes/NodesPage'));
 const TunnelsPage = lazy(() => import('@/pages/tunnels/TunnelsPage'));
 const ServicesPage = lazy(() => import('@/pages/services/ServicesPage'));
 const DnsPage = lazy(() => import('@/pages/dns/DnsPage'));
+const FilesPage = lazy(() => import('@/pages/files/FilesPage'));
 const HostsPage = lazy(() => import('@/pages/hosts/HostsPage'));
 const ThemesPage = lazy(() => import('@/pages/themes/ThemesPage'));
 const CertificatesPage = lazy(() => import('@/pages/certificates/CertificatesPage'));
@@ -74,6 +76,7 @@ export const PANEL_ROUTES: PanelRoute[] = [
   { path: '/xray', titleKey: 'menu.xray', icon: ToolOutlined, component: XrayPage },
   { path: '/logs', titleKey: 'menu.logs', icon: FileTextOutlined, component: LogsPage },
   { path: '/health', titleKey: 'menu.health', icon: MedicineBoxOutlined, component: HealthPage },
+  { path: '/files', titleKey: 'menu.files', icon: FolderOpenOutlined, component: FilesPage },
   { path: '/api-docs', titleKey: 'menu.apiDocs', icon: ApiOutlined, component: ApiDocsPage },
   { path: '/more', titleKey: 'shell.nav.more', icon: MenuOutlined, component: MorePage },
 ];

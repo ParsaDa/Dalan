@@ -1264,6 +1264,131 @@ export const EXAMPLES: Record<string, unknown> = {
     "masterId": 0,
     "path": ""
   },
+  "FileEntry": {
+    "count": 0,
+    "dir": false,
+    "kind": "documents",
+    "link": false,
+    "locked": false,
+    "modTime": 1798700000,
+    "mode": "644",
+    "name": "client-guide.pdf",
+    "path": "/srv/files/client-guide.pdf",
+    "private": false,
+    "size": 2516582,
+    "text": false
+  },
+  "FileJob": {
+    "done": 1048576,
+    "error": "",
+    "id": "p4k8s2m1",
+    "kind": "fetch",
+    "name": "geoip.dat",
+    "result": {
+      "made": [
+        ""
+      ],
+      "moved": [
+        {
+          "from": "",
+          "to": ""
+        }
+      ]
+    },
+    "state": "running",
+    "total": 4194304
+  },
+  "FileListing": {
+    "entries": [
+      {
+        "count": 0,
+        "dir": false,
+        "kind": "documents",
+        "link": false,
+        "locked": false,
+        "modTime": 1798700000,
+        "mode": "644",
+        "name": "client-guide.pdf",
+        "path": "/srv/files/client-guide.pdf",
+        "private": false,
+        "size": 2516582,
+        "text": false
+      }
+    ],
+    "fixed": false,
+    "home": "/srv/files",
+    "locked": false,
+    "more": false,
+    "path": "/srv/files",
+    "unlockedFor": 0
+  },
+  "FileMove": {
+    "from": "",
+    "to": ""
+  },
+  "FileResult": {
+    "made": [
+      ""
+    ],
+    "moved": [
+      {
+        "from": "",
+        "to": ""
+      }
+    ]
+  },
+  "FileShare": {
+    "createdAt": 1798700000,
+    "dir": false,
+    "downloads": 1,
+    "expiresAt": 1798786400,
+    "id": 1,
+    "maxDownloads": 5,
+    "name": "client-guide.pdf",
+    "path": "/srv/files/client-guide.pdf",
+    "size": 2516582,
+    "straight": false
+  },
+  "FileShareView": {
+    "createdAt": 1798700000,
+    "dir": false,
+    "downloads": 1,
+    "expiresAt": 1798786400,
+    "hasPassword": true,
+    "id": 1,
+    "maxDownloads": 5,
+    "name": "client-guide.pdf",
+    "over": false,
+    "password": "cedar-86-cloud",
+    "path": "/srv/files/client-guide.pdf",
+    "server": "direct",
+    "size": 2516582,
+    "straight": false,
+    "url": "https://sub.example.com:2096/f/q7Xv2mKd9RtLw4Zs8NcBx1aQ"
+  },
+  "FileSpace": {
+    "free": 12025908428,
+    "kinds": [
+      {
+        "bytes": 4939212390,
+        "kind": "video"
+      }
+    ],
+    "total": 26843545600
+  },
+  "FileSpaceKind": {
+    "bytes": 4939212390,
+    "kind": "video"
+  },
+  "FileText": {
+    "locked": false,
+    "modTime": 1798700000,
+    "text": "hello"
+  },
+  "FileUpload": {
+    "id": "5f2b7c0e9d1a4b36",
+    "received": 8388608
+  },
   "ForwardingEngine": {
     "id": "carrier",
     "label": "Kernel carriers",
@@ -2998,6 +3123,14 @@ export const EXAMPLES: Record<string, unknown> = {
     "nextReset": 1764547200,
     "periodStart": 1761955200,
     "resetDay": 1
+  },
+  "TrashedFile": {
+    "at": 1798700000,
+    "dir": false,
+    "from": "/srv/files",
+    "id": "k3v9x2ab4c5d",
+    "name": "old-backup.zip",
+    "size": 16882073
   },
   "TrialResult": {
     "error": "",

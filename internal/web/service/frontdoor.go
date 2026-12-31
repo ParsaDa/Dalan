@@ -48,6 +48,7 @@ func (s *FrontDoorService) build() frontdoor.Table {
 			t.SubPaths = append(t.SubPaths, path)
 		}
 	}
+	t.SubPaths = append(t.SubPaths, SharePath)
 	var inbounds []model.Inbound
 	if err := database.GetDB().Find(&inbounds).Error; err != nil {
 		logger.Warning("front door: reading inbounds:", err)

@@ -62,6 +62,10 @@ Dalan features live in new files and packages, so a conflict means upstream chan
 | `internal/web/service/inbound.go` | `UpdateInboundContext` calls `keepDirectLeg` and `deleteInboundRow` calls `forgetDirectInbound` (direct download) |
 | `internal/web/service/inbound_move_driver.go` | refuses to move the inbound of a direct download |
 | `frontend/src/pages/clients/` | how long an offline client has been away, next to the name |
+| `internal/web/web.go`, `internal/sub/sub.go` | file transfers skip gzip and are mounted on the subscription server under `/f/`; the daily clean-up job |
+| `internal/web/service/panel/user.go` | `CheckPassword`, used again when system folders are opened |
+| `internal/web/mcp/tools.go` | `call_api` never reaches `/files` |
+| `frontend/src/api/http-init.ts` | a `Blob` body is sent as it is |
 | `internal/web/translation/*.json` | `menu.tunnels`, `pages.tunnels`, `pages.enrolments` and `pages.tor` |
 
 Keep upstream's change and re-apply the Dalan line on top.

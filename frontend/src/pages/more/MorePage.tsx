@@ -79,6 +79,7 @@ export default function MorePage() {
         { icon: 'app', label: t('menu.services'), to: '/services' },
         { icon: 'globe2', label: t('menu.dns'), to: '/dns' },
         { icon: 'outbound', label: t('morePage.outboundsRouting'), to: '/outbound' },
+        { icon: 'folder', label: t('menu.files'), to: '/files' },
         { icon: 'lock', label: t('menu.certificates'), to: '/certificates' },
         { icon: 'xray', label: t('menu.xray'), to: '/xray' },
         { icon: 'logs', label: t('menu.logs'), to: '/logs' },

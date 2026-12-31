@@ -15,6 +15,8 @@ export type ReplicaRetireConflict = string;
 export type Row = InboundSummaryRow;
 export type SpeedtestCode = string;
 export type SpeedtestPhase = string;
+export type progress = unknown;
+export type readerFunc = unknown;
 
 export interface Activity {
   action: string;
@@ -1064,6 +1066,105 @@ export interface ExternalLinkInput {
 export interface FallbackParentInfo {
   masterId: number;
   path?: string;
+}
+
+export interface FileEntry {
+  count: number;
+  dir: boolean;
+  kind: string;
+  link: boolean;
+  locked: boolean;
+  modTime: number;
+  mode: string;
+  name: string;
+  path: string;
+  private: boolean;
+  size: number;
+  text: boolean;
+}
+
+export interface FileJob {
+  done: number;
+  error: string;
+  id: string;
+  kind: string;
+  name: string;
+  result: FileResult;
+  state: string;
+  total: number;
+}
+
+export interface FileListing {
+  entries: FileEntry[];
+  fixed: boolean;
+  home: string;
+  locked: boolean;
+  more: boolean;
+  path: string;
+  unlockedFor: number;
+}
+
+export interface FileMove {
+  from: string;
+  to: string;
+}
+
+export interface FileResult {
+  made: string[];
+  moved: FileMove[];
+}
+
+export interface FileShare {
+  createdAt: number;
+  dir: boolean;
+  downloads: number;
+  expiresAt: number;
+  id: number;
+  maxDownloads: number;
+  name: string;
+  path: string;
+  size: number;
+  straight: boolean;
+}
+
+export interface FileShareView {
+  createdAt: number;
+  dir: boolean;
+  downloads: number;
+  expiresAt: number;
+  hasPassword: boolean;
+  id: number;
+  maxDownloads: number;
+  name: string;
+  over: boolean;
+  password: string;
+  path: string;
+  server: string;
+  size: number;
+  straight: boolean;
+  url: string;
+}
+
+export interface FileSpace {
+  free: number;
+  kinds: FileSpaceKind[];
+  total: number;
+}
+
+export interface FileSpaceKind {
+  bytes: number;
+  kind: string;
+}
+
+export interface FileText {
+  locked: boolean;
+  modTime: number;
+  text: string;
+}
+
+export interface FileUpload {
+  id: string;
+  received: number;
 }
 
 export interface ForwardingEngine {
@@ -2353,6 +2454,15 @@ export interface TrafficUsage {
   nextReset: number;
   periodStart: number;
   resetDay: number;
+}
+
+export interface TrashedFile {
+  at: number;
+  dir: boolean;
+  from: string;
+  id: string;
+  name: string;
+  size: number;
 }
 
 export interface TrialResult {

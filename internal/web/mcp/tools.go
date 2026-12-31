@@ -83,7 +83,7 @@ type callAPIInput struct {
 	Form   map[string]string `json:"form,omitempty" jsonschema:"optional form fields, for routes that read form values instead of JSON; ignored when body is set"`
 }
 
-var errBadAPIPath = errors.New("path must be an absolute route under /panel/api, without .. segments, and not the MCP endpoint itself")
+var errBadAPIPath = errors.New("path must be an absolute route under /panel/api, without .. segments, and neither the MCP endpoint itself nor the file manager")
 
 // cleanAPIPath rejects traversal out of /panel/api and recursion into the MCP
 // endpoint; checks run on the decoded path because url.Parse decodes %6dcp to mcp.
@@ -96,6 +96,10 @@ func cleanAPIPath(p string) (string, error) {
 		return "", errBadAPIPath
 	}
 	cleaned := path.Clean(p)
+	// The files of a server are for its owner at the panel, not for whatever an agent reads into its context.
+	if cleaned == "/files" || strings.HasPrefix(cleaned, "/files/") {
+		return "", errBadAPIPath
+	}
 	// Gin answers a dropped trailing slash (POST /xray/) with a bodiless 307 redirect.
 	if strings.HasSuffix(p, "/") && cleaned != "/" {
 		cleaned += "/"

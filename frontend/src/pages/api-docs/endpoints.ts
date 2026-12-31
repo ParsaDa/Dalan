@@ -3540,6 +3540,225 @@ export const sections: readonly Section[] = [
     ],
   },
   {
+    id: 'files',
+    title: 'Files',
+    description:
+      'The files of this server and its nodes, and the download links to them. All endpoints under /panel/api/files. server is direct for this server or node:<id>; a node is asked through this panel. Not reachable through the MCP server.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/files/servers',
+        summary: 'The servers whose files can be managed: this one and the enabled nodes.',
+        responseSchema: 'DNSServer',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/list',
+        summary:
+          'One folder of a server. An empty path is My files. locked means nothing can be put there now; unlockedFor is how many more seconds the system folders can be changed. At most 5000 entries are listed.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path of the folder.' },
+        ],
+        responseSchema: 'FileListing',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/stat',
+        summary: 'One file or folder; the size of a folder is that of everything in it.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path.' },
+          {
+            name: 'share',
+            in: 'query',
+            type: 'boolean',
+            desc: 'Refuse what holds passwords or keys, as a link would.',
+          },
+        ],
+        responseSchema: 'FileEntry',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/find',
+        summary: 'The files of one kind in My files, newest first, at most 500.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          {
+            name: 'kind',
+            in: 'query',
+            type: 'string',
+            desc: 'video, photos, apps, archives or documents.',
+          },
+        ],
+        responseSchema: 'FileEntry',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/space',
+        summary:
+          'The disk that holds My files, and how much of it each kind of file takes. system is everything outside My files.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+        ],
+        responseSchema: 'FileSpace',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/text',
+        summary: 'The content of a text file of up to 1 MB.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path.' },
+        ],
+        responseSchema: 'FileText',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/thumb',
+        summary: 'A small copy of a photo, as an image. Answers 422 when there is none.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path.' },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/download',
+        summary:
+          'The file itself, which can be resumed with a Range header. A folder, or path given several times, comes as one zip. Answers 422 with the usual envelope when it can not be sent.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path; may be repeated.' },
+          {
+            name: 'flat',
+            in: 'query',
+            type: 'boolean',
+            desc: 'Leave the name of the folder out of its zip.',
+          },
+          {
+            name: 'share',
+            in: 'query',
+            type: 'boolean',
+            desc: 'Refuse what holds passwords or keys, as a link would.',
+          },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/trash',
+        summary: 'What was deleted in the last 30 days and can be put back.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+        ],
+        responseSchema: 'TrashedFile',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/jobs',
+        summary: 'The changes that are running, and those that ended in the last 10 minutes.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+        ],
+        responseSchema: 'FileJob',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/jobs/cancel',
+        summary: 'Stop a running change.',
+        body: '{\n  "server": "direct",\n  "id": "p4k8s2m1x7q3"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/change',
+        summary:
+          'Change something. kind is folder (to, name), rename (paths, name), move and copy (paths, to), delete (paths, into the trash), text (paths, text, modTime), mode (paths, mode), unzip (paths), restore and purge (paths are ids in the trash) or fetch (url, to: the server downloads a link itself). Answers with the job: done or failed when it ended within a moment, otherwise running; poll jobs for the rest.',
+        body: '{\n  "server": "node:2",\n  "change": {\n    "kind": "rename",\n    "paths": [\n      "/srv/files/old.txt"\n    ],\n    "name": "new.txt"\n  }\n}',
+        responseSchema: 'FileJob',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/send',
+        summary:
+          'Copy files and folders to a folder of another server. The job runs on this server.',
+        body: '{\n  "server": "direct",\n  "paths": [\n    "/srv/files/apps"\n  ],\n  "toServer": "node:2",\n  "to": "/srv/files"\n}',
+        responseSchema: 'FileJob',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/upload/start',
+        summary: 'Begin an upload, or find how much of the same file has already arrived.',
+        body: '{\n  "server": "direct",\n  "plan": {\n    "dir": "/srv/files",\n    "name": "holiday-video.mp4",\n    "size": 671088640,\n    "modified": 1798700000000\n  }\n}',
+        responseSchema: 'FileUpload',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/upload/chunk',
+        summary:
+          'The next part of an upload as raw bytes, at most 4 MB. When offset is not where the file ends, nothing is written; go on from received in the answer.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'id', in: 'query', type: 'string', desc: 'Id of the upload.' },
+          { name: 'offset', in: 'query', type: 'integer', desc: 'Where this part begins.' },
+        ],
+        responseSchema: 'FileUpload',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/upload/finish',
+        summary:
+          'Put a complete upload in its folder. A name that is taken gets a number. path is only for the activity log.',
+        body: '{\n  "server": "direct",\n  "id": "5f2b7c0e9d1a4b365f2b7c0e9d1a4b36",\n  "path": "/srv/files/holiday-video.mp4"\n}',
+        responseSchema: 'FileJob',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/upload/cancel',
+        summary: 'Forget an upload.',
+        body: '{\n  "server": "direct",\n  "id": "5f2b7c0e9d1a4b365f2b7c0e9d1a4b36"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/unlock',
+        summary:
+          'Open the system folders of a server for changes for 15 minutes. Needs the password of the panel; calls with an API token do not.',
+        body: '{\n  "server": "direct",\n  "password": "your panel password"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/lock',
+        summary: 'Close the system folders again.',
+        body: '{\n  "server": "direct"\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/shares',
+        summary:
+          'The download links made here. over means that a link ended or used up its downloads.',
+        responseSchema: 'FileShareView',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/share',
+        summary:
+          'Make a download link on the address of the subscription server. hours 0 never ends and maxDownloads 0 is no limit. straight has a node serve its file itself. The password is only told in this answer.',
+        body: '{\n  "server": "direct",\n  "path": "/srv/files/client-guide.pdf",\n  "hours": 24,\n  "maxDownloads": 5,\n  "password": true,\n  "straight": false\n}',
+        responseSchema: 'FileShareView',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/share/stop',
+        summary: 'Stop a link at once.',
+        body: '{\n  "id": 1\n}',
+      },
+    ],
+  },
+  {
     id: 'sites',
     title: 'Services',
     description:
