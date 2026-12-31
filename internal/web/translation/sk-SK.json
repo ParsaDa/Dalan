@@ -3040,7 +3040,6 @@
         "disguise": "Maskovanie",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -4011,10 +4010,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4085,8 @@
       "free": "{ports} je voľný",
       "busy": "{ports} sa používa: {name}",
       "best": "odporúčané",
-      "otherServer": "Tieto porty otvára druhý server, preto tento panel nevie, či sú tam voľné."
+      "otherServer": "Tieto porty otvára druhý server, preto tento panel nevie, či sú tam voľné.",
+      "shared": "{ports} je voľný na zdieľanie s {names}"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4144,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Pridať uzly",
+    "backups": {
+      "add": "Pridať zálohu",
+      "down": "Posunúť {name} nižšie",
+      "hint": "Ak je tento tunel 10 sekúnd nedostupný, jeho používatelia prejdú na prvý funkčný tunel odtiaľto. Vrátia sa 30 sekúnd po jeho obnovení.",
+      "lost": "{name} neprenáša tieto presmerované porty: {ports}. Kým zastupuje, nefungujú.",
+      "none": "Vytvorte druhý tunel Dalan, aby ste mali zálohu.",
+      "title": "Ak {name} vypadne",
+      "up": "Posunúť {name} vyššie"
+    },
+    "dalan": {
+      "backupPort": "Záložný port",
+      "bothWays": "Pripájať z oboch serverov",
+      "cdn": "Adresa CDN",
+      "domain": "Doména",
+      "smart": "Inteligentný"
+    },
+    "facts": {
+      "lanes": "Dráhy",
+      "real": "Posledná skutočná kontrola",
+      "role": "Úloha"
+    },
+    "findBest": "Nájsť najlepšiu metódu",
+    "hall": {
+      "every": "pre všetky uzly",
+      "some": "pre {n} z {total} uzlov",
+      "then": "Potom {ways}"
+    },
+    "health": {
+      "down": "Nefungujú: {names}",
+      "now": "Teraz {n} Mbps",
+      "up": "Funguje {n} z {total}"
+    },
+    "nameHint": "Najviac 64 písmen, číslic, medzier a . _ - + ( ). Začnite písmenom alebo číslicou.",
+    "nodes": {
+      "create": "Vytvoriť tunely: {n}",
+      "hint": "Každý uzol dostane vlastný tunel na tom istom porte. Nechajte prázdne a druhý koniec vytvoríte ručne odkazom na nastavenie.",
+      "making": "Vytvára sa {name}, {n} z {total}…",
+      "nameOf": "Názov pre {node}",
+      "old": "Tieto uzly majú Dalan starší ako 0.8.3 a odmietnu záložný port, adresu CDN aj pripájanie z oboch serverov. Najprv ich aktualizujte: {names}",
+      "title": "Uzly"
+    },
+    "noneHere": "Momentálne tu nie je žiadny tunel.",
+    "noneOf": "Zatiaľ žiadny tunel {engine}",
+    "reverse": {
+      "client": "Názov klienta",
+      "clientHint": "Prázdne: rovnaký ako značka.",
+      "copied": "Konfigurácia skopírovaná",
+      "copy": "Kopírovať konfiguráciu pre druhý server",
+      "copyHint": "Druhý server pripojíte tak, že skopírujete jeho konfiguráciu a vložíte ju tam do Outbound ako JSON.",
+      "hint": "Reverzné značky sú tunely z vašich vlastných konfigurácií VLESS. Fungujú aj cez CDN.",
+      "inbound": "VLESS inbound, ku ktorému sa druhý server pripája",
+      "madeIn": "Vytvorené v",
+      "new": "Nová reverzná značka",
+      "newHint": "Vytvorí klienta VLESS s reverznou značkou. Druhý server sa pripojí s ním.",
+      "noInbound": "Najprv vytvorte VLESS inbound.",
+      "noLink": "Tento klient nemá odkaz VLESS na kopírovanie.",
+      "none": "Zatiaľ žiadna reverzná značka",
+      "openConfig": "Otvoriť konfiguráciu",
+      "tagHint": "Pravidlá smerovania sa prispôsobia novému názvu. Zmeňte ho aj v konfigurácii druhého servera.",
+      "taken": "Táto značka sa už používa."
+    },
+    "settingsOf": "Nastavenia {name}",
+    "shared": {
+      "differs": "V tuneloch sa líši",
+      "failed": "Neuložené pre:",
+      "hint": "Jedny dvere pre všetky uzly. Zmena tu sa dostane ku všetkým.",
+      "own": "Port a doména iba tohto tunela",
+      "title": "Spoločné pre všetky tunely Dalan"
+    },
+    "site": "stránka za {ms} ms",
+    "standIn": "Používateľov teraz prenáša {name}",
+    "tab": {
+      "all": "Všetky tunely",
+      "down": "{n} nefunguje",
+      "reverse": "Reverzné značky"
+    },
+    "tools": "Nástroje",
+    "undo": "Vrátiť",
+    "unsaved": "Neuložené zmeny",
+    "viewFlow": "Tok"
   },
   "outbounds": {
     "title": "Outbounds and routing",

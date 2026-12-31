@@ -3040,7 +3040,6 @@
         "disguise": "Ngụy trang",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -4011,10 +4010,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4085,8 @@
       "free": "{ports} còn trống",
       "busy": "{ports} đang được dùng: {name}",
       "best": "đề xuất",
-      "otherServer": "Máy chủ kia mở các cổng này nên bảng điều khiển này không biết chúng có còn trống ở đó không."
+      "otherServer": "Máy chủ kia mở các cổng này nên bảng điều khiển này không biết chúng có còn trống ở đó không.",
+      "shared": "{ports} có thể dùng chung với {names}"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4144,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Thêm nút",
+    "backups": {
+      "add": "Thêm dự phòng",
+      "down": "Chuyển {name} xuống",
+      "hint": "Khi đường hầm này ngừng 10 giây, người dùng chuyển sang đường hầm đầu tiên đang chạy ở đây. Họ quay lại sau khi nó hồi phục 30 giây.",
+      "lost": "{name} không mang các cổng chuyển tiếp này: {ports}. Chúng dừng khi nó thay thế.",
+      "none": "Tạo Dalan Tunnel thứ hai để có dự phòng.",
+      "title": "Nếu {name} ngừng",
+      "up": "Chuyển {name} lên"
+    },
+    "dalan": {
+      "backupPort": "Cổng dự phòng",
+      "bothWays": "Kết nối từ cả hai máy chủ",
+      "cdn": "Địa chỉ CDN",
+      "domain": "Tên miền",
+      "smart": "Thông minh"
+    },
+    "facts": {
+      "lanes": "Làn",
+      "real": "Lần kiểm tra thật gần nhất",
+      "role": "Vai trò"
+    },
+    "findBest": "Tìm phương thức tốt nhất",
+    "hall": {
+      "every": "cho mọi nút",
+      "some": "cho {n} trên {total} nút",
+      "then": "Sau đó {ways}"
+    },
+    "health": {
+      "down": "Ngừng: {names}",
+      "now": "Hiện {n} Mbps",
+      "up": "{n} trên {total} đang chạy"
+    },
+    "nameHint": "Tối đa 64 chữ cái, chữ số, khoảng trắng và . _ - + ( ). Bắt đầu bằng chữ cái hoặc chữ số.",
+    "nodes": {
+      "create": "Tạo {n} đường hầm",
+      "hint": "Mỗi nút có đường hầm riêng trên cùng cổng. Để trống để tự tạo đầu kia bằng liên kết thiết lập.",
+      "making": "Đang tạo {name}, {n}/{total}…",
+      "nameOf": "Tên cho {node}",
+      "old": "Các nút này chạy Dalan cũ hơn 0.8.3 và từ chối cổng dự phòng, địa chỉ CDN và kết nối từ cả hai máy chủ. Hãy cập nhật trước: {names}",
+      "title": "Nút"
+    },
+    "noneHere": "Hiện không có đường hầm nào ở đây.",
+    "noneOf": "Chưa có đường hầm {engine}",
+    "reverse": {
+      "client": "Tên máy khách",
+      "clientHint": "Trống: giống thẻ.",
+      "copied": "Đã sao chép cấu hình",
+      "copy": "Sao chép cấu hình cho máy chủ kia",
+      "copyHint": "Để kết nối máy chủ kia, sao chép cấu hình và dán vào Outbound ở đó dưới dạng JSON.",
+      "hint": "Thẻ ngược là đường hầm tạo bằng cấu hình VLESS của bạn. Chúng vẫn chạy qua CDN.",
+      "inbound": "Inbound VLESS mà máy chủ kia kết nối tới",
+      "madeIn": "Tạo tại",
+      "new": "Thẻ ngược mới",
+      "newHint": "Tạo máy khách VLESS có thẻ ngược. Máy chủ kia kết nối bằng nó.",
+      "noInbound": "Hãy tạo inbound VLESS trước.",
+      "noLink": "Máy khách này không có liên kết VLESS để sao chép.",
+      "none": "Chưa có thẻ ngược",
+      "openConfig": "Mở cấu hình",
+      "tagHint": "Quy tắc định tuyến theo tên mới. Hãy đổi cả trong cấu hình máy chủ kia.",
+      "taken": "Thẻ này đã được dùng."
+    },
+    "settingsOf": "Cài đặt {name}",
+    "shared": {
+      "differs": "Khác nhau giữa các đường hầm",
+      "failed": "Chưa lưu cho:",
+      "hint": "Một cửa cho mọi nút. Thay đổi ở đây áp dụng cho tất cả.",
+      "own": "Cổng và tên miền chỉ của đường hầm này",
+      "title": "Dùng chung cho mọi đường hầm Dalan"
+    },
+    "site": "trang web {ms} ms",
+    "standIn": "{name} đang phục vụ người dùng của nó",
+    "tab": {
+      "all": "Tất cả đường hầm",
+      "down": "{n} ngừng",
+      "reverse": "Thẻ ngược"
+    },
+    "tools": "Công cụ",
+    "undo": "Hoàn tác",
+    "unsaved": "Thay đổi chưa lưu",
+    "viewFlow": "Dòng chảy"
   },
   "outbounds": {
     "title": "Outbounds and routing",

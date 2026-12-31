@@ -60,9 +60,9 @@ let configReverse: Record<string, unknown>[];
 const bridge = { ...portal, id: 2, name: 'ir1', role: 'bridge', routeInbounds: null };
 let statusOfPortal: Record<string, unknown>;
 
-function openTunnels() {
+function openTunnels(tab = '') {
   return renderWithProviders(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[`/tunnels${tab && `?tab=${tab}`}`]}>
       <TunnelsPage />
     </MemoryRouter>,
   );
@@ -146,7 +146,8 @@ test('imports a pasted setup link', async () => {
   openTunnels();
   await screen.findByText('de1');
 
-  fireEvent.click(screen.getByRole('button', { name: 'Import link' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Import link' }));
   fireEvent.change(
     await screen.findByPlaceholderText('Paste the setup link from the entry server'),
     { target: { value: '  dalan://tunnel/xyz ' } },
@@ -207,7 +208,7 @@ test('shows a BackPack tunnel with its transport, forwarded ports and engine sta
 test('offers to install the BackPack engine when a BackPack tunnel has none', async () => {
   listed = [backpackPortal];
   engineInstalled = false;
-  openTunnels();
+  openTunnels('backpack');
 
   fireEvent.click(await screen.findByRole('button', { name: 'BackPack options' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Install BackPack' }));
@@ -234,7 +235,7 @@ test('installs the BackPack engine through the outbound chosen as the download r
         ])
       : base!(url, ...rest),
   );
-  openTunnels();
+  openTunnels('backpack');
 
   fireEvent.click(await screen.findByRole('button', { name: 'BackPack options' }));
   const picker = await screen.findByLabelText('Download route');
@@ -270,7 +271,7 @@ test('lists the last four releases of the engine whose options opened and instal
   listed = [backpackPortal];
   engineInstalled = false;
   listReleasesWith(() => new Msg(true, '', lastFour));
-  openTunnels();
+  openTunnels('backpack');
 
   fireEvent.click(await screen.findByRole('button', { name: 'BackPack options' }));
   for (const version of lastFour) {
@@ -298,7 +299,7 @@ test('lists the last four releases of the engine whose options opened and instal
 test('updates an installed engine to the release that was picked', async () => {
   listed = [backpackPortal];
   listReleasesWith(() => new Msg(true, '', lastFour));
-  openTunnels();
+  openTunnels('backpack');
 
   fireEvent.click(await screen.findByRole('button', { name: 'BackPack options' }));
   fireEvent.click(await screen.findByRole('radio', { name: /v1\.9\.0/ }));
@@ -317,7 +318,7 @@ test('says the release list could not be reached and points to a tunnel, another
   listed = [backpackPortal];
   engineInstalled = false;
   listReleasesWith(() => new Msg(false, 'could not list the BackPack releases: i/o timeout'));
-  openTunnels();
+  openTunnels('backpack');
 
   fireEvent.click(await screen.findByRole('button', { name: 'BackPack options' }));
   const notice = await screen.findByText(/cannot reach GitHub to list the BackPack releases/);
@@ -349,7 +350,7 @@ test('looks the releases up again through the route that is chosen', async () =>
       : base!(url, ...rest),
   );
   listReleasesWith(() => new Msg(true, '', lastFour));
-  openTunnels();
+  openTunnels('backpack');
 
   fireEvent.click(await screen.findByRole('button', { name: 'BackPack options' }));
   fireEvent.mouseDown(await screen.findByLabelText('Download route'));
@@ -368,7 +369,7 @@ test('waits for the link to be typed before it looks the releases up through it'
   listed = [backpackPortal];
   engineInstalled = false;
   listReleasesWith(() => new Msg(true, '', lastFour));
-  openTunnels();
+  openTunnels('backpack');
 
   fireEvent.click(await screen.findByRole('button', { name: 'BackPack options' }));
   await screen.findByRole('radio', { name: /v1\.9\.0/ });
@@ -394,7 +395,7 @@ test('waits for the link to be typed before it looks the releases up through it'
 test('will not install through a link until an address is typed', async () => {
   listed = [backpackPortal];
   engineInstalled = false;
-  openTunnels();
+  openTunnels('backpack');
 
   fireEvent.click(await screen.findByRole('button', { name: 'BackPack options' }));
   fireEvent.mouseDown(await screen.findByLabelText('Download route'));
@@ -419,7 +420,7 @@ test('will not install through a link until an address is typed', async () => {
 
 test('shows the installed BackPack engine release and updates it from this server', async () => {
   listed = [backpackPortal];
-  openTunnels();
+  openTunnels('backpack');
   const engine = (await screen.findByRole('button', { name: 'BackPack options' })).closest(
     '.engine-row',
   ) as HTMLElement;
@@ -448,7 +449,7 @@ test('installs the BackPack engine through a node when this server cannot reach 
       return new Msg(true, '', { installed: false, version: '', pinned: 'v1.8.5' });
     return new Msg(true, '', []);
   });
-  openTunnels();
+  openTunnels('backpack');
 
   fireEvent.click(await screen.findByRole('button', { name: 'BackPack options' }));
   fireEvent.click(await screen.findByRole('button', { name: /Download on/ }));
@@ -766,7 +767,7 @@ test('edits the exit outbound of an exit end without asking for an address', asy
   );
 });
 
-test('keeps the edit dialog open and shows the node refusal when the update fails', async () => {
+test('keeps the typed settings and shows the node refusal when the update fails', async () => {
   listed = [{ ...backpackPortal, nodeId: 9 }];
   vi.spyOn(HttpUtil, 'post').mockImplementation(
     async () => new Msg(false, 'the node did not take the change', null),
@@ -775,10 +776,12 @@ test('keeps the edit dialog open and shows the node refusal when the update fail
 
   fireEvent.click(await screen.findByRole('button', { name: 'Edit bp1' }));
   expect(await screen.findByText(/also sent to the node/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Address'), { target: { value: '198.51.100.7' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
   expect(await screen.findByText('the node did not take the change')).toBeTruthy();
-  expect(screen.getByLabelText('Address')).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>('Address').value).toBe('198.51.100.7');
+  expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
 });
 
 test('the state chips list only the tunnels in that state', async () => {
@@ -804,8 +807,7 @@ test('test all probes every tunnel again', async () => {
       .length;
   const before = probes();
 
-  fireEvent.click(screen.getByRole('button', { name: /^more$/i }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Test all' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Test all' }));
   await waitFor(() => expect(probes()).toBe(before + 1));
 });
 
@@ -860,7 +862,7 @@ test('starts the speed test of every tunnel that can have one, and stops the wai
     { target: '1', running: true, queued: false, last: null },
     { target: 'reverse:r-de', running: false, queued: true, last: null },
   ];
-  fireEvent.click(screen.getByRole('button', { name: 'more' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Speed test of all tunnels' }));
   expect(await screen.findByText('Testing…')).toBeTruthy();
   const posts = () => vi.mocked(HttpUtil.post).mock.calls.map((c) => c[0]);
@@ -868,7 +870,7 @@ test('starts the speed test of every tunnel that can have one, and stops the wai
     '/panel/api/tunnels/speedtest/start/1',
   ]);
 
-  fireEvent.click(screen.getByRole('button', { name: 'more' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop all speed tests' }));
   await waitFor(() =>
     expect(posts().slice(-2)).toEqual([
@@ -883,7 +885,8 @@ test('opens the server speed test from its button, not as a card above the tunne
   await screen.findByText('de1');
 
   expect(screen.queryByRole('button', { name: 'Start the test' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Server speed test' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Server speed test' }));
   const dialog = within(await screen.findByRole('dialog'));
   expect(dialog.getByRole('button', { name: 'Start the test' })).toBeTruthy();
 });

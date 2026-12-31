@@ -27,13 +27,12 @@ function forget() {
   publish(null);
 }
 
-// Turns two pushes of the tunnels' byte counters into the speed between them, in Mbit/s.
+// Turns two pushes of the outbounds' byte counters into the speed between them, in Mbit/s.
 export function feedTunnelRates(rows: readonly OutboundRow[], now: number): void {
   if (last && now - last.at < MIN_GAP_MS) return;
   const totals = new Map<string, number>();
   for (const row of rows) {
-    if (row.tag?.startsWith(TUNNEL_OUTBOUND_PREFIX))
-      totals.set(row.tag, (row.up ?? 0) + (row.down ?? 0));
+    if (row.tag) totals.set(row.tag, (row.up ?? 0) + (row.down ?? 0));
   }
   const prev = last;
   last = { at: now, totals };
@@ -49,17 +48,30 @@ export function feedTunnelRates(rows: readonly OutboundRow[], now: number): void
   publish(next);
 }
 
-// Null means not known yet; a tunnel without a counter row has carried nothing, so it reads 0.
-export function useTunnelRate(name: string): number | null {
-  const get = () => (rates ? (rates.get(TUNNEL_OUTBOUND_PREFIX + name) ?? 0) : null);
+const listen = (fn: () => void) => {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+};
+
+// The speed of every outbound by its tag, for a drawing of all tunnels at once; null means not known yet.
+export function useOutboundRates(): ReadonlyMap<string, number> | null {
   return useSyncExternalStore(
-    (fn) => {
-      listeners.add(fn);
-      return () => {
-        listeners.delete(fn);
-      };
-    },
-    get,
+    listen,
+    () => rates,
     () => null,
   );
 }
+
+// Null means not known yet; an outbound without a counter row has carried nothing, so it reads 0.
+export function useOutboundRate(tag: string): number | null {
+  return useSyncExternalStore(
+    listen,
+    () => (rates ? (rates.get(tag) ?? 0) : null),
+    () => null,
+  );
+}
+
+export const useTunnelRate = (name: string): number | null =>
+  useOutboundRate(TUNNEL_OUTBOUND_PREFIX + name);

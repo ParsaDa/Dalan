@@ -1,4 +1,4 @@
-/* Tunnel cards: a corridor of rings with the tunnel's light running through it. */
+/* Tunnel cards: the tunnel's light, as thick as the speed in it now. */
 .dl .lanes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
@@ -54,15 +54,6 @@
 }
 .dl:not(.fx-full) .lane-glow {
   display: none;
-}
-.dl .lane-ring {
-  fill: none;
-  stroke: var(--tx);
-  stroke-opacity: 0.2;
-  stroke-width: 1.4;
-}
-.dl .lane:not(.is-ok) .lane-ring {
-  stroke-opacity: 0.14;
 }
 .dl .lane-cut {
   stroke: var(--tx);

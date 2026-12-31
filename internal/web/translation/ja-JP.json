@@ -3040,7 +3040,6 @@
         "disguise": "偽装",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -4011,10 +4010,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4085,8 @@
       "free": "{ports} は空いています",
       "busy": "{ports} は使用中：{name}",
       "best": "おすすめ",
-      "otherServer": "これらのポートを開くのは相手のサーバーなので、空いているかどうかはこのパネルでは分かりません。"
+      "otherServer": "これらのポートを開くのは相手のサーバーなので、空いているかどうかはこのパネルでは分かりません。",
+      "shared": "{ports} は {names} と共有できます"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4144,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "ノードを追加",
+    "backups": {
+      "add": "バックアップを追加",
+      "down": "{name} を下へ",
+      "hint": "このトンネルが10秒間停止すると、ユーザーはここで稼働中の最初のトンネルに移ります。復旧して30秒後に戻ります。",
+      "lost": "{name} は次の転送ポートを運びません: {ports}。代替中は停止します。",
+      "none": "バックアップには2つ目の Dalan トンネルを作成してください。",
+      "title": "{name} が停止した場合",
+      "up": "{name} を上へ"
+    },
+    "dalan": {
+      "backupPort": "バックアップポート",
+      "bothWays": "両方のサーバーから接続",
+      "cdn": "CDN アドレス",
+      "domain": "ドメイン",
+      "smart": "スマート"
+    },
+    "facts": {
+      "lanes": "レーン",
+      "real": "最後の実通信チェック",
+      "role": "役割"
+    },
+    "findBest": "最適な方式を探す",
+    "hall": {
+      "every": "すべてのノード用",
+      "some": "{total} ノード中 {n} ノード用",
+      "then": "次は {ways}"
+    },
+    "health": {
+      "down": "停止: {names}",
+      "now": "現在 {n} Mbps",
+      "up": "{total} 本中 {n} 本稼働"
+    },
+    "nameHint": "文字、数字、スペース、. _ - + ( ) で64文字まで。文字か数字で始めてください。",
+    "nodes": {
+      "create": "{n} 本のトンネルを作成",
+      "hint": "各ノードが同じポートで専用のトンネルを持ちます。空にすると、設定リンクで相手側を手動で作成します。",
+      "making": "{name} を作成中 ({n}/{total})…",
+      "nameOf": "{node} の名前",
+      "old": "これらのノードの Dalan は 0.8.3 より古く、バックアップポート、CDN アドレス、両方からの接続を受け付けません。先に更新してください: {names}",
+      "title": "ノード"
+    },
+    "noneHere": "現在ここにトンネルはありません。",
+    "noneOf": "{engine} トンネルはまだありません",
+    "reverse": {
+      "client": "クライアント名",
+      "clientHint": "空: タグと同じ。",
+      "copied": "設定をコピーしました",
+      "copy": "相手サーバー用の設定をコピー",
+      "copyHint": "相手サーバーを接続するには、設定をコピーして相手側の Outbound に JSON として貼り付けてください。",
+      "hint": "リバースタグは自分の VLESS 設定で作ったトンネルです。CDN 経由でも動作します。",
+      "inbound": "相手サーバーが接続する VLESS インバウンド",
+      "madeIn": "作成元",
+      "new": "新しいリバースタグ",
+      "newHint": "リバースタグ付きの VLESS クライアントを作成します。相手サーバーがこれで接続します。",
+      "noInbound": "先に VLESS インバウンドを作成してください。",
+      "noLink": "このクライアントにはコピーできる VLESS リンクがありません。",
+      "none": "リバースタグはまだありません",
+      "openConfig": "設定を開く",
+      "tagHint": "ルーティングルールは新しい名前に従います。相手サーバーの設定でも変更してください。",
+      "taken": "このタグは既に使われています。"
+    },
+    "settingsOf": "{name} の設定",
+    "shared": {
+      "differs": "トンネルごとに異なる",
+      "failed": "保存できなかったもの:",
+      "hint": "すべてのノードに共通の入口です。ここでの変更は全体に反映されます。",
+      "own": "このトンネルだけのポートとドメイン",
+      "title": "すべての Dalan トンネルで共有"
+    },
+    "site": "サイト応答 {ms} ms",
+    "standIn": "現在 {name} がユーザーを運んでいます",
+    "tab": {
+      "all": "すべてのトンネル",
+      "down": "{n} 停止",
+      "reverse": "リバースタグ"
+    },
+    "tools": "ツール",
+    "undo": "元に戻す",
+    "unsaved": "未保存の変更",
+    "viewFlow": "フロー"
   },
   "outbounds": {
     "title": "Outbounds and routing",

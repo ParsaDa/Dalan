@@ -11,6 +11,9 @@ interface Props {
   here: boolean;
   // The tunnel being edited, whose own ports are free to it.
   tunnelId?: number;
+  // False where an empty port means that the tunnels have different ones.
+  required?: boolean;
+  suggest?: boolean;
 }
 
 function PortButtons({
@@ -25,11 +28,15 @@ function PortButtons({
   onPick: (ports: string) => void;
 }) {
   const { t } = useTranslation();
-  const best = known ? choices.find((c) => c.free)?.ports : undefined;
-  const state = (c: PortChoice) =>
-    c.free
-      ? t('tunnels.ports.free', { ports: c.ports })
-      : t('tunnels.ports.busy', { ports: c.ports, name: c.by });
+  const best = known
+    ? (choices.find((c) => c.free && c.sharedWith.length > 0) ?? choices.find((c) => c.free))?.ports
+    : undefined;
+  const state = (c: PortChoice) => {
+    if (!c.free) return t('tunnels.ports.busy', { ports: c.ports, name: c.by });
+    return c.sharedWith.length > 0
+      ? t('tunnels.ports.shared', { ports: c.ports, names: c.sharedWith.join(', ') })
+      : t('tunnels.ports.free', { ports: c.ports });
+  };
   // A tooltip does not show on a phone, so who holds a port is written out as well.
   const holders = known ? choices.filter((c) => !c.free && c.ports !== value) : [];
   const typed = known ? choices.find((c) => c.ports === value) : undefined;
@@ -67,7 +74,13 @@ function PortButtons({
 
 // The ports of a Dalan tunnel, one part for each way it may use: a field to type in, the ports Dalan suggests
 // in green or red, and advice. Ping has no port, so it only says whether this server can use it.
-export default function DalanPorts({ method, here, tunnelId }: Props) {
+export default function DalanPorts({
+  method,
+  here,
+  tunnelId,
+  required = true,
+  suggest = true,
+}: Props) {
   const { t } = useTranslation();
   const form = Form.useFormInstance();
   const port = Form.useWatch('port', form) as number | undefined;
@@ -80,13 +93,15 @@ export default function DalanPorts({ method, here, tunnelId }: Props) {
   const ping = method === 'ping' || (auto && !pingOff);
 
   const { data, error } = useDalanPorts({ port: https ? port : undefined, range, tunnelId });
-  // A new tunnel starts on the best free port, until the user chose one.
-  const suggested = useRef(tunnelId !== undefined);
+  // A new tunnel joins the port of the other Dalan tunnels, or starts on the best free one.
+  const suggested = useRef(tunnelId !== undefined || !suggest);
   useEffect(() => {
     if (suggested.current || !here || !data) return;
     suggested.current = true;
-    const free = data.https.find((c) => c.free);
-    if (free && !form.isFieldTouched('port')) form.setFieldValue('port', Number(free.ports));
+    const free =
+      data.https.find((c) => c.free && c.sharedWith.length > 0) ?? data.https.find((c) => c.free);
+    if (free && !form.isFieldTouched('port'))
+      form.setFields([{ name: 'port', value: Number(free.ports), touched: false }]);
   }, [data, here, form]);
 
   const elsewhere = here ? null : <div>{t('tunnels.ports.otherServer')}</div>;
@@ -112,9 +127,14 @@ export default function DalanPorts({ method, here, tunnelId }: Props) {
             onPick={(p) => form.setFieldValue('port', Number(p))}
           />,
         )}
-        rules={[{ required: true, type: 'number', min: 1, max: 65535 }]}
+        rules={[{ required, type: 'number', min: 1, max: 65535 }]}
       >
-        <InputNumber min={1} max={65535} style={{ width: '100%' }} />
+        <InputNumber
+          min={1}
+          max={65535}
+          placeholder={required ? undefined : t('tunnels.shared.differs')}
+          style={{ width: '100%' }}
+        />
       </Form.Item>
       {udp && (
         <Form.Item

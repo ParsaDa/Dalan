@@ -3040,7 +3040,6 @@
         "disguise": "伪装",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -4011,10 +4010,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4085,8 @@
       "free": "{ports} 空闲",
       "busy": "{ports} 已被占用：{name}",
       "best": "推荐",
-      "otherServer": "这些端口由另一台服务器开放，因此本面板无法得知它们在那里是否空闲。"
+      "otherServer": "这些端口由另一台服务器开放，因此本面板无法得知它们在那里是否空闲。",
+      "shared": "{ports} 可与 {names} 共用"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4144,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "添加节点",
+    "backups": {
+      "add": "添加备用",
+      "down": "下移 {name}",
+      "hint": "此隧道中断 10 秒后，用户会转到这里第一条可用的隧道，恢复 30 秒后再转回。",
+      "lost": "{name} 不承载这些转发端口：{ports}。在它顶替期间这些端口停止工作。",
+      "none": "再创建一条 Dalan 隧道即可作为备用。",
+      "title": "如果 {name} 中断",
+      "up": "上移 {name}"
+    },
+    "dalan": {
+      "backupPort": "备用端口",
+      "bothWays": "从两台服务器互连",
+      "cdn": "CDN 地址",
+      "domain": "域名",
+      "smart": "智能"
+    },
+    "facts": {
+      "lanes": "通道",
+      "real": "上次真实检测",
+      "role": "角色"
+    },
+    "findBest": "寻找最佳方式",
+    "hall": {
+      "every": "供所有节点使用",
+      "some": "供 {total} 个节点中的 {n} 个使用",
+      "then": "然后 {ways}"
+    },
+    "health": {
+      "down": "中断：{names}",
+      "now": "当前 {n} Mbps",
+      "up": "{total} 条中 {n} 条正常"
+    },
+    "nameHint": "最多 64 个字母、数字、空格和 . _ - + ( )，以字母或数字开头。",
+    "nodes": {
+      "create": "创建 {n} 条隧道",
+      "hint": "每个节点在同一端口上获得自己的隧道。留空则用设置链接手动创建另一端。",
+      "making": "正在创建 {name}，{n}/{total}…",
+      "nameOf": "{node} 的名称",
+      "old": "这些节点的 Dalan 早于 0.8.3，不接受备用端口、CDN 地址和两端互连。请先更新：{names}",
+      "title": "节点"
+    },
+    "noneHere": "目前这里没有隧道。",
+    "noneOf": "还没有 {engine} 隧道",
+    "reverse": {
+      "client": "客户端名称",
+      "clientHint": "留空：与标签相同。",
+      "copied": "配置已复制",
+      "copy": "复制另一台服务器的配置",
+      "copyHint": "要连接另一台服务器，请复制其配置，并在那边的 Outbound 中以 JSON 粘贴。",
+      "hint": "反向标签是用您自己的 VLESS 配置建立的隧道，经过 CDN 也能工作。",
+      "inbound": "另一台服务器连接的 VLESS 入站",
+      "madeIn": "创建于",
+      "new": "新建反向标签",
+      "newHint": "创建带反向标签的 VLESS 客户端，另一台服务器用它连接。",
+      "noInbound": "请先创建 VLESS 入站。",
+      "noLink": "此客户端没有可复制的 VLESS 链接。",
+      "none": "还没有反向标签",
+      "openConfig": "打开其配置",
+      "tagHint": "路由规则会跟随新名称。请在另一台服务器的配置中同样修改。",
+      "taken": "此标签已被使用。"
+    },
+    "settingsOf": "{name} 设置",
+    "shared": {
+      "differs": "各隧道不同",
+      "failed": "未能保存：",
+      "hint": "所有节点共用一个入口。此处的更改对全部生效。",
+      "own": "仅此隧道的端口和域名",
+      "title": "所有 Dalan 隧道共用"
+    },
+    "site": "网站 {ms} 毫秒",
+    "standIn": "其用户现由 {name} 承载",
+    "tab": {
+      "all": "所有隧道",
+      "down": "{n} 条中断",
+      "reverse": "反向标签"
+    },
+    "tools": "工具",
+    "undo": "撤销",
+    "unsaved": "有未保存的更改",
+    "viewFlow": "流向"
   },
   "outbounds": {
     "title": "Outbounds and routing",

@@ -3040,7 +3040,6 @@
         "disguise": "Penyamaran",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -4011,10 +4010,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4085,8 @@
       "free": "{ports} bebas",
       "busy": "{ports} sedang dipakai: {name}",
       "best": "disarankan",
-      "otherServer": "Server lain yang membuka port ini, jadi panel ini tidak tahu apakah port itu bebas di sana."
+      "otherServer": "Server lain yang membuka port ini, jadi panel ini tidak tahu apakah port itu bebas di sana.",
+      "shared": "{ports} bebas untuk dibagi dengan {names}"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4144,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Tambah node",
+    "backups": {
+      "add": "Tambah cadangan",
+      "down": "Turunkan {name}",
+      "hint": "Jika tunnel ini mati selama 10 detik, penggunanya pindah ke tunnel pertama di sini yang aktif. Mereka kembali 30 detik setelah pulih.",
+      "lost": "{name} tidak membawa port terusan ini: {ports}. Port itu berhenti selama ia menggantikan.",
+      "none": "Buat Dalan Tunnel kedua agar punya cadangan.",
+      "title": "Jika {name} mati",
+      "up": "Naikkan {name}"
+    },
+    "dalan": {
+      "backupPort": "Port cadangan",
+      "bothWays": "Hubungkan dari kedua server",
+      "cdn": "Alamat CDN",
+      "domain": "Domain",
+      "smart": "Pintar"
+    },
+    "facts": {
+      "lanes": "Jalur",
+      "real": "Pemeriksaan nyata terakhir",
+      "role": "Peran"
+    },
+    "findBest": "Cari metode terbaik",
+    "hall": {
+      "every": "untuk semua node",
+      "some": "untuk {n} dari {total} node",
+      "then": "Lalu {ways}"
+    },
+    "health": {
+      "down": "Mati: {names}",
+      "now": "{n} Mbps sekarang",
+      "up": "{n} dari {total} aktif"
+    },
+    "nameHint": "Hingga 64 huruf, angka, spasi, dan . _ - + ( ). Awali dengan huruf atau angka.",
+    "nodes": {
+      "create": "Buat {n} tunnel",
+      "hint": "Setiap node mendapat tunnel sendiri di port yang sama. Kosongkan untuk membuat ujung lain secara manual dengan tautan penyiapan.",
+      "making": "Membuat {name}, {n} dari {total}…",
+      "nameOf": "Nama untuk {node}",
+      "old": "Node ini menjalankan Dalan sebelum 0.8.3 dan menolak port cadangan, alamat CDN, dan koneksi dari kedua server. Perbarui dulu: {names}",
+      "title": "Node"
+    },
+    "noneHere": "Tidak ada tunnel di sini saat ini.",
+    "noneOf": "Belum ada tunnel {engine}",
+    "reverse": {
+      "client": "Nama klien",
+      "clientHint": "Kosong: sama dengan tag.",
+      "copied": "Konfigurasi disalin",
+      "copy": "Salin konfigurasi untuk server lain",
+      "copyHint": "Untuk menghubungkan server lain, salin konfigurasinya dan tempel di sana pada Outbound sebagai JSON.",
+      "hint": "Tag balik adalah tunnel yang dibuat dengan konfigurasi VLESS Anda sendiri. Tetap bekerja melalui CDN.",
+      "inbound": "Inbound VLESS tujuan server lain",
+      "madeIn": "Dibuat di",
+      "new": "Tag balik baru",
+      "newHint": "Membuat klien VLESS dengan tag balik. Server lain terhubung dengannya.",
+      "noInbound": "Buat inbound VLESS dulu.",
+      "noLink": "Klien ini tidak punya tautan VLESS untuk disalin.",
+      "none": "Belum ada tag balik",
+      "openConfig": "Buka konfigurasinya",
+      "tagHint": "Aturan perutean mengikuti nama baru. Ubah juga di konfigurasi server lain.",
+      "taken": "Tag ini sudah dipakai."
+    },
+    "settingsOf": "Pengaturan {name}",
+    "shared": {
+      "differs": "Berbeda tiap tunnel",
+      "failed": "Tidak tersimpan untuk:",
+      "hint": "Satu pintu untuk semua node. Perubahan di sini berlaku untuk semuanya.",
+      "own": "Port dan domain tunnel ini saja",
+      "title": "Dipakai bersama semua tunnel Dalan"
+    },
+    "site": "situs dalam {ms} ms",
+    "standIn": "{name} kini membawa penggunanya",
+    "tab": {
+      "all": "Semua tunnel",
+      "down": "{n} mati",
+      "reverse": "Tag balik"
+    },
+    "tools": "Alat",
+    "undo": "Urungkan",
+    "unsaved": "Perubahan belum disimpan",
+    "viewFlow": "Aliran"
   },
   "outbounds": {
     "title": "Outbounds and routing",

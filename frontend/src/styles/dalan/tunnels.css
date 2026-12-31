@@ -1,0 +1,528 @@
+/* The Tunnels page: its tabs, the light that leaves each port, the Dalan arches and the settings blocks. */
+.dl .health.bad {
+  color: var(--bad-t);
+}
+.dl .ttabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 5px;
+  border-radius: 18px;
+  background: var(--glass-dense);
+  border: 1px solid var(--glass-b);
+}
+.dl .ttabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--mut);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dl .ttabs button:hover {
+  color: var(--tx);
+}
+.dl .ttabs button.on {
+  background: var(--surf-hi);
+  color: var(--tx);
+}
+.dl .ttabs button span {
+  font-size: 13px;
+  font-weight: 650;
+  opacity: 0.75;
+}
+.dl .ttabs button span.bad {
+  color: var(--bad-t);
+  opacity: 1;
+}
+
+/* All tunnels: doors on this side, a ribbon of light to each tunnel. */
+.dl .flow {
+  display: flex;
+}
+.dl .flow-doors {
+  position: relative;
+  flex: 0 0 clamp(74px, 13vw, 170px);
+}
+.dl .flow-door {
+  position: absolute;
+  inset-inline: 0 10px;
+  transform: translateY(-50%);
+  text-align: end;
+  line-height: 1.15;
+}
+.dl .flow-door b {
+  display: block;
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.dl .flow-door.big b {
+  font-size: clamp(27px, 4vw, 50px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.dl .flow-door.acc b {
+  color: var(--acc-text);
+}
+.dl .flow-door small {
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 650;
+}
+.dl .flow-light {
+  display: block;
+  flex: 2 1 24px;
+  min-width: 24px;
+}
+.dl[dir='rtl'] .flow-light {
+  transform: scaleX(-1);
+}
+.dl .ribbon .body {
+  fill: var(--acc);
+  transition: d 700ms var(--dl-e-io);
+}
+.dl .ribbon .core,
+.dl .ribbon .run {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.dl .ribbon .core {
+  stroke: color-mix(in srgb, var(--acc) 25%, #fff);
+  stroke-opacity: 0.75;
+  transition:
+    d 700ms var(--dl-e-io),
+    stroke-width 700ms var(--dl-e-io);
+}
+.dl .ribbon .run {
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 10 50;
+  animation: dl-run 1.6s linear infinite;
+}
+.dl:not(.fx-full) .ribbon .run {
+  display: none;
+}
+.dl.paused .ribbon .run {
+  animation-play-state: paused;
+}
+.dl .ribbon:not(.is-ok) .body {
+  fill: var(--mut);
+  opacity: 0.5;
+}
+.dl .ribbon.is-bad .body {
+  fill: var(--bad);
+  opacity: 0.8;
+}
+.dl .ribbon:not(.is-ok) .core,
+.dl .ribbon:not(.is-ok) .run {
+  display: none;
+}
+@keyframes dl-run {
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+.dl .flow-rows {
+  display: flex;
+  flex: 6 1 170px;
+  flex-direction: column;
+  min-width: 0;
+}
+.dl .flow-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 64px;
+  margin-bottom: 3px;
+  padding-inline: 14px 8px;
+  border-radius: 16px;
+  background: var(--glass-dense);
+}
+.dl .flow-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.dl .flow-name {
+  flex: 1;
+  min-width: 0;
+}
+.dl .flow-name b,
+.dl .flow-name small {
+  display: block;
+  overflow: hidden;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dl .flow-name b {
+  font-size: 16px;
+  font-weight: 780;
+}
+.dl .flow-name small {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dl .flow-site,
+.dl .flow-ping {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.dl .flow-site {
+  flex: 0 0 104px;
+}
+.dl .flow-ping {
+  flex: 0 0 56px;
+  text-align: end;
+}
+.dl .flow-speed {
+  margin-inline-end: 8px;
+  min-width: 82px;
+  font-size: 16px;
+  text-align: end;
+  white-space: nowrap;
+}
+.dl .flow-speed b {
+  font-weight: 780;
+}
+.dl .flow .bad,
+.dl .flow-name small.bad {
+  color: var(--bad-t);
+}
+.dl .flow-row.is-off .flow-name b {
+  color: var(--mut);
+}
+.dl .flow-row .ib {
+  border-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+}
+@media (max-width: 1000px) {
+  .dl .flow-site,
+  .dl .flow-ping {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .dl .flow .wide {
+    display: none;
+  }
+  .dl .flow-row {
+    padding-inline: 10px 2px;
+  }
+  .dl .flow-speed {
+    min-width: 0;
+    font-size: 14px;
+  }
+}
+
+/* Cards that choose a tunnel in its engine's tab. */
+.dl .lane-name {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.dl .pick .lane {
+  height: 100%;
+}
+.dl .pick.on .lane {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 1px var(--acc);
+}
+
+/* Dalan Tunnel: an arch for each node, on the floor of the port they share. */
+.dl .hall {
+  overflow: hidden;
+  border-radius: 28px;
+  background: #111115;
+  color: #f6f1e7;
+}
+.dl .arches {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  padding: 24px 28px 0;
+  overflow-x: auto;
+}
+.dl .arch {
+  display: flex;
+  flex: 1 0 150px;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.dl .arch > b {
+  font-size: 17px;
+  font-weight: 780;
+  overflow-wrap: anywhere;
+}
+.dl .arch .big {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.dl .arch.is-bad .big {
+  color: #ff9d8f;
+}
+.dl .arch.is-off .big,
+.dl .arch small {
+  color: #b4afa5;
+}
+.dl .arch small {
+  min-height: 19px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.dl .arch svg {
+  display: block;
+  width: 100%;
+  max-width: 230px;
+  margin-top: 10px;
+}
+.dl .arch .stone {
+  fill: #0b0b0e;
+}
+.dl .arch .s0 {
+  fill: #1f1f26;
+}
+.dl .arch .s1 {
+  fill: #18181e;
+}
+.dl .arch .s2 {
+  fill: #131318;
+}
+.dl .arch .s3 {
+  fill: #0f0f13;
+}
+.dl .arch .ray {
+  --from: 0.86;
+  fill: var(--acc);
+  fill-opacity: 0.12;
+  transform-box: view-box;
+  transform-origin: 110px 250px;
+}
+.dl .arch .r1 {
+  fill-opacity: 0.16;
+}
+.dl .arch .r2 {
+  fill-opacity: 0.24;
+}
+.dl .arch .r3 {
+  fill-opacity: 0.44;
+}
+.dl .arch .r4 {
+  --from: 0.8;
+  fill-opacity: 1;
+}
+.dl .arch .core {
+  --from: 0.8;
+  fill: #fff;
+  fill-opacity: 0.55;
+}
+.dl .arch .ground {
+  fill: var(--acc);
+  fill-opacity: 0.75;
+}
+.dl .arch .edge {
+  fill: none;
+  stroke: #34343d;
+  stroke-width: 1.5;
+}
+.dl .arch.on .edge {
+  stroke: #f6f1e7;
+  stroke-width: 3;
+}
+.dl .arch:not(.is-ok) .light {
+  opacity: 0.05;
+}
+.dl .arch.is-bad .edge {
+  stroke: #a4483b;
+}
+.dl.fx-full .arch.is-ok .ray {
+  animation: dl-breath 4.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--at, 0s) infinite;
+}
+.dl.paused .arch .ray {
+  animation-play-state: paused;
+}
+@keyframes dl-breath {
+  0%,
+  100% {
+    transform: scale(var(--from));
+    opacity: 0.62;
+  }
+  42%,
+  52% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.dl .hall-floor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 22px;
+  padding: 14px 28px;
+  background: var(--acc);
+  color: var(--on-acc);
+  font-weight: 700;
+}
+.dl .hall-floor > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.dl .hall-floor strong {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+@media (max-width: 700px) {
+  .dl .arches {
+    gap: 12px;
+    padding: 18px 14px 0;
+  }
+  .dl .arch {
+    flex-basis: 118px;
+  }
+  .dl .hall-floor {
+    padding: 14px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl.fx-full .arch .ray,
+  .dl .ribbon .run {
+    animation: none;
+  }
+}
+
+/* The chosen tunnel and its settings. */
+.dl .tdetail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: visible;
+}
+.dl .tdetail .h2,
+.dl .tset .h2 {
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+.dl .facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 14px 24px;
+  margin: 0;
+}
+.dl .facts dt {
+  color: var(--mut);
+  font-size: 13px;
+}
+.dl .facts dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.dl .tset {
+  overflow: visible;
+}
+.dl .tset-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 0 32px;
+  align-items: start;
+}
+.dl .tset-form > .wide,
+.dl .tset-form > .ant-collapse,
+.dl .tset-form > .ant-alert {
+  grid-column: 1 / -1;
+}
+.dl .savebar {
+  position: sticky;
+  bottom: 14px;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 16px;
+  background: var(--pop);
+  border: 1px solid var(--glass-b);
+  box-shadow: var(--shadow);
+  font-weight: 700;
+}
+.dl .backups ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 460px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.dl .backups p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.dl .backups .n {
+  width: 22px;
+  color: var(--acc-text);
+  font-weight: 800;
+}
+.dl .backups .flip svg {
+  transform: rotate(180deg);
+}
+.dl .warnline {
+  color: var(--warn-t);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dl .stand-in {
+  color: var(--warn-t);
+  font-size: 13px;
+  font-weight: 700;
+}

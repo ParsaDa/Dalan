@@ -1,28 +1,34 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Form, Input, InputNumber, Radio, Select, Switch, message } from 'antd';
+import { useSearchParams } from 'react-router';
+import { message } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useMediaQuery } from '@/hooks/useMediaQuery';
-
-import Icon from '@/components/dl/Icon';
-import { PageActions } from '@/components/dl/PageActions';
-import { IlloEmpty, IlloOffline } from '@/components/dl/Illustrations';
-import { FormModal, Modal as DlModal } from '@/components/dl/overlays';
-import { Btn, Chip, Empty as DlEmpty, Seg, Sk, Toggle } from '@/components/dl/primitives';
-import { fmtInt } from '@/components/dl/numbers';
-import {
-  EngineRow,
-  MissingEngines,
-  TunnelCard,
-  TunnelLane,
-  TunnelRow,
-  type RowProps,
-} from './TunnelParts';
-import ConfigReverse from './ConfigReverse';
-import LinkTestModal from './LinkTestModal';
-import PortTest from './PortTest';
+import { useInboundOptions } from '@/api/queries/useInboundOptions';
+import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import { useSpeedtestOverview } from '@/api/queries/useSpeedtest';
+import {
+  fetchSetupLink,
+  TUNNEL_OUTBOUND_PREFIX,
+  TUNNELS_KEY,
+  useConfigReverseTunnels,
+  useForwardingEngines,
+  useRealCheck,
+  useTunnelMutations,
+  useTunnelOptions,
+  useTunnelsQuery,
+  useTunnelStatuses,
+  type ConfigReverseTunnel,
+  type ServerTunnel,
+  type TunnelEditValues,
+  type TunnelEngine,
+} from '@/api/queries/useTunnels';
+import { useOutboundRates } from '@/api/tunnelRates';
+import Icon from '@/components/dl/Icon';
+import { IlloEmpty, IlloOffline } from '@/components/dl/Illustrations';
+import { fmtInt, useNum } from '@/components/dl/numbers';
+import { PageActions } from '@/components/dl/PageActions';
+import { Btn, Chip, Empty as DlEmpty, Seg, Sk, Toggle } from '@/components/dl/primitives';
 import { SpeedtestModal } from '@/components/speedtest/SpeedtestModal';
 import {
   reverseBlock,
@@ -30,101 +36,114 @@ import {
   tunnelBlock,
   type SpeedtestTarget,
 } from '@/components/speedtest/target';
-import TunnelEditModal from './TunnelEditModal';
-import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
-import DalanPorts from './DalanPorts';
-import MethodSelect from './MethodSelect';
-import {
-  BACKPACK_FALLBACKS,
-  BACKPACK_TRANSPORTS,
-  carriesUdp,
-  entryListens,
-  takesFallbacks,
-} from './backpackTransports';
-import {
-  FORWARDER_ENGINES,
-  FORWARDER_LABELS,
-  isAdvanced,
-  isBuiltIn,
-  ownControls,
-  requiredSettings,
-  upFrontSettings,
-  isForwarder,
-  modeAfterEngineChange,
-  modesOf,
-  settingsAsOptions,
-  transportAfterChange,
-  transportsFor,
-} from './forwardingEngines';
-import { RAKHSH_CARRIERS, carriesRelay, isRawCarrier, needsPeerIp } from './rakhshCarriers';
-import { useNodesQuery } from '@/api/queries/useNodesQuery';
-import { useInboundOptions } from '@/api/queries/useInboundOptions';
-import {
-  fetchSetupLink,
-  useConfigReverseTunnels,
-  useForwardingEngines,
-  useTunnelMutations,
-  useTunnelOptions,
-  TUNNELS_KEY,
-  useRealCheck,
-  useTunnelStatuses,
-  useTunnelsQuery,
-  type NewPortalValues,
-  type ServerTunnel,
-  type TunnelEditValues,
-  type TunnelEngine,
-  type TunnelMode,
-  type TunnelOption,
-  type TunnelOptionValues,
-} from '@/api/queries/useTunnels';
-import { selectTagRender } from '@/components/form/SelectTag';
 import { ClipboardManager } from '@/utils';
 import { setMessageInstance } from '@/utils/messageBus';
-import { useAllSettings } from '@/api/queries/useAllSettings';
-import { freeTunnelPort } from '@/lib/tunnel-defaults';
 
-const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,30}$/;
+import { BACKPACK_TRANSPORTS } from './backpackTransports';
+import ConfigReverse from './ConfigReverse';
+import DalanHall from './DalanHall';
+import DalanShared from './DalanShared';
+import FlowView from './FlowView';
+import {
+  FORWARDER_ENGINES,
+  isAdvanced,
+  isBuiltIn,
+  isForwarder,
+  settingsAsOptions,
+  transportsFor,
+} from './forwardingEngines';
+import LinkTestModal from './LinkTestModal';
+import NewTunnelModal from './NewTunnelModal';
+import { RAKHSH_CARRIERS } from './rakhshCarriers';
+import type { ReverseProps } from './ReverseParts';
+import ReverseTab, { NewReverseModal, ReverseLane } from './ReverseTab';
+import {
+  ALL_TAB,
+  DALAN_TAB,
+  ENGINE_TABS,
+  REVERSE_TAB,
+  reverseKey,
+  sharesDoor,
+  stateOfReverse,
+  stateOfTunnel,
+  tabLabel,
+} from './tabs';
+import TunnelDetail from './TunnelDetail';
+import { DeleteTunnel, ImportTunnel } from './TunnelDialogs';
+import {
+  EngineRow,
+  isCounted,
+  MissingEngines,
+  TunnelLane,
+  type RowProps,
+  type TunnelState,
+} from './TunnelParts';
+import TunnelSettings, { storedSettings } from './TunnelSettings';
+import TunnelTable from './TunnelTable';
 
-const RAKHSH_FORWARD_PLACEHOLDER = '443=127.0.0.1:2096';
+const VIEW_KEY = 'dalan.tunnelsView';
+const VIEWS = ['flow', 'cards', 'table'] as const;
+type View = (typeof VIEWS)[number];
+const FILTERS = ['all', 'ok', 'bad', 'off'] as const;
+type Filter = (typeof FILTERS)[number];
 
-interface PortalFormValues {
-  name: string;
-  address: string;
-  port: number;
-  engine: TunnelEngine;
-  routeInbounds?: string[];
-  nodeId?: number;
-  transport: string;
-  fallbackTransports?: string[];
-  forwardPorts?: string[];
-  acceptUdp?: boolean;
-  mode: TunnelMode;
-  options?: TunnelOptionValues;
+// One line on how all the tunnels are, with the speed through them now.
+function Health({
+  states,
+  tags,
+}: {
+  states: readonly { name: string; state: TunnelState }[];
+  tags: readonly string[];
+}) {
+  const { t } = useTranslation();
+  const num = useNum();
+  const rates = useOutboundRates();
+  const known = states.filter((s) => s.state === 'ok' || s.state === 'bad');
+  const down = known.filter((s) => s.state === 'bad').map((s) => s.name);
+  if (known.length === 0) return <p>{t('tunnels.subtitle')}</p>;
+  const mbps = rates && tags.reduce((sum, tag) => sum + (rates.get(tag) ?? 0), 0);
+  return (
+    <p role="status" className={down.length > 0 ? 'health bad' : 'health'}>
+      {[
+        t('tunnels.health.up', {
+          n: num.int(known.length - down.length),
+          total: num.int(known.length),
+        }),
+        down.length > 0 && t('tunnels.health.down', { names: down.join(', ') }),
+        mbps !== null &&
+          t('tunnels.health.now', { n: num.dec(mbps, mbps > 0 && mbps < 10 ? 1 : 0) }),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    </p>
+  );
 }
-
-const TUNNELS_VIEW_KEY = 'dalan.tunnelsView';
 
 export default function TunnelsPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { isMobile: narrow } = useMediaQuery(700);
-  // Cards show the traffic of each tunnel at a glance; the table stays for a dense look. The choice is remembered.
-  const [view, setView] = useState<'cards' | 'table'>(() =>
-    localStorage.getItem(TUNNELS_VIEW_KEY) === 'table' ? 'table' : 'cards',
+  const [params, setParams] = useSearchParams();
+  // Each view stays the user's choice on this device.
+  const [view, setView] = useState<View>(
+    () => VIEWS.find((v) => v === localStorage.getItem(VIEW_KEY)) ?? 'flow',
   );
-  const chooseView = (v: 'cards' | 'table') => {
-    localStorage.setItem(TUNNELS_VIEW_KEY, v);
+  const chooseView = (v: View) => {
+    localStorage.setItem(VIEW_KEY, v);
     setView(v);
   };
   const [messageApi, messageContextHolder] = message.useMessage();
   useEffect(() => {
     setMessageInstance(messageApi);
   }, [messageApi]);
+  const report = (msg: { success?: boolean; msg?: string } | null | undefined) => {
+    if (msg?.success) return true;
+    messageApi.error(msg?.msg || t('somethingWentWrong'));
+    return false;
+  };
 
   const { tunnels, fetched, fetchError, refetch } = useTunnelsQuery();
   const configReverse = useConfigReverseTunnels();
-  const { create, importLink, update, setEnable, remove } = useTunnelMutations();
-  const [editing, setEditing] = useState<ServerTunnel | null>(null);
+  const { update, setEnable } = useTunnelMutations();
   const { data: inboundOptions = [] } = useInboundOptions();
   const { nodes } = useNodesQuery();
   const nodeRefs = useMemo(
@@ -138,68 +157,6 @@ export default function TunnelsPage() {
       })),
     [nodes],
   );
-
-  const [portalOpen, setPortalOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [portalForm] = Form.useForm<PortalFormValues>();
-  const [importForm] = Form.useForm<{ link: string; exitOutbound?: string }>();
-  const engine = Form.useWatch('engine', portalForm);
-  const mode = Form.useWatch('mode', portalForm) ?? 'reverse';
-  const chosenNode = Form.useWatch('nodeId', portalForm);
-  const chosenAddress = Form.useWatch('address', portalForm);
-  const chosenTransport = Form.useWatch('transport', portalForm);
-  const { allSetting } = useAllSettings();
-  // A new tunnel starts on this server's saved address and a port no tunnel here uses yet.
-  useEffect(() => {
-    if (!portalOpen) return;
-    const saved = allSetting.serverAddress?.trim();
-    if (saved && !portalForm.isFieldTouched('address') && !portalForm.getFieldValue('address')) {
-      portalForm.setFieldValue('address', saved);
-    }
-    if (!portalForm.isFieldTouched('port'))
-      portalForm.setFieldValue('port', freeTunnelPort(tunnels));
-    // Only on opening: later list refreshes must not move what the user is about to submit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portalOpen]);
-  const chosenLinks = Form.useWatch(['options', 'links'], portalForm) as
-    | { carrier?: string }[]
-    | undefined;
-  const usesRakhsh = tunnels.some((tunnel) => tunnel.engine === 'rakhsh');
-  const { data: backpackCatalog = [] } = useTunnelOptions('backpack');
-  const { data: rakhshCatalog = [] } = useTunnelOptions(
-    'rakhsh',
-    usesRakhsh || engine === 'rakhsh',
-  );
-  const { data: forwardingEngines = [] } = useForwardingEngines();
-  const forwarder = isForwarder(engine);
-  const forwarderDef = forwardingEngines.find((e) => e.id === engine);
-  const editingEngine = forwardingEngines.find((e) => e.id === editing?.engine);
-  const forwarderOptions = useMemo(() => settingsAsOptions(forwarderDef), [forwarderDef]);
-  const [advancedEngines, setAdvancedEngines] = useState(false);
-  const showAdvanced = advancedEngines || tunnels.some((tu) => isAdvanced(tu.engine));
-  const visibleForwarders = FORWARDER_ENGINES.filter((id) => showAdvanced || !isAdvanced(id));
-  // The mode and transport must be ones the chosen engine runs, also once its list has arrived.
-  useEffect(() => {
-    if (!forwarderDef) return;
-    const nextMode = modeAfterEngineChange(forwarderDef, mode);
-    if (nextMode !== mode) portalForm.setFieldValue('mode', nextMode);
-    const nextTransport = transportAfterChange(forwarderDef, nextMode, chosenTransport);
-    if (nextTransport !== chosenTransport) portalForm.setFieldValue('transport', nextTransport);
-  }, [forwarderDef, mode, chosenTransport, portalForm]);
-  const direct = engine === 'backpack' && mode === 'direct';
-  const chosenCarrier = Form.useWatch(['options', 'carrier'], portalForm) as string | undefined;
-  const method = direct ? chosenCarrier : chosenTransport;
-  // The entry end of a direct tunnel dials the exit end, which is where the node (if any) is.
-  const dialsExit = direct ? !entryListens(mode, chosenCarrier) : mode === 'direct';
-  const directCarriers = (
-    backpackCatalog.find((o) => o.mode === 'direct' && o.key === 'carrier')?.choices ?? []
-  ).map((value) => ({ value, label: value }));
-  const rakhshNeedsPeerIp = needsPeerIp([
-    chosenTransport,
-    ...(chosenLinks ?? []).map((l) => l.carrier),
-  ]);
-
   const inboundTagOptions = useMemo(
     () =>
       inboundOptions
@@ -210,91 +167,45 @@ export default function TunnelsPage() {
         })),
     [inboundOptions],
   );
+  const { data: backpackCatalog = [] } = useTunnelOptions('backpack');
+  const { data: rakhshCatalog = [] } = useTunnelOptions(
+    'rakhsh',
+    tunnels.some((tunnel) => tunnel.engine === 'rakhsh'),
+  );
+  const { data: forwardingEngines = [] } = useForwardingEngines();
 
-  const report = (msg: { success?: boolean; msg?: string } | null | undefined) => {
-    if (msg?.success) return true;
-    messageApi.error(msg?.msg || t('somethingWentWrong'));
-    return false;
+  const statuses = useTunnelStatuses(tunnels);
+  const statusOf = (id: number) => statuses[tunnels.findIndex((tu) => tu.id === id)]?.data;
+  const stateOf = (tu: ServerTunnel) => stateOfTunnel(tu, statusOf(tu.id));
+
+  const [advanced, setAdvanced] = useState(false);
+  const usesAdvanced = tunnels.some((tu) => isAdvanced(tu.engine));
+  const showAdvanced = advanced || usesAdvanced;
+  const tabs = [
+    ALL_TAB,
+    ...ENGINE_TABS.filter((id) => showAdvanced || !isAdvanced(id)),
+    REVERSE_TAB,
+  ];
+  const asked = params.get('tab') ?? ALL_TAB;
+  const tab = tabs.includes(asked) ? asked : ALL_TAB;
+  const picked = params.get('tunnel') ?? '';
+  const top = useRef<HTMLDivElement>(null);
+  const goTo = (nextTab: string, tunnel = '') => {
+    setParams({
+      ...(nextTab !== ALL_TAB && { tab: nextTab }),
+      ...(tunnel && { tunnel }),
+    });
+    if (nextTab !== tab) top.current?.scrollIntoView?.({ block: 'start' });
   };
 
-  const submitPortal = async () => {
-    const values = await portalForm.validateFields().catch(() => null);
-    if (!values) return;
-    setSaving(true);
-    try {
-      const submitted = (catalog: TunnelOption[]) =>
-        submittedOptions(values.options, catalog, values.mode, method);
-      const common = {
-        name: values.name,
-        address: (values.address ?? '').trim(),
-        port: values.port,
-        ...(values.nodeId ? { nodeId: values.nodeId } : {}),
-      };
-      const request: NewPortalValues = isForwarder(values.engine)
-        ? {
-            ...common,
-            engine: values.engine,
-            transport: values.transport,
-            forwardPorts: values.forwardPorts ?? [],
-            routeInbounds: values.routeInbounds ?? [],
-            mode: values.mode,
-            options: submitted(forwarderOptions),
-          }
-        : values.engine === 'rakhsh'
-          ? {
-              ...common,
-              engine: 'rakhsh',
-              transport: values.transport,
-              forwardPorts: values.forwardPorts ?? [],
-              routeInbounds: values.routeInbounds ?? [],
-              mode: values.mode,
-              options: submitted(rakhshCatalog),
-            }
-          : {
-              ...common,
-              engine: 'backpack',
-              transport: direct ? '' : values.transport,
-              fallbackTransports:
-                direct || !takesFallbacks(values.transport)
-                  ? []
-                  : (values.fallbackTransports ?? []),
-              forwardPorts: values.forwardPorts ?? [],
-              acceptUdp: (values.acceptUdp ?? false) && (direct || carriesUdp(values.transport)),
-              routeInbounds: values.routeInbounds ?? [],
-              mode: values.mode,
-              options: submitted(backpackCatalog),
-            };
-      const ok = report(await create(request));
-      if (ok) {
-        setPortalOpen(false);
-        portalForm.resetFields();
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const submitImport = async () => {
-    const values = await importForm.validateFields();
-    setSaving(true);
-    try {
-      const ok = report(
-        await importLink({
-          link: values.link.trim(),
-          exitOutbound: (values.exitOutbound ?? '').trim(),
-        }),
-      );
-      if (ok) {
-        setImportOpen(false);
-        importForm.resetFields();
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const saveEdit = async (id: number, values: TunnelEditValues) =>
-    report(await update({ id, values }));
+  const [filter, setFilter] = useState<Filter>('all');
+  const speeds = useSpeedtestOverview();
+  const [deleting, setDeleting] = useState<ServerTunnel | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [creatingTag, setCreatingTag] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [serverSpeedOpen, setServerSpeedOpen] = useState(false);
+  const [linkTestOpen, setLinkTestOpen] = useState(false);
 
   const copyLink = async (id: number) => {
     try {
@@ -304,32 +215,29 @@ export default function TunnelsPage() {
       messageApi.error(t('somethingWentWrong'));
     }
   };
+  const rowProps = (row: ServerTunnel): RowProps => ({
+    row,
+    nodes: nodeRefs,
+    status: statusOf(row.id),
+    state: stateOf(row),
+    onToggle: async (on) => {
+      report(await setEnable({ id: row.id, enable: on }));
+    },
+    onEdit: () => goTo(row.engine, String(row.id)),
+    onCopy: () => copyLink(row.id),
+    onDelete: () => setDeleting(row),
+    speedtest: speeds.of(String(row.id)),
+  });
+  const reverseProps = (tunnel: ConfigReverseTunnel): ReverseProps => ({
+    tunnel,
+    state: stateOfReverse(tunnel),
+    nodes: nodeRefs,
+    onOpen: () => goTo(REVERSE_TAB, reverseKey(tunnel)),
+    speedtest: speeds.of(`reverse:${tunnel.tag}`),
+  });
+  const saveEdit = async (id: number, values: TunnelEditValues) =>
+    report(await update({ id, values }));
 
-  const statuses = useTunnelStatuses(tunnels);
-  const statusOf = (id: number) => statuses[tunnels.findIndex((tu) => tu.id === id)]?.data;
-  const stateOf = (tu: ServerTunnel): 'ok' | 'bad' | 'off' | 'none' =>
-    !tu.enable
-      ? 'off'
-      : tu.managePort
-        ? 'none'
-        : statusOf(tu.id)?.connected && !statusOf(tu.id)?.real?.down
-          ? 'ok'
-          : statusOf(tu.id)
-            ? 'bad'
-            : 'none';
-  const [filter, setFilter] = useState<
-    'all' | 'ok' | 'bad' | 'off' | 'backpack' | 'rakhsh' | 'forwarding'
-  >('all');
-  const shown = tunnels.filter((tu) =>
-    filter === 'all'
-      ? true
-      : filter === 'forwarding'
-        ? isForwarder(tu.engine)
-        : filter === 'backpack' || filter === 'rakhsh'
-          ? tu.engine === filter
-          : stateOf(tu) === filter,
-  );
-  const speeds = useSpeedtestOverview();
   const testable: SpeedtestTarget[] = [
     ...tunnels
       .filter((tu) => !tu.managePort && !tunnelBlock(tu))
@@ -342,58 +250,258 @@ export default function TunnelsPage() {
     .filter((o) => o.running || o.queued)
     .sort((a, b) => Number(a.running) - Number(b.running))
     .map((o) => targetOf(o.target));
-  const speedsActive = activeTargets.length > 0;
-  const rowProps = (row: ServerTunnel): RowProps => ({
-    row,
-    nodes: nodeRefs,
-    status: statusOf(row.id),
-    state: stateOf(row),
-    onToggle: async (on) => {
-      report(await setEnable({ id: row.id, enable: on }));
-    },
-    onEdit: () => setEditing(row),
-    onCopy: () => copyLink(row.id),
-    onDelete: () => setDeleting(row),
-    speedtest: speeds.of(String(row.id)),
-  });
-  const [deleting, setDeleting] = useState<ServerTunnel | null>(null);
-  const [serverSpeedOpen, setServerSpeedOpen] = useState(false);
-  const [linkTestOpen, setLinkTestOpen] = useState(false);
-  const [removeHere, setRemoveHere] = useState<{ row: ServerTunnel; reason: string } | null>(null);
-  const engineCount = (id: TunnelEngine) => tunnels.filter((tu) => tu.engine === id).length;
   const { mutate: checkReal } = useRealCheck();
   const testAll = () => {
-    const entries = tunnels.filter((tu) => tu.enable && !tu.managePort && tu.role === 'portal');
-    for (const tu of entries) checkReal(tu.id);
+    for (const tu of tunnels)
+      if (tu.enable && !tu.managePort && tu.role === 'portal') checkReal(tu.id);
     void queryClient.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status'] });
+    void queryClient.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'reverse'] });
   };
-  const count = (f: typeof filter) =>
-    tunnels.filter((tu) =>
-      f === 'forwarding'
-        ? isForwarder(tu.engine)
-        : f === 'backpack' || f === 'rakhsh'
-          ? tu.engine === f
-          : stateOf(tu) === f,
-    ).length;
+
+  // The state of everything a tab holds, for its number and its warning.
+  const statesOf = (id: string): TunnelState[] => [
+    ...tunnels.filter((tu) => id === ALL_TAB || tu.engine === id).map(stateOf),
+    ...(id === ALL_TAB || id === REVERSE_TAB ? configReverse.map(stateOfReverse) : []),
+  ];
+  const everything = statesOf(ALL_TAB);
+  const passes = (state: TunnelState) => filter === 'all' || state === filter;
+  const shown = byNode(tunnels.filter((tu) => passes(stateOf(tu)))).map(rowProps);
+  const shownReverse = configReverse.filter((tu) => passes(stateOfReverse(tu)));
+
+  const mine = tunnels.filter((tu) => tu.engine === tab);
+  const chosen = mine.find((tu) => String(tu.id) === picked) ?? mine[0];
+  const chosenReverse =
+    configReverse.find((tu) => reverseKey(tu) === picked) ??
+    // A renamed tag has a new row; the address still carries its tag.
+    configReverse.find((tu) => tu.tag === picked) ??
+    configReverse[0];
+  const definition = forwardingEngines.find((e) => e.id === tab);
+  const catalog = definition
+    ? settingsAsOptions(definition)
+    : tab === 'rakhsh'
+      ? rakhshCatalog
+      : backpackCatalog;
+  const shared = tunnels.filter(sharesDoor);
+  const saveShared = async (id: number, values: TunnelEditValues) => {
+    const msg = await update({ id, values }).catch((e: Error) => ({
+      success: false,
+      msg: e.message,
+    }));
+    return msg?.success ? '' : msg?.msg || t('somethingWentWrong');
+  };
+
+  const hasNodes = nodes.some((n) => n.enable);
+  const primary =
+    tab === REVERSE_TAB
+      ? { label: t('tunnels.reverse.new'), onSelect: () => setCreatingTag(true) }
+      : {
+          label:
+            tab === DALAN_TAB && hasNodes && mine.length > 0
+              ? t('tunnels.addNodes')
+              : t('pages.tunnels.newPortal'),
+          onSelect: () => setCreating(true),
+        };
+
+  const empty = (title: string) => (
+    <section className="tile">
+      <DlEmpty
+        art={<IlloEmpty size={130} />}
+        title={title}
+        actions={
+          <Btn kind="pri" icon="plus" onClick={primary.onSelect}>
+            {primary.label}
+          </Btn>
+        }
+      />
+    </section>
+  );
+
+  const all = () => {
+    if (everything.length === 0) return empty(t('pages.tunnels.empty'));
+    return (
+      <>
+        <div className="row wrap sp">
+          <div className="chips" role="group" aria-label={t('tunnels.filters')}>
+            {FILTERS.map((f) => (
+              <Chip
+                key={f}
+                on={filter === f}
+                count={fmtInt(
+                  f === 'all' ? everything.length : everything.filter((s) => s === f).length,
+                )}
+                onClick={() => setFilter(f)}
+              >
+                {t(`tunnels.filter.${f}`)}
+              </Chip>
+            ))}
+          </div>
+          <Seg
+            label={t('tunnels.view')}
+            value={view}
+            onChange={chooseView}
+            options={[
+              { value: 'flow', label: t('tunnels.viewFlow') },
+              { value: 'cards', label: t('tunnels.viewCards') },
+              { value: 'table', label: t('tunnels.viewTable') },
+            ]}
+          />
+        </div>
+        {shown.length + shownReverse.length === 0 ? (
+          <section className="tile">
+            <DlEmpty title={t('tunnels.noneHere')} />
+          </section>
+        ) : view === 'flow' ? (
+          <FlowView
+            rows={shown}
+            reverse={shownReverse.map(reverseProps)}
+            portOf={(tu) =>
+              tu.role === 'bridge'
+                ? tu.address.slice(tu.address.lastIndexOf(':') + 1)
+                : String(inboundOptions.find((i) => i.id === tu.inboundId)?.port ?? '')
+            }
+          />
+        ) : view === 'cards' ? (
+          <div className="lanes">
+            {shown.map((p) => (
+              <TunnelLane key={p.row.id} {...p} />
+            ))}
+            {shownReverse.map((tu) => (
+              <ReverseLane key={reverseKey(tu)} {...reverseProps(tu)} />
+            ))}
+          </div>
+        ) : (
+          <>
+            <TunnelTable rows={shown} />
+            <ConfigReverse tunnels={shownReverse} nodes={nodeRefs} speeds={speeds.list} />
+          </>
+        )}
+        {tunnels.some((tunnel) => tunnel.role === 'portal') && (
+          <div className="row mut note" style={{ gap: 8, fontSize: 13, fontWeight: 650 }}>
+            <Icon name="info" size={16} />
+            <span className="f1">{t('pages.tunnels.linkHint')}</span>
+          </div>
+        )}
+      </>
+    );
+  };
+
+  const engineTab = (id: TunnelEngine) => (
+    <>
+      {!chosen && empty(t('tunnels.noneOf', { engine: tabLabel(id) }))}
+      {chosen && id === DALAN_TAB && (
+        <DalanHall
+          tunnels={mine}
+          chosen={chosen}
+          statusOf={statusOf}
+          stateOf={stateOf}
+          onPick={(tu) => goTo(id, String(tu.id))}
+        />
+      )}
+      {chosen && id !== DALAN_TAB && mine.length > 1 && (
+        <div className="lanes picks">
+          {mine.map((tu) => (
+            <div key={tu.id} className={tu.id === chosen.id ? 'pick on' : 'pick'}>
+              <TunnelLane {...rowProps(tu)} brief />
+            </div>
+          ))}
+        </div>
+      )}
+      {chosen && (
+        <>
+          <TunnelDetail key={chosen.id} {...rowProps(chosen)} />
+          {!chosen.managePort && (
+            <TunnelSettings
+              key={storedSettings(chosen)}
+              tunnel={chosen}
+              options={catalog}
+              transports={
+                definition
+                  ? transportsFor(definition, chosen.mode === 'direct' ? 'direct' : 'reverse')
+                  : id === 'rakhsh'
+                    ? RAKHSH_CARRIERS
+                    : BACKPACK_TRANSPORTS
+              }
+              inboundTagOptions={inboundTagOptions}
+              tunnels={tunnels}
+              onSubmit={saveEdit}
+              onFindBest={() => setLinkTestOpen(true)}
+            />
+          )}
+        </>
+      )}
+      {id === DALAN_TAB && shared.length > 1 && (
+        <DalanShared tunnels={shared} options={catalog} save={saveShared} />
+      )}
+      <section className="tile dense" aria-label={t('tunnels.engines')}>
+        <div className="list">
+          <EngineRow
+            key={id}
+            engine={id}
+            builtIn={isBuiltIn(id)}
+            label={tabLabel(id)}
+            blurb={
+              isForwarder(id)
+                ? t(`tunnels.blurb.${id}`)
+                : t(id === 'rakhsh' ? 'tunnels.rakhshBlurb' : 'tunnels.backpackBlurb')
+            }
+            count={mine.length}
+            nodes={nodeRefs}
+            report={report}
+          />
+        </div>
+      </section>
+    </>
+  );
+
+  const reverseTab = () => (
+    <>
+      <p className="mut note">{t('tunnels.reverse.hint')}</p>
+      {!chosenReverse && empty(t('tunnels.reverse.none'))}
+      {configReverse.length > 1 && (
+        <div className="lanes picks">
+          {configReverse.map((tu) => (
+            <div key={reverseKey(tu)} className={tu === chosenReverse ? 'pick on' : 'pick'}>
+              <ReverseLane {...reverseProps(tu)} />
+            </div>
+          ))}
+        </div>
+      )}
+      {chosenReverse && (
+        <ReverseTab
+          chosen={reverseProps(chosenReverse)}
+          inboundTagOptions={inboundTagOptions}
+          onRenamed={(tag) => goTo(REVERSE_TAB, tag)}
+        />
+      )}
+    </>
+  );
 
   return (
-    <div className="col stag" style={{ gap: 18 }}>
+    <div className="col stag" style={{ gap: 18 }} ref={top}>
       {messageContextHolder}
       <div className="pagehead">
         <div>
           <h2 className="h2" style={{ fontSize: 28 }}>
             {t('pages.tunnels.title')}
           </h2>
-          <p>{t('tunnels.subtitle')}</p>
+          <Health
+            states={[
+              ...tunnels.map((tu) => ({ name: tu.name, state: stateOf(tu) })),
+              ...configReverse.map((tu) => ({ name: tu.tag, state: stateOfReverse(tu) })),
+            ]}
+            tags={[
+              ...tunnels.filter(isCounted).map((tu) => TUNNEL_OUTBOUND_PREFIX + tu.name),
+              ...configReverse.filter((tu) => tu.role === 'portal').map((tu) => tu.tag),
+            ]}
+          />
         </div>
         <PageActions
-          primary={{
-            key: 'new',
-            label: t('pages.tunnels.newPortal'),
-            icon: 'plus',
-            onSelect: () => setPortalOpen(true),
-          }}
+          primary={{ key: 'new', icon: 'plus', ...primary }}
           actions={[
+            { key: 'test', label: t('tunnels.testAll'), icon: 'refresh', onSelect: testAll },
+          ]}
+          menuLabel={t('tunnels.tools')}
+          menu={[
             {
               key: 'link',
               label: t('pages.tunnels.linktest.button'),
@@ -406,16 +514,7 @@ export default function TunnelsPage() {
               icon: 'bolt',
               onSelect: () => setServerSpeedOpen(true),
             },
-            {
-              key: 'import',
-              label: t('pages.tunnels.importLink'),
-              icon: 'down',
-              onSelect: () => setImportOpen(true),
-            },
-          ]}
-          menu={[
-            { key: 'test', label: t('tunnels.testAll'), icon: 'refresh', onSelect: testAll },
-            speedsActive
+            activeTargets.length > 0
               ? {
                   key: 'speeds-stop',
                   label: t('tunnels.speedtest.stopAll'),
@@ -430,6 +529,12 @@ export default function TunnelsPage() {
                   disabled: testable.length === 0,
                   onSelect: () => speeds.all.mutate({ action: 'start', targets: testable }),
                 },
+            {
+              key: 'import',
+              label: t('pages.tunnels.importLink'),
+              icon: 'down',
+              onSelect: () => setImporting(true),
+            },
           ]}
         />
       </div>
@@ -454,149 +559,50 @@ export default function TunnelsPage() {
       ) : (
         <>
           <MissingEngines tunnels={tunnels} />
-          {tunnels.length > 0 && (
-            <div className="row wrap sp">
-              <div className="chips" role="group" aria-label={t('tunnels.filters')}>
-                {(['all', 'ok', 'bad', 'off', 'backpack', 'rakhsh', 'forwarding'] as const).map(
-                  (f) => (
-                    <Chip
-                      key={f}
-                      on={filter === f}
-                      count={fmtInt(f === 'all' ? tunnels.length : count(f))}
-                      onClick={() => setFilter(f)}
-                    >
-                      {t(`tunnels.filter.${f}`)}
-                    </Chip>
-                  ),
-                )}
-              </div>
-              <Seg
-                label={t('tunnels.view')}
-                value={view}
-                onChange={chooseView}
-                options={[
-                  { value: 'cards', label: t('tunnels.viewCards') },
-                  { value: 'table', label: t('tunnels.viewTable') },
-                ]}
-              />
-            </div>
-          )}
-          {tunnels.length === 0 ? (
-            <section className="tile">
-              <DlEmpty
-                art={<IlloEmpty size={130} />}
-                title={t('pages.tunnels.empty')}
-                actions={
-                  <Btn kind="pri" icon="plus" onClick={() => setPortalOpen(true)}>
-                    {t('pages.tunnels.newPortal')}
-                  </Btn>
-                }
-              />
-            </section>
-          ) : view === 'cards' ? (
-            <div className="lanes">
-              {byNode(shown).map((row) => (
-                <TunnelLane key={row.id} {...rowProps(row)} />
-              ))}
-            </div>
-          ) : (
-            <section className="tile dense" style={{ padding: 20 }}>
-              {narrow ? (
-                <div className="list">
-                  {shown.map((row) => (
-                    <TunnelCard key={row.id} {...rowProps(row)} />
-                  ))}
-                </div>
-              ) : (
-                <div className="tblbox">
-                  <table className="tbl acts" style={{ minWidth: 1040 }}>
-                    <thead>
-                      <tr>
-                        <th>{t('tunnels.colTunnel')}</th>
-                        <th>{t('tunnels.colEngine')}</th>
-                        <th>{t('tunnels.colMode')}</th>
-                        <th>{t('tunnels.colLatency')}</th>
-                        <th>{t('tunnels.colLastHour')}</th>
-                        <th>{t('tunnels.colState')}</th>
-                        <th>{t('pages.tunnels.traffic')}</th>
-                        <th>{t('tunnels.colRoutes')}</th>
-                        <th>
-                          <span
-                            style={{
-                              position: 'absolute',
-                              width: 1,
-                              height: 1,
-                              overflow: 'hidden',
-                            }}
-                          >
-                            {t('pages.nodes.actions')}
-                          </span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {shown.map((row) => (
-                        <TunnelRow key={row.id} {...rowProps(row)} />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          )}
-          {tunnels.some((tunnel) => tunnel.role === 'portal') && (
-            <div className="row mut note" style={{ gap: 8, fontSize: 13, fontWeight: 650 }}>
-              <Icon name="info" size={16} />
-              <span className="f1">{t('pages.tunnels.linkHint')}</span>
-            </div>
-          )}
-          <ConfigReverse tunnels={configReverse} nodes={nodeRefs} speeds={speeds.list} />
-          <section className="tile dense" aria-label={t('tunnels.engines')}>
-            <h3 className="h3" style={{ marginBottom: 6 }}>
-              {t('tunnels.engines')}
-            </h3>
-            <div className="list">
-              <EngineRow
-                engine="backpack"
-                label={t('pages.tunnels.engineBackpack')}
-                blurb={t('tunnels.backpackBlurb')}
-                count={engineCount('backpack')}
-                nodes={nodeRefs}
-                report={report}
-              />
-              <EngineRow
-                engine="rakhsh"
-                label={t('pages.tunnels.engineRakhsh')}
-                blurb={t('tunnels.rakhshBlurb')}
-                count={engineCount('rakhsh')}
-                nodes={nodeRefs}
-                report={report}
-              />
-              {visibleForwarders.map((id) => (
-                <EngineRow
+          <nav className="ttabs" aria-label={t('tunnels.engines')}>
+            {tabs.map((id) => {
+              const states = statesOf(id);
+              const down = states.filter((s) => s === 'bad').length;
+              return (
+                <button
                   key={id}
-                  engine={id}
-                  builtIn={isBuiltIn(id)}
-                  label={FORWARDER_LABELS[id]}
-                  blurb={t(`tunnels.blurb.${id}`)}
-                  count={engineCount(id)}
-                  nodes={nodeRefs}
-                  report={report}
-                />
-              ))}
-            </div>
-            <div className="row" style={{ gap: 10, marginTop: 12 }}>
+                  type="button"
+                  className={id === tab ? 'on' : ''}
+                  aria-current={id === tab ? 'page' : undefined}
+                  onClick={() => goTo(id)}
+                >
+                  {id === ALL_TAB
+                    ? t('tunnels.tab.all')
+                    : id === REVERSE_TAB
+                      ? t('tunnels.tab.reverse')
+                      : tabLabel(id)}{' '}
+                  {down > 0 && id !== ALL_TAB ? (
+                    <span className="num bad">{t('tunnels.tab.down', { n: fmtInt(down) })}</span>
+                  ) : (
+                    states.length > 0 && <span className="num">{fmtInt(states.length)}</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+          {tab === ALL_TAB
+            ? all()
+            : tab === REVERSE_TAB
+              ? reverseTab()
+              : engineTab(tab as TunnelEngine)}
+          {tab === ALL_TAB && (
+            <div className="row" style={{ gap: 10 }}>
               <Toggle
                 on={showAdvanced}
                 label={t('tunnels.advancedEngines')}
-                disabled={tunnels.some((tu) => isAdvanced(tu.engine))}
-                onChange={setAdvancedEngines}
+                disabled={usesAdvanced}
+                onChange={setAdvanced}
               />
               <span className="mut" style={{ fontSize: 13 }}>
                 {t('tunnels.advancedEnginesHint')}
               </span>
             </div>
-          </section>
+          )}
         </>
       )}
 
@@ -605,387 +611,25 @@ export default function TunnelsPage() {
         onClose={() => setServerSpeedOpen(false)}
       />
       <LinkTestModal open={linkTestOpen} onClose={() => setLinkTestOpen(false)} />
-      <DlModal
-        open={deleting !== null}
-        onClose={() => setDeleting(null)}
-        label={t('pages.tunnels.deleteConfirm')}
-        width={440}
-      >
-        <div className="row" style={{ gap: 12 }}>
-          <span className="ico bad">
-            <Icon name="trash" />
-          </span>
-          <h2 className="h3 f1">{t('pages.tunnels.deleteConfirm')}</h2>
-        </div>
-        <div className="mfoot">
-          <Btn kind="ghost" onClick={() => setDeleting(null)}>
-            {t('cancel')}
-          </Btn>
-          <Btn
-            kind="dng"
-            icon="trash"
-            onClick={async () => {
-              const row = deleting;
-              setDeleting(null);
-              if (!row) return;
-              const msg = await remove({ id: row.id });
-              if (msg?.success || !row.nodeId) report(msg);
-              else
-                setRemoveHere({
-                  row,
-                  reason: msg?.msg || t('somethingWentWrong'),
-                });
-            }}
-          >
-            {t('delete')}
-          </Btn>
-        </div>
-      </DlModal>
-      <DlModal
-        open={removeHere !== null}
-        onClose={() => setRemoveHere(null)}
-        label={removeHere?.reason ?? ''}
-        width={480}
-      >
-        <h2 className="h3">{removeHere?.reason}</h2>
-        <p className="mut" style={{ margin: 0 }}>
-          {t('pages.tunnels.removeHereHint')}
-        </p>
-        <div className="mfoot">
-          <Btn kind="ghost" onClick={() => setRemoveHere(null)}>
-            {t('cancel')}
-          </Btn>
-          <Btn
-            kind="dng"
-            icon="trash"
-            onClick={async () => {
-              const row = removeHere?.row;
-              setRemoveHere(null);
-              if (row) report(await remove({ id: row.id, here: true }));
-            }}
-          >
-            {t('pages.tunnels.removeHere')}
-          </Btn>
-        </div>
-      </DlModal>
-      <FormModal
-        open={portalOpen}
-        title={t('pages.tunnels.newPortal')}
-        art={
-          <span className="ico acc">
-            <Icon name="tunnel" />
-          </span>
-        }
-        onClose={() => setPortalOpen(false)}
-        width={640}
-        footer={
-          <>
-            <Btn kind="ghost" onClick={() => setPortalOpen(false)}>
-              {t('cancel')}
-            </Btn>
-            <Btn kind="pri" icon="check" disabled={saving} onClick={submitPortal}>
-              {t('tunnels.create')}
-            </Btn>
-          </>
-        }
-      >
-        <Form
-          form={portalForm}
-          layout="vertical"
-          onValuesChange={(changed: Partial<PortalFormValues>) => {
-            // Each engine reads its own settings, so the ones typed for the other engine must not travel along.
-            if (!changed.engine) return;
-            // setFieldsValue merges objects, so only setFieldValue can empty the options.
-            portalForm.setFieldValue('options', {});
-            portalForm.setFieldValue('transport', changed.engine === 'rakhsh' ? 'wss' : 'tcpmux');
-          }}
-          initialValues={{
-            engine: 'backpack',
-            mode: 'reverse',
-            port: 8443,
-            routeInbounds: [],
-            transport: 'tcpmux',
-            fallbackTransports: [],
-            forwardPorts: [],
-            acceptUdp: false,
-          }}
-        >
-          <Form.Item
-            name="name"
-            label={t('pages.tunnels.name')}
-            rules={[{ required: true, pattern: NAME_PATTERN }]}
-          >
-            <Input placeholder="de1" autoComplete="off" />
-          </Form.Item>
-          <Form.Item
-            name="address"
-            label={t('pages.tunnels.address')}
-            extra={
-              dialsExit ? t('pages.tunnels.directAddressHint') : t('pages.tunnels.addressHint')
-            }
-            rules={[{ required: !(dialsExit && chosenNode), whitespace: true }]}
-          >
-            <Input placeholder="203.0.113.10" autoComplete="off" />
-          </Form.Item>
-          {engine !== 'dalan' && (
-            <Form.Item
-              name="port"
-              label={t('pages.tunnels.port')}
-              extra={dialsExit ? t('pages.tunnels.directPortHint') : undefined}
-              rules={[{ required: true, type: 'number', min: 1, max: 65535 }]}
-            >
-              <InputNumber min={1} max={65535} style={{ width: '100%' }} />
-            </Form.Item>
-          )}
-          <Form.Item name="engine" label={t('pages.tunnels.engine')}>
-            <Radio.Group
-              options={[
-                { value: 'backpack', label: t('pages.tunnels.engineBackpack') },
-                { value: 'rakhsh', label: t('pages.tunnels.engineRakhsh') },
-                ...visibleForwarders.map((id) => ({ value: id, label: FORWARDER_LABELS[id] })),
-              ]}
-            />
-          </Form.Item>
-          {(engine === 'backpack' || engine === 'rakhsh' || forwarderDef) && (
-            <Form.Item
-              name="mode"
-              label={t('pages.tunnels.mode')}
-              extra={
-                mode === 'direct'
-                  ? engine === 'rakhsh'
-                    ? t('pages.tunnels.modeDirectHintRakhsh')
-                    : forwarder
-                      ? t('pages.tunnels.modeDirectHintForwarder')
-                      : t('pages.tunnels.modeDirectHint')
-                  : t('pages.tunnels.modeReverseHint')
-              }
-            >
-              <Radio.Group
-                options={[
-                  { value: 'reverse', label: t('pages.tunnels.modeReverse') },
-                  { value: 'direct', label: t('pages.tunnels.modeDirect') },
-                ].filter(
-                  (o) => !forwarderDef || modesOf(forwarderDef).includes(o.value as TunnelMode),
-                )}
-              />
-            </Form.Item>
-          )}
-          {nodes.length > 0 && (
-            <Form.Item
-              name="nodeId"
-              label={t('pages.tunnels.nodeEnd')}
-              extra={t('pages.tunnels.nodeEndHint')}
-            >
-              <Select
-                allowClear
-                options={nodes
-                  .filter((node) => node.enable)
-                  .map((node) => ({ value: node.id, label: node.name }))}
-              />
-            </Form.Item>
-          )}
-          {chosenNode && !dialsExit ? (
-            <PortTest
-              nodeId={chosenNode}
-              address={chosenAddress ?? ''}
-              onPick={(port) => portalForm.setFieldValue('port', port)}
-            />
-          ) : null}
-          {engine === 'rakhsh' || forwarder ? (
-            <>
-              <Form.Item name="transport" label={t('pages.tunnels.transport')}>
-                <MethodSelect
-                  engine={engine}
-                  methods={forwarderDef ? transportsFor(forwarderDef, mode) : RAKHSH_CARRIERS}
-                />
-              </Form.Item>
-              {engine === 'rakhsh' && isRawCarrier(chosenTransport) && (
-                <Alert
-                  type="warning"
-                  showIcon
-                  title={t('pages.tunnels.rakhshRawHint')}
-                  style={{ marginBottom: 12 }}
-                />
-              )}
-              {engine === 'dalan' && forwarderDef && (
-                <DalanPorts method={chosenTransport} here={!dialsExit} />
-              )}
-              <Form.Item
-                name="forwardPorts"
-                label={t('pages.tunnels.forwardPorts')}
-                extra={t('pages.tunnels.rakhshForwardPortsHint')}
-              >
-                <Select
-                  mode="tags"
-                  open={false}
-                  tagRender={selectTagRender}
-                  tokenSeparators={[' ', ',']}
-                  placeholder={RAKHSH_FORWARD_PLACEHOLDER}
-                />
-              </Form.Item>
-              {forwarder ? (
-                <TunnelOptionFields
-                  options={forwarderOptions}
-                  mode={mode}
-                  method={method}
-                  pinned={requiredSettings(forwarderOptions)}
-                  upFront={upFrontSettings(engine)}
-                  skip={ownControls(engine)}
-                  pinnedFilledByPanel={!!chosenNode}
-                />
-              ) : (
-                <TunnelOptionFields
-                  options={rakhshCatalog}
-                  mode={mode}
-                  method={method}
-                  forRole="portal"
-                  pinned={rakhshNeedsPeerIp ? ['peer_ip'] : []}
-                  pinnedFilledByPanel={!!chosenNode}
-                />
-              )}
-            </>
-          ) : (
-            <>
-              {direct ? (
-                <Form.Item
-                  name={['options', 'carrier']}
-                  label={t('pages.tunnels.transport')}
-                  rules={[{ required: true, message: t('pages.tunnels.optionRequired') }]}
-                >
-                  <MethodSelect engine="backpack" methods={directCarriers} />
-                </Form.Item>
-              ) : (
-                <>
-                  <Form.Item name="transport" label={t('pages.tunnels.transport')}>
-                    <MethodSelect engine="backpack" methods={BACKPACK_TRANSPORTS} />
-                  </Form.Item>
-                  {takesFallbacks(chosenTransport) && (
-                    <Form.Item
-                      name="fallbackTransports"
-                      label={t('pages.tunnels.fallbackTransports')}
-                      extra={t('pages.tunnels.fallbackTransportsHint')}
-                    >
-                      <Select
-                        mode="multiple"
-                        options={BACKPACK_FALLBACKS}
-                        tagRender={selectTagRender}
-                        allowClear
-                      />
-                    </Form.Item>
-                  )}
-                </>
-              )}
-              <Form.Item
-                name="forwardPorts"
-                label={t('pages.tunnels.forwardPorts')}
-                extra={t('pages.tunnels.forwardPortsHint')}
-              >
-                <Select
-                  mode="tags"
-                  open={false}
-                  tagRender={selectTagRender}
-                  tokenSeparators={[' ', ',']}
-                />
-              </Form.Item>
-              {(direct || carriesUdp(chosenTransport)) && (
-                <Form.Item
-                  name="acceptUdp"
-                  label={t('pages.tunnels.acceptUdp')}
-                  valuePropName="checked"
-                >
-                  <Switch />
-                </Form.Item>
-              )}
-              <TunnelOptionFields
-                options={backpackCatalog}
-                mode={mode}
-                method={method}
-                skip={['tls_public', ...(direct ? ['carrier', 'local_ip', 'peer_ip'] : [])]}
-              />
-            </>
-          )}
-          {(engine !== 'rakhsh' || carriesRelay(chosenTransport)) && (
-            <Form.Item
-              name="routeInbounds"
-              label={t('pages.tunnels.routeInbounds')}
-              extra={t('pages.tunnels.routeInboundsHint')}
-            >
-              <Select
-                mode="multiple"
-                options={inboundTagOptions}
-                tagRender={selectTagRender}
-                allowClear
-              />
-            </Form.Item>
-          )}
-        </Form>
-      </FormModal>
-
-      {editing && (
-        <TunnelEditModal
-          key={editing.id}
-          tunnel={editing}
-          options={
-            editingEngine
-              ? settingsAsOptions(editingEngine)
-              : editing.engine === 'rakhsh'
-                ? rakhshCatalog
-                : backpackCatalog
-          }
-          transports={
-            editingEngine
-              ? transportsFor(editingEngine, editing.mode === 'direct' ? 'direct' : 'reverse')
-              : editing.engine === 'rakhsh'
-                ? RAKHSH_CARRIERS
-                : BACKPACK_TRANSPORTS
-          }
-          inboundTagOptions={inboundTagOptions}
-          onSubmit={saveEdit}
-          onClose={() => setEditing(null)}
-        />
-      )}
-
-      <FormModal
-        open={importOpen}
-        title={t('pages.tunnels.importLink')}
-        art={
-          <span className="ico acc">
-            <Icon name="link" />
-          </span>
-        }
-        onClose={() => setImportOpen(false)}
-        footer={
-          <>
-            <Btn kind="ghost" onClick={() => setImportOpen(false)}>
-              {t('cancel')}
-            </Btn>
-            <Btn kind="pri" icon="check" disabled={saving} onClick={submitImport}>
-              {t('tunnels.import')}
-            </Btn>
-          </>
-        }
-      >
-        <Form form={importForm} layout="vertical">
-          <Form.Item
-            name="link"
-            label={t('pages.tunnels.link')}
-            rules={[{ required: true, whitespace: true }]}
-          >
-            <Input.TextArea
-              rows={4}
-              placeholder={t('pages.tunnels.pasteLink')}
-              autoComplete="off"
-            />
-          </Form.Item>
-          <Form.Item
-            name="exitOutbound"
-            label={t('pages.tunnels.exitOutbound')}
-            extra={t('pages.tunnels.exitOutboundHint')}
-          >
-            <Input placeholder="direct" autoComplete="off" />
-          </Form.Item>
-        </Form>
-      </FormModal>
+      <DeleteTunnel row={deleting} onClose={() => setDeleting(null)} report={report} />
+      <ImportTunnel open={importing} onClose={() => setImporting(false)} report={report} />
+      <NewTunnelModal
+        open={creating}
+        onClose={() => setCreating(false)}
+        startEngine={tab === ALL_TAB || tab === REVERSE_TAB ? 'backpack' : (tab as TunnelEngine)}
+        engines={FORWARDER_ENGINES.filter((id) => showAdvanced || !isAdvanced(id))}
+        tunnels={tunnels}
+        nodes={nodes}
+        inboundTagOptions={inboundTagOptions}
+        onCreated={(engine) => tab !== ALL_TAB && goTo(engine)}
+      />
+      <NewReverseModal
+        open={creatingTag}
+        onClose={() => setCreatingTag(false)}
+        inbounds={inboundOptions}
+        taken={configReverse.map((tu) => tu.tag)}
+        onCreated={(tag) => goTo(REVERSE_TAB, tag)}
+      />
     </div>
   );
 }

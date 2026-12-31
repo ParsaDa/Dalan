@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -45,18 +45,19 @@ export interface RowProps {
   status?: TunnelStatus;
   state: TunnelState;
   onToggle: (on: boolean) => void;
+  // Opens the tunnel's settings in the tab of its engine.
   onEdit: () => void;
   onCopy: () => void;
   onDelete: () => void;
   speedtest?: SpeedtestOverview;
 }
 
-function engineLabel(t: TFunction, engine: string): string {
+export function engineName(t: TFunction, engine: string): string {
   if (isForwarder(engine)) return FORWARDER_LABELS[engine];
   return t(engine === 'rakhsh' ? 'pages.tunnels.engineRakhsh' : 'pages.tunnels.engineBackpack');
 }
 
-function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: TunnelStatus) {
+export function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: TunnelStatus) {
   const { t } = useTranslation();
   const info = tunnelRow(row, nodes);
   const exit = status ? [status.exitLoc, status.exitIp].filter(Boolean).join(' · ') : '';
@@ -80,7 +81,7 @@ function useRowText(row: ServerTunnel, nodes: RowProps['nodes'], status?: Tunnel
     traffic,
     routes,
     role: row.role === 'portal' ? t('pages.tunnels.rolePortal') : t('pages.tunnels.roleBridge'),
-    engine: engineLabel(t, row.engine),
+    engine: engineName(t, row.engine),
     mode: row.mode === 'direct' ? t('pages.tunnels.modeDirect') : t('pages.tunnels.modeReverse'),
     layer: row.transport || String(row.options?.carrier ?? '') || t('tunnels.layer3'),
   };
@@ -92,7 +93,7 @@ function realProblem(t: TFunction, status?: TunnelStatus): string {
   return real?.down ? t(`tunnels.real.${real.reason}`) : '';
 }
 
-function realNote(t: TFunction, language: string, status?: TunnelStatus): string {
+export function realNote(t: TFunction, language: string, status?: TunnelStatus): string {
   const real = status?.real;
   if (!real) return '';
   const ago = (at: number) => timeAgo(at * 1000, Date.now(), language);
@@ -101,7 +102,7 @@ function realNote(t: TFunction, language: string, status?: TunnelStatus): string
   return real.ok ? t('tunnels.real.passed', { ms: real.latencyMs, when: ago(real.checkedAt) }) : '';
 }
 
-function StatePill({ state, status }: { state: TunnelState; status?: TunnelStatus }) {
+export function StatePill({ state, status }: { state: TunnelState; status?: TunnelStatus }) {
   const { t } = useTranslation();
   if (state === 'none') return <span className="mut">–</span>;
   const map = {
@@ -122,9 +123,16 @@ function StatePill({ state, status }: { state: TunnelState; status?: TunnelStatu
   );
 }
 
+// Says which backup tunnel carries the users of one that is down.
+export function StandIn({ status }: { status?: TunnelStatus }) {
+  const { t } = useTranslation();
+  if (!status?.standIn) return null;
+  return <div className="stand-in">{t('tunnels.standIn', { name: status.standIn })}</div>;
+}
+
 type RowActions = Pick<RowProps, 'row' | 'onEdit' | 'onCopy' | 'onDelete'>;
 
-function useProbeAgain(row: ServerTunnel) {
+export function useProbeAgain(row: ServerTunnel) {
   const qc = useQueryClient();
   const { t } = useTranslation();
   const num = useNum();
@@ -264,6 +272,7 @@ export function TunnelRow(p: RowProps) {
             {realNote(t, i18n.language, p.status)}
           </div>
         )}
+        <StandIn status={p.status} />
         <DalanWays status={p.status?.dalan} brief />
       </td>
       <td>
@@ -345,34 +354,12 @@ export function TunnelCard(p: RowProps) {
   );
 }
 
-// A small card: the tunnel drawn as a corridor whose light is as thick as the traffic it carries now.
-export function TunnelLane(p: RowProps) {
-  const { row, state, status } = p;
-  const { t, i18n } = useTranslation();
-  const num = useNum();
-  const x = useRowText(row, p.nodes, status);
-  const rate = useTunnelRate(row.name);
+// What can be done with a tunnel from any view of it, and the dialog its speed test opens in.
+export function useTunnelMenu(p: RowProps): { menu: MenuAction[]; dialog: ReactNode } {
+  const { t } = useTranslation();
+  const { row } = p;
   const probeAgain = useProbeAgain(row);
   const [speedtest, setSpeedtest] = useState(false);
-  // Xray counts traffic only where the tunnel is an Xray outbound, which is an entry with a relay.
-  const counted = row.role === 'portal' && !row.managePort && row.relayPort > 0;
-  const latency = status?.connected && status.latencyMs > 0 ? status.latencyMs : 0;
-  const ping = latency ? t('tunnels.ms', { n: num.int(latency) }) : '';
-  const live =
-    counted && rate !== null
-      ? t('tunnels.lane.mbps', { n: num.dec(rate, rate > 0 && rate < 10 ? 1 : 0) })
-      : '';
-  const [headline, note] =
-    state === 'ok'
-      ? live
-        ? [live, [ping, realNote(t, i18n.language, status)].filter(Boolean).join(' · ')]
-        : [ping || t('pages.tunnels.statusConnected'), realNote(t, i18n.language, status)]
-      : state === 'bad'
-        ? status?.real?.down
-          ? [t('tunnels.real.down'), realNote(t, i18n.language, status)]
-          : [t('pages.tunnels.statusDown'), t('tunnels.lane.noAnswer')]
-        : [state === 'off' ? t('tunnels.filter.off') : '–', ''];
-  const testing = p.speedtest?.running || p.speedtest?.queued;
   const own = !row.managePort;
   const menu: MenuAction[] = [
     ...(own ? [{ key: 'edit', label: t('edit'), icon: 'edit' as const, onSelect: p.onEdit }] : []),
@@ -398,16 +385,57 @@ export function TunnelLane(p: RowProps) {
       : []),
     ...baseMenu(t, p),
   ];
+  const dialog = (
+    <SpeedtestModal
+      target={speedtest ? { kind: 'tunnel', id: row.id, name: row.name } : null}
+      block={tunnelBlock(row)}
+      onClose={() => setSpeedtest(false)}
+    />
+  );
+  return { menu, dialog };
+}
+
+// Xray counts traffic only where the tunnel is an Xray outbound, which is an entry with a relay.
+export const isCounted = (row: ServerTunnel): boolean =>
+  row.role === 'portal' && !row.managePort && row.relayPort > 0;
+
+// A small card: the tunnel drawn as a corridor whose light is as thick as the traffic it carries now.
+export function TunnelLane(p: RowProps & { brief?: boolean }) {
+  const { row, state, status } = p;
+  const { t, i18n } = useTranslation();
+  const num = useNum();
+  const x = useRowText(row, p.nodes, status);
+  const rate = useTunnelRate(row.name);
+  const { menu, dialog } = useTunnelMenu(p);
+  const counted = isCounted(row);
+  const latency = status?.connected && status.latencyMs > 0 ? status.latencyMs : 0;
+  const ping = latency ? t('tunnels.ms', { n: num.int(latency) }) : '';
+  const live =
+    counted && rate !== null
+      ? t('tunnels.lane.mbps', { n: num.dec(rate, rate > 0 && rate < 10 ? 1 : 0) })
+      : '';
+  const [headline, note] =
+    state === 'ok'
+      ? live
+        ? [live, [ping, realNote(t, i18n.language, status)].filter(Boolean).join(' · ')]
+        : [ping || t('pages.tunnels.statusConnected'), realNote(t, i18n.language, status)]
+      : state === 'bad'
+        ? status?.real?.down
+          ? [t('tunnels.real.down'), realNote(t, i18n.language, status)]
+          : [t('pages.tunnels.statusDown'), t('tunnels.lane.noAnswer')]
+        : [state === 'off' ? t('tunnels.filter.off') : '–', ''];
+  const testing = p.speedtest?.running || p.speedtest?.queued;
+  const own = !row.managePort;
   return (
     <section className={`tile lane is-${state}`} data-tunnel={row.name} aria-label={row.name}>
       <div className="lane-top">
         <FlagDot country={x.info.country} size={32} />
-        <div className="f1">
+        <button type="button" className="lane-name f1" onClick={p.onEdit}>
           <b>{x.info.to}</b>
           <small>
             {[x.info.to === row.name ? '' : row.name, x.engine].filter(Boolean).join(' · ')}
           </small>
-        </div>
+        </button>
         <Toggle
           on={row.enable}
           label={`${t('tunnels.enable')} ${row.name}`}
@@ -429,13 +457,10 @@ export function TunnelLane(p: RowProps) {
         <span className="num f1">{testing ? <SpeedtestLast entry={p.speedtest} /> : note}</span>
         <MoreMenu label={`${t('pages.nodes.actions')} ${row.name}`} actions={menu} />
       </div>
+      <StandIn status={status} />
       <DalanWays status={status?.dalan} />
-      {own && row.role === 'portal' && <DirectDownload row={row} city={x.info.to} />}
-      <SpeedtestModal
-        target={speedtest ? { kind: 'tunnel', id: row.id, name: row.name } : null}
-        block={tunnelBlock(row)}
-        onClose={() => setSpeedtest(false)}
-      />
+      {own && !p.brief && row.role === 'portal' && <DirectDownload row={row} city={x.info.to} />}
+      {dialog}
     </section>
   );
 }
@@ -460,7 +485,7 @@ function MissingEngine({ engine }: { engine: TunnelEngine }) {
   const { t } = useTranslation();
   const { data: info } = useTunnelEngine(engine);
   if (info?.installed !== false) return null;
-  const label = engineLabel(t, engine);
+  const label = engineName(t, engine);
   return (
     <div className="tile edge st-warn row" role="alert" style={{ padding: '10px 14px' }}>
       <Icon name="alert" size={16} />

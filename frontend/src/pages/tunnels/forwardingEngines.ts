@@ -16,7 +16,9 @@ export const FORWARDER_ENGINES = Object.keys(FORWARDER_LABELS) as ForwarderEngin
 export const BUILT_IN_ENGINES: readonly ForwarderEngine[] = ['dalan', 'carrier'];
 
 // Settings worth seeing without opening the advanced list, though they may stay empty.
-const UP_FRONT: Partial<Record<string, string[]>> = { dalan: ['domain', 'smart'] };
+const UP_FRONT: Partial<Record<string, string[]>> = {
+  dalan: ['domain', 'backupPort', 'cdn', 'bothWays', 'smart'],
+};
 export const upFrontSettings = (engine: string | undefined) => UP_FRONT[engine ?? ''] ?? [];
 
 // Settings that a control of the engine's own takes care of.

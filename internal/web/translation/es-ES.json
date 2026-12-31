@@ -3040,7 +3040,6 @@
         "disguise": "Camuflaje",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -4011,10 +4010,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4085,8 @@
       "free": "{ports} está libre",
       "busy": "{ports} está en uso: {name}",
       "best": "sugerido",
-      "otherServer": "El otro servidor abre estos puertos, así que este panel no sabe si están libres allí."
+      "otherServer": "El otro servidor abre estos puertos, así que este panel no sabe si están libres allí.",
+      "shared": "{ports} está libre para compartir con {names}"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4144,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Añadir nodos",
+    "backups": {
+      "add": "Añadir un respaldo",
+      "down": "Bajar {name}",
+      "hint": "Si este túnel cae durante 10 segundos, sus usuarios pasan al primer túnel activo de aquí. Vuelven 30 segundos después de que se recupere.",
+      "lost": "{name} no lleva estos puertos reenviados: {ports}. Se detienen mientras lo sustituye.",
+      "none": "Cree un segundo túnel Dalan para tener un respaldo.",
+      "title": "Si {name} cae",
+      "up": "Subir {name}"
+    },
+    "dalan": {
+      "backupPort": "Puerto de respaldo",
+      "bothWays": "Conectar desde ambos servidores",
+      "cdn": "Dirección CDN",
+      "domain": "Dominio",
+      "smart": "Inteligente"
+    },
+    "facts": {
+      "lanes": "Carriles",
+      "real": "Última prueba real",
+      "role": "Función"
+    },
+    "findBest": "Buscar el mejor método",
+    "hall": {
+      "every": "para todos los nodos",
+      "some": "para {n} de {total} nodos",
+      "then": "Después {ways}"
+    },
+    "health": {
+      "down": "Caídos: {names}",
+      "now": "{n} Mbps ahora",
+      "up": "{n} de {total} activos"
+    },
+    "nameHint": "Hasta 64 letras, dígitos, espacios y . _ - + ( ). Empiece con una letra o un dígito.",
+    "nodes": {
+      "create": "Crear {n} túneles",
+      "hint": "Cada nodo recibe su propio túnel en el mismo puerto. Déjelo vacío para crear el otro extremo a mano con un enlace de configuración.",
+      "making": "Creando {name}, {n} de {total}…",
+      "nameOf": "Nombre para {node}",
+      "old": "Estos nodos usan un Dalan anterior a 0.8.3 y rechazan el puerto de respaldo, la dirección CDN y la conexión desde ambos servidores. Actualícelos primero: {names}",
+      "title": "Nodos"
+    },
+    "noneHere": "Ahora no hay ningún túnel aquí.",
+    "noneOf": "Aún no hay túneles {engine}",
+    "reverse": {
+      "client": "Nombre del cliente",
+      "clientHint": "Vacío: igual que la etiqueta.",
+      "copied": "Configuración copiada",
+      "copy": "Copiar configuración para el otro servidor",
+      "copyHint": "Para conectar el otro servidor, copie su configuración y péguela allí en Outbound como JSON.",
+      "hint": "Las etiquetas inversas son túneles hechos con sus propias configuraciones VLESS. Siguen funcionando a través de una CDN.",
+      "inbound": "Entrada VLESS a la que se conecta el otro servidor",
+      "madeIn": "Creado en",
+      "new": "Nueva etiqueta inversa",
+      "newHint": "Crea un cliente VLESS con una etiqueta inversa. El otro servidor se conecta con él.",
+      "noInbound": "Cree primero una entrada VLESS.",
+      "noLink": "Este cliente no tiene un enlace VLESS para copiar.",
+      "none": "Aún no hay etiquetas inversas",
+      "openConfig": "Abrir su configuración",
+      "tagHint": "Las reglas de enrutamiento siguen el nuevo nombre. Cámbielo también en la configuración del otro servidor.",
+      "taken": "Esta etiqueta ya está en uso."
+    },
+    "settingsOf": "Ajustes de {name}",
+    "shared": {
+      "differs": "Distinto en cada túnel",
+      "failed": "No se guardó para:",
+      "hint": "Una puerta para todos los nodos. Un cambio aquí llega a todos.",
+      "own": "Puerto y dominio solo de este túnel",
+      "title": "Compartido por todos los túneles Dalan"
+    },
+    "site": "sitio en {ms} ms",
+    "standIn": "{name} lleva ahora a sus usuarios",
+    "tab": {
+      "all": "Todos los túneles",
+      "down": "{n} caídos",
+      "reverse": "Etiquetas inversas"
+    },
+    "tools": "Herramientas",
+    "undo": "Deshacer",
+    "unsaved": "Cambios sin guardar",
+    "viewFlow": "Flujo"
   },
   "outbounds": {
     "title": "Outbounds and routing",

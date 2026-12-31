@@ -3040,7 +3040,6 @@
         "disguise": "Gizleme",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -4011,10 +4010,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4085,8 @@
       "free": "{ports} boş",
       "busy": "{ports} kullanımda: {name}",
       "best": "önerilen",
-      "otherServer": "Bu portları diğer sunucu açar, bu yüzden bu panel orada boş olup olmadıklarını bilemez."
+      "otherServer": "Bu portları diğer sunucu açar, bu yüzden bu panel orada boş olup olmadıklarını bilemez.",
+      "shared": "{ports}, {names} ile paylaşılabilir"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4144,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Düğüm ekle",
+    "backups": {
+      "add": "Yedek ekle",
+      "down": "{name} aşağı taşı",
+      "hint": "Bu tünel 10 saniye kapalı kalırsa kullanıcıları buradaki çalışan ilk tünele geçer. Düzeldikten 30 saniye sonra geri dönerler.",
+      "lost": "{name} şu yönlendirilen portları taşımıyor: {ports}. Yerine geçtiği sürece dururlar.",
+      "none": "Yedek için ikinci bir Dalan Tüneli oluşturun.",
+      "title": "{name} kapanırsa",
+      "up": "{name} yukarı taşı"
+    },
+    "dalan": {
+      "backupPort": "Yedek port",
+      "bothWays": "İki sunucudan da bağlan",
+      "cdn": "CDN adresi",
+      "domain": "Alan adı",
+      "smart": "Akıllı"
+    },
+    "facts": {
+      "lanes": "Şeritler",
+      "real": "Son gerçek denetim",
+      "role": "Rol"
+    },
+    "findBest": "En iyi yöntemi bul",
+    "hall": {
+      "every": "tüm düğümler için",
+      "some": "{total} düğümden {n} tanesi için",
+      "then": "Sonra {ways}"
+    },
+    "health": {
+      "down": "Kapalı: {names}",
+      "now": "Şu an {n} Mbps",
+      "up": "{total} tünelden {n} tanesi çalışıyor"
+    },
+    "nameHint": "En çok 64 harf, rakam, boşluk ve . _ - + ( ). Harf veya rakamla başlayın.",
+    "nodes": {
+      "create": "{n} tünel oluştur",
+      "hint": "Her düğüm aynı portta kendi tünelini alır. Diğer ucu kurulum bağlantısıyla elle yapmak için boş bırakın.",
+      "making": "{name} oluşturuluyor, {n}/{total}…",
+      "nameOf": "{node} için ad",
+      "old": "Bu düğümlerdeki Dalan 0.8.3 sürümünden eski; yedek portu, CDN adresini ve iki sunucudan bağlanmayı reddeder. Önce güncelleyin: {names}",
+      "title": "Düğümler"
+    },
+    "noneHere": "Şu an burada tünel yok.",
+    "noneOf": "Henüz {engine} tüneli yok",
+    "reverse": {
+      "client": "İstemci adı",
+      "clientHint": "Boş: etiketle aynı.",
+      "copied": "Yapılandırma kopyalandı",
+      "copy": "Diğer sunucu için yapılandırmayı kopyala",
+      "copyHint": "Diğer sunucuyu bağlamak için yapılandırmasını kopyalayıp orada Outbound altına JSON olarak yapıştırın.",
+      "hint": "Ters etiketler, kendi VLESS yapılandırmalarınızla kurulan tünellerdir. CDN üzerinden de çalışırlar.",
+      "inbound": "Diğer sunucunun bağlandığı VLESS inbound",
+      "madeIn": "Oluşturulduğu yer",
+      "new": "Yeni ters etiket",
+      "newHint": "Ters etiketli bir VLESS istemcisi oluşturur. Diğer sunucu onunla bağlanır.",
+      "noInbound": "Önce bir VLESS inbound oluşturun.",
+      "noLink": "Bu istemcinin kopyalanacak VLESS bağlantısı yok.",
+      "none": "Henüz ters etiket yok",
+      "openConfig": "Yapılandırmasını aç",
+      "tagHint": "Yönlendirme kuralları yeni ada uyar. Diğer sunucunun yapılandırmasında da değiştirin.",
+      "taken": "Bu etiket zaten kullanılıyor."
+    },
+    "settingsOf": "{name} ayarları",
+    "shared": {
+      "differs": "Tünele göre farklı",
+      "failed": "Kaydedilemedi:",
+      "hint": "Tüm düğümler için tek kapı. Buradaki değişiklik hepsine ulaşır.",
+      "own": "Yalnızca bu tünelin portu ve alan adı",
+      "title": "Tüm Dalan tünellerinde ortak"
+    },
+    "site": "site {ms} ms",
+    "standIn": "Kullanıcılarını şimdi {name} taşıyor",
+    "tab": {
+      "all": "Tüm tüneller",
+      "down": "{n} kapalı",
+      "reverse": "Ters etiketler"
+    },
+    "tools": "Araçlar",
+    "undo": "Geri al",
+    "unsaved": "Kaydedilmemiş değişiklikler",
+    "viewFlow": "Akış"
   },
   "outbounds": {
     "title": "Outbounds and routing",

@@ -40,6 +40,7 @@ const TunnelListSchema = z.array(
     routeInbounds: stringList,
     forwardPorts: stringList,
     fallbackTransports: stringList,
+    backups: z.array(z.number()).nullish(),
     options: z.record(z.string(), z.unknown()).nullish(),
   }),
 );
@@ -99,6 +100,8 @@ export interface TunnelEditValues {
   options?: TunnelOptionValues;
   routeInbounds?: string[];
   exitOutbound?: string;
+  // The Dalan tunnels that take over while this one is down, best first; left out, they stay.
+  backups?: number[];
 }
 
 export function withLiveTraffic(
@@ -121,6 +124,7 @@ async function fetchTunnels(): Promise<ServerTunnel[]> {
     routeInbounds: t.routeInbounds ?? [],
     forwardPorts: t.forwardPorts ?? [],
     fallbackTransports: t.fallbackTransports ?? [],
+    backups: t.backups ?? [],
     options: t.options ?? {},
   }));
 }
@@ -270,6 +274,7 @@ const TunnelStatusSchema = z.object({
   // The last scheduled request through the tunnel; an exit end and an older server send none.
   real: RealCheckSchema.nullish(),
   dalan: DalanStatusSchema.nullish(),
+  standIn: z.string().optional(),
 });
 export type TunnelStatus = z.infer<typeof TunnelStatusSchema>;
 

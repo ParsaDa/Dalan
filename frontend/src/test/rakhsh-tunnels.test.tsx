@@ -76,9 +76,9 @@ let listed: Record<string, unknown>[];
 let rakhshInstalled: boolean;
 let rakhshStatus: Record<string, unknown>;
 
-function openTunnels() {
+function openTunnels(tab = '') {
   return renderWithProviders(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[`/tunnels${tab && `?tab=${tab}`}`]}>
       <TunnelsPage />
     </MemoryRouter>,
   );
@@ -374,7 +374,7 @@ test('a Rakhsh tunnel with no lane up shows the engine reason', async () => {
 test('offers to install the Rakhsh engine, not BackPack, when only Rakhsh tunnels exist', async () => {
   listed = [rakhshPortal];
   rakhshInstalled = false;
-  openTunnels();
+  openTunnels('rakhsh');
 
   fireEvent.click(await screen.findByRole('button', { name: 'Rakhsh options' }));
   expect(screen.queryByRole('button', { name: 'Install BackPack' })).toBeNull();
@@ -391,7 +391,7 @@ test('offers to install the Rakhsh engine, not BackPack, when only Rakhsh tunnel
 
 test('updates the installed Rakhsh engine and says which release it is', async () => {
   listed = [rakhshPortal];
-  openTunnels();
+  openTunnels('rakhsh');
 
   await screen.findByText('v0.1.0');
   fireEvent.click(screen.getByRole('button', { name: 'Rakhsh options' }));

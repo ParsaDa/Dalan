@@ -3040,7 +3040,6 @@
         "disguise": "التمويه",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -4011,10 +4010,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4085,8 @@
       "free": "{ports} متاح",
       "busy": "{ports} مشغول: {name}",
       "best": "مقترح",
-      "otherServer": "الخادم الآخر هو من يفتح هذه المنافذ، لذا لا تعرف هذه اللوحة إن كانت متاحة هناك."
+      "otherServer": "الخادم الآخر هو من يفتح هذه المنافذ، لذا لا تعرف هذه اللوحة إن كانت متاحة هناك.",
+      "shared": "{ports} متاح للمشاركة مع {names}"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4144,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "إضافة عُقد",
+    "backups": {
+      "add": "إضافة بديل",
+      "down": "نقل {name} لأسفل",
+      "hint": "إذا انقطع هذا النفق 10 ثوانٍ ينتقل مستخدموه إلى أول نفق يعمل هنا، ويعودون بعد 30 ثانية من عودته.",
+      "lost": "لا ينقل {name} هذه المنافذ: {ports}. تتوقف ما دام هو البديل.",
+      "none": "أنشئ نفق دالان ثانيًا ليكون لديك بديل.",
+      "title": "إذا انقطع {name}",
+      "up": "نقل {name} لأعلى"
+    },
+    "dalan": {
+      "backupPort": "المنفذ البديل",
+      "bothWays": "الاتصال من الخادمين",
+      "cdn": "عنوان CDN",
+      "domain": "النطاق",
+      "smart": "ذكي"
+    },
+    "facts": {
+      "lanes": "المسارات",
+      "real": "آخر فحص حقيقي",
+      "role": "الدور"
+    },
+    "findBest": "البحث عن أفضل طريقة",
+    "hall": {
+      "every": "لكل العُقد",
+      "some": "لـ {n} من {total} عُقد",
+      "then": "ثم {ways}"
+    },
+    "health": {
+      "down": "متوقف: {names}",
+      "now": "{n} ميجابت الآن",
+      "up": "{n} من {total} تعمل"
+    },
+    "nameHint": "حتى 64 حرفًا ورقمًا ومسافة و . _ - + ( ). ابدأ بحرف أو رقم.",
+    "nodes": {
+      "create": "إنشاء {n} أنفاق",
+      "hint": "تحصل كل عقدة على نفقها على المنفذ نفسه. اتركه فارغًا لإنشاء الطرف الآخر يدويًا برابط الإعداد.",
+      "making": "جارٍ إنشاء {name}، {n} من {total}…",
+      "nameOf": "الاسم لـ {node}",
+      "old": "هذه العُقد تعمل بإصدار دالان أقدم من 0.8.3 وترفض المنفذ البديل وعنوان CDN والاتصال من الخادمين. حدّثها أولًا: {names}",
+      "title": "العُقد"
+    },
+    "noneHere": "لا يوجد نفق هنا الآن.",
+    "noneOf": "لا يوجد نفق {engine} بعد",
+    "reverse": {
+      "client": "اسم العميل",
+      "clientHint": "فارغ: نفس اسم الوسم.",
+      "copied": "تم نسخ الإعداد",
+      "copy": "نسخ إعداد الخادم الآخر",
+      "copyHint": "لتوصيل الخادم الآخر انسخ إعداده والصقه هناك في Outbound بصيغة JSON.",
+      "hint": "الوسوم العكسية أنفاق صنعتها بإعدادات VLESS الخاصة بك، وتعمل عبر CDN أيضًا.",
+      "inbound": "وارد VLESS الذي يتصل به الخادم الآخر",
+      "madeIn": "أُنشئ في",
+      "new": "وسم عكسي جديد",
+      "newHint": "ينشئ عميل VLESS بوسم عكسي يتصل به الخادم الآخر.",
+      "noInbound": "أنشئ وارد VLESS أولًا.",
+      "noLink": "لا يوجد لهذا العميل رابط VLESS لنسخه.",
+      "none": "لا يوجد وسم عكسي بعد",
+      "openConfig": "فتح الإعداد",
+      "tagHint": "تتبع قواعد التوجيه الاسم الجديد. غيّره في إعداد الخادم الآخر أيضًا.",
+      "taken": "هذا الوسم مستخدم بالفعل."
+    },
+    "settingsOf": "إعدادات {name}",
+    "shared": {
+      "differs": "يختلف بين الأنفاق",
+      "failed": "لم يُحفظ لـ:",
+      "hint": "باب واحد لكل العُقد. أي تغيير هنا يصل إليها كلها.",
+      "own": "منفذ ونطاق هذا النفق فقط",
+      "title": "مشترك بين كل أنفاق دالان"
+    },
+    "site": "الموقع خلال {ms} مللي ثانية",
+    "standIn": "{name} يحمل مستخدميه الآن",
+    "tab": {
+      "all": "كل الأنفاق",
+      "down": "{n} متوقف",
+      "reverse": "الوسوم العكسية"
+    },
+    "tools": "أدوات",
+    "undo": "تراجع",
+    "unsaved": "تغييرات غير محفوظة",
+    "viewFlow": "التدفق"
   },
   "outbounds": {
     "title": "Outbounds and routing",

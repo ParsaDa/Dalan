@@ -3040,7 +3040,6 @@
         "disguise": "Disguise",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -4011,10 +4010,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4085,8 @@
       "free": "{ports} is free",
       "busy": "{ports} is in use: {name}",
       "best": "suggested",
-      "otherServer": "The other server opens these ports, so this panel cannot tell whether they are free there."
+      "otherServer": "The other server opens these ports, so this panel cannot tell whether they are free there.",
+      "shared": "{ports} is free to share with {names}"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4144,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Add nodes",
+    "backups": {
+      "add": "Add a backup",
+      "down": "Move {name} down",
+      "hint": "When this tunnel is down for 10 seconds, its users move to the first tunnel here that is up. They come back 30 seconds after it recovers.",
+      "lost": "{name} does not carry these forwarded ports: {ports}. They stop while it stands in.",
+      "none": "Make a second Dalan Tunnel to have a backup.",
+      "title": "If {name} goes down",
+      "up": "Move {name} up"
+    },
+    "dalan": {
+      "backupPort": "Backup port",
+      "bothWays": "Connect from both servers",
+      "cdn": "CDN address",
+      "domain": "Domain",
+      "smart": "Smart"
+    },
+    "facts": {
+      "lanes": "Lanes",
+      "real": "Last real check",
+      "role": "Role"
+    },
+    "findBest": "Find the best method",
+    "hall": {
+      "every": "for every node",
+      "some": "for {n} of {total} nodes",
+      "then": "Then {ways}"
+    },
+    "health": {
+      "down": "Down: {names}",
+      "now": "{n} Mbps now",
+      "up": "{n} of {total} up"
+    },
+    "nameHint": "Up to 64 letters, digits, spaces and . _ - + ( ). Start with a letter or a digit.",
+    "nodes": {
+      "create": "Create {n} tunnels",
+      "hint": "Each node gets its own tunnel on the same port. Leave it empty to make the other end by hand with a setup link.",
+      "making": "Making {name}, {n} of {total}…",
+      "nameOf": "Name for {node}",
+      "old": "These nodes run a Dalan older than 0.8.3 and refuse the backup port, the CDN address and connecting from both servers. Update them first: {names}",
+      "title": "Nodes"
+    },
+    "noneHere": "No tunnel here right now.",
+    "noneOf": "No {engine} tunnel yet",
+    "reverse": {
+      "client": "Client name",
+      "clientHint": "Empty: the same as the tag.",
+      "copied": "Config copied",
+      "copy": "Copy config for the other server",
+      "copyHint": "To connect the other server, copy its config and paste it there under Outbound as JSON.",
+      "hint": "Reverse tags are tunnels made with your own VLESS configs. They keep working through a CDN.",
+      "inbound": "VLESS inbound the other server connects to",
+      "madeIn": "Made in",
+      "new": "New reverse tag",
+      "newHint": "Makes a VLESS client with a reverse tag. The other server connects with it.",
+      "noInbound": "Make a VLESS inbound first.",
+      "noLink": "This client has no VLESS link to copy.",
+      "none": "No reverse tag yet",
+      "openConfig": "Open its config",
+      "tagHint": "Routing rules that use the old name follow. Change it in the other server's config too.",
+      "taken": "This tag is already used."
+    },
+    "settingsOf": "{name} settings",
+    "shared": {
+      "differs": "Different per tunnel",
+      "failed": "Not saved for:",
+      "hint": "One door for every node. A change here reaches all of them.",
+      "own": "Port and domain of this tunnel only",
+      "title": "Shared by all Dalan tunnels"
+    },
+    "site": "site in {ms} ms",
+    "standIn": "{name} carries its users now",
+    "tab": {
+      "all": "All tunnels",
+      "down": "{n} down",
+      "reverse": "Reverse tags"
+    },
+    "tools": "Tools",
+    "undo": "Undo",
+    "unsaved": "Unsaved changes",
+    "viewFlow": "Flow"
   },
   "outbounds": {
     "title": "Outbounds and routing",
