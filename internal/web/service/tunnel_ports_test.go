@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"testing"
 
@@ -48,10 +49,10 @@ func TestDalanPortsSayWhatIsBusyAndWho(t *testing.T) {
 	if c := choiceOf(t, got.HTTPS, "443"); c.Free || c.By != `the inbound "main"` {
 		t.Errorf("443: %+v", c)
 	}
-	if c := choiceOf(t, got.HTTPS, "8443"); c.Free || c.By != `the tunnel "ir1"` {
+	if c := choiceOf(t, got.HTTPS, "8443"); !c.Free || !slices.Equal(c.SharedWith, []string{"ir1"}) {
 		t.Errorf("8443: %+v", c)
 	}
-	if c := choiceOf(t, got.UDP, "20480-21503"); c.Free || c.By != `the tunnel "ir1"` {
+	if c := choiceOf(t, got.UDP, "20480-21503"); !c.Free || !slices.Equal(c.SharedWith, []string{"ir1"}) {
 		t.Errorf("the range of the tunnel: %+v", c)
 	}
 	if c := choiceOf(t, got.UDP, around); c.Free || !strings.Contains(c.By, fmt.Sprintf("on port %d", port)) {

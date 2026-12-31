@@ -33,6 +33,8 @@ type Status struct {
 	Real *RealCheck `json:"real,omitempty"`
 	// Dalan is what the process of a Dalan tunnel says about its ways through.
 	Dalan *dalan.DalanStatus `json:"dalan,omitempty"`
+	// StandIn names the backup tunnel that carries this one's users while it is down.
+	StandIn string `json:"standIn,omitempty" example:"fi1"`
 }
 
 // DialFunc opens a connection that leaves this server by some path, such as a tunnel.

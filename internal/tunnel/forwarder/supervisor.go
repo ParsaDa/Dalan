@@ -26,6 +26,8 @@ func (e Engine) NewSupervisor(binary, dir string) *engine.Supervisor {
 			return e.Render(p)
 		},
 		Args:         e.Args,
+		Together:     e.Together,
+		Join:         e.Join,
 		NotInstalled: errors.New(e.Label + " is not installed on this server"),
 		Leftovers: func(dir, name string) []string {
 			return []string{filepath.Join(dir, name+".crt"), filepath.Join(dir, name+".key"), DalanStatusFile(dir, name)}

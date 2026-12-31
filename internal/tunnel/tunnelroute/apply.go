@@ -152,11 +152,14 @@ func Doors(tunnels []model.ServerTunnel) []carrier.Relay {
 }
 
 // The relay is a plain hop: the engine or its interface carries it to the exit. SOCKS is for an exit that runs a
-// Dalan older than 0.9.0, which knows nothing else and turns UDP away.
+// Dalan older than 0.8.2, which knows nothing else and turns UDP away.
 func relayOutbound(t model.ServerTunnel) map[string]any {
+	out := map[string]any{"tag": PortalOutboundTag(t.Name)}
+	if t.StandIn != nil {
+		t = *t.StandIn
+	}
 	dial, _ := RelayEndpoints(t)
 	host, _, _ := net.SplitHostPort(dial)
-	out := map[string]any{"tag": PortalOutboundTag(t.Name)}
 	if t.RelayUDP {
 		out["protocol"] = "vless"
 		out["settings"] = map[string]any{

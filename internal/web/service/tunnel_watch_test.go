@@ -146,12 +146,12 @@ func TestATunnelIsNotMadeOnAPortAnotherProgramHolds(t *testing.T) {
 	defer ln.Close()
 	port := ln.Addr().(*net.TCPAddr).Port
 	taken := model.ServerTunnel{Engine: model.TunnelEngineBackpack, Role: model.TunnelRolePortal, Mode: model.TunnelModeReverse, Transport: "tcpmux", Port: port}
-	if err := heldByProgram(taken); err == nil || !strings.Contains(err.Error(), "TCP port") || !strings.Contains(err.Error(), "busy") {
+	if err := (&TunnelService{}).checkPortsFree(taken, []int{port}); err == nil || !strings.Contains(err.Error(), "TCP port") || !strings.Contains(err.Error(), "busy") {
 		t.Fatalf("error = %v, want the busy TCP port named", err)
 	}
 	taken.Transport = "kcp"
 	if tunnel.PortNetwork(taken) == "udp" {
-		if err := heldByProgram(taken); err != nil {
+		if err := (&TunnelService{}).checkPortsFree(taken, []int{port}); err != nil {
 			t.Errorf("a UDP tunnel was refused for a TCP listener: %v", err)
 		}
 	}

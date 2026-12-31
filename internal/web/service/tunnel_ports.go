@@ -24,6 +24,8 @@ type PortChoice struct {
 	Free  bool   `json:"free" example:"false"`
 	// By names what holds it, when it is not free.
 	By string `json:"by" example:"the inbound \"main\""`
+	// SharedWith names the Dalan tunnels that already listen there; a new one may join them.
+	SharedWith []string `json:"sharedWith" example:"[\"de1\",\"fi1\"]"`
 }
 
 // DalanPortChoices are the ports to pick from for a Dalan tunnel that listens on this server, best first.
@@ -61,33 +63,48 @@ func (s *TunnelService) DalanPorts(typedPort, typedRange string, except int) (Da
 	if err != nil {
 		return out, err
 	}
-	own := 0
+	var own []int
 	if except > 0 {
 		t, err := s.get(except)
 		if err != nil {
 			return out, err
 		}
-		if t.Engine == model.TunnelEngineDalan && tunnel.TakesPort(*t) {
-			own = t.Port
+		if t.Engine == model.TunnelEngineDalan {
+			own = tunnel.TakenPorts(*t)
 		}
 	}
 	for _, port := range ports {
-		by := portOwnerExcept(port, except)
-		if on := open[port]; by == "" && len(on) > 0 && port != own {
-			by = programName(on[0])
+		choice := PortChoice{Ports: strconv.Itoa(port), SharedWith: []string{}}
+		on, err := tunnelsOnPort(port, except)
+		if err != nil {
+			return out, err
 		}
-		out.HTTPS = append(out.HTTPS, PortChoice{Ports: strconv.Itoa(port), Free: by == "", By: by})
+		for i, t := range on {
+			if t.Engine != model.TunnelEngineDalan {
+				choice.By, choice.SharedWith = nameOfFirst(on[i:]), []string{}
+				break
+			}
+			choice.SharedWith = append(choice.SharedWith, t.Name)
+		}
+		if choice.By == "" {
+			choice.By = otherPortOwner(port)
+		}
+		if holders := open[port]; choice.By == "" && len(holders) > 0 && len(on) == 0 && !slices.Contains(own, port) {
+			choice.By = programName(holders[0])
+		}
+		choice.Free = choice.By == ""
+		out.HTTPS = append(out.HTTPS, choice)
 	}
 	for _, r := range ranges {
 		first, last, err := dalan.ParseUDPPorts(r)
 		if err != nil {
 			return out, err
 		}
-		by, err := ownerInRange(first, last, except)
+		by, shared, err := ownerInRange(first, last, except)
 		if err != nil {
 			return out, err
 		}
-		out.UDP = append(out.UDP, PortChoice{Ports: r, Free: by == "", By: by})
+		out.UDP = append(out.UDP, PortChoice{Ports: r, Free: by == "", By: by, SharedWith: append([]string{}, shared...)})
 	}
 	if err := forwarder.DalanPingProbe(); err != nil {
 		out.PingError = fmt.Sprintf("ping cannot be used on this server: %v", err)

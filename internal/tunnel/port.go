@@ -5,6 +5,7 @@ import (
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 )
 
 // ListensOnPort tells whether this end opens its port here: a reverse portal does, and so does the exit end of
@@ -22,6 +23,17 @@ func ListensOnPort(t model.ServerTunnel) bool {
 // TakesPort tells whether this end keeps the tunnel's port from others. The Dalan Tunnel opens it for HTTPS only.
 func TakesPort(t model.ServerTunnel) bool {
 	return ListensOnPort(t) && (t.Engine != model.TunnelEngineDalan || PortNetwork(t) != "")
+}
+
+// TakenPorts are the ports this end keeps from others: the tunnel's own and the backup port of a Dalan Tunnel.
+func TakenPorts(t model.ServerTunnel) []int {
+	if !TakesPort(t) {
+		return nil
+	}
+	if backup := forwarder.DalanBackupPort(t); backup > 0 {
+		return []int{t.Port, backup}
+	}
+	return []int{t.Port}
 }
 
 // overTCP and overUDP are the methods whose listening end is an ordinary socket on the tunnel's port.

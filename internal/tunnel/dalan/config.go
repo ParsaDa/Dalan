@@ -30,6 +30,8 @@ type Forward struct {
 
 // Config is one end of a tunnel. The end with Listen waits for the end with Dial; either may be the entry.
 type Config struct {
+	// Name is what the log calls the tunnel.
+	Name   string `json:"name,omitempty"`
 	Entry  bool   `json:"entry"`
 	Secret string `json:"secret"`
 	Listen string `json:"listen,omitempty"`

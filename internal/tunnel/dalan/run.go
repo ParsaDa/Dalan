@@ -530,8 +530,8 @@ func (c *connections) share() int64 {
 }
 
 func (t *tunnel) say(msg string) {
-	if t.name != "" {
-		msg = t.name + ": " + msg
+	if t.cfg.Name != "" {
+		msg = t.cfg.Name + ": " + msg
 	}
 	fmt.Fprintln(os.Stdout, time.Now().Format("2006/01/02 15:04:05"), msg)
 }

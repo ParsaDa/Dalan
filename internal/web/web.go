@@ -349,6 +349,7 @@ const (
 	cadenceNodeHeartbeat = "@every 5s"
 	cadenceAlerts        = "@every 30s"
 	cadenceTunnelWatch   = "@every 30s"
+	cadenceTunnelBackup  = "@every 5s"
 	cadenceNodeTraffic   = "@every 5s"
 	cadenceOutboundSub   = "@every 5m"
 	cadenceReapOrphans   = "@every 5m"
@@ -409,6 +410,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	_, _ = s.cron.AddJob(cadenceNodeHeartbeat, s.nodeHeartbeatJob)
 	_, _ = s.cron.AddJob(cadenceAlerts, s.alertsJob)
 	_, _ = s.cron.AddJob(cadenceTunnelWatch, job.NewTunnelWatchJob())
+	_, _ = s.cron.AddJob(cadenceTunnelBackup, job.NewTunnelBackupJob())
 
 	s.nodeTrafficJob = job.NewNodeTrafficSyncJob()
 	_, _ = s.cron.AddJob(cadenceNodeTraffic, s.nodeTrafficJob)

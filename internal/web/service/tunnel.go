@@ -141,10 +141,7 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 		return fmt.Errorf("a tunnel with the name %q already exists", t.Name)
 	}
 	if tunnel.TakesPort(*t) {
-		if err := s.checkPortFree(t.Port, 0); err != nil {
-			return err
-		}
-		if err := heldByProgram(*t); err != nil {
+		if err := s.checkPortsFree(*t, tunnel.TakenPorts(*t)); err != nil {
 			return err
 		}
 	}
@@ -171,33 +168,52 @@ func (s *TunnelService) create(t *model.ServerTunnel) error {
 	return nil
 }
 
-// A listening end cannot share its port with an inbound or another listening end on this panel; except is
-// the tunnel being edited, which may keep its own port.
-func (s *TunnelService) checkPortFree(port, except int) error {
-	owner, err := tunnelOnPort(port, except)
-	if err != nil {
-		return err
-	}
-	if owner == "" {
-		if owner, err = inboundOnPort(port); err != nil {
+// checkPortsFree refuses ports of a listening end that something else on this server has, such as an inbound.
+// Dalan tunnels share theirs, because one process answers for all of them.
+func (s *TunnelService) checkPortsFree(t model.ServerTunnel, ports []int) error {
+	for _, port := range ports {
+		on, err := tunnelsOnPort(port, t.Id)
+		if err != nil {
 			return err
 		}
-	}
-	if owner != "" {
-		return fmt.Errorf("port %d is already used on this server by %s", port, owner)
+		owner := ""
+		if t.Engine != model.TunnelEngineDalan {
+			owner = nameOfFirst(on)
+		} else if i := slices.IndexFunc(on, func(o model.ServerTunnel) bool { return o.Engine != t.Engine }); i >= 0 {
+			owner = nameOfFirst(on[i:])
+		}
+		if owner == "" {
+			if owner, err = inboundOnPort(port); err != nil {
+				return err
+			}
+		}
+		if owner != "" {
+			return fmt.Errorf("port %d is already used on this server by %s", port, owner)
+		}
+		if len(on) > 0 { // the Dalan tunnels already there hold it, and this one joins them
+			continue
+		}
+		if held := portcheck.Held(tunnel.PortNetwork(t), port); held != nil {
+			return held
+		}
 	}
 	return nil
 }
 
-func tunnelOnPort(port, except int) (string, error) {
-	var tunnels []model.ServerTunnel
-	if err := database.GetDB().Where("id <> ? AND port = ? AND parent_id = 0", except, port).Find(&tunnels).Error; err != nil {
-		return "", err
+// tunnelsOnPort lists the tunnels that keep a port of this server, except the one with the id except.
+func tunnelsOnPort(port, except int) ([]model.ServerTunnel, error) {
+	tunnels, err := listeningTunnels(database.GetDB(), except)
+	if err != nil {
+		return nil, err
 	}
-	if i := slices.IndexFunc(tunnels, tunnel.TakesPort); i >= 0 {
-		return fmt.Sprintf("the tunnel %q", tunnels[i].Name), nil
+	return slices.DeleteFunc(tunnels, func(t model.ServerTunnel) bool { return !slices.Contains(tunnel.TakenPorts(t), port) }), nil
+}
+
+func nameOfFirst(tunnels []model.ServerTunnel) string {
+	if len(tunnels) == 0 {
+		return ""
 	}
-	return "", nil
+	return fmt.Sprintf("the tunnel %q", tunnels[0].Name)
 }
 
 func inboundOnPort(port int) (string, error) {
@@ -212,22 +228,21 @@ func inboundOnPort(port int) (string, error) {
 	return fmt.Sprintf("the inbound %q", name), nil
 }
 
-// heldByProgram refuses a port that a program outside this panel's own list already listens on, naming it.
-func heldByProgram(t model.ServerTunnel) error {
-	if held := portcheck.Held(tunnel.PortNetwork(t), t.Port); held != nil {
-		return held
+// PortOwner names what this panel itself set up on a port, for the messages about a busy one.
+func PortOwner(port int) string {
+	on, err := tunnelsOnPort(port, 0)
+	if err != nil {
+		return ""
 	}
-	return nil
+	if len(on) > 0 {
+		return nameOfFirst(on)
+	}
+	return otherPortOwner(port)
 }
 
-// PortOwner names what this panel itself set up on a port, for the messages about a busy one.
-func PortOwner(port int) string { return portOwnerExcept(port, 0) }
-
-func portOwnerExcept(port, except int) string {
-	owner, err := tunnelOnPort(port, except)
-	if err == nil && owner == "" {
-		owner, err = inboundOnPort(port)
-	}
+// otherPortOwner names what this panel set up on a port apart from tunnels.
+func otherPortOwner(port int) string {
+	owner, err := inboundOnPort(port)
 	if err != nil || owner != "" {
 		return owner
 	}
@@ -492,7 +507,7 @@ func (s *TunnelService) deleteLocal(t *model.ServerTunnel) error {
 	if err := s.refuseWhileInUse(t); err != nil {
 		return err
 	}
-	if err := database.GetDB().Delete(&model.ServerTunnel{}, t.Id).Error; err != nil {
+	if err := deleteTunnelRow(t.Id); err != nil {
 		return err
 	}
 	if directIsOn(t) {
@@ -516,6 +531,9 @@ func (s *TunnelService) Status(id int) (tunnel.Status, error) {
 	}
 	st.History = probeHistory.Add(id, st, time.Now())
 	st.Real = tunnelWatch.Get(id)
+	if tunnels, err := s.GetAll(); err == nil {
+		st.StandIn = standInName(tunnels, id)
+	}
 	return st, nil
 }
 
@@ -761,6 +779,9 @@ func (s *TunnelService) forwarderStatus(t *model.ServerTunnel) tunnel.Status {
 	if t.Engine == model.TunnelEngineDalan {
 		if ways, err = dalan.ReadStatus(forwarder.DalanStatusFile(sup.Dir, t.FileName())); err != nil {
 			return tunnel.Status{Error: err.Error()}
+		}
+		if ways.Problem != "" && (ways.Sending == "" || ways.Receiving == "") {
+			return tunnel.Status{Error: ways.Problem, Dalan: ways}
 		}
 		if ways.Sending == "" && ways.Receiving == "" {
 			return tunnel.Status{Error: "no way to the other server is open: HTTPS, UDP and ping all wait for an answer", Dalan: ways}

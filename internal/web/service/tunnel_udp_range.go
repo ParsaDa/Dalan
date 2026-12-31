@@ -1,8 +1,10 @@
 package service
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"slices"
 
 	"gorm.io/gorm"
 
@@ -27,10 +29,31 @@ func chooseUDPRange(t *model.ServerTunnel, except int) error {
 	if t.Options == nil {
 		t.Options = map[string]any{}
 	}
-	for _, ports := range forwarder.DalanUDPRanges(t.RelayPort) {
+	others, err := listeningTunnels(database.GetDB(), except)
+	if err != nil {
+		return err
+	}
+	inUse := map[string]bool{}
+	for _, o := range others {
+		first, last, ok := forwarder.DalanUDPRange(o)
+		if !ok {
+			continue
+		}
+		ports := fmt.Sprintf("%d-%d", first, last)
+		if o.Port == t.Port { // tunnels on one shared port keep one range as well
+			t.Options[udpRangeOption] = ports
+			return nil
+		}
+		inUse[ports] = true
+	}
+	ranges := forwarder.DalanUDPRanges(t.RelayPort)
+	slices.SortStableFunc(ranges, func(a, b string) int { // a range of its own first, a shared one after that
+		return cmp.Compare(btoi(inUse[a]), btoi(inUse[b]))
+	})
+	for _, ports := range ranges {
 		t.Options[udpRangeOption] = ports
 		first, last, _ := forwarder.DalanUDPRange(*t)
-		owner, err := ownerInRange(first, last, except)
+		owner, _, err := ownerInRange(first, last, except)
 		if err != nil {
 			return err
 		}
@@ -41,40 +64,58 @@ func chooseUDPRange(t *model.ServerTunnel, except int) error {
 	return errors.New("every range of UDP ports that Dalan picks from is partly used on this server; type a free range yourself")
 }
 
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 func checkUDPRangeFree(t model.ServerTunnel, except int) error {
 	first, last, ok := forwarder.DalanUDPRange(t)
 	if !ok {
 		return nil
 	}
-	owner, err := ownerInRange(first, last, except)
+	owner, _, err := ownerInRange(first, last, except)
 	if err == nil && owner != "" {
 		err = fmt.Errorf("the UDP ports %d-%d are partly used on this server by %s; choose another range", first, last, owner)
 	}
 	return err
 }
 
-// ownerInRange names an inbound or a tunnel of this server that has a port between first and last.
-func ownerInRange(first, last, except int) (string, error) {
+// ownerInRange names what keeps a Dalan tunnel from the UDP ports first to last. Other Dalan tunnels on exactly
+// these ports share them and are returned by name instead.
+func ownerInRange(first, last, except int) (owner string, shared []string, err error) {
 	db := database.GetDB()
 	var ports []int
-	err := db.Model(&model.Inbound{}).Where("node_id IS NULL AND port BETWEEN ? AND ?", first, last).Limit(1).Pluck("port", &ports).Error
+	err = db.Model(&model.Inbound{}).Where("node_id IS NULL AND port BETWEEN ? AND ?", first, last).Limit(1).Pluck("port", &ports).Error
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if len(ports) > 0 {
-		return inboundOnPort(ports[0])
+		owner, err = inboundOnPort(ports[0])
+		return owner, nil, err
 	}
 	tunnels, err := listeningTunnels(db, except)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	for _, t := range tunnels {
 		from, to, ok := forwarder.DalanUDPRange(t)
-		if tunnel.TakesPort(t) && t.Port >= first && t.Port <= last || ok && from <= last && to >= first {
-			return fmt.Sprintf("the tunnel %q", t.Name), nil
+		if ok && from == first && to == last {
+			shared = append(shared, t.Name)
+			continue
+		}
+		inside := func(port int) bool { return port >= first && port <= last }
+		if slices.ContainsFunc(tunnel.TakenPorts(t), inside) || ok && from <= last && to >= first {
+			return fmt.Sprintf("the tunnel %q", t.Name), nil, nil
 		}
 	}
-	return programInRange(db, first, last, except)
+	if len(shared) > 0 {
+		return "", shared, nil
+	}
+	owner, err = programInRange(db, first, last, except)
+	return owner, nil, err
 }
 
 // programInRange names a program outside this panel's own list that waits on a UDP port between first and last.

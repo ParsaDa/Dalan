@@ -29,7 +29,8 @@ type Forward struct {
 
 // Plan is one end of a tunnel as an engine sees it, before the engine writes its own file.
 type Plan struct {
-	Name string
+	// Name is the file name of the tunnel and Title what the operator calls it.
+	Name, Title string
 	// Entry is the portal end, where users connect. Listens is the end that opens the control port; the
 	// other end dials Host:Port.
 	Entry, Listens bool
@@ -95,6 +96,9 @@ type Engine struct {
 	Env           func(dir string) []string
 	// Preflight says whether this server can run the engine with a transport; nil means it always can.
 	Preflight func(transport string, options map[string]any) error
+	// Together and Join run all tunnels of a server in one process, as engine.Supervisor explains.
+	Together string
+	Join     func(tunnels []model.ServerTunnel, rendered map[string]string) (string, error)
 	// Preinstalled engines are put in place by the install script, like BackPack and Rakhsh.
 	Preinstalled bool
 }
@@ -162,7 +166,7 @@ func (e Engine) PlanFor(t model.ServerTunnel, dir string) (Plan, error) {
 		return Plan{}, fmt.Errorf("tunnel port %d is out of range", t.Port)
 	}
 	p := Plan{
-		Name: t.FileName(), Entry: t.Role == model.TunnelRolePortal, Listens: !Dials(t),
+		Name: t.FileName(), Title: t.Name, Entry: t.Role == model.TunnelRolePortal, Listens: !Dials(t),
 		Host: t.Address, Port: t.Port, Secret: t.EngineSecret, Transport: t.Transport,
 		Dir: dir, Options: t.Options, RelayPort: t.RelayPort,
 	}
