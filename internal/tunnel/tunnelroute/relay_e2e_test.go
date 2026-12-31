@@ -84,7 +84,7 @@ func TestRealCoresCarryTheUsersUDPOnceTheExitSpeaksVLESS(t *testing.T) {
 	echoPort := udpEcho(t)
 
 	for _, old := range []bool{false, true} {
-		t.Run(fmt.Sprintf("exit older than 0.9.0: %v", old), func(t *testing.T) {
+		t.Run(fmt.Sprintf("exit older than 0.8.2: %v", old), func(t *testing.T) {
 			end := backpackEnd(model.TunnelRoleBridge)
 			end.RelayPort = freePort(t, "tcp")
 			var responders speedtest.Responders

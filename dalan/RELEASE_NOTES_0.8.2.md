@@ -1,4 +1,4 @@
-# Dalan 0.9.0 — release notes
+# Dalan 0.8.2 — release notes
 
 Dalan's own tunnel, downloads that skip the Iran server, a five-minute game test against real match servers, and how long each client has been away. Update every server, nodes included.
 
@@ -10,7 +10,7 @@ Dalan's own tunnel, downloads that skip the Iran server, a five-minute game test
 - **Ping of real match servers** in the opening test, one row per country in 15 countries. An IP address you add under **My addresses** is pinged the same way.
 - **How long a client has been away,** next to the name: hours up to a day, after that the date and time of the last visit, in Tehran time.
 
-- **Games and calls through a tunnel.** Tunnels now carry the UDP of users, on every engine. Before, a tunnel that works as an outbound turned it away, so a match could not run through it. Each tunnel switches by itself within a minute after both servers run 0.9.0, and its open connections reconnect once.
+- **Games and calls through a tunnel.** Tunnels now carry the UDP of users, on every engine. Before, a tunnel that works as an outbound turned it away, so a match could not run through it. Each tunnel switches by itself within a minute after both servers run 0.8.2, and its open connections reconnect once.
 
 - **DNS, a page of its own.** Choose the DNS each server uses to open sites: 20 known ones, among them no-ads, family and anti-malware, or an address of your own, with a backup. Every server measures them itself, over plain DNS and over HTTPS, and shows which are closed there. It can also answer the DNS that users' phones send to any address. A DNS that does not answer from a server is refused, so nobody loses internet. Until you choose one, nothing changes.
 

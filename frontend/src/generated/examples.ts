@@ -1109,7 +1109,11 @@ export const EXAMPLES: Record<string, unknown> = {
       {
         "by": "the inbound \"main\"",
         "free": false,
-        "ports": "443"
+        "ports": "443",
+        "sharedWith": [
+          "de1",
+          "fi1"
+        ]
       }
     ],
     "pingError": "",
@@ -1117,7 +1121,11 @@ export const EXAMPLES: Record<string, unknown> = {
       {
         "by": "the inbound \"main\"",
         "free": false,
-        "ports": "443"
+        "ports": "443",
+        "sharedWith": [
+          "de1",
+          "fi1"
+        ]
       }
     ]
   },
@@ -1125,6 +1133,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "at": 1766966400,
     "limitKB": 5120,
     "ownCertificate": false,
+    "problem": "",
     "receiving": "udp",
     "sending": "https",
     "smart": true,
@@ -2480,7 +2489,11 @@ export const EXAMPLES: Record<string, unknown> = {
   "PortChoice": {
     "by": "the inbound \"main\"",
     "free": false,
-    "ports": "443"
+    "ports": "443",
+    "sharedWith": [
+      "de1",
+      "fi1"
+    ]
   },
   "PortHolder": {
     "address": "0.0.0.0",
@@ -2653,6 +2666,9 @@ export const EXAMPLES: Record<string, unknown> = {
   "ServerTunnel": {
     "acceptUdp": false,
     "address": "203.0.113.10",
+    "backups": [
+      0
+    ],
     "direct": null,
     "down": 5242880,
     "enable": true,

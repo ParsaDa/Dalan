@@ -311,6 +311,6 @@ Update **both** servers. Version 0.8.0 removes tunnel pools and the dashboard's 
 
 Update **both** servers: the new connection test and the speed test of reverse-tag tunnels need 0.8.1 on both, and the upload figure is exact only then. No tunnel changes and nothing has to be made again. A connection test link from an older version does not work any more; make a new one.
 
-## Upgrading to 0.9.0
+## Upgrading to 0.8.2
 
-Update **both** servers. A tunnel carries the UDP of users (games, calls, DNS) once both ends run 0.9.0; it switches by itself within a minute and its open connections reconnect once. QUIC on port 443 is turned away, so browsers use TCP. The Dalan Tunnel, direct download and the ping of match servers through a tunnel need 0.9.0 on both. No tunnel changes and nothing has to be made again.
+Update **both** servers. A tunnel carries the UDP of users (games, calls, DNS) once both ends run 0.8.2; it switches by itself within a minute and its open connections reconnect once. QUIC on port 443 is turned away, so browsers use TCP. The Dalan Tunnel, direct download and the ping of match servers through a tunnel need 0.8.2 on both. No tunnel changes and nothing has to be made again.

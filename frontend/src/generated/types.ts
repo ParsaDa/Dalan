@@ -937,6 +937,7 @@ export interface DalanStatus {
   at: number;
   limitKB: number;
   ownCertificate: boolean;
+  problem: string;
   receiving: string;
   sending: string;
   smart: boolean;
@@ -1954,6 +1955,7 @@ export interface PortChoice {
   by: string;
   free: boolean;
   ports: string;
+  sharedWith: string[];
 }
 
 export interface PortHolder {
@@ -2105,6 +2107,7 @@ export interface ServerSettings {
 export interface ServerTunnel {
   acceptUdp: boolean;
   address: string;
+  backups: number[];
   direct?: DirectDownload | null;
   down: number;
   enable: boolean;

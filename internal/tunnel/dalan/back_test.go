@@ -104,7 +104,7 @@ func TestPingFromTheEntryReplacesPingFromTheExit(t *testing.T) {
 	needPing(t)
 	e := newEnds(t, 2)
 	e.bothWays(t)
-	e.exit.Dial = "127.0.0.9:9" // pings to an address nobody answers at
+	e.exit.Dial = "127.0.0.9:9"                                        // pings to an address nobody answers at
 	e.exit.BackListen, e.entry.BackDial = "127.0.0.2:9", "127.0.0.2:9" // apart from the address the entry hears
 	for _, c := range []*Config{&e.entry, &e.exit} {
 		c.Paths, c.PingMbit = []string{pathPing}, 100

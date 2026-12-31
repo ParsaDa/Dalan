@@ -1020,6 +1020,7 @@ export const DalanStatusSchema = z.object({
   at: z.number().int(),
   limitKB: z.number().int(),
   ownCertificate: z.boolean(),
+  problem: z.string(),
   receiving: z.string(),
   sending: z.string(),
   smart: z.boolean(),
@@ -2135,6 +2136,7 @@ export const PortChoiceSchema = z.object({
   by: z.string(),
   free: z.boolean(),
   ports: z.string(),
+  sharedWith: z.array(z.string()),
 });
 export type PortChoice = z.infer<typeof PortChoiceSchema>;
 
@@ -2298,6 +2300,7 @@ export type ServerSettings = z.infer<typeof ServerSettingsSchema>;
 export const ServerTunnelSchema = z.object({
   acceptUdp: z.boolean(),
   address: z.string(),
+  backups: z.array(z.number().int()),
   direct: z.lazy(() => DirectDownloadSchema).nullable().optional(),
   down: z.number().int(),
   enable: z.boolean(),

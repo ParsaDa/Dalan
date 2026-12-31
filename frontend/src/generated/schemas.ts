@@ -4032,6 +4032,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": false,
         "type": "boolean"
       },
+      "problem": {
+        "description": "Problem is why the tunnel cannot start here, such as a port another program holds; it is tried again.",
+        "type": "string"
+      },
       "receiving": {
         "example": "udp",
         "type": "string"
@@ -4070,6 +4074,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "at",
       "limitKB",
       "ownCertificate",
+      "problem",
       "receiving",
       "sending",
       "smart",
@@ -8612,12 +8617,24 @@ export const SCHEMAS: Record<string, unknown> = {
       "ports": {
         "example": "443",
         "type": "string"
+      },
+      "sharedWith": {
+        "description": "SharedWith names the Dalan tunnels that already listen there; a new one may join them.",
+        "example": [
+          "de1",
+          "fi1"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       }
     },
     "required": [
       "by",
       "free",
-      "ports"
+      "ports",
+      "sharedWith"
     ],
     "type": "object"
   },
@@ -9264,6 +9281,13 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "203.0.113.10",
         "type": "string"
       },
+      "backups": {
+        "description": "Backups (portal) are the tunnels that take over the users of this one while it is down, by id, best first.",
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
       "direct": {
         "anyOf": [
           {
@@ -9391,6 +9415,7 @@ export const SCHEMAS: Record<string, unknown> = {
     "required": [
       "acceptUdp",
       "address",
+      "backups",
       "down",
       "enable",
       "engine",

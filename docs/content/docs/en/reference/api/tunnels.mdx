@@ -38,8 +38,12 @@ _openapi:
         through the tunnel (every 30 seconds): ok, checkedAt, latencyMs, exitIp,
         exitLoc, and for a failure reason (noAnswer or noInternet) and error.
         down turns true after two failures in a row. It is absent until the
-        first one ran.'
-      url: '#send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran'
+        first one ran. For a Dalan tunnel, dalan holds its ways (https, back for
+        HTTPS opened by the other server, backup, cdn, udp, ping, pingBack), the
+        one in use for each direction, the last change, and in problem what is
+        wrong with its ports. standIn names the backup tunnel that carries its
+        users while it is down.'
+      url: '#send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-ping-pingback-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down'
     - depth: 2
       title: Open a web address through an enabled entry tunnel now, instead of
         waiting for the scheduled check, and return the result (the same shape
@@ -149,10 +153,11 @@ _openapi:
       title: 'The ports to pick from for a Dalan tunnel that listens on this server,
         best first, with free=false and the holder in by for each one that is
         taken: https lists TCP ports, udp lists ranges for the way over rotating
-        ports. pingError says why this server cannot use the ping way, which has
-        no port. A port or range given in the query is checked too and listed
-        last.'
-      url: '#the-ports-to-pick-from-for-a-dalan-tunnel-that-listens-on-this-server-best-first-with-freefalse-and-the-holder-in-by-for-each-one-that-is-taken-https-lists-tcp-ports-udp-lists-ranges-for-the-way-over-rotating-ports-pingerror-says-why-this-server-cannot-use-the-ping-way-which-has-no-port-a-port-or-range-given-in-the-query-is-checked-too-and-listed-last'
+        ports. Dalan tunnels can share a port or a range, so one that only they
+        use is free and has their names in sharedWith. pingError says why this
+        server cannot use the ping way, which has no port. A port or range given
+        in the query is checked too and listed last.'
+      url: '#the-ports-to-pick-from-for-a-dalan-tunnel-that-listens-on-this-server-best-first-with-freefalse-and-the-holder-in-by-for-each-one-that-is-taken-https-lists-tcp-ports-udp-lists-ranges-for-the-way-over-rotating-ports-dalan-tunnels-can-share-a-port-or-a-range-so-one-that-only-they-use-is-free-and-has-their-names-in-sharedwith-pingerror-says-why-this-server-cannot-use-the-ping-way-which-has-no-port-a-port-or-range-given-in-the-query-is-checked-too-and-listed-last'
     - depth: 2
       title: 'Every setting of BackPack or Rakhsh the panel can write, for reverse and
         direct tunnels: key, kind, which end reads it, group, allowed values and
@@ -234,19 +239,22 @@ _openapi:
         the exit end over a layer-3 link: send options.carrier (pck, sni or xdi)
         and forwardPorts, and the panel picks the tunnel addresses; this mode
         needs root and /dev/net/tun on both servers, and the tunnel is not an
-        Xray outbound. Send nodeId to also create the dialling end on that node
+        Xray outbound. The Dalan tunnels of one server can all listen on the
+        same port. Send nodeId to also create the dialling end on that node
         through its management channel; exitOutbound then names the outbound
         traffic leaves from there. If the node does not take its end, nothing is
         created.'
-      url: '#create-the-entry-end-of-a-tunnel-on-this-server-secrets-are-generated-by-the-panel-routeinbounds-lists-the-local-inbound-tags-whose-traffic-leaves-through-the-tunnel-the-engine-is-backpack-default-rakhsh-or-a-forwarding-engine-id-from-engines-the-xray-engine-and-the-gost-rathole-backhaul-kariz-sing-box-and-xray-core-forwarding-engines-were-removed-with-a-forwarding-engine-send-transport-one-of-its-transports-for-the-chosen-mode-mode-reverse-or-direct-where-the-transport-allows-it-forwardports-and-options-the-panel-makes-the-secret-shared-by-both-ends-and-the-relay-port-so-the-tunnel-is-also-an-xray-outbound-the-setup-link-then-carries-the-secret-so-treat-it-as-one-with-engine-rakhsh-send-transport-the-carrier-such-as-wss-or-quic-forwardports-and-options-see-optionsenginerakhsh-the-entry-end-gets-a-relay-port-like-backpack-so-the-tunnel-is-also-an-xray-outbound-and-the-setup-link-carries-the-exit-end-secret-key-with-engine-backpack-send-transport-forwardports-for-example-4431270012096-and-optionally-fallbacktransports-acceptudp-and-options-see-options-and-routeinbounds-with-mode-direct-and-engine-rakhsh-the-entry-end-dials-the-exit-end-which-listens-and-the-tunnel-stays-an-xray-outbound-optionsl3_addr-adds-a-routed-tun-device-and-needs-root-with-mode-direct-and-engine-backpack-the-entry-end-dials-the-exit-end-over-a-layer-3-link-send-optionscarrier-pck-sni-or-xdi-and-forwardports-and-the-panel-picks-the-tunnel-addresses-this-mode-needs-root-and-devnettun-on-both-servers-and-the-tunnel-is-not-an-xray-outbound-send-nodeid-to-also-create-the-dialling-end-on-that-node-through-its-management-channel-exitoutbound-then-names-the-outbound-traffic-leaves-from-there-if-the-node-does-not-take-its-end-nothing-is-created'
+      url: '#create-the-entry-end-of-a-tunnel-on-this-server-secrets-are-generated-by-the-panel-routeinbounds-lists-the-local-inbound-tags-whose-traffic-leaves-through-the-tunnel-the-engine-is-backpack-default-rakhsh-or-a-forwarding-engine-id-from-engines-the-xray-engine-and-the-gost-rathole-backhaul-kariz-sing-box-and-xray-core-forwarding-engines-were-removed-with-a-forwarding-engine-send-transport-one-of-its-transports-for-the-chosen-mode-mode-reverse-or-direct-where-the-transport-allows-it-forwardports-and-options-the-panel-makes-the-secret-shared-by-both-ends-and-the-relay-port-so-the-tunnel-is-also-an-xray-outbound-the-setup-link-then-carries-the-secret-so-treat-it-as-one-with-engine-rakhsh-send-transport-the-carrier-such-as-wss-or-quic-forwardports-and-options-see-optionsenginerakhsh-the-entry-end-gets-a-relay-port-like-backpack-so-the-tunnel-is-also-an-xray-outbound-and-the-setup-link-carries-the-exit-end-secret-key-with-engine-backpack-send-transport-forwardports-for-example-4431270012096-and-optionally-fallbacktransports-acceptudp-and-options-see-options-and-routeinbounds-with-mode-direct-and-engine-rakhsh-the-entry-end-dials-the-exit-end-which-listens-and-the-tunnel-stays-an-xray-outbound-optionsl3_addr-adds-a-routed-tun-device-and-needs-root-with-mode-direct-and-engine-backpack-the-entry-end-dials-the-exit-end-over-a-layer-3-link-send-optionscarrier-pck-sni-or-xdi-and-forwardports-and-the-panel-picks-the-tunnel-addresses-this-mode-needs-root-and-devnettun-on-both-servers-and-the-tunnel-is-not-an-xray-outbound-the-dalan-tunnels-of-one-server-can-all-listen-on-the-same-port-send-nodeid-to-also-create-the-dialling-end-on-that-node-through-its-management-channel-exitoutbound-then-names-the-outbound-traffic-leaves-from-there-if-the-node-does-not-take-its-end-nothing-is-created'
     - depth: 2
       title: Change a tunnel in place. On an entry end send the shared settings
         (address, port, transport, fallbackTransports, forwardPorts, acceptUdp,
         options, routeInbounds); when this panel made the other end on a node,
-        the node is sent its end first and a refusal there changes nothing. On
-        an exit end only exitOutbound and options are read. The name, role,
-        engine, mode and secrets never change.
-      url: '#change-a-tunnel-in-place-on-an-entry-end-send-the-shared-settings-address-port-transport-fallbacktransports-forwardports-acceptudp-options-routeinbounds-when-this-panel-made-the-other-end-on-a-node-the-node-is-sent-its-end-first-and-a-refusal-there-changes-nothing-on-an-exit-end-only-exitoutbound-and-options-are-read-the-name-role-engine-mode-and-secrets-never-change'
+        the node is sent its end first and a refusal there changes nothing.
+        backups lists the ids of the Dalan tunnels that take over the users of
+        this Dalan tunnel while it is down, best first; left out, they stay as
+        they are. On an exit end only exitOutbound and options are read. The
+        name, role, engine, mode and secrets never change.
+      url: '#change-a-tunnel-in-place-on-an-entry-end-send-the-shared-settings-address-port-transport-fallbacktransports-forwardports-acceptudp-options-routeinbounds-when-this-panel-made-the-other-end-on-a-node-the-node-is-sent-its-end-first-and-a-refusal-there-changes-nothing-backups-lists-the-ids-of-the-dalan-tunnels-that-take-over-the-users-of-this-dalan-tunnel-while-it-is-down-best-first-left-out-they-stay-as-they-are-on-an-exit-end-only-exitoutbound-and-options-are-read-the-name-role-engine-mode-and-secrets-never-change'
     - depth: 2
       title: Create the exit end of a tunnel from the setup link of an entry server.
         exitOutbound is the local outbound traffic leaves from; empty means
@@ -330,8 +338,12 @@ _openapi:
           a web address through the tunnel (every 30 seconds): ok, checkedAt,
           latencyMs, exitIp, exitLoc, and for a failure reason (noAnswer or
           noInternet) and error. down turns true after two failures in a row. It
-          is absent until the first one ran.'
-        id: send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran
+          is absent until the first one ran. For a Dalan tunnel, dalan holds its
+          ways (https, back for HTTPS opened by the other server, backup, cdn,
+          udp, ping, pingBack), the one in use for each direction, the last
+          change, and in problem what is wrong with its ports. standIn names the
+          backup tunnel that carries its users while it is down.'
+        id: send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-ping-pingback-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down
       - content: Open a web address through an enabled entry tunnel now, instead of
           waiting for the scheduled check, and return the result (the same shape
           as real in GET /panel/api/tunnels/status/:id).
@@ -424,10 +436,11 @@ _openapi:
       - content: 'The ports to pick from for a Dalan tunnel that listens on this server,
           best first, with free=false and the holder in by for each one that is
           taken: https lists TCP ports, udp lists ranges for the way over
-          rotating ports. pingError says why this server cannot use the ping
-          way, which has no port. A port or range given in the query is checked
-          too and listed last.'
-        id: the-ports-to-pick-from-for-a-dalan-tunnel-that-listens-on-this-server-best-first-with-freefalse-and-the-holder-in-by-for-each-one-that-is-taken-https-lists-tcp-ports-udp-lists-ranges-for-the-way-over-rotating-ports-pingerror-says-why-this-server-cannot-use-the-ping-way-which-has-no-port-a-port-or-range-given-in-the-query-is-checked-too-and-listed-last
+          rotating ports. Dalan tunnels can share a port or a range, so one that
+          only they use is free and has their names in sharedWith. pingError
+          says why this server cannot use the ping way, which has no port. A
+          port or range given in the query is checked too and listed last.'
+        id: the-ports-to-pick-from-for-a-dalan-tunnel-that-listens-on-this-server-best-first-with-freefalse-and-the-holder-in-by-for-each-one-that-is-taken-https-lists-tcp-ports-udp-lists-ranges-for-the-way-over-rotating-ports-dalan-tunnels-can-share-a-port-or-a-range-so-one-that-only-they-use-is-free-and-has-their-names-in-sharedwith-pingerror-says-why-this-server-cannot-use-the-ping-way-which-has-no-port-a-port-or-range-given-in-the-query-is-checked-too-and-listed-last
       - content: 'Every setting of BackPack or Rakhsh the panel can write, for reverse
           and direct tunnels: key, kind, which end reads it, group, allowed
           values and a hint in English (hintEn) and Persian (hintFa). Send
@@ -504,18 +517,21 @@ _openapi:
           end over a layer-3 link: send options.carrier (pck, sni or xdi) and
           forwardPorts, and the panel picks the tunnel addresses; this mode
           needs root and /dev/net/tun on both servers, and the tunnel is not an
-          Xray outbound. Send nodeId to also create the dialling end on that
-          node through its management channel; exitOutbound then names the
-          outbound traffic leaves from there. If the node does not take its end,
-          nothing is created.'
-        id: create-the-entry-end-of-a-tunnel-on-this-server-secrets-are-generated-by-the-panel-routeinbounds-lists-the-local-inbound-tags-whose-traffic-leaves-through-the-tunnel-the-engine-is-backpack-default-rakhsh-or-a-forwarding-engine-id-from-engines-the-xray-engine-and-the-gost-rathole-backhaul-kariz-sing-box-and-xray-core-forwarding-engines-were-removed-with-a-forwarding-engine-send-transport-one-of-its-transports-for-the-chosen-mode-mode-reverse-or-direct-where-the-transport-allows-it-forwardports-and-options-the-panel-makes-the-secret-shared-by-both-ends-and-the-relay-port-so-the-tunnel-is-also-an-xray-outbound-the-setup-link-then-carries-the-secret-so-treat-it-as-one-with-engine-rakhsh-send-transport-the-carrier-such-as-wss-or-quic-forwardports-and-options-see-optionsenginerakhsh-the-entry-end-gets-a-relay-port-like-backpack-so-the-tunnel-is-also-an-xray-outbound-and-the-setup-link-carries-the-exit-end-secret-key-with-engine-backpack-send-transport-forwardports-for-example-4431270012096-and-optionally-fallbacktransports-acceptudp-and-options-see-options-and-routeinbounds-with-mode-direct-and-engine-rakhsh-the-entry-end-dials-the-exit-end-which-listens-and-the-tunnel-stays-an-xray-outbound-optionsl3_addr-adds-a-routed-tun-device-and-needs-root-with-mode-direct-and-engine-backpack-the-entry-end-dials-the-exit-end-over-a-layer-3-link-send-optionscarrier-pck-sni-or-xdi-and-forwardports-and-the-panel-picks-the-tunnel-addresses-this-mode-needs-root-and-devnettun-on-both-servers-and-the-tunnel-is-not-an-xray-outbound-send-nodeid-to-also-create-the-dialling-end-on-that-node-through-its-management-channel-exitoutbound-then-names-the-outbound-traffic-leaves-from-there-if-the-node-does-not-take-its-end-nothing-is-created
+          Xray outbound. The Dalan tunnels of one server can all listen on the
+          same port. Send nodeId to also create the dialling end on that node
+          through its management channel; exitOutbound then names the outbound
+          traffic leaves from there. If the node does not take its end, nothing
+          is created.'
+        id: create-the-entry-end-of-a-tunnel-on-this-server-secrets-are-generated-by-the-panel-routeinbounds-lists-the-local-inbound-tags-whose-traffic-leaves-through-the-tunnel-the-engine-is-backpack-default-rakhsh-or-a-forwarding-engine-id-from-engines-the-xray-engine-and-the-gost-rathole-backhaul-kariz-sing-box-and-xray-core-forwarding-engines-were-removed-with-a-forwarding-engine-send-transport-one-of-its-transports-for-the-chosen-mode-mode-reverse-or-direct-where-the-transport-allows-it-forwardports-and-options-the-panel-makes-the-secret-shared-by-both-ends-and-the-relay-port-so-the-tunnel-is-also-an-xray-outbound-the-setup-link-then-carries-the-secret-so-treat-it-as-one-with-engine-rakhsh-send-transport-the-carrier-such-as-wss-or-quic-forwardports-and-options-see-optionsenginerakhsh-the-entry-end-gets-a-relay-port-like-backpack-so-the-tunnel-is-also-an-xray-outbound-and-the-setup-link-carries-the-exit-end-secret-key-with-engine-backpack-send-transport-forwardports-for-example-4431270012096-and-optionally-fallbacktransports-acceptudp-and-options-see-options-and-routeinbounds-with-mode-direct-and-engine-rakhsh-the-entry-end-dials-the-exit-end-which-listens-and-the-tunnel-stays-an-xray-outbound-optionsl3_addr-adds-a-routed-tun-device-and-needs-root-with-mode-direct-and-engine-backpack-the-entry-end-dials-the-exit-end-over-a-layer-3-link-send-optionscarrier-pck-sni-or-xdi-and-forwardports-and-the-panel-picks-the-tunnel-addresses-this-mode-needs-root-and-devnettun-on-both-servers-and-the-tunnel-is-not-an-xray-outbound-the-dalan-tunnels-of-one-server-can-all-listen-on-the-same-port-send-nodeid-to-also-create-the-dialling-end-on-that-node-through-its-management-channel-exitoutbound-then-names-the-outbound-traffic-leaves-from-there-if-the-node-does-not-take-its-end-nothing-is-created
       - content: Change a tunnel in place. On an entry end send the shared settings
           (address, port, transport, fallbackTransports, forwardPorts,
           acceptUdp, options, routeInbounds); when this panel made the other end
           on a node, the node is sent its end first and a refusal there changes
-          nothing. On an exit end only exitOutbound and options are read. The
-          name, role, engine, mode and secrets never change.
-        id: change-a-tunnel-in-place-on-an-entry-end-send-the-shared-settings-address-port-transport-fallbacktransports-forwardports-acceptudp-options-routeinbounds-when-this-panel-made-the-other-end-on-a-node-the-node-is-sent-its-end-first-and-a-refusal-there-changes-nothing-on-an-exit-end-only-exitoutbound-and-options-are-read-the-name-role-engine-mode-and-secrets-never-change
+          nothing. backups lists the ids of the Dalan tunnels that take over the
+          users of this Dalan tunnel while it is down, best first; left out,
+          they stay as they are. On an exit end only exitOutbound and options
+          are read. The name, role, engine, mode and secrets never change.
+        id: change-a-tunnel-in-place-on-an-entry-end-send-the-shared-settings-address-port-transport-fallbacktransports-forwardports-acceptudp-options-routeinbounds-when-this-panel-made-the-other-end-on-a-node-the-node-is-sent-its-end-first-and-a-refusal-there-changes-nothing-backups-lists-the-ids-of-the-dalan-tunnels-that-take-over-the-users-of-this-dalan-tunnel-while-it-is-down-best-first-left-out-they-stay-as-they-are-on-an-exit-end-only-exitoutbound-and-options-are-read-the-name-role-engine-mode-and-secrets-never-change
       - content: Create the exit end of a tunnel from the setup link of an entry server.
           exitOutbound is the local outbound traffic leaves from; empty means
           direct. A link for a tunnel name that is already an exit end here

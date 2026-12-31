@@ -111,6 +111,9 @@ func dialCDN(ctx context.Context, cdn, secret string, h hello) (io.ReadWriteClos
 		"Origin": {"https://" + domain}, "User-Agent": {userAgent}, "Cache-Control": {"no-cache"}, "Pragma": {"no-cache"},
 		"Cookie": {cookieName + "=" + base64.RawURLEncoding.EncodeToString(token)},
 	})
+	if res != nil { // after an upgrade the body is empty, and closing it leaves the connection open
+		_ = res.Body.Close()
+	}
 	if err != nil {
 		if errors.Is(err, websocket.ErrBadHandshake) {
 			return nil, fmt.Errorf("%w (it answered %s)", errCDNRefused, res.Status)
