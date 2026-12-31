@@ -4,6 +4,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -100,8 +101,6 @@ func TestCTunnelRefusesWhatItCannotCarry(t *testing.T) {
 		want   string
 	}{
 		{"direct over UDP with no dialer address", func(t *model.ServerTunnel) { t.Mode, t.Options = model.TunnelModeDirect, nil }, "public IP address of the end that dials"},
-		{"name too long for the interface", func(t *model.ServerTunnel) { t.Name = "elevenchars" }, "1-10 characters"},
-		{"name with a capital", func(t *model.ServerTunnel) { t.Name = "Ir1" }, "1-10 characters"},
 		{"forward listening on loopback only", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"127.0.0.1:2053=2053"} }, "every address"},
 		{"forward to another host", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"443=10.0.0.5:443"} }, "tunnel address of the exit"},
 		{"forward of the tunnel's own port", func(t *model.ServerTunnel) { t.ForwardPorts = []string{"24001=24001"} }, "the tunnel's own port"},
@@ -385,5 +384,26 @@ func TestCTunnelSniReachesTheWebSocketMethodsAndNoOthers(t *testing.T) {
 		if _, err := render("wss", bad); err == nil || !strings.Contains(err.Error(), "host name") {
 			t.Errorf("sni %q: err = %v, want a host name refusal", bad, err)
 		}
+	}
+}
+
+func TestCTunnelInterfaceNameFitsTheKernelLimitForAnyTunnelName(t *testing.T) {
+	seen := map[string]bool{}
+	for _, name := range []string{"ir1", "elevenchars", "Germany 2", "Germany 3"} {
+		tun := ctunnelPortal()
+		tun.Name = name
+		p, err := ctunnelEngine.PlanFor(tun, t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		text, err := ctunnelEngine.Render(p)
+		if err != nil {
+			t.Fatalf("%q: %v", name, err)
+		}
+		dev := regexp.MustCompile(`(?m)^DEV="([a-z0-9-]+)"$`).FindStringSubmatch(text)
+		if dev == nil || len(dev[1]) > 15 || seen[dev[1]] {
+			t.Fatalf("%q: interface %q must be new and at most 15 plain characters", name, dev)
+		}
+		seen[dev[1]] = true
 	}
 }

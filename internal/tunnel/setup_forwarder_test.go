@@ -261,3 +261,25 @@ func TestACTunnelIsRefusedOnAServerThatCannotRunIt(t *testing.T) {
 		t.Fatalf("NewPortal = %v, want the missing tool named", err)
 	}
 }
+
+func TestTunnelsOfEveryEngineTakeAnyReadableName(t *testing.T) {
+	for _, name := range []string{"Germany 2 (Hetzner)", "آلمان یک", "a-long-name-that-the-old-limit-refused-1"} {
+		for engine, transport := range map[string]string{
+			model.TunnelEngineDalan: "auto", model.TunnelEngineCTunnel: "wss", model.TunnelEngineBackpack: "tcpmux", model.TunnelEngineRakhsh: "wss",
+		} {
+			portal, err := NewPortal(PortalSpec{Name: name, Address: "203.0.113.10", Port: 8443, Engine: engine, Transport: transport})
+			if err != nil {
+				t.Errorf("%s: NewPortal(%q): %v", engine, name, err)
+				continue
+			}
+			link, err := SetupLink(portal)
+			if err != nil {
+				t.Fatal(err)
+			}
+			bridge, err := ParseSetupLink(link)
+			if err != nil || bridge.Name != name {
+				t.Errorf("%s: the other end reads the name %q, %v; want %q", engine, bridge.Name, err, name)
+			}
+		}
+	}
+}

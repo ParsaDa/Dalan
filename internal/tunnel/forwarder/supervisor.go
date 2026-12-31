@@ -81,7 +81,7 @@ const AnswerHint = "the exit server does not answer through the tunnel. If this 
 // Check says whether a tunnel end is up. The entry end proves it through its relay and reports the answer's
 // delay; the exit end has no listener of its own to ask, so its running process is all there is to show.
 func Check(t model.ServerTunnel, running func(name string) bool, timeout time.Duration) (time.Duration, bool) {
-	if !running(t.Name) {
+	if !running(t.FileName()) {
 		return 0, false
 	}
 	if t.Role != model.TunnelRolePortal || t.RelayPort == 0 {

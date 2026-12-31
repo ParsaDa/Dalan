@@ -63,9 +63,9 @@ func Start(t *testing.T, ns string, sup *engine.Supervisor, tun model.ServerTunn
 			t.Fatal(err)
 		}
 	}
-	config := filepath.Join(sup.Dir, tun.Name+".toml")
+	config := filepath.Join(sup.Dir, tun.FileName()+".toml")
 	if sup.Ext != "" {
-		config = filepath.Join(sup.Dir, tun.Name+sup.Ext)
+		config = filepath.Join(sup.Dir, tun.FileName()+sup.Ext)
 	}
 	write := func(path, content string) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
@@ -77,7 +77,7 @@ func Start(t *testing.T, ns string, sup *engine.Supervisor, tun model.ServerTunn
 	}
 	write(config, text)
 	for suffix, content := range files {
-		write(filepath.Join(sup.Dir, tun.Name+suffix), content)
+		write(filepath.Join(sup.Dir, tun.FileName()+suffix), content)
 	}
 	inside := func(args ...string) *exec.Cmd {
 		cmd := exec.CommandContext(context.Background(), "ip", append([]string{"netns", "exec", ns}, args...)...)
@@ -85,7 +85,7 @@ func Start(t *testing.T, ns string, sup *engine.Supervisor, tun model.ServerTunn
 		return cmd
 	}
 	if sup.Before != nil {
-		if out, err := inside(append([]string{"bash"}, sup.Before(tun.Name)...)...).CombinedOutput(); err != nil {
+		if out, err := inside(append([]string{"bash"}, sup.Before(tun.FileName())...)...).CombinedOutput(); err != nil {
 			t.Fatalf("up: %v\n%s", err, out)
 		}
 	}

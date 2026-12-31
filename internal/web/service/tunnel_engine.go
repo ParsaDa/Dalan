@@ -70,7 +70,7 @@ func backpackEngine() externalEngine {
 		rollback:  backpack.Rollback,
 		installed: backpack.InstalledVersion,
 		connected: func(dir string, t model.ServerTunnel) bool {
-			snap, err := backpack.ReadSnapshot(dir, t.Name)
+			snap, err := backpack.ReadSnapshot(dir, t.FileName())
 			return err == nil && snap.Connected
 		},
 	}
@@ -97,7 +97,7 @@ func rakhshEngine() externalEngine {
 		connected: func(dir string, t model.ServerTunnel) bool {
 			ctx, cancel := context.WithTimeout(context.Background(), rakhshStatusTimeout)
 			defer cancel()
-			st, err := rakhsh.ReadStatus(ctx, rakhshEngines.Binary, rakhsh.ControlSocket(dir, t.Name))
+			st, err := rakhsh.ReadStatus(ctx, rakhshEngines.Binary, rakhsh.ControlSocket(dir, t.FileName()))
 			return err == nil && st.Connected
 		},
 	}

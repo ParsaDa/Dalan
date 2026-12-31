@@ -19,7 +19,7 @@ func NewSupervisor(binary, dir string) *engine.Supervisor {
 		Name: "Rakhsh", Binary: binary, Dir: dir,
 		Wants: func(t model.ServerTunnel) bool { return t.Engine == model.TunnelEngineRakhsh },
 		Render: func(t model.ServerTunnel) (string, error) {
-			config, err := RenderConfig(t, ControlSocket(dir, t.Name))
+			config, err := RenderConfig(t, ControlSocket(dir, t.FileName()))
 			return config + certificateMark(t), err
 		},
 		Args:         func(config string) []string { return []string{"run", "-c", config} },

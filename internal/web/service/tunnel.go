@@ -652,7 +652,7 @@ func (s *TunnelService) EngineInfo(id string) (EngineInfo, error) {
 			continue
 		}
 		info.Tunnels++
-		if sup.Running(t.Name) {
+		if sup.Running(t.FileName()) {
 			info.Running++
 		}
 	}
@@ -724,12 +724,12 @@ func (s *TunnelService) backpackStatus(t *model.ServerTunnel) tunnel.Status {
 	if info, _ := s.EngineInfo(model.TunnelEngineBackpack); !info.Installed {
 		return tunnel.Status{Error: backpack.ErrNotInstalled.Error()}
 	}
-	if !tunnelEngines.Running(t.Name) {
+	if !tunnelEngines.Running(t.FileName()) {
 		if err := backpack.HelperInstaller.Ensure(*t); err != nil {
 			return tunnel.Status{Error: err.Error()}
 		}
 	}
-	snap, err := backpack.ReadSnapshot(tunnelEngines.Dir, t.Name)
+	snap, err := backpack.ReadSnapshot(tunnelEngines.Dir, t.FileName())
 	if err != nil {
 		return tunnel.Status{Error: err.Error()}
 	}
@@ -754,12 +754,12 @@ func (s *TunnelService) forwarderStatus(t *model.ServerTunnel) tunnel.Status {
 	if _, err := os.Stat(sup.Binary); err != nil {
 		return tunnel.Status{Error: sup.NotInstalled.Error()}
 	}
-	if !sup.Running(t.Name) {
+	if !sup.Running(t.FileName()) {
 		return tunnel.Status{Error: kind.label + " is not running this tunnel"}
 	}
 	var ways *dalan.DalanStatus
 	if t.Engine == model.TunnelEngineDalan {
-		if ways, err = dalan.ReadStatus(forwarder.DalanStatusFile(sup.Dir, t.Name)); err != nil {
+		if ways, err = dalan.ReadStatus(forwarder.DalanStatusFile(sup.Dir, t.FileName())); err != nil {
 			return tunnel.Status{Error: err.Error()}
 		}
 		if ways.Sending == "" && ways.Receiving == "" {
@@ -784,7 +784,7 @@ func (s *TunnelService) forwarderStatus(t *model.ServerTunnel) tunnel.Status {
 func (s *TunnelService) rakhshStatus(t *model.ServerTunnel) tunnel.Status {
 	ctx, cancel := context.WithTimeout(context.Background(), rakhshStatusTimeout)
 	defer cancel()
-	st, err := rakhsh.ReadStatus(ctx, rakhshEngines.Binary, rakhsh.ControlSocket(rakhshEngines.Dir, t.Name))
+	st, err := rakhsh.ReadStatus(ctx, rakhshEngines.Binary, rakhsh.ControlSocket(rakhshEngines.Dir, t.FileName()))
 	if err != nil {
 		return tunnel.Status{Error: err.Error()}
 	}

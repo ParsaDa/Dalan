@@ -11,7 +11,6 @@ import (
 	"maps"
 	"math/big"
 	"net"
-	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
@@ -40,9 +39,6 @@ var ErrNoLinkAddress = errors.New("no free pair of tunnel addresses is left; typ
 const linkAddressPairs = 250
 
 var errNotASetupLink = errors.New("not a Dalan tunnel link")
-
-// Names become engine tags, so they are kept to what a tag and a file name both accept.
-var namePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,30}$`)
 
 // PortalSpec is what an operator chooses when creating the listening end of a tunnel.
 type PortalSpec struct {
@@ -88,8 +84,8 @@ type setupPayload struct {
 
 func validateEndpoint(name, address string, port int) error {
 	switch {
-	case !namePattern.MatchString(name):
-		return fmt.Errorf("tunnel name %q must be lower-case letters, digits and dashes, at most 31 characters", name)
+	case !model.ValidTunnelName(name):
+		return fmt.Errorf("tunnel name %q must start with a letter or digit and hold only letters, digits, spaces and . _ - + ( ), at most 64 characters", name)
 	case strings.TrimSpace(address) == "":
 		return errors.New("tunnel address is required")
 	case port < 1 || port > 65535:

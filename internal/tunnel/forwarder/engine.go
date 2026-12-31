@@ -162,7 +162,7 @@ func (e Engine) PlanFor(t model.ServerTunnel, dir string) (Plan, error) {
 		return Plan{}, fmt.Errorf("tunnel port %d is out of range", t.Port)
 	}
 	p := Plan{
-		Name: t.Name, Entry: t.Role == model.TunnelRolePortal, Listens: !Dials(t),
+		Name: t.FileName(), Entry: t.Role == model.TunnelRolePortal, Listens: !Dials(t),
 		Host: t.Address, Port: t.Port, Secret: t.EngineSecret, Transport: t.Transport,
 		Dir: dir, Options: t.Options, RelayPort: t.RelayPort,
 	}
