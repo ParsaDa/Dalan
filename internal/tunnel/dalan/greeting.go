@@ -10,9 +10,11 @@ import (
 	"crypto/sha256"
 	"errors"
 	"io"
+	"maps"
 	mrand "math/rand/v2"
 	"net"
 	"net/netip"
+	"slices"
 	"sync"
 	"time"
 )
@@ -25,7 +27,7 @@ const (
 	greetAgain   = 250 * time.Millisecond
 	greetWait    = 6 * time.Second
 	pendingFor   = 10 * time.Second
-	maxPending   = 32
+	maxPending   = 256
 	saltsKept    = 1 << 16
 	statusJoined = 1
 	statusGone   = 2
@@ -88,10 +90,12 @@ func newSalt() []byte {
 	return b
 }
 
-// linkSet passes packets to the links of one end.
+// linkSet passes packets to the links of one end. Links of many tunnels may meet in one, so the link that an
+// address used last is asked first.
 type linkSet struct {
 	mu    sync.RWMutex
 	links []*link
+	near  map[netip.Addr]*link
 }
 
 func (u *linkSet) add(l *link) {
@@ -103,22 +107,30 @@ func (u *linkSet) add(l *link) {
 func (u *linkSet) remove(l *link) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	for i, x := range u.links {
-		if x == l {
-			u.links = append(append([]*link(nil), u.links[:i]...), u.links[i+1:]...)
-			return
-		}
-	}
+	u.links = slices.DeleteFunc(slices.Clone(u.links), func(x *link) bool { return x == l })
+	maps.DeleteFunc(u.near, func(_ netip.Addr, x *link) bool { return x == l })
 }
 
-func (u *linkSet) receive(b []byte) bool {
+func (u *linkSet) receive(b []byte, from netip.Addr) bool {
 	u.mu.RLock()
-	links := u.links
+	links, near := u.links, u.near[from]
 	u.mu.RUnlock()
+	if near != nil && near.Receive(b) {
+		return true
+	}
 	for _, l := range links {
-		if l.Receive(b) {
-			return true
+		if l == near || !l.Receive(b) {
+			continue
 		}
+		u.mu.Lock()
+		if u.near == nil {
+			u.near = map[netip.Addr]*link{}
+		}
+		if slices.Contains(u.links, l) {
+			u.near[from] = l
+		}
+		u.mu.Unlock()
+		return true
 	}
 	return false
 }
@@ -150,8 +162,8 @@ type dialler struct {
 func newDialler(secret string, hop int, open func(taker) (wires, error)) (*dialler, error) {
 	d := &dialler{secret: secret, hop: hop}
 	var err error
-	d.own, err = open(func(b []byte, _ netip.AddrPort) bool {
-		if d.links.receive(b) {
+	d.own, err = open(func(b []byte, from netip.AddrPort) bool {
+		if d.links.receive(b, from.Addr()) {
 			return true
 		}
 		d.mu.Lock()
@@ -229,28 +241,34 @@ func (d *dialler) answer(b []byte, tries []try, peer netip.Addr) (*newRoute, err
 	return nil, nil
 }
 
-// answerer answers greetings. A link counts only once the dialling end has used it, so a copied greeting
-// changes nothing.
-type answerer struct {
+// greeter is one tunnel that waits for greetings.
+type greeter struct {
 	secret string
 	hop    int
 	known  func(hello) bool
 	joined func(*linkSet, *newRoute, []byte)
-	own    wires
-	links  linkSet
+}
 
-	mu      sync.Mutex
-	pending []pendingRoute
-	salts   [2]map[string]struct{}
+// answerer answers greetings for the tunnels that share its wires. A link counts only once the dialling end has
+// used it, so a copied greeting changes nothing.
+type answerer struct {
+	own   wires
+	links linkSet
+
+	mu       sync.Mutex
+	greeters []*greeter
+	pending  []pendingRoute
+	salts    [2]map[string]struct{}
 }
 
 type pendingRoute struct {
 	newRoute
+	by *greeter
 	at time.Time
 }
 
-func newAnswerer(secret string, hop int, open func(taker) (wires, error), known func(hello) bool, joined func(*linkSet, *newRoute, []byte)) (*answerer, error) {
-	u := &answerer{secret: secret, hop: hop, known: known, joined: joined, salts: [2]map[string]struct{}{{}, {}}}
+func newAnswerer(open func(taker) (wires, error)) (*answerer, error) {
+	u := &answerer{salts: [2]map[string]struct{}{{}, {}}}
 	ready := make(chan struct{})
 	var err error
 	u.own, err = open(func(b []byte, from netip.AddrPort) bool {
@@ -261,29 +279,51 @@ func newAnswerer(secret string, hop int, open func(taker) (wires, error), known 
 	return u, err
 }
 
-func (u *answerer) take(b []byte, from netip.AddrPort) bool {
-	if u.links.receive(b) {
-		return true
-	}
-	if r := u.promote(b); r != nil {
-		u.joined(&u.links, r, b)
-		return true
-	}
-	salt, plain, ok := openGreeting(u.secret, b, nil, "dalan hello")
-	if !ok || !u.fresh(salt) {
-		return false
-	}
-	u.reply(salt, plain, from)
-	return true
+func (u *answerer) enter(g *greeter) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.greeters = append(slices.Clone(u.greeters), g)
 }
 
-func (u *answerer) promote(b []byte) *newRoute {
+func (u *answerer) leave(g *greeter) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.greeters = slices.DeleteFunc(slices.Clone(u.greeters), func(x *greeter) bool { return x == g })
+	u.pending = slices.DeleteFunc(u.pending, func(p pendingRoute) bool { return p.by == g })
+}
+
+func (u *answerer) take(b []byte, from netip.AddrPort) bool {
+	if u.links.receive(b, from.Addr()) {
+		return true
+	}
+	if p := u.promote(b); p != nil {
+		p.by.joined(&u.links, &p.newRoute, b)
+		return true
+	}
+	u.mu.Lock()
+	greeters := u.greeters
+	u.mu.Unlock()
+	for _, g := range greeters {
+		salt, plain, ok := openGreeting(g.secret, b, nil, "dalan hello")
+		if !ok {
+			continue
+		}
+		if !u.fresh(salt) {
+			return false
+		}
+		u.reply(g, salt, plain, from)
+		return true
+	}
+	return false
+}
+
+func (u *answerer) promote(b []byte) *pendingRoute {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	for i, p := range u.pending {
 		if _, _, ok := p.keys.unpack(b); ok {
 			u.pending = append(u.pending[:i:i], u.pending[i+1:]...)
-			return &p.newRoute
+			return &p
 		}
 	}
 	return nil
@@ -306,7 +346,7 @@ func (u *answerer) fresh(salt []byte) bool {
 	return true
 }
 
-func (u *answerer) reply(theirs, plain []byte, from netip.AddrPort) {
+func (u *answerer) reply(g *greeter, theirs, plain []byte, from netip.AddrPort) {
 	if len(plain) < 32+helloSize {
 		return
 	}
@@ -317,22 +357,22 @@ func (u *answerer) reply(theirs, plain []byte, from netip.AddrPort) {
 		return
 	}
 	salt := newSalt()
-	keys, ok := sessionKeys(u.secret, key, plain[:32], append(bytes.Clone(theirs), salt...), false)
+	keys, ok := sessionKeys(g.secret, key, plain[:32], append(bytes.Clone(theirs), salt...), false)
 	if !ok {
 		return
 	}
 	status := byte(statusGone)
-	if u.known(h) {
+	if g.known(h) {
 		status = statusJoined
-		r := newRoute{h: h, keys: keys, send: u.own.route(from.Addr().Unmap(), open, u.hop)}
+		r := newRoute{h: h, keys: keys, send: u.own.route(from.Addr().Unmap(), open, g.hop)}
 		u.mu.Lock()
 		now := time.Now()
 		for len(u.pending) > 0 && (len(u.pending) >= maxPending || now.Sub(u.pending[0].at) > pendingFor) {
 			u.pending = u.pending[1:]
 		}
-		u.pending = append(u.pending, pendingRoute{r, now})
+		u.pending = append(u.pending, pendingRoute{r, g, now})
 		u.mu.Unlock()
 	}
 	answer := append(append(key.PublicKey().Bytes(), status), u.own.open().bytes()...)
-	u.own.sendAny(sealGreeting(u.secret, salt, theirs, "dalan answer", answer), from)
+	u.own.sendAny(sealGreeting(g.secret, salt, theirs, "dalan answer", answer), from)
 }

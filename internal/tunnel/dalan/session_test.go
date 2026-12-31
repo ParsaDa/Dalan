@@ -63,8 +63,8 @@ func (p *pair) join(t *testing.T) wire {
 	t.Helper()
 	a, b := tcpPair(t)
 	p.next++
-	p.entry.Attach(p.next, a)
-	p.exit.Attach(p.next, b)
+	p.entry.Attach(p.next, rankHTTPS, a)
+	p.exit.Attach(p.next, rankHTTPS, b)
 	return a
 }
 
@@ -273,8 +273,8 @@ func TestOnePathStaysFreeOfDownloads(t *testing.T) {
 	sent := make([]atomic.Int64, 3)
 	for i := range sent {
 		a, b := tcpPair(t)
-		p.entry.Attach(uint32(i+1), counted{a, &sent[i]})
-		p.exit.Attach(uint32(i+1), b)
+		p.entry.Attach(uint32(i+1), rankHTTPS, counted{a, &sent[i]})
+		p.exit.Attach(uint32(i+1), rankHTTPS, b)
 	}
 	const size = 32 << 20
 	roundTrip(t, p, noise(size), nil)
@@ -387,11 +387,11 @@ func TestDataLeavesACrawlingPathBeforeItIsLetGo(t *testing.T) {
 	slow := new(atomic.Bool)
 	for id := uint32(1); id <= 4; id++ {
 		a, b := tcpPair(t)
-		p.entry.Attach(id, a)
+		p.entry.Attach(id, rankHTTPS, a)
 		if id == 2 {
-			p.exit.Attach(id, newCrawling(b, slow))
+			p.exit.Attach(id, rankHTTPS, newCrawling(b, slow))
 		} else {
-			p.exit.Attach(id, b)
+			p.exit.Attach(id, rankHTTPS, b)
 		}
 	}
 	roundTrip(t, p, noise(8<<20), nil)

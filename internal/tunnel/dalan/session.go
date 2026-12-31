@@ -153,8 +153,8 @@ func (s *Session) Close() {
 }
 
 // Attach gives the session one more connection to use. The path's gone channel closes when it is lost.
-func (s *Session) Attach(id uint32, conn io.ReadWriteCloser) *path {
-	p := newPath(id, rankHTTPS)
+func (s *Session) Attach(id uint32, rank int, conn io.ReadWriteCloser) *path {
+	p := newPath(id, rank)
 	p.conn = conn
 	if s.attach(p) {
 		go s.send(p)
@@ -305,7 +305,7 @@ func (s *Session) send(p *path) {
 // pingRecord tells the other end over which rank this one sends, what limit it follows and whether path p may pass it.
 func (s *Session) pingRecord(p *path, size int) []byte {
 	b := append(record(recPing, size), make([]byte, size)...)
-	b[recHead] = byte(s.level)
+	b[recHead] = wireRanks[s.level]
 	binary.BigEndian.PutUint32(b[recHead+1:], uint32(s.limitKB()))
 	if s.learner.probe == p {
 		b[recHead+5] = 1
@@ -317,7 +317,7 @@ func (s *Session) pingRecord(p *path, size int) []byte {
 
 // troubled notes a connection that broke or fell silent, which a filter does after so many bytes.
 func (s *Session) troubled(p *path, now time.Time) {
-	if s.smart && s.dials && p.rank == rankHTTPS && !p.worn && !p.retired {
+	if s.smart && s.dials && p.link == nil && !p.worn && !p.retired {
 		s.learner.trouble(p.done, p.opened, now)
 	}
 }
@@ -553,8 +553,8 @@ func (s *Session) handle(p *path, kind byte, b []byte) (after func(), ok bool) {
 		// Pings take different paths, so one that comes late says what is no longer true.
 		if n := binary.BigEndian.Uint32(b[6:]); int32(n-s.peerPings) > 0 {
 			s.peerPings = n
-			if b[0] <= ranks {
-				s.peerLevel = int(b[0])
+			if level := slices.Index(wireRanks[:], b[0]); level >= 0 {
+				s.peerLevel = level
 				s.moved(false, s.peerLevel)
 			}
 			if !s.dials {

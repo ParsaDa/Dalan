@@ -69,12 +69,12 @@ func TestGreeting(t *testing.T) {
 	defer cancel()
 	first := freeRange(t, 16)
 	var joined atomic.Int32
-	u, err := newAnswerer(testSecret, 4, func(take taker) (wires, error) { return openPorts(ctx, "127.0.0.1", first, 16, take) }, func(h hello) bool { return h.First },
-		func(*linkSet, *newRoute, []byte) { joined.Add(1) })
+	u, err := newAnswerer(func(take taker) (wires, error) { return openPorts(ctx, "127.0.0.1", first, 16, take) })
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer u.own.Close()
+	u.enter(&greeter{testSecret, 4, func(h hello) bool { return h.First }, func(*linkSet, *newRoute, []byte) { joined.Add(1) }})
 	d, err := newDialler(testSecret, 4, func(take taker) (wires, error) {
 		return openPorts(ctx, "", freeRange(t, 64), 64, take)
 	})

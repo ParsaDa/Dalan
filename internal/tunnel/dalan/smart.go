@@ -167,14 +167,14 @@ func (s *Session) behind(p *path, now time.Time) bool {
 // fill stops a path short of the limit, because replacing it takes a while. A probe may go on.
 func (s *Session) fill(p *path) {
 	limit := s.limitKB() << 10
-	if s.smart && limit > 0 && !p.full && !p.freed && p.rank == rankHTTPS {
+	if s.smart && limit > 0 && !p.full && !p.freed && p.link == nil {
 		p.full = p.bytes > int64(float64(limit)*stopAt)
 	}
 }
 
 // unfill lets full paths go on when no other has come for a while: slow is better than nothing.
 func (s *Session) unfill() {
-	if s.level != rankHTTPS || s.choices() > 0 {
+	if s.level > rankBackup || s.choices() > 0 {
 		s.stuck = 0
 		return
 	}
@@ -188,7 +188,7 @@ func (s *Session) unfill() {
 
 // wear marks a path as past its limit or left behind. The dialling end replaces it, so the other one tells it.
 func (s *Session) wear(p *path, bytes int64, now time.Time) {
-	if p.worn || p.retired || p.rank != rankHTTPS {
+	if p.worn || p.retired || p.link != nil {
 		return
 	}
 	// Far from a known limit it is rather the line that is slow, and a new connection would not help.

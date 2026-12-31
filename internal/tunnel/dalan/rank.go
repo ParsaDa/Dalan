@@ -4,11 +4,15 @@ import "time"
 
 // The ways through, best first. New data goes to the best rank that has a path passing data.
 const (
-	rankHTTPS = iota
+	rankHTTPS  = iota
+	rankBackup // HTTPS on the backup port
 	rankUDP
 	rankPing
 	ranks
 )
+
+// wireRanks are the ranks as pings name them: the numbers of a version without a backup port, and a new one.
+var wireRanks = [ranks + 1]byte{rankHTTPS: 0, rankBackup: 4, rankUDP: 1, rankPing: 2, ranks: 3}
 
 const (
 	testSize     = 1200

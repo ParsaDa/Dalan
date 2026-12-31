@@ -23,7 +23,6 @@ import (
 )
 
 const (
-	handshakeWait = 10 * time.Second
 	exporterLabel = "EXPORTER-dalan-tunnel"
 	cookieName    = "sid"
 	proofHeader   = "X-Request-Id"
@@ -167,38 +166,36 @@ func joinHTTPS(ctx context.Context, raw net.Conn, domain, secret string, h hello
 	return buffered{c, r}, nil
 }
 
-// readHello returns the hello of a request that proves it knows the secret.
-func readHello(r *http.Request, secret string) (h hello, exported []byte, ok bool) {
+// readToken returns the hello of a request with the proof beside it, which find checks.
+func readToken(r *http.Request) (msg, mac, exported []byte, ok bool) {
 	cookie, err := r.Cookie(cookieName)
 	if err != nil || r.TLS == nil {
-		return h, nil, false
+		return nil, nil, nil, false
 	}
 	token, err := base64.RawURLEncoding.DecodeString(cookie.Value)
 	if err != nil || len(token) != helloSize+sha256.Size {
-		return h, nil, false
+		return nil, nil, nil, false
 	}
-	if exported, err = r.TLS.ExportKeyingMaterial(exporterLabel, nil, 32); err != nil {
-		return h, nil, false
-	}
-	msg := token[:helloSize]
-	if !hmac.Equal(token[helloSize:], proof(secret, exported, "dialer", msg)) {
-		return h, nil, false
-	}
-	return readHelloBytes(msg), exported, true
+	exported, err = r.TLS.ExportKeyingMaterial(exporterLabel, nil, 32)
+	return token[:helloSize], token[helloSize:], exported, err == nil
 }
 
-// newHTTPSServer answers visitors with a site and the other end of the tunnel with a path. join returns nil
-// when it does not know the session.
-func newHTTPSServer(secret string, tlsConfig *stdtls.Config, join func(hello) func(net.Conn)) *http.Server {
+// newHTTPSServer answers visitors with a site and the other end of a tunnel with a path. find gives the tunnel
+// whose secret a proof was made with, nil when there is none.
+func newHTTPSServer(tlsConfig *stdtls.Config, find func(msg, mac, exported []byte) *httpsGuest) *http.Server {
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		h, exported, ok := readHello(r, secret)
+		var guest *httpsGuest
+		msg, mac, exported, ok := readToken(r)
+		if ok {
+			guest = find(msg, mac, exported)
+		}
 		hijacker, canHijack := w.(http.Hijacker)
-		if !ok || !canHijack {
+		if guest == nil || !canHijack {
 			serveSite(w, r)
 			return
 		}
-		answer := base64.RawURLEncoding.EncodeToString(proof(secret, exported, "listener", h.bytes()))
-		attach := join(h)
+		answer := base64.RawURLEncoding.EncodeToString(proof(guest.secret, exported, "listener", msg))
+		attach := guest.join(readHelloBytes(msg))
 		if attach == nil {
 			w.Header().Set(proofHeader, answer)
 			w.WriteHeader(http.StatusGone)

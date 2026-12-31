@@ -60,12 +60,12 @@ func (t *tunnel) acceptUsers(l net.Listener, forward uint16) {
 			continue
 		}
 		go func() {
-			s := t.session(targetWait)
+			s, index := t.route(forward)
 			if s == nil {
 				_ = conn.Close()
 				return
 			}
-			st, err := s.Open(forward)
+			st, err := s.Open(index)
 			if err != nil {
 				_ = conn.Close()
 				return
@@ -136,8 +136,14 @@ func (t *tunnel) acceptPackets(pc net.PacketConn, forward uint16) {
 			}
 			continue
 		}
-		f := t.flows
-		key := strconv.Itoa(int(forward)) + " " + from.String()
+		by, index := t, forward
+		if t.down() {
+			if other, i := t.backup(forward); other != nil {
+				by, index = other, i
+			}
+		}
+		f := by.flows
+		key := t.name + " " + strconv.Itoa(int(forward)) + " " + from.String()
 		f.mu.Lock()
 		fl := f.byIP[key]
 		if fl == nil {
@@ -147,8 +153,8 @@ func (t *tunnel) acceptPackets(pc net.PacketConn, forward uint16) {
 		}
 		fl.last = time.Now()
 		f.mu.Unlock()
-		if s := t.session(0); s != nil {
-			s.SendDatagram(fl.id, forward, b[:n])
+		if s := by.session(0); s != nil {
+			s.SendDatagram(fl.id, index, b[:n])
 		}
 	}
 }
