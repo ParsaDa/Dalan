@@ -30,6 +30,14 @@ Design documents live in the claude.ai Project "VPN and Networking": `design/202
 
 ## State of the repository
 
+**0.8.3** is the version in the making; its list is in `dalan/RELEASE_NOTES_0.8.3.md`. What a maintainer needs beyond that:
+
+- One `x-ui dalan` process runs every Dalan tunnel of a server (`Hub`), so tunnels share ports. A tunnel's secret tells it apart at the door. An older node refuses settings it does not know (`checkOptions`), so the panel must not add any on its own.
+- The ways and their order are `ranks` in `internal/tunnel/dalan/`. The CDN way has its own encryption because the CDN opens the TLS. It was tried with a simulated CDN only.
+- Backup tunnels: a job every 5 s swaps the relay of a tunnel that is down (`StandIn`); routing does not change.
+- The Tunnels page: `frontend/src/pages/tunnels/TunnelsPage.tsx` is the shell with the tabs, `FlowView` the picture, `DalanHall` the arches. The arches breathe while a node is online and are not tied to speed, at the owner's word. A reverse tag is a VLESS client, so its changes go through the clients and Xray endpoints (`useReverse.ts`).
+- Files: `System > Files`, `internal/files/`, explained in `docs/architecture.md` 5.7.4. Large transfers have their own deadlines and give up the database lock. The MCP `call_api` tool may not use the file routes.
+
 **0.8.2** came before it; its list is in `dalan/RELEASE_NOTES_0.8.2.md`. What a maintainer needs beyond that:
 
 - Dalan Tunnel: `internal/tunnel/dalan/`, design in `docs/superpowers/specs/2026-12-29-dalan-tunnel-design.md`. It runs as a child process, `x-ui dalan <file>`, so there is nothing to install. Smart is off by default at the owner's word. A connection found crawling hands what it holds to the others at once, at the end that found it: the word to let it go crawls along on that same connection.
