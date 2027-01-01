@@ -263,6 +263,7 @@ func TestACTunnelIsRefusedOnAServerThatCannotRunIt(t *testing.T) {
 }
 
 func TestTunnelsOfEveryEngineTakeAnyReadableName(t *testing.T) {
+	ctunnelProbe(t, nil)
 	for _, name := range []string{"Germany 2 (Hetzner)", "آلمان یک", "a-long-name-that-the-old-limit-refused-1"} {
 		for engine, transport := range map[string]string{
 			model.TunnelEngineDalan: "auto", model.TunnelEngineCTunnel: "wss", model.TunnelEngineBackpack: "tcpmux", model.TunnelEngineRakhsh: "wss",

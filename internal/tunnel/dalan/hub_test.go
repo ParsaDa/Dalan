@@ -40,7 +40,8 @@ func answerAt(addr string) string {
 		return ""
 	}
 	defer c.Close()
-	_ = c.SetDeadline(time.Now().Add(15 * time.Second))
+	// A user who came as the tunnel broke is held until it returns, so the next try must still fit in the wait.
+	_ = c.SetDeadline(time.Now().Add(downAfter + 2*time.Second))
 	b, _ := io.ReadAll(c)
 	return string(b)
 }

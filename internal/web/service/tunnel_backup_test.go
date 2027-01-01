@@ -130,6 +130,7 @@ func TestUsersOfADownNodeAreRoutedOverItsBackupsInOrderAndComeBack(t *testing.T)
 func TestBackupsHaveToBeOtherDalanTunnelsOfThisServer(t *testing.T) {
 	svc, ids, _ := threeNodes(t)
 	fakeForwarder(t, model.TunnelEngineCarrier, true)
+	carrierCanRun(t)
 	other, err := svc.CreatePortal(carrierPortalSpec("gre1"), nil)
 	if err != nil {
 		t.Fatal(err)
