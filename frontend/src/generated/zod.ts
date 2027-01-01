@@ -1056,13 +1056,27 @@ export const DNSResolverSchema = z.object({
 export type DNSResolver = z.infer<typeof DNSResolverSchema>;
 
 export const DNSScanStateSchema = z.object({
+  alive: z.number().int(),
+  best: z.array(z.lazy(() => DNSResolverSchema)),
+  cells: z.string(),
   chosen: z.number().int(),
   done: z.number().int(),
   error: z.string(),
   finishing: z.boolean(),
   found: z.number().int(),
+  measured: z.number().int(),
+  pace: z.string(),
+  paceRate: z.number().int(),
+  paused: z.boolean(),
+  percent: z.number(),
+  rate: z.number().int(),
+  repeats: z.number().int(),
   running: z.boolean(),
+  secondsLeft: z.number().int(),
+  stopped: z.boolean(),
+  toMeasure: z.number().int(),
   total: z.number().int(),
+  tried: z.number().int(),
   tunnelId: z.number().int(),
 });
 export type DNSScanState = z.infer<typeof DNSScanStateSchema>;

@@ -101,7 +101,7 @@ export function useDnsScan(id: number) {
     if (msg.obj) qc.setQueryData(SCAN, msg.obj);
   };
   const start = useMutation({
-    mutationFn: (list: string) => send<DNSScanState>(`${BASE}/scan/${id}`, { list }),
+    mutationFn: (list: File) => send<DNSScanState>(`${BASE}/scan?id=${id}`, list),
     onSuccess: keep,
   });
   const finish = useMutation({

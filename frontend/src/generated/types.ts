@@ -966,13 +966,27 @@ export interface DNSResolver {
 }
 
 export interface DNSScanState {
+  alive: number;
+  best: DNSResolver[];
+  cells: string;
   chosen: number;
   done: number;
   error: string;
   finishing: boolean;
   found: number;
+  measured: number;
+  pace: string;
+  paceRate: number;
+  paused: boolean;
+  percent: number;
+  rate: number;
+  repeats: number;
   running: boolean;
+  secondsLeft: number;
+  stopped: boolean;
+  toMeasure: number;
   total: number;
+  tried: number;
   tunnelId: number;
 }
 

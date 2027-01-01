@@ -148,16 +148,25 @@ func checkProbe(secret, nonce string, size int, rr []dns.RR) error {
 	return errNotOurs
 }
 
+// newProbe makes the question for a probe, and the nonce that its answer is checked with.
+func newProbe(secret, domain string, rrType uint16, size int) (m *dns.Msg, nonce string, err error) {
+	name, err := probeQuestion(secret, domain, size)
+	if err != nil {
+		return nil, "", err
+	}
+	nonce, _, _ = strings.Cut(strings.TrimPrefix(name, probePrefix), ".")
+	m = new(dns.Msg)
+	m.SetQuestion(name, rrType)
+	m.SetEdns0(1232, false)
+	return m, nonce, nil
+}
+
 // ask sends one probe through a resolver and says how long the right answer took.
 func ask(ctx context.Context, resolver, secret, domain string, rrType uint16, size int) (time.Duration, error) {
-	name, err := probeQuestion(secret, domain, size)
+	m, nonce, err := newProbe(secret, domain, rrType, size)
 	if err != nil {
 		return 0, err
 	}
-	nonce, _, _ := strings.Cut(strings.TrimPrefix(name, probePrefix), ".")
-	m := new(dns.Msg)
-	m.SetQuestion(name, rrType)
-	m.SetEdns0(1232, false)
 	c := dns.Client{Net: "udp", UDPSize: 4096, Timeout: probeTimeout}
 	r, rtt, err := c.ExchangeContext(ctx, m, resolver)
 	if err != nil {

@@ -171,7 +171,7 @@ enough for messages and light pages, and carries no UDP: calls and games do not 
    Xray takes such a change within half a minute.
 
 **Resolvers.** Dalan tests a built-in list of about 1,260 from the entry server and uses the best 32. Under **Scan a list** you
-can upload your own file (lines, CSV, JSON or networks such as `10.0.0.0/24`, up to 100,000 addresses, about 50 a second).
+can upload your own file (lines, CSV, JSON or networks such as `10.0.0.0/24`, any number of addresses, 1,000 a second).
 Every address has to prove that it reaches your server abroad; the best 64 are then kept, in place of those of the last scan.
 **Use only my own** leaves the built-in list out.
 

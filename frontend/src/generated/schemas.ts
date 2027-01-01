@@ -4149,8 +4149,25 @@ export const SCHEMAS: Record<string, unknown> = {
     "type": "object"
   },
   "DNSScanState": {
-    "description": "DNSScanState is how far the scan of a list of resolvers is.",
+    "description": "DNSScanState is how far the scan of a list of resolvers is, or how the last one ended.",
     "properties": {
+      "alive": {
+        "description": "Alive answered anything, Tried of them were asked for the exit in every way, Found reached it.",
+        "example": 140,
+        "format": "int64",
+        "type": "integer"
+      },
+      "best": {
+        "items": {
+          "$ref": "#/components/schemas/DNSResolver"
+        },
+        "type": "array"
+      },
+      "cells": {
+        "description": "Cells is a map of the list, a digit for each part: 0 waits, 1 silent, 2 answers, 3 reaches the exit, 4 chosen.",
+        "example": "32110000",
+        "type": "string"
+      },
       "chosen": {
         "description": "Chosen is how many of them the tunnel took at the end.",
         "example": 0,
@@ -4158,6 +4175,7 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "done": {
         "example": 1200,
+        "format": "int64",
         "type": "integer"
       },
       "error": {
@@ -4170,14 +4188,63 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "found": {
         "example": 37,
+        "format": "int64",
+        "type": "integer"
+      },
+      "measured": {
+        "example": 0,
+        "type": "integer"
+      },
+      "pace": {
+        "example": "normal",
+        "type": "string"
+      },
+      "paceRate": {
+        "description": "PaceRate is the addresses a second it may ask, less than the choice when the firewall table is small.",
+        "example": 1000,
+        "type": "integer"
+      },
+      "paused": {
+        "example": false,
+        "type": "boolean"
+      },
+      "percent": {
+        "example": 19.2,
+        "type": "number"
+      },
+      "rate": {
+        "example": 980,
+        "type": "integer"
+      },
+      "repeats": {
+        "example": 12,
+        "format": "int64",
         "type": "integer"
       },
       "running": {
         "example": true,
         "type": "boolean"
       },
+      "secondsLeft": {
+        "example": 21,
+        "type": "integer"
+      },
+      "stopped": {
+        "example": false,
+        "type": "boolean"
+      },
+      "toMeasure": {
+        "example": 0,
+        "type": "integer"
+      },
       "total": {
         "example": 5000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "tried": {
+        "example": 131,
+        "format": "int64",
         "type": "integer"
       },
       "tunnelId": {
@@ -4186,13 +4253,27 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "alive",
+      "best",
+      "cells",
       "chosen",
       "done",
       "error",
       "finishing",
       "found",
+      "measured",
+      "pace",
+      "paceRate",
+      "paused",
+      "percent",
+      "rate",
+      "repeats",
       "running",
+      "secondsLeft",
+      "stopped",
+      "toMeasure",
       "total",
+      "tried",
       "tunnelId"
     ],
     "type": "object"

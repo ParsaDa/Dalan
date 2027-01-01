@@ -1138,13 +1138,37 @@ export const EXAMPLES: Record<string, unknown> = {
     "state": "main"
   },
   "DNSScanState": {
+    "alive": 140,
+    "best": [
+      {
+        "addr": "178.22.122.100:53",
+        "answer": 1000,
+        "delayMs": 42,
+        "lossPct": 0,
+        "own": false,
+        "record": "txt",
+        "state": "main"
+      }
+    ],
+    "cells": "32110000",
     "chosen": 0,
     "done": 1200,
     "error": "",
     "finishing": false,
     "found": 37,
+    "measured": 0,
+    "pace": "normal",
+    "paceRate": 1000,
+    "paused": false,
+    "percent": 19.2,
+    "rate": 980,
+    "repeats": 12,
     "running": true,
+    "secondsLeft": 21,
+    "stopped": false,
+    "toMeasure": 0,
     "total": 5000,
+    "tried": 131,
     "tunnelId": 7
   },
   "DNSServer": {

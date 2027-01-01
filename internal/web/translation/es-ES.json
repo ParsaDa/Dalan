@@ -5142,8 +5142,7 @@
       "measuring": "Comparing the {found} that answered…",
       "done": "Scan finished: {n} tested, {found} answered, the best {chosen} chosen.",
       "inUse": "From your last scan: {n}",
-      "clear": "Remove them",
-      "tooBig": "The file is larger than 8 MB."
+      "clear": "Remove them"
     },
     "domain": {
       "title": "Domain",

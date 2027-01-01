@@ -85,10 +85,24 @@ beforeEach(() => {
   scan = {
     tunnelId: 0,
     running: false,
+    paused: false,
+    pace: 'normal',
+    paceRate: 1000,
     finishing: false,
     done: 0,
     total: 0,
+    repeats: 0,
+    alive: 0,
+    tried: 0,
     found: 0,
+    measured: 0,
+    toMeasure: 0,
+    rate: 0,
+    percent: 0,
+    secondsLeft: 0,
+    cells: '',
+    best: [],
+    stopped: false,
     chosen: 0,
     error: '',
   };
@@ -106,7 +120,7 @@ beforeEach(() => {
   });
   vi.spyOn(HttpUtil, 'post').mockImplementation(async (url, data) => {
     if (url.startsWith(DNS)) posts.push({ url, data });
-    if (url === `${DNS}/scan/7`) {
+    if (url === `${DNS}/scan?id=7`) {
       scan = { ...scan, tunnelId: 7, running: true, done: 1, total: 3, found: 1 };
       return new Msg(true, '', scan);
     }
@@ -135,12 +149,12 @@ const open = () =>
 describe('Master DNS page', () => {
   it('scans the resolvers of an uploaded file and says which the tunnel took', async () => {
     open();
-    const list = '192.0.2.1\n192.0.2.2\n192.0.2.3\n';
+    const list = new File(['192.0.2.1\n192.0.2.2\n192.0.2.3\n'], 'resolvers.txt');
     fireEvent.change(await screen.findByLabelText('Upload a file', { selector: 'input' }), {
-      target: { files: [new File([list], 'resolvers.txt', { type: 'text/plain' })] },
+      target: { files: [list] },
     });
     expect(await screen.findByText('1 of 3 tested, 1 reach the server abroad')).toBeTruthy();
-    expect(posts).toEqual([{ url: `${DNS}/scan/7`, data: { list } }]);
+    expect(posts).toEqual([{ url: `${DNS}/scan?id=7`, data: list }]);
 
     scan = { ...scan, running: false, done: 3, found: 2, chosen: 2 };
     tunnels = [

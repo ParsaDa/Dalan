@@ -241,8 +241,6 @@ function Engines({ tunnel }: { tunnel: DNSTunnel }) {
   );
 }
 
-const MAX_FILE = 8 << 20;
-
 // Reads a list from a file, has every resolver in it tested and shows which the tunnel took.
 function Scanner({ tunnel, busy, clear }: { tunnel: DNSTunnel; busy: boolean; clear: () => void }) {
   const { t } = useTranslation();
@@ -256,12 +254,8 @@ function Scanner({ tunnel, busy, clear }: { tunnel: DNSTunnel; busy: boolean; cl
 
   async function scan(picked: File | undefined) {
     if (!picked) return;
-    if (picked.size > MAX_FILE) {
-      toast(t('masterDns.scan.tooBig'), 'bad');
-      return;
-    }
     try {
-      await start.mutateAsync(await picked.text());
+      await start.mutateAsync(picked);
     } catch (e) {
       toast((e as Error).message, 'bad');
     }

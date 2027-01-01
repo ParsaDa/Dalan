@@ -4175,8 +4175,25 @@
         "type": "object"
       },
       "DNSScanState": {
-        "description": "DNSScanState is how far the scan of a list of resolvers is.",
+        "description": "DNSScanState is how far the scan of a list of resolvers is, or how the last one ended.",
         "properties": {
+          "alive": {
+            "description": "Alive answered anything, Tried of them were asked for the exit in every way, Found reached it.",
+            "example": 140,
+            "format": "int64",
+            "type": "integer"
+          },
+          "best": {
+            "items": {
+              "$ref": "#/components/schemas/DNSResolver"
+            },
+            "type": "array"
+          },
+          "cells": {
+            "description": "Cells is a map of the list, a digit for each part: 0 waits, 1 silent, 2 answers, 3 reaches the exit, 4 chosen.",
+            "example": "32110000",
+            "type": "string"
+          },
           "chosen": {
             "description": "Chosen is how many of them the tunnel took at the end.",
             "example": 0,
@@ -4184,6 +4201,7 @@
           },
           "done": {
             "example": 1200,
+            "format": "int64",
             "type": "integer"
           },
           "error": {
@@ -4196,14 +4214,63 @@
           },
           "found": {
             "example": 37,
+            "format": "int64",
+            "type": "integer"
+          },
+          "measured": {
+            "example": 0,
+            "type": "integer"
+          },
+          "pace": {
+            "example": "normal",
+            "type": "string"
+          },
+          "paceRate": {
+            "description": "PaceRate is the addresses a second it may ask, less than the choice when the firewall table is small.",
+            "example": 1000,
+            "type": "integer"
+          },
+          "paused": {
+            "example": false,
+            "type": "boolean"
+          },
+          "percent": {
+            "example": 19.2,
+            "type": "number"
+          },
+          "rate": {
+            "example": 980,
+            "type": "integer"
+          },
+          "repeats": {
+            "example": 12,
+            "format": "int64",
             "type": "integer"
           },
           "running": {
             "example": true,
             "type": "boolean"
           },
+          "secondsLeft": {
+            "example": 21,
+            "type": "integer"
+          },
+          "stopped": {
+            "example": false,
+            "type": "boolean"
+          },
+          "toMeasure": {
+            "example": 0,
+            "type": "integer"
+          },
           "total": {
             "example": 5000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "tried": {
+            "example": 131,
+            "format": "int64",
             "type": "integer"
           },
           "tunnelId": {
@@ -4212,13 +4279,27 @@
           }
         },
         "required": [
+          "alive",
+          "best",
+          "cells",
           "chosen",
           "done",
           "error",
           "finishing",
           "found",
+          "measured",
+          "pace",
+          "paceRate",
+          "paused",
+          "percent",
+          "rate",
+          "repeats",
           "running",
+          "secondsLeft",
+          "stopped",
+          "toMeasure",
           "total",
+          "tried",
           "tunnelId"
         ],
         "type": "object"
@@ -26581,7 +26662,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "How far the scan of a list of resolvers is, or how the last one ended. found counts those that reach the server abroad; chosen is how many the tunnel took, error why it took none.",
+        "summary": "How far the scan of a list of resolvers is, or how the last one ended: percent, seconds left, addresses tested and found, the best so far and a map of the list (cells). chosen is how many the tunnel took, error why it took none.",
         "operationId": "get_panel_api_tunnels_dns_scan",
         "responses": {
           "200": {
@@ -26605,13 +26686,37 @@
                 "example": {
                   "success": true,
                   "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
                     "chosen": 0,
                     "done": 1200,
                     "error": "",
                     "finishing": false,
                     "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
                     "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
                     "total": 5000,
+                    "tried": 131,
                     "tunnelId": 7
                   }
                 }
@@ -26619,23 +26724,30 @@
             }
           }
         }
-      }
-    },
-    "/panel/api/tunnels/dns/scan/{id}": {
+      },
       "post": {
         "tags": [
           "Tunnels"
         ],
-        "summary": "Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. list is the text of a file in any form (lines, CSV, JSON, networks such as 10.0.0.0/24), up to 100000 addresses.",
-        "operationId": "post_panel_api_tunnels_dns_scan_id",
+        "summary": "Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. The body is the file itself, in any form (lines, CSV, JSON, networks such as 10.0.0.0/24) and of any length.",
+        "operationId": "post_panel_api_tunnels_dns_scan",
         "parameters": [
           {
             "name": "id",
-            "in": "path",
+            "in": "query",
             "required": true,
             "description": "Tunnel ID.",
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "name": "pace",
+            "in": "query",
+            "required": false,
+            "description": "careful (200 addresses a second), normal (1000, the default) or fast (3000). A small firewall table of the server lowers it.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -26645,9 +26757,6 @@
             "application/json": {
               "schema": {
                 "type": "object"
-              },
-              "example": {
-                "list": "178.22.122.100\n185.51.200.2"
               }
             }
           }
@@ -26674,13 +26783,119 @@
                 "example": {
                   "success": true,
                   "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
                     "chosen": 0,
                     "done": 1200,
                     "error": "",
                     "finishing": false,
                     "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
                     "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
                     "total": 5000,
+                    "tried": 131,
+                    "tunnelId": 7
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/dns/scan/pause": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Hold the running scan where it is, or let it go on.",
+        "operationId": "post_panel_api_tunnels_dns_scan_pause",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "paused": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DNSScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
+                    "chosen": 0,
+                    "done": 1200,
+                    "error": "",
+                    "finishing": false,
+                    "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
+                    "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
+                    "total": 5000,
+                    "tried": 131,
                     "tunnelId": 7
                   }
                 }
@@ -26719,13 +26934,106 @@
                 "example": {
                   "success": true,
                   "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
                     "chosen": 0,
                     "done": 1200,
                     "error": "",
                     "finishing": false,
                     "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
                     "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
                     "total": 5000,
+                    "tried": 131,
+                    "tunnelId": 7
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/dns/scan/stop": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Give the running scan up. The tunnel keeps the resolvers it had.",
+        "operationId": "post_panel_api_tunnels_dns_scan_stop",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DNSScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
+                    "chosen": 0,
+                    "done": 1200,
+                    "error": "",
+                    "finishing": false,
+                    "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
+                    "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
+                    "total": 5000,
+                    "tried": 131,
                     "tunnelId": 7
                   }
                 }
