@@ -110,6 +110,7 @@ func allModels() []any {
 		&model.ClientTrafficWindow{},
 		&model.ClientChangeLog{},
 		&model.InboundMoveJob{},
+		&model.FileShare{},
 		&model.InboundMoveCheckpoint{},
 		&model.InboundMoveParticipant{},
 		&model.InboundMoveParticipantAction{},

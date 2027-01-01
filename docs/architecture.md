@@ -458,6 +458,7 @@ All registered in `web.go` → `startTask()`. Each is a struct with a `Run()` me
 | `@every 1s`         | `check_xray_running_job`                                                                         | Restart Xray if it died (2 consecutive down checks)                                                              |
 | `@every 30s`        | (inline func in `startTask`)                                                                     | Debounced Xray restart — consumes the "need restart" flag (§5.1)                                                 |
 | `@every 30s`        | `tunnel_watch_job`                                                                               | Real request through each entry tunnel; publishes `tunnel.down` / `tunnel.up`; retries a waiting direct download |
+| `@every 5s`         | `tunnel_backup_job`                                                                              | Sends the users of a Dalan tunnel that is down over its backup, and back when it returns                         |
 | `@every 5s`         | `xray_traffic_job`                                                                               | Pull traffic stats from Xray (5s start delay)                                                                    |
 | `@every 5s`         | `node_heartbeat_job`                                                                             | Probe child nodes (online/offline)                                                                               |
 | `@every 5s`         | `node_traffic_sync_job`                                                                          | Pull + merge node traffic; push reconciliation                                                                   |
@@ -469,6 +470,7 @@ All registered in `web.go` → `startTask()`. Each is a struct with a `Run()` me
 | `@every 10m`        | `clear_logs_job` (`PruneXrayLogsJob`)                                                            | Truncate Xray access/error logs once either exceeds 64 MiB                                                       |
 | `@hourly`           | `warp_ip_job`, `periodic_traffic_reset_job("hourly")`                                            | WARP IP rotation; traffic resets                                                                                 |
 | `@daily`            | `clear_logs_job`, `periodic_traffic_reset_job("daily")`, `periodic_traffic_reset_job("monthly")` | IP-limit and Xray access/error log cleanup; daily resets and due monthly resets                                  |
+| `@daily`            | `clean_files_job`                                                                                | Trash of the file manager after 30 days; unfinished uploads                                                      |
 | `@weekly`           | `periodic_traffic_reset_job("weekly")`                                                           | Weekly traffic resets                                                                                            |
 | default `@every 1m` | `ldap_sync_job`                                                                                  | Only if LDAP enabled; schedule configurable                                                                      |
 | default `@daily`    | `stats_notify_job`                                                                               | Only if TG bot enabled; schedule configurable                                                                    |
@@ -548,6 +550,23 @@ Users upload through the tunnel, which forwards the inbound's port, and download
 (`xhttpSettings.downloadSettings`). Clients get it only after a TLS handshake passed on both ways;
 `ServerTunnel.Direct` holds the state and `tunnel_watch_job` tries again while it is not ready.
 
+### 5.7.4 Files
+
+`internal/files/` is the file manager of one server and knows nothing about the panel. `service/files.go` puts a
+`FileHost` in front of it: this server (`localFiles`) or a node over `runtime/remote_files.go`, which streams instead of
+buffering. Every handler of `controller/files.go` takes `server=direct|node:<id>` and calls that interface.
+
+- "My files" is `config.GetFilesFolder()` (`/srv/files`, or `XUI_FILES_FOLDER`). System folders are view only until
+  `POST /files/unlock` with the panel password, then open for 15 minutes in memory. The panel's own data never opens.
+- The systemd unit keeps `/etc`, `/usr` and the homes read-only, so a change there runs as `x-ui files-helper` in a
+  short unit started with `systemd-run`, and checks the same rules again.
+- An upload is parts of up to 4 MB under an id made from its plan, so the same file goes on where it stopped. Downloads
+  honour `Range`, skip gzip, set their own deadlines and give up the database lock (`ReleaseDatabaseWork`).
+- Work longer than a request becomes a job (`internal/files/jobs.go`), which the page polls.
+- Links are `model.FileShare` rows, kept by the panel that made them; the subscription server answers `/f/<token>`
+  (`sub/share.go`) and never the panel's address. A wrong, ended and stopped link give the same Not found. Moving a
+  file keeps its links, deleting it stops them. `clean_files_job` empties the 30-day trash daily.
+
 ### 5.8 Tunnel health monitor
 
 `internal/tunnelmonitor/` is an optional watchdog configured **only via env vars**
@@ -558,6 +577,16 @@ the tunnel; after N successive failures (default 3) it fires a recovery callback
 Xray restart.
 
 ---
+
+### 5.9 Master DNS
+
+- `internal/tunnel/dnstunnel/` runs as `x-ui dnstunnel <file>`, one process for all DNS tunnels of a server. The exit
+  shares one port 53 between its tunnels; the entry listens on the tunnel's relay port and spreads streams over the
+  engines that are up. `third_party/masterdns` and `third_party/vaydns` are the engines.
+- `pool.go` proves with signed probes that a resolver reaches the exit, and `scan.go` does the same for an uploaded list.
+- `service/tunnel_dns.go` keeps the entry's own settings (`ServerTunnel.DNS`), which change without asking the exit;
+  `tunnel_dns_setup.go` makes a tunnel with its records, `cloudflare.go` holds the token, `tunnel_dns_scan.go` the scan.
+- `tunnelroute/dns.go` puts its rules before all others; `dnsStandIns` moves inbounds to DNS while their usual tunnel is down.
 
 ## 6. Data model cheat-sheet
 
@@ -622,6 +651,7 @@ for AutoMigrate in `internal/database/db.go`.
 | **Email notifications**                                                           | `service/email/`                                                             | `internal/eventbus/` (consumers)                                                                    |
 | **CPU / memory alerts** not firing                                                | `job/check_cpu_usage.go`, `job/check_memory_usage.go`                        | `internal/eventbus/`, notifier settings in `service/setting.go`                                     |
 | Xray auto-restart on **dead tunnel**                                              | `internal/tunnelmonitor/`                                                    | `XUI_TUNNEL_HEALTH_*` in `internal/config/`                                                         |
+| **Files**: refused change, broken upload, dead download link                      | `internal/files/`, `service/files.go`, `service/file_share.go`               | `sub/share.go`, `runtime/remote_files.go`, `controller/files.go`                                    |
 | **WARP / Nord / PIA** outbound integration                                        | `service/integration/warp.go` / `nord.go` / `pia.go`                         | `internal/pia/`, `frontend/src/pages/xray/overrides/`                                               |
 | **MTProto** proxy issues                                                          | `internal/mtproto/manager.go`, `mtproto/process*.go`                         | `job/mtproto_job.go`                                                                                |
 | **DB migration** / new column                                                     | `internal/database/db.go` (AutoMigrate list), `migrate_data.go`              | `model/model.go`                                                                                    |

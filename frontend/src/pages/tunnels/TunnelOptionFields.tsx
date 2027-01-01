@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Collapse, Form, Input, InputNumber, Select, Space, Tag, Typography } from 'antd';
+import { Collapse, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography } from 'antd';
 
 import CertificatePicker from '@/components/cert/CertificatePicker';
 import { coversDomain } from '@/components/cert/certificates';
@@ -123,8 +123,9 @@ function CertificateFilesPicker() {
 
 export function OptionControl({
   option,
+  placeholder,
   ...control
-}: { option: TunnelOption } & ControlProps<never>) {
+}: { option: TunnelOption; placeholder?: string } & ControlProps<never>) {
   const { t } = useTranslation();
   switch (option.kind) {
     case 'bool':
@@ -183,19 +184,39 @@ export function OptionControl({
       );
     default:
       return (
-        <Input {...control} autoComplete="off" placeholder={t('pages.tunnels.optionDefault')} />
+        <Input
+          {...control}
+          autoComplete="off"
+          placeholder={placeholder ?? t('pages.tunnels.optionDefault')}
+        />
       );
   }
+}
+
+// A setting that is off until someone turns it on, stored as "on" or "off".
+function OnOff({ id, value, onChange }: ControlProps<string>) {
+  return (
+    <Switch
+      id={id}
+      checked={value === 'on'}
+      onChange={(checked) => onChange?.(checked ? 'on' : 'off')}
+    />
+  );
 }
 
 export function TunnelOptionField({
   option,
   required,
   filledByPanel,
+  label,
+  placeholder,
 }: {
   option: TunnelOption;
   required?: boolean;
   filledByPanel?: boolean;
+  // A name in plain words for a setting shown up front; the others go by the engine's own key.
+  label?: string;
+  placeholder?: string;
 }) {
   const { t, i18n } = useTranslation();
   const own = i18n.language.startsWith('fa') ? option.hintFa : option.hintEn;
@@ -204,16 +225,18 @@ export function TunnelOptionField({
     <Form.Item
       name={['options', option.key]}
       label={
-        <Space size={4}>
-          <Typography.Text code>{option.key}</Typography.Text>
-          {option.role !== 'both' && (
-            <Tag>
-              {option.role === 'portal'
-                ? t('pages.tunnels.rolePortal')
-                : t('pages.tunnels.roleBridge')}
-            </Tag>
-          )}
-        </Space>
+        label ?? (
+          <Space size={4}>
+            <Typography.Text code>{option.key}</Typography.Text>
+            {option.role !== 'both' && (
+              <Tag>
+                {option.role === 'portal'
+                  ? t('pages.tunnels.rolePortal')
+                  : t('pages.tunnels.roleBridge')}
+              </Tag>
+            )}
+          </Space>
+        )
       }
       extra={hint}
       rules={
@@ -222,7 +245,11 @@ export function TunnelOptionField({
           : undefined
       }
     >
-      <OptionControl option={option} />
+      {label && option.choices?.includes('on') ? (
+        <OnOff />
+      ) : (
+        <OptionControl option={option} placeholder={placeholder} />
+      )}
     </Form.Item>
   );
 }
@@ -240,9 +267,20 @@ interface Props {
   upFront?: string[];
   // A node is chosen, so the panel knows the dialling address and fills the pinned keys in when empty.
   pinnedFilledByPanel?: boolean;
+  // Shows only the settings up front, or all the others, for a form that keeps them apart.
+  part?: 'upFront' | 'rest';
   // Hides settings only the other end reads; BackPack's catalog is shown whole, so it passes none.
   forRole?: 'portal' | 'bridge';
 }
+
+// Settings shown up front go by a name in plain words.
+export const UP_FRONT_LABELS: Record<string, string> = {
+  domain: 'tunnels.dalan.domain',
+  backupPort: 'tunnels.dalan.backupPort',
+  cdn: 'tunnels.dalan.cdn',
+  bothWays: 'tunnels.dalan.bothWays',
+  smart: 'tunnels.dalan.smart',
+};
 
 const LISTENER_FILES = new Set([
   'cert_path',
@@ -263,6 +301,7 @@ export default function TunnelOptionFields({
   pinned = [],
   upFront = [],
   pinnedFilledByPanel,
+  part,
   forRole,
 }: Props) {
   const { t } = useTranslation();
@@ -270,15 +309,19 @@ export default function TunnelOptionFields({
   const listensHere = (mode === 'reverse') === (forRole !== 'bridge');
   const groups = new Map<string, TunnelOption[]>();
   const readable = optionsOfMethod(options, mode, method);
-  for (const option of readable) {
+  for (const option of part === 'upFront' ? [] : readable) {
     const otherRole = forRole !== undefined && option.role !== 'both' && option.role !== forRole;
     if (forRole === 'bridge' && !listensHere && LISTENER_FILES.has(option.key)) continue;
     if (otherRole || skip.includes(option.key) || pinned.includes(option.key)) continue;
     if (upFront.includes(option.key)) continue;
     groups.set(option.group, [...(groups.get(option.group) ?? []), option]);
   }
-  const pinnedOptions = readable.filter((option) => pinned.includes(option.key));
-  const upFrontOptions = readable.filter((option) => upFront.includes(option.key));
+  const pinnedOptions =
+    part === 'upFront' ? [] : readable.filter((option) => pinned.includes(option.key));
+  const upFrontOptions =
+    part === 'rest'
+      ? []
+      : upFront.flatMap((key) => readable.filter((option) => option.key === key));
   if (groups.size === 0 && pinnedOptions.length === 0 && upFrontOptions.length === 0) return null;
   return (
     <CatalogContext.Provider value={options}>
@@ -291,7 +334,11 @@ export default function TunnelOptionFields({
         />
       ))}
       {upFrontOptions.map((option) => (
-        <TunnelOptionField key={option.key} option={option} />
+        <TunnelOptionField
+          key={option.key}
+          option={option}
+          label={UP_FRONT_LABELS[option.key] && t(UP_FRONT_LABELS[option.key])}
+        />
       ))}
       {groups.size > 0 && (
         <Collapse

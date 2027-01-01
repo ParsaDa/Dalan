@@ -49,15 +49,15 @@ func TestDalanEndsOfAReverseTunnelFitTogether(t *testing.T) {
 	secret, status := strings.Repeat("ab", 32), filepath.Join(dir, "ir1.status")
 	ways := []string{"https", "udp", "ping"}
 	entry := dalan.Config{
-		Entry: true, Secret: secret, Listen: ":8443", Cert: "/certs/a.pem", Key: "/certs/a.key", Paths: ways, Status: status,
+		Name: "ir1", Entry: true, Secret: secret, Listen: ":8443", Domain: "tunnel.example.com", Cert: "/certs/a.pem", Key: "/certs/a.key", Paths: ways, Status: status,
 		UDPPorts: "28672-29695", PingMbit: 100,
-		Forwards: []dalan.Forward{{Listen: "127.0.0.1:63500"}, {Listen: "0.0.0.0:2222", UDP: true}},
+		Forwards: []dalan.Forward{{Listen: "127.0.0.1:63500", Target: "127.0.0.1:63500"}, {Listen: "0.0.0.0:2222", Target: "127.0.0.1:22", UDP: true}},
 	}
 	if got := renderedDalan(t, dalanTunnel(model.TunnelRolePortal, model.TunnelModeReverse), dir); !reflect.DeepEqual(got, entry) {
 		t.Fatalf("entry end\n got %+v\nwant %+v", got, entry)
 	}
 	exit := dalan.Config{
-		Secret: secret, Dial: "203.0.113.10:8443", Domain: "tunnel.example.com", Connections: 8, Paths: ways, Status: status,
+		Name: "ir1", Secret: secret, Dial: "203.0.113.10:8443", Domain: "tunnel.example.com", Connections: 8, Paths: ways, Status: status,
 		UDPPorts: "28672-29695", PingMbit: 100,
 		Forwards: []dalan.Forward{{Target: "127.0.0.1:63500"}, {Target: "127.0.0.1:22", UDP: true}},
 	}
@@ -137,11 +137,98 @@ func TestDalanSmartIsForHTTPSAndOnlyWhenAskedFor(t *testing.T) {
 	}
 }
 
-func TestDalanRefusesWhatCannotWork(t *testing.T) {
-	for key, value := range map[string]string{"domain": "https://a.example.com", "udpPorts": "20000-40000"} {
+func TestDalanBackupPortReachesBothEndsAndOnlyWithHTTPS(t *testing.T) {
+	for _, tc := range []struct{ transport, listen, dial string }{{"auto", ":2083", "203.0.113.10:2083"}, {"udp", "", ""}} {
 		tun := dalanTunnel(model.TunnelRolePortal, model.TunnelModeReverse)
-		tun.Options = map[string]any{key: value}
-		if err := Validate(tun); err == nil || !strings.Contains(err.Error(), map[string]string{"domain": "not a domain name", "udpPorts": "1 to 1024 ports"}[key]) {
+		tun.Transport, tun.Options = tc.transport, map[string]any{"backupPort": "2083"}
+		entry := renderedDalan(t, tun, "/tunnels")
+		tun.Role = model.TunnelRoleBridge
+		exit := renderedDalan(t, tun, "/tunnels")
+		if entry.BackupListen != tc.listen || exit.BackupDial != tc.dial || entry.BackupDial+exit.BackupListen != "" {
+			t.Errorf("%s: listens on %q, dials %q", tc.transport, entry.BackupListen, exit.BackupDial)
+		}
+	}
+}
+
+func TestDalanEndsThatDialEachOther(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		options      map[string]any
+		listen, dial string
+	}{
+		{"off", nil, "", ""},
+		{"the address is learned", map[string]any{"bothWays": "on"}, ":8443", ":8443"},
+		{"typed", map[string]any{"bothWays": "on", "backPort": "2083", "backAddress": "De1.example.com"}, ":2083", "de1.example.com:2083"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tun := dalanTunnel(model.TunnelRolePortal, model.TunnelModeReverse)
+			tun.Port, tun.Options = 8443, tc.options
+			entry := renderedDalan(t, tun, "/tunnels")
+			tun.Role = model.TunnelRoleBridge
+			exit := renderedDalan(t, tun, "/tunnels")
+			if entry.BackDial != tc.dial || exit.BackListen != tc.listen || entry.BackListen+exit.BackDial != "" {
+				t.Errorf("the entry dials %q and the exit listens on %q", entry.BackDial, exit.BackListen)
+			}
+			if got := (exit.Cert != "") != (tc.listen != ""); got {
+				t.Errorf("certificate of the exit: %q", exit.Cert)
+			}
+			if DalanBackPort(tun) != map[bool]int{true: 2083, false: map[bool]int{true: 8443}[tc.listen != ""]}[tc.listen == ":2083"] {
+				t.Errorf("the exit keeps port %d", DalanBackPort(tun))
+			}
+		})
+	}
+}
+
+func TestDalanCDNReachesBothEndsAndOnlyWithHTTPS(t *testing.T) {
+	for transport, want := range map[string]string{"auto": "t.example.com:2083", "udp": ""} {
+		for _, role := range []string{model.TunnelRolePortal, model.TunnelRoleBridge} {
+			tun := dalanTunnel(role, model.TunnelModeReverse)
+			tun.Transport, tun.Options = transport, map[string]any{"cdn": "T.example.com:2083"}
+			if c := renderedDalan(t, tun, "/tunnels"); c.CDN != want {
+				t.Errorf("%s at the %s: CDN %q, want %q", transport, role, c.CDN, want)
+			}
+		}
+	}
+}
+
+func TestDalanTunnelsOfAServerShareOneFileThatNamesTheirBackups(t *testing.T) {
+	sup := dalanEngine.NewSupervisor("/bin/x-ui", t.TempDir())
+	a, b := dalanTunnel(model.TunnelRolePortal, ""), dalanTunnel(model.TunnelRolePortal, "")
+	a.Id, a.Backups = 1, []int{3, 2, 9}
+	b.Id, b.Name = 2, "Germany 2"
+	rendered := map[string]string{}
+	for _, tun := range []model.ServerTunnel{a, b} {
+		text, err := sup.Render(tun)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rendered[tun.FileName()] = text
+	}
+	text, err := sup.Join([]model.ServerTunnel{a, b}, rendered)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f dalan.File
+	if err := json.Unmarshal([]byte(text), &f); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Tunnels) != 2 || f.Tunnels[b.FileName()].Name != "Germany 2" || !reflect.DeepEqual(f.Tunnels["ir1"].Backups, []string{b.FileName()}) {
+		t.Fatalf("joined file %+v: ir1 has to name the one backup that runs here", f)
+	}
+}
+
+func TestDalanRefusesWhatCannotWork(t *testing.T) {
+	wants := map[string]string{
+		"domain": "not a domain name", "udpPorts": "1 to 1024 ports", "backupPort": "differ from the first",
+		"cdn": "not a domain name", "backPort": "is not a port", "backAddress": "not a domain name",
+	}
+	for key, value := range map[string]string{
+		"domain": "https://a.example.com", "udpPorts": "20000-40000", "backupPort": "8443",
+		"cdn": "https://a.example.com", "backPort": "70000", "backAddress": "a.example.com:443",
+	} {
+		tun := dalanTunnel(model.TunnelRolePortal, model.TunnelModeReverse)
+		tun.Options = map[string]any{"bothWays": "on", key: value}
+		if err := Validate(tun); err == nil || !strings.Contains(err.Error(), wants[key]) {
 			t.Errorf("%s = %q gave %v", key, value, err)
 		}
 	}

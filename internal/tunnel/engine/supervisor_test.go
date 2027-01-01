@@ -183,3 +183,63 @@ func TestStopAllThenReconcileBringsStoppedEnginesBack(t *testing.T) {
 		t.Fatal("Reconcile did not start the stopped engine again")
 	}
 }
+
+// A process for all tunnels reads one file and follows it, so a change must reach the file and never the process.
+func TestSupervisorKeepsOneProcessForAllTunnelsAcrossChanges(t *testing.T) {
+	s := newTestSupervisor(t, ".json", nil)
+	s.Render = func(t model.ServerTunnel) (string, error) { return t.Name + ":" + t.Address, nil }
+	s.Files = func(t model.ServerTunnel) (map[string]string, error) {
+		return map[string]string{".key": "key of " + t.Name}, nil
+	}
+	s.Leftovers = func(dir, name string) []string { return []string{filepath.Join(dir, name+".status")} }
+	s.Together = "all"
+	s.Join = func(tunnels []model.ServerTunnel, rendered map[string]string) (string, error) {
+		var out []string
+		for _, t := range tunnels {
+			out = append(out, rendered[t.FileName()])
+		}
+		return strings.Join(out, " "), nil
+	}
+	file := func(name string) string {
+		raw, _ := os.ReadFile(filepath.Join(s.Dir, name))
+		return string(raw)
+	}
+	reconcile := func(tunnels ...model.ServerTunnel) {
+		t.Helper()
+		if err := s.Reconcile(tunnels); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(s.Dir, "a.json"), []byte("of an older version"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a, b := model.ServerTunnel{Name: "a", Enable: true, Address: "1"}, model.ServerTunnel{Name: "b", Enable: true, Address: "1"}
+	reconcile(a)
+	if got := startedLog(t, s.Dir); !strings.Contains(got, "all.json") {
+		t.Fatalf("started as %q, want the shared file", got)
+	}
+	if file("a.json") != "" {
+		t.Fatal("the file of its own that an older version wrote still holds the secret")
+	}
+	process := s.processes["all"]
+	reconcile(a, b)
+	b.Address = "2"
+	reconcile(a, b)
+	if got := file("all.json"); got != "a:1 b:2" || !s.Running("a") || !s.Running("b") {
+		t.Fatalf("file %q, a runs %v, b runs %v", got, s.Running("a"), s.Running("b"))
+	}
+	if err := os.WriteFile(filepath.Join(s.Dir, "b.status"), []byte("up"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	reconcile(a)
+	if got := file("all.json"); got != "a:1" || s.Running("b") || file("b.key")+file("b.status") != "" || file("a.key") != "key of a" {
+		t.Fatalf("after b went: file %q, b runs %v, its files %q", got, s.Running("b"), file("b.key")+file("b.status"))
+	}
+	if s.processes["all"] != process {
+		t.Fatal("the process was started again, which cuts every user of every tunnel")
+	}
+	reconcile()
+	if s.Running("a") || file("all.json") != "" {
+		t.Fatal("the process outlived its last tunnel")
+	}
+}

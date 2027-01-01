@@ -93,9 +93,9 @@ let listed: Record<string, unknown>[];
 let ways: Record<string, unknown> | undefined;
 let portQueries: unknown[];
 
-function openTunnels() {
+function openTunnels(tab = '') {
   return renderWithProviders(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[`/tunnels${tab && `?tab=${tab}`}`]}>
       <TunnelsPage />
     </MemoryRouter>,
   );
@@ -125,12 +125,14 @@ beforeEach(() => {
     if (url === '/panel/api/tunnels/dalan/ports') {
       portQueries.push(params);
       const { port, udpPorts } = (params ?? {}) as { port?: number; udpPorts?: string };
-      const free = (ports: string) => ({ ports, free: true, by: '' });
+      const free = (ports: string) => ({ ports, free: true, by: '', sharedWith: [] });
       return new Msg(true, '', {
         https: [
-          { ports: '443', free: false, by: 'nginx (process 12)' },
+          { ports: '443', free: false, by: 'nginx (process 12)', sharedWith: [] },
           free('8443'),
-          ...(port === 9000 ? [{ ports: '9000', free: false, by: 'the inbound "main"' }] : []),
+          ...(port === 9000
+            ? [{ ports: '9000', free: false, by: 'the inbound "main"', sharedWith: [] }]
+            : []),
         ],
         udp: [
           free('20480-21503'),
@@ -271,26 +273,26 @@ test('the exit end of a carrier tunnel edits only its exit outbound', async () =
   );
 });
 
-test('a carrier row names its engine and the Other engines filter lists only those rows', async () => {
+test('a row names its engine, and the tab of an engine holds only its own tunnels', async () => {
   listed = [carrierPortal, { ...carrierPortal, id: 10, name: 'bp9', engine: 'backpack' }];
   openTunnels();
 
-  expect(await screen.findByText('kc1')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: /Other engines/ }));
-  expect(screen.getByText('kc1')).toBeTruthy();
-  expect(screen.queryByText('bp9')).toBeNull();
-  const row = screen.getByText('kc1').closest('tr') as HTMLElement;
+  const row = (await screen.findByText('kc1')).closest('tr') as HTMLElement;
   expect(within(row).getByText('Kernel carriers')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /^Kernel carriers/ }));
+  expect(screen.getByRole('heading', { name: 'kc1 settings' })).toBeTruthy();
+  expect(screen.queryByText('bp9')).toBeNull();
 });
 
-test('kernel carriers show up only once the advanced engines are switched on, and have nothing to install', async () => {
+test('kernel carriers get a tab only once the advanced engines are switched on, and have nothing to install', async () => {
   openTunnels();
 
-  expect(await screen.findByRole('button', { name: 'BackPack options' })).toBeTruthy();
-  expect(screen.queryByText('Kernel carriers')).toBeNull();
+  expect(await screen.findByRole('button', { name: 'BackPack' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Kernel carriers' })).toBeNull();
   fireEvent.click(screen.getByRole('switch', { name: 'Advanced engines' }));
 
-  expect(await screen.findAllByText('Kernel carriers')).toBeTruthy();
+  fireEvent.click(await screen.findByRole('button', { name: 'Kernel carriers' }));
+  expect(await screen.findByText(/a GRE, IPIP or VXLAN link/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Kernel carriers options' })).toBeNull();
 });
 
@@ -308,7 +310,7 @@ test('a Dalan tunnel asks for its domain up front and has nothing to install', a
   openTunnels();
   await startTunnel('ir1', 'Dalan Tunnel', 'All ways');
   // Not behind the advanced list, which starts closed.
-  fireEvent.change(screen.getByLabelText('domain'), {
+  fireEvent.change(screen.getByLabelText('Domain'), {
     target: { value: 'tunnel.example.com' },
   });
   expect(screen.queryByRole('button', { name: 'Dalan Tunnel options' })).toBeNull();

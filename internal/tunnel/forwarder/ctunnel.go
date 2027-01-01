@@ -301,10 +301,16 @@ func ctunnelFiles(p Plan) (map[string]string, error) {
 	return files, nil
 }
 
-func renderCTunnel(p Plan) (string, error) {
-	if !ctunnelNameRe.MatchString(p.Name) {
-		return "", errors.New("a C-Tunnel tunnel name is 1-10 characters of a-z, 0-9 and '-', starting with a letter or digit")
+// ctunnelName fits a tunnel's file name into the 15 characters the kernel gives an interface, "ct-" included.
+func ctunnelName(file string) string {
+	if ctunnelNameRe.MatchString(file) {
+		return file
 	}
+	sum := sha256.Sum256([]byte(file))
+	return "x" + hex.EncodeToString(sum[:])[:9]
+}
+
+func renderCTunnel(p Plan) (string, error) {
 	if !ctunnelSecretRe.MatchString(p.Secret) {
 		return "", errors.New("the C-Tunnel secret must be 64 hex digits")
 	}
@@ -343,8 +349,8 @@ func renderCTunnel(p Plan) (string, error) {
 		mtu, pad = "0", "0"
 	}
 	env := [][2]string{
-		{"NAME", p.Name},
-		{"DEV", "ct-" + p.Name},
+		{"NAME", ctunnelName(p.Name)},
+		{"DEV", "ct-" + ctunnelName(p.Name)},
 		{"KIND", p.Transport},
 		{"PORT", port},
 		{"MTU", mtu},

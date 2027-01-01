@@ -37,7 +37,7 @@ const (
 var dalanEngine = Engine{
 	ID: model.TunnelEngineDalan, Label: "Dalan Tunnel", Pinned: "built in", Self: true,
 	Transports: []ForwardingTransport{
-		{ID: dalanAuto, Label: "All ways (HTTPS, then UDP, then ping)", Reverse: true, Direct: true},
+		{ID: dalanAuto, Label: "All ways (HTTPS, CDN, UDP, then ping)", Reverse: true, Direct: true},
 		{ID: dalanHTTPS, Label: "HTTPS only", Reverse: true, Direct: true},
 		{ID: dalanUDP, Label: "UDP on rotating ports only", Reverse: true, Direct: true},
 		{ID: dalanPing, Label: "Ping (ICMP) only", Reverse: true, Direct: true},
@@ -48,6 +48,8 @@ var dalanEngine = Engine{
 	Render:    renderDalan,
 	Files:     dalanFiles,
 	Preflight: dalanPreflight,
+	Together:  "_dalan",
+	Join:      joinDalan,
 }
 
 var dalanOptions = []ForwardingSetting{
@@ -55,6 +57,31 @@ var dalanOptions = []ForwardingSetting{
 		Key: "domain", Choices: []string{}, Kind: settingKindText, Optional: true, Methods: []string{dalanAuto, dalanHTTPS},
 		Label:   "Domain of the server that listens. Dalan takes its certificate from this panel, so the tunnel looks like an ordinary site; without one it makes a certificate of its own, which is easier to notice",
 		LabelFa: "دامنهٔ سروری که گوش می\u200cدهد. دالان سرتیفیکیت آن را از همین پنل برمی\u200cدارد تا تانل شبیه یک سایت معمولی باشد؛ اگر نباشد خودش یکی می\u200cسازد که راحت\u200cتر شناخته می\u200cشود",
+	},
+	{
+		Key: "backupPort", Choices: []string{}, Kind: settingKindText, Optional: true, Methods: []string{dalanAuto, dalanHTTPS},
+		Label:   "Backup HTTPS port, used by itself while the first port is blocked. Leave it empty for none. Both servers need Dalan 0.8.3",
+		LabelFa: "پورت پشتیبان HTTPS که وقتی پورت اول بسته شود خودش وارد کار می\u200cشود. خالی یعنی ندارد. هر دو سرور دالان 0.8.3 لازم دارند",
+	},
+	{
+		Key: "bothWays", Choices: []string{"off", "on"}, Default: "off", Methods: []string{dalanAuto, dalanHTTPS, dalanPing},
+		Label:   "Connect from both servers, so that the tunnel goes on when a filter stops one direction only. The other server opens a port as well. Both servers need Dalan 0.8.3",
+		LabelFa: "وصل شدن از هر دو سرور تا اگر فیلترینگ فقط یک جهت را بست تانل ادامه پیدا کند. سرور دیگر هم یک پورت باز می\u200cکند. هر دو سرور دالان 0.8.3 لازم دارند",
+	},
+	{
+		Key: "backPort", Choices: []string{}, Kind: settingKindText, Optional: true, Methods: []string{dalanAuto, dalanHTTPS},
+		Label:   "Port that the other server opens for this. Empty means the same number as the tunnel's own port",
+		LabelFa: "پورتی که سرور دیگر برای این کار باز می\u200cکند. خالی یعنی همان شمارهٔ پورت خود تانل",
+	},
+	{
+		Key: "backAddress", Choices: []string{}, Kind: settingKindText, Optional: true, Methods: []string{dalanAuto, dalanHTTPS, dalanPing},
+		Label:   "Address or domain of the other server. Empty means the address it connects from, which is known once it connected",
+		LabelFa: "آدرس یا دامنهٔ سرور دیگر. خالی یعنی همان آدرسی که از آن وصل می\u200cشود، که بعد از اولین اتصال معلوم می\u200cشود",
+	},
+	{
+		Key: "cdn", Choices: []string{}, Kind: settingKindText, Optional: true, Methods: []string{dalanAuto, dalanHTTPS},
+		Label:   "Domain behind a CDN such as ArvanCloud, used while no direct HTTPS way works. The CDN has to pass it on to the tunnel's port over HTTPS, with WebSocket on. Its traffic is billed by the CDN. Both servers need Dalan 0.8.3",
+		LabelFa: "دامنه\u200cای پشت یک CDN مثل آروان، برای وقتی که هیچ راه مستقیم HTTPS کار نمی\u200cکند. CDN باید آن را با HTTPS به پورت تانل برساند و وب\u200cسوکتش روشن باشد. ترافیک آن را CDN حساب می\u200cکند. هر دو سرور دالان 0.8.3 لازم دارند",
 	},
 	{
 		Key: "smart", Choices: []string{"off", "on"}, Default: "off", Methods: []string{dalanAuto, dalanHTTPS},
@@ -157,6 +184,124 @@ func dalanUDPPorts(transport string, options map[string]any, relayPort int) stri
 	return DalanUDPRanges(relayPort)[0]
 }
 
+// DalanBackupPort is the second HTTPS port of a tunnel, 0 when it has none.
+func DalanBackupPort(t model.ServerTunnel) int {
+	if t.Engine != model.TunnelEngineDalan {
+		return 0
+	}
+	port, _ := dalanBackupPort(t.Transport, t.Options, t.Port)
+	return port
+}
+
+func dalanBackupPort(transport string, options map[string]any, first int) (int, error) {
+	v := dalanOption(transport, options, "backupPort")
+	if v == "" {
+		return 0, nil
+	}
+	port, err := strconv.Atoi(v)
+	if err != nil || port < 1 || port > 65535 {
+		return 0, fmt.Errorf("the backup port %q is not a port", v)
+	}
+	if port == first {
+		return 0, errors.New("the backup port has to differ from the first port")
+	}
+	return port, nil
+}
+
+// DalanBackPort is the port that the dialling end of a tunnel opens for the other one, 0 when it opens none.
+func DalanBackPort(t model.ServerTunnel) int {
+	if t.Engine != model.TunnelEngineDalan || t.Transport == dalanUDP || t.Transport == dalanPing || dalanOption(t.Transport, t.Options, "bothWays") != "on" {
+		return 0
+	}
+	port, _ := dalanBackPort(t.Transport, t.Options, t.Port)
+	return port
+}
+
+func dalanBackPort(transport string, options map[string]any, own int) (int, error) {
+	v := dalanOption(transport, options, "backPort")
+	if v == "" {
+		return own, nil
+	}
+	port, err := strconv.Atoi(v)
+	if err != nil || port < 1 || port > 65535 {
+		return 0, fmt.Errorf("the port of the other server %q is not a port", v)
+	}
+	return port, nil
+}
+
+// dalanHost checks a domain or an address, with a port when one is allowed.
+func dalanHost(what, v string, withPort bool) (string, error) {
+	v = strings.ToLower(v)
+	host := v
+	if h, port, err := net.SplitHostPort(v); err == nil && withPort {
+		if n, err := strconv.Atoi(port); err == nil && n > 0 && n <= 65535 {
+			host = h
+		}
+	}
+	if v != "" && net.ParseIP(host) == nil && (len(host) > 253 || !dalanDomainRe.MatchString(host)) {
+		return "", fmt.Errorf("%s %q is not a domain name such as example.com", what, v)
+	}
+	return v, nil
+}
+
+// dalanBothWays adds what the ends need to dial each other.
+func dalanBothWays(cfg *dalan.Config, p Plan) error {
+	if p.Transport == dalanUDP || dalanOption(p.Transport, p.Options, "bothWays") != "on" {
+		return nil
+	}
+	back, err := dalanBackPort(p.Transport, p.Options, p.Port)
+	if err != nil {
+		return err
+	}
+	host, err := dalanHost("the address of the other server", dalanOption(p.Transport, p.Options, "backAddress"), false)
+	if err != nil {
+		return err
+	}
+	cfg.BackDomain = host
+	if p.Listens {
+		cfg.BackDial = net.JoinHostPort(host, strconv.Itoa(back))
+		cfg.Connections, _ = strconv.Atoi(dalanOption(p.Transport, p.Options, "connections"))
+		return nil
+	}
+	cfg.BackListen = ":" + strconv.Itoa(back)
+	if slices.Contains(cfg.Paths, dalanHTTPS) {
+		cfg.Cert, cfg.Key, cfg.OwnCertificate = dalanCertificate(p, host)
+	}
+	return nil
+}
+
+// dalanCertificate gives the files of a certificate for a name, one that Dalan makes when the panel has none.
+func dalanCertificate(p Plan, domain string) (cert, key string, own bool) {
+	if cert, key, ok := DalanCertificate(domain); ok {
+		return cert, key, false
+	}
+	base := filepath.Join(p.Dir, p.Name)
+	return base + dalanOwnCert, base + dalanOwnKey, true
+}
+
+// joinDalan writes the file of the process that runs every Dalan tunnel of this server.
+func joinDalan(tunnels []model.ServerTunnel, rendered map[string]string) (string, error) {
+	files := map[int]string{}
+	for _, t := range tunnels {
+		files[t.Id] = t.FileName()
+	}
+	out := dalan.File{Tunnels: map[string]dalan.Config{}}
+	for _, t := range tunnels {
+		var c dalan.Config
+		if err := json.Unmarshal([]byte(rendered[t.FileName()]), &c); err != nil {
+			return "", err
+		}
+		for _, id := range t.Backups {
+			if file := files[id]; file != "" && c.Entry {
+				c.Backups = append(c.Backups, file)
+			}
+		}
+		out.Tunnels[t.FileName()] = c
+	}
+	text, err := json.MarshalIndent(out, "", "  ")
+	return string(text), err
+}
+
 // DalanStatusFile is where the process of a tunnel writes what it is doing.
 func DalanStatusFile(dir, name string) string { return filepath.Join(dir, name+dalanStatus) }
 
@@ -176,11 +321,9 @@ func dalanDomain(p Plan) (string, error) {
 
 func renderDalan(p Plan) (string, error) {
 	ways := dalanWays(p.Transport, p.Options)
-	cfg := dalan.Config{Entry: p.Entry, Secret: p.Secret, Paths: ways, Status: DalanStatusFile(p.Dir, p.Name)}
+	cfg := dalan.Config{Name: p.Title, Entry: p.Entry, Secret: p.Secret, Paths: ways, Status: DalanStatusFile(p.Dir, p.Name)}
 	for _, f := range p.Forwards {
-		if p.Entry {
-			f.Target = ""
-		} else {
+		if !p.Entry { // the entry keeps the target, which finds the same service behind a backup tunnel
 			f.Listen = ""
 		}
 		cfg.Forwards = append(cfg.Forwards, dalan.Forward{Listen: f.Listen, Target: f.Target, UDP: f.UDP})
@@ -198,25 +341,38 @@ func renderDalan(p Plan) (string, error) {
 	}
 	port := strconv.Itoa(p.Port)
 	https := slices.Contains(ways, dalanHTTPS)
+	backup, err := dalanBackupPort(p.Transport, p.Options, p.Port)
+	if err != nil {
+		return "", err
+	}
 	if p.Listens {
 		cfg.Listen = ":" + port
+		if backup > 0 {
+			cfg.BackupListen = ":" + strconv.Itoa(backup)
+		}
 		if https {
-			var ok bool
-			if cfg.Cert, cfg.Key, ok = DalanCertificate(domain); !ok {
-				base := filepath.Join(p.Dir, p.Name)
-				cfg.Cert, cfg.Key, cfg.OwnCertificate = base+dalanOwnCert, base+dalanOwnKey, true
-			}
+			cfg.Domain = domain
+			cfg.Cert, cfg.Key, cfg.OwnCertificate = dalanCertificate(p, domain)
 		}
 	} else {
 		if p.Host == "" {
 			return "", errors.New("the tunnel has no address to dial")
 		}
 		cfg.Dial = net.JoinHostPort(strings.Trim(p.Host, "[]"), port)
+		if backup > 0 {
+			cfg.BackupDial = net.JoinHostPort(strings.Trim(p.Host, "[]"), strconv.Itoa(backup))
+		}
 		if https {
 			cfg.Domain = domain
 			cfg.Connections, _ = strconv.Atoi(dalanOption(p.Transport, p.Options, "connections"))
 			cfg.RotateMB, _ = strconv.Atoi(dalanOption(p.Transport, p.Options, "rotateMB"))
 		}
+	}
+	if err := dalanBothWays(&cfg, p); err != nil {
+		return "", err
+	}
+	if cfg.CDN, err = dalanHost("the CDN domain", dalanOption(p.Transport, p.Options, "cdn"), true); err != nil {
+		return "", err
 	}
 	if err := cfg.Validate(); err != nil {
 		return "", err
@@ -227,12 +383,21 @@ func renderDalan(p Plan) (string, error) {
 
 // dalanFiles makes a certificate for a listening end that has none for its name.
 func dalanFiles(p Plan) (map[string]string, error) {
-	if !p.Listens || !slices.Contains(dalanWays(p.Transport, p.Options), dalanHTTPS) {
+	if !slices.Contains(dalanWays(p.Transport, p.Options), dalanHTTPS) {
 		return nil, nil
 	}
 	domain, err := dalanDomain(p)
+	if !p.Listens {
+		if dalanOption(p.Transport, p.Options, "bothWays") != "on" {
+			return nil, nil
+		}
+		domain, err = dalanHost("the address of the other server", dalanOption(p.Transport, p.Options, "backAddress"), false)
+	}
 	if err != nil {
 		return nil, err
+	}
+	if domain == "" { // the end that dials here goes by an address nobody typed
+		domain = "localhost"
 	}
 	if _, _, ok := DalanCertificate(domain); ok {
 		return nil, nil

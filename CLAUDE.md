@@ -51,8 +51,13 @@ file locations when it can answer in one hop.
   listeners, per-peer IPv6 egress aliases.
 - `internal/tunnel/dalan/` — the Dalan Tunnel, the panel's own engine, run as `x-ui dalan <file>`: users' streams over
   HTTPS, UDP on rotating ports and ping; its panel side is `internal/tunnel/forwarder/dalan.go`.
+- `internal/tunnel/dnstunnel/` — Master DNS, run as `x-ui dnstunnel <file>`: MasterDNS and VayDNS side by side over measured
+  resolvers, and the scan of uploaded lists; its panel side is `internal/web/service/tunnel_dns*.go` and `cloudflare.go`.
+- `third_party/` — the two DNS engines as nested modules with small changes of ours; see its README.
 - `internal/gameping/` + `internal/gametest/` — echoes to a game's match servers, and the five-minute game test on top.
 - `internal/dnspick/` — the DNS chosen for a server: known resolvers, their speed from here, and their place in the Xray config.
+- `internal/files/` — the file manager of one server: what may be read, changed and shared, resumable uploads, zips, trash,
+  and the `files-helper` command that changes system folders outside the service's sandbox.
 - `internal/certstore/` — certificate checks, files under `<db folder>/certs`, SNI serving for
   panel/sub HTTPS, ACME over port 80. Stored certificates and keys never go to a node.
 - `internal/pia/` — PIA WireGuard protocol client (auth, signed server list, `/addKey`).
@@ -67,7 +72,7 @@ file locations when it can answer in one hop.
   - `controller/` — panel + REST API handlers; OpenAPI at /panel/api/openapi.json.
   - `service/` — business logic (InboundService, SettingService, XrayService,
     node sync); subpackages tgbot/, discord/, email/, outbound/, panel/, integration/.
-  - `job/` — 21 cron jobs (traffic, fail2ban IP-limit, node heartbeat/sync, LDAP,
+  - `job/` — 22 cron jobs (traffic, fail2ban IP-limit, node heartbeat/sync, LDAP,
     CPU/memory watchdogs, client traffic alert, …); full table in `docs/architecture.md` §5.4.
   - `middleware/`, `entity/`, `global/`, `session/` (CSRF), `network/`,
     `runtime/` (master/sub-node over mTLS), `websocket/`.

@@ -48,6 +48,12 @@ export type SpeedtestCode = z.infer<typeof SpeedtestCodeSchema>;
 export const SpeedtestPhaseSchema = z.string();
 export type SpeedtestPhase = z.infer<typeof SpeedtestPhaseSchema>;
 
+export const progressSchema = z.unknown();
+export type progress = z.infer<typeof progressSchema>;
+
+export const readerFuncSchema = z.unknown();
+export type readerFunc = z.infer<typeof readerFuncSchema>;
+
 export const ActivitySchema = z.object({
   action: z.string(),
   actor: z.string(),
@@ -969,6 +975,20 @@ export const ClientsSummarySchema = z.object({
 });
 export type ClientsSummary = z.infer<typeof ClientsSummarySchema>;
 
+export const CloudflareStateSchema = z.object({
+  error: z.string(),
+  hasToken: z.boolean(),
+  zones: z.array(z.lazy(() => CloudflareZoneSchema)),
+});
+export type CloudflareState = z.infer<typeof CloudflareStateSchema>;
+
+export const CloudflareZoneSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.string(),
+});
+export type CloudflareZone = z.infer<typeof CloudflareZoneSchema>;
+
 export const ConfigReverseTunnelSchema = z.object({
   address: z.string(),
   clientEmail: z.string(),
@@ -991,11 +1011,61 @@ export const CurrentUserSchema = z.object({
 });
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;
 
+export const DNSEngineSchema = z.object({
+  delayMs: z.number().int(),
+  down: z.number().int(),
+  id: z.string(),
+  rate: z.number().int(),
+  streams: z.number().int(),
+  up: z.boolean(),
+});
+export type DNSEngine = z.infer<typeof DNSEngineSchema>;
+
+export const DNSInboundSchema = z.object({
+  active: z.boolean(),
+  on: z.boolean(),
+  port: z.number().int(),
+  remark: z.string(),
+  tag: z.string(),
+  usual: z.string(),
+});
+export type DNSInbound = z.infer<typeof DNSInboundSchema>;
+
 export const DNSPageSchema = z.object({
   providers: z.array(z.lazy(() => ProviderSchema)),
   servers: z.array(z.lazy(() => DNSServerSchema)),
 });
 export type DNSPage = z.infer<typeof DNSPageSchema>;
+
+export const DNSRecordSchema = z.object({
+  content: z.string(),
+  name: z.string(),
+  type: z.string(),
+});
+export type DNSRecord = z.infer<typeof DNSRecordSchema>;
+
+export const DNSResolverSchema = z.object({
+  addr: z.string(),
+  answer: z.number().int(),
+  delayMs: z.number().int(),
+  lossPct: z.number().int(),
+  own: z.boolean(),
+  record: z.string(),
+  state: z.string(),
+});
+export type DNSResolver = z.infer<typeof DNSResolverSchema>;
+
+export const DNSScanStateSchema = z.object({
+  chosen: z.number().int(),
+  done: z.number().int(),
+  error: z.string(),
+  finishing: z.boolean(),
+  found: z.number().int(),
+  running: z.boolean(),
+  total: z.number().int(),
+  tunnelId: z.number().int(),
+});
+export type DNSScanState = z.infer<typeof DNSScanStateSchema>;
 
 export const DNSServerSchema = z.object({
   key: z.string(),
@@ -1003,11 +1073,79 @@ export const DNSServerSchema = z.object({
 });
 export type DNSServer = z.infer<typeof DNSServerSchema>;
 
+export const DNSSettingsSchema = z.object({
+  onlyOwn: z.boolean(),
+  resolvers: z.array(z.string()),
+  scanned: z.array(z.string()),
+  socks: z.boolean(),
+  socksPort: z.number().int(),
+  when: z.string(),
+});
+export type DNSSettings = z.infer<typeof DNSSettingsSchema>;
+
+export const DNSSetupStateSchema = z.object({
+  link: z.string(),
+  records: z.array(z.lazy(() => DNSRecordSchema)),
+  running: z.boolean(),
+  steps: z.array(z.lazy(() => DNSSetupStepSchema)),
+  tunnelId: z.number().int(),
+});
+export type DNSSetupState = z.infer<typeof DNSSetupStateSchema>;
+
+export const DNSSetupStepSchema = z.object({
+  detail: z.string(),
+  id: z.string(),
+  state: z.string(),
+});
+export type DNSSetupStep = z.infer<typeof DNSSetupStepSchema>;
+
 export const DNSStateSchema = z.object({
   choice: z.lazy(() => ChoiceSchema),
   manual: z.boolean(),
 });
 export type DNSState = z.infer<typeof DNSStateSchema>;
+
+export const DNSStatusSchema = z.object({
+  at: z.number().int(),
+  down: z.number().int(),
+  downRate: z.number().int(),
+  engines: z.array(z.lazy(() => DNSEngineSchema)),
+  entry: z.boolean(),
+  lastQuery: z.number().int(),
+  problem: z.string(),
+  queries: z.number().int(),
+  record: z.string(),
+  resolvers: z.array(z.lazy(() => DNSResolverSchema)),
+  searchTotal: z.number().int(),
+  searched: z.number().int(),
+  streams: z.number().int(),
+  up: z.number().int(),
+  upRate: z.number().int(),
+});
+export type DNSStatus = z.infer<typeof DNSStatusSchema>;
+
+export const DNSTunnelSchema = z.object({
+  address: z.string(),
+  down: z.number().int(),
+  enable: z.boolean(),
+  engine: z.string(),
+  entry: z.boolean(),
+  id: z.number().int(),
+  inbounds: z.array(z.lazy(() => DNSInboundSchema)),
+  masterDomain: z.string(),
+  name: z.string(),
+  nodeId: z.number().int(),
+  outbound: z.string(),
+  problem: z.string(),
+  records: z.array(z.lazy(() => DNSRecordSchema)),
+  settings: z.lazy(() => DNSSettingsSchema),
+  socksPass: z.string(),
+  socksUser: z.string(),
+  status: z.lazy(() => DNSStatusSchema).nullable().optional(),
+  up: z.number().int(),
+  vayDomain: z.string(),
+});
+export type DNSTunnel = z.infer<typeof DNSTunnelSchema>;
 
 export const DalanPortChoicesSchema = z.object({
   https: z.array(z.lazy(() => PortChoiceSchema)),
@@ -1020,6 +1158,7 @@ export const DalanStatusSchema = z.object({
   at: z.number().int(),
   limitKB: z.number().int(),
   ownCertificate: z.boolean(),
+  problem: z.string(),
   receiving: z.string(),
   sending: z.string(),
   smart: z.boolean(),
@@ -1165,6 +1304,116 @@ export const FallbackParentInfoSchema = z.object({
   path: z.string().optional(),
 });
 export type FallbackParentInfo = z.infer<typeof FallbackParentInfoSchema>;
+
+export const FileEntrySchema = z.object({
+  count: z.number().int(),
+  dir: z.boolean(),
+  kind: z.string(),
+  link: z.boolean(),
+  locked: z.boolean(),
+  modTime: z.number().int(),
+  mode: z.string(),
+  name: z.string(),
+  path: z.string(),
+  private: z.boolean(),
+  size: z.number().int(),
+  text: z.boolean(),
+});
+export type FileEntry = z.infer<typeof FileEntrySchema>;
+
+export const FileJobSchema = z.object({
+  done: z.number().int(),
+  error: z.string(),
+  id: z.string(),
+  kind: z.string(),
+  name: z.string(),
+  result: z.lazy(() => FileResultSchema),
+  state: z.string(),
+  total: z.number().int(),
+});
+export type FileJob = z.infer<typeof FileJobSchema>;
+
+export const FileListingSchema = z.object({
+  entries: z.array(z.lazy(() => FileEntrySchema)),
+  fixed: z.boolean(),
+  home: z.string(),
+  locked: z.boolean(),
+  more: z.boolean(),
+  path: z.string(),
+  unlockedFor: z.number().int(),
+});
+export type FileListing = z.infer<typeof FileListingSchema>;
+
+export const FileMoveSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+});
+export type FileMove = z.infer<typeof FileMoveSchema>;
+
+export const FileResultSchema = z.object({
+  made: z.array(z.string()),
+  moved: z.array(z.lazy(() => FileMoveSchema)),
+});
+export type FileResult = z.infer<typeof FileResultSchema>;
+
+export const FileShareSchema = z.object({
+  createdAt: z.number().int(),
+  dir: z.boolean(),
+  downloads: z.number().int(),
+  expiresAt: z.number().int(),
+  id: z.number().int(),
+  maxDownloads: z.number().int(),
+  name: z.string(),
+  path: z.string(),
+  size: z.number().int(),
+  straight: z.boolean(),
+});
+export type FileShare = z.infer<typeof FileShareSchema>;
+
+export const FileShareViewSchema = z.object({
+  createdAt: z.number().int(),
+  dir: z.boolean(),
+  downloads: z.number().int(),
+  expiresAt: z.number().int(),
+  hasPassword: z.boolean(),
+  id: z.number().int(),
+  maxDownloads: z.number().int(),
+  name: z.string(),
+  over: z.boolean(),
+  password: z.string(),
+  path: z.string(),
+  server: z.string(),
+  size: z.number().int(),
+  straight: z.boolean(),
+  url: z.string(),
+});
+export type FileShareView = z.infer<typeof FileShareViewSchema>;
+
+export const FileSpaceSchema = z.object({
+  free: z.number().int(),
+  kinds: z.array(z.lazy(() => FileSpaceKindSchema)),
+  total: z.number().int(),
+});
+export type FileSpace = z.infer<typeof FileSpaceSchema>;
+
+export const FileSpaceKindSchema = z.object({
+  bytes: z.number().int(),
+  kind: z.string(),
+});
+export type FileSpaceKind = z.infer<typeof FileSpaceKindSchema>;
+
+export const FileTextSchema = z.object({
+  locked: z.boolean(),
+  modTime: z.number().int(),
+  text: z.string(),
+});
+export type FileText = z.infer<typeof FileTextSchema>;
+
+export const FileUploadSchema = z.object({
+  id: z.string(),
+  received: z.number().int(),
+});
+export type FileUpload = z.infer<typeof FileUploadSchema>;
 
 export const ForwardingEngineSchema = z.object({
   id: z.string(),
@@ -2135,6 +2384,7 @@ export const PortChoiceSchema = z.object({
   by: z.string(),
   free: z.boolean(),
   ports: z.string(),
+  sharedWith: z.array(z.string()),
 });
 export type PortChoice = z.infer<typeof PortChoiceSchema>;
 
@@ -2298,7 +2548,9 @@ export type ServerSettings = z.infer<typeof ServerSettingsSchema>;
 export const ServerTunnelSchema = z.object({
   acceptUdp: z.boolean(),
   address: z.string(),
+  backups: z.array(z.number().int()),
   direct: z.lazy(() => DirectDownloadSchema).nullable().optional(),
+  dns: z.lazy(() => DNSSettingsSchema).nullable().optional(),
   down: z.number().int(),
   enable: z.boolean(),
   engine: z.string(),
@@ -2571,6 +2823,16 @@ export const TrafficUsageSchema = z.object({
   resetDay: z.number().int(),
 });
 export type TrafficUsage = z.infer<typeof TrafficUsageSchema>;
+
+export const TrashedFileSchema = z.object({
+  at: z.number().int(),
+  dir: z.boolean(),
+  from: z.string(),
+  id: z.string(),
+  name: z.string(),
+  size: z.number().int(),
+});
+export type TrashedFile = z.infer<typeof TrashedFileSchema>;
 
 export const TrialResultSchema = z.object({
   error: z.string(),

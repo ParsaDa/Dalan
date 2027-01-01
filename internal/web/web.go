@@ -244,7 +244,11 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 	engine.Use(controller.CaptureInboundPeerExportWriter(basePath))
 	// The bundles are served below from a gzip copy made once per file: compressing them
 	// per request lets every stalled download pin its own compressor until WriteTimeout.
-	engine.Use(gzip.Gzip(gzip.DefaultCompression, gzip.WithExcludedPaths([]string{assetsBasePath})))
+	filesPath := basePath + "panel/api/files/"
+	// Files are sent as they are: compressing them would lose their length and the way to resume.
+	engine.Use(gzip.Gzip(gzip.DefaultCompression, gzip.WithExcludedPaths([]string{
+		assetsBasePath, filesPath + "download", filesPath + "thumb", filesPath + "upload/chunk",
+	})))
 
 	store := cookie.NewStore(secret)
 	// Configure default session cookie options, including expiration (MaxAge)
@@ -349,6 +353,7 @@ const (
 	cadenceNodeHeartbeat = "@every 5s"
 	cadenceAlerts        = "@every 30s"
 	cadenceTunnelWatch   = "@every 30s"
+	cadenceTunnelBackup  = "@every 5s"
 	cadenceNodeTraffic   = "@every 5s"
 	cadenceOutboundSub   = "@every 5m"
 	cadenceReapOrphans   = "@every 5m"
@@ -409,6 +414,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	_, _ = s.cron.AddJob(cadenceNodeHeartbeat, s.nodeHeartbeatJob)
 	_, _ = s.cron.AddJob(cadenceAlerts, s.alertsJob)
 	_, _ = s.cron.AddJob(cadenceTunnelWatch, job.NewTunnelWatchJob())
+	_, _ = s.cron.AddJob(cadenceTunnelBackup, job.NewTunnelBackupJob())
 
 	s.nodeTrafficJob = job.NewNodeTrafficSyncJob()
 	_, _ = s.cron.AddJob(cadenceNodeTraffic, s.nodeTrafficJob)
@@ -439,6 +445,7 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 
 	// check client ips from log file every day
 	_, _ = s.cron.AddJob("@daily", job.NewClearLogsJob())
+	_, _ = s.cron.AddJob("@daily", job.NewCleanFilesJob())
 	_, _ = s.cron.AddJob(cadenceXrayLogPrune, job.NewPruneXrayLogsJob())
 	_, _ = s.cron.AddJob("@hourly", job.NewWarpIpJob())
 	_, _ = s.cron.AddJob(cadenceCertificates, job.NewCertificateJob())

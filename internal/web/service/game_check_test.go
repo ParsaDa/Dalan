@@ -113,7 +113,8 @@ func TestAStoppedGameTestKeepsWhatItMeasured(t *testing.T) {
 	gameTests.mu.Unlock()
 	state := wait("kept test", func(s GameTestState) bool { return len(s.Columns) == 1 })
 	c := state.Columns[0]
-	if c.Echoes < 5 || c.PingMs <= 0 || c.LossPercent != 0 || c.Host != "127.0.0.9" || c.Target != "custom:127.0.0.9" || c.Error != "" || state.FinishedAt == 0 {
+	// The ping is not checked: a loopback echo can take less than the 0.1 ms it is rounded to.
+	if c.Echoes < 5 || c.LossPercent != 0 || c.Host != "127.0.0.9" || c.Target != "custom:127.0.0.9" || c.Error != "" || state.FinishedAt == 0 {
 		t.Errorf("kept %+v", c)
 	}
 }

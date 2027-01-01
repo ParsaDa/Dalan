@@ -83,6 +83,7 @@ type path struct {
 // Session is what both ends keep of one tunnel while its connections come and go.
 type Session struct {
 	id         [16]byte
+	born       time.Time
 	onStream   func(*Stream)
 	onDatagram func(flow uint32, forward uint16, p []byte)
 
@@ -102,6 +103,7 @@ type Session struct {
 	ackNow   bool
 	ackTimer bool
 	inFlight int
+	hold     hold
 	alone    time.Time
 	level    int
 	// peerLevel is the rank the other end sends over, as its pings say.
@@ -122,7 +124,7 @@ type Session struct {
 
 func newSession(id [16]byte, onStream func(*Stream), onDatagram func(uint32, uint16, []byte)) *Session {
 	s := &Session{
-		id: id, onStream: onStream, onDatagram: onDatagram, paths: map[uint32]*path{}, streams: map[uint32]*Stream{},
+		id: id, born: time.Now(), onStream: onStream, onDatagram: onDatagram, paths: map[uint32]*path{}, streams: map[uint32]*Stream{},
 		acks: map[uint32]*path{}, alone: time.Now(), level: ranks, peerLevel: ranks, used: [2]used{{ranks, ranks}, {ranks, ranks}}, done: make(chan struct{}),
 	}
 	s.arrived.bits = make([]uint64, dgramRemembered/64)
@@ -153,8 +155,8 @@ func (s *Session) Close() {
 }
 
 // Attach gives the session one more connection to use. The path's gone channel closes when it is lost.
-func (s *Session) Attach(id uint32, conn io.ReadWriteCloser) *path {
-	p := newPath(id, rankHTTPS)
+func (s *Session) Attach(id uint32, rank int, conn io.ReadWriteCloser) *path {
+	p := newPath(id, rank)
 	p.conn = conn
 	if s.attach(p) {
 		go s.send(p)
@@ -305,7 +307,7 @@ func (s *Session) send(p *path) {
 // pingRecord tells the other end over which rank this one sends, what limit it follows and whether path p may pass it.
 func (s *Session) pingRecord(p *path, size int) []byte {
 	b := append(record(recPing, size), make([]byte, size)...)
-	b[recHead] = byte(s.level)
+	b[recHead] = wireRanks[s.level]
 	binary.BigEndian.PutUint32(b[recHead+1:], uint32(s.limitKB()))
 	if s.learner.probe == p {
 		b[recHead+5] = 1
@@ -317,7 +319,7 @@ func (s *Session) pingRecord(p *path, size int) []byte {
 
 // troubled notes a connection that broke or fell silent, which a filter does after so many bytes.
 func (s *Session) troubled(p *path, now time.Time) {
-	if s.smart && s.dials && p.rank == rankHTTPS && !p.worn && !p.retired {
+	if s.smart && s.dials && p.link == nil && !p.worn && !p.retired {
 		s.learner.trouble(p.done, p.opened, now)
 	}
 }
@@ -417,6 +419,9 @@ func (s *Session) next(p *path, batch []byte, recs []outgoing) ([]byte, []outgoi
 		full = linkQueue
 	}
 	for size < full && s.inFlight < maxInFlight {
+		if p != quiet && s.hold.limit > 0 && s.inFlight >= s.hold.limit && p.link == nil { // a link paces itself
+			break
+		}
 		st := s.pick(p == quiet)
 		if st == nil {
 			break
@@ -427,6 +432,7 @@ func (s *Session) next(p *path, batch []byte, recs []outgoing) ([]byte, []outgoi
 			continue
 		}
 		s.inFlight += len(f.buf)
+		s.hold.most = max(s.hold.most, s.inFlight)
 		give(f)
 		if len(f.buf) <= smallChunk && len(st.out) == 0 && s.choices() > 1 {
 			s.copies = append(s.copies, f)
@@ -553,8 +559,8 @@ func (s *Session) handle(p *path, kind byte, b []byte) (after func(), ok bool) {
 		// Pings take different paths, so one that comes late says what is no longer true.
 		if n := binary.BigEndian.Uint32(b[6:]); int32(n-s.peerPings) > 0 {
 			s.peerPings = n
-			if b[0] <= ranks {
-				s.peerLevel = int(b[0])
+			if level := slices.Index(wireRanks[:], b[0]); level >= 0 {
+				s.peerLevel = level
 				s.moved(false, s.peerLevel)
 			}
 			if !s.dials {
@@ -620,6 +626,10 @@ func (s *Session) confirm(p *path, count uint64) bool {
 			p.waiting--
 			p.tested++
 			p.measure(now.Sub(e.at))
+			if s.carries(p) {
+				s.hold.sample(now.Sub(e.at))
+				s.hold.arrived += e.size
+			}
 		}
 		p.done += int64(e.size)
 		s.settle(e.f)
@@ -734,6 +744,7 @@ func (s *Session) check(now time.Time, ping bool) bool {
 		return now.Sub(s.alone) < grace
 	}
 	s.unfill()
+	s.hold.step(now)
 	for _, p := range s.paths {
 		p.pingDue = p.pingDue || ping
 		if p.link == nil && p.retired && !p.left && p.late(lateAfter, now) { // it went past the limit before it was let go

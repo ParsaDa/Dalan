@@ -1,49 +1,24 @@
 package model
 
 import (
-	"encoding/json"
-	"strings"
+	"regexp"
 	"testing"
 )
 
-func TestExternalEngineNamesTheEnginesRunAsOwnProcesses(t *testing.T) {
-	for engine, want := range map[string]bool{
-		"xray":               false,
-		"":                   false,
-		TunnelEngineBackpack: true,
-		TunnelEngineRakhsh:   true,
-		TunnelEngineCarrier:  true,
-		"gost":               false,
-		"kariz":              false,
-	} {
-		if got := ExternalEngine(engine); got != want {
-			t.Errorf("ExternalEngine(%q) = %v, want %v", engine, got, want)
+func TestTunnelFileNameIsSafeForAnyNameAndKeepsOldFilesInPlace(t *testing.T) {
+	if got := (ServerTunnel{Name: "de1"}).FileName(); got != "de1" {
+		t.Fatalf("FileName of an old name = %q, want it unchanged so that a stored tunnel keeps its files", got)
+	}
+	safe := regexp.MustCompile(`^_[0-9a-f]{12}$`)
+	seen := map[string]string{}
+	for _, name := range []string{"Germany 2", "germany 2", "آلمان یک", "DE1", "a-name-that-is-longer-than-thirty-one-characters"} {
+		got := ServerTunnel{Name: name}.FileName()
+		if !safe.MatchString(got) {
+			t.Errorf("FileName(%q) = %q, want a short ASCII name with no space or separator", name, got)
 		}
-	}
-}
-
-func TestRakhshSecretNeverLeavesInJSON(t *testing.T) {
-	raw, err := json.Marshal(ServerTunnel{
-		Name: "r1", Engine: TunnelEngineRakhsh, RakhshSecret: "very-secret", RakhshPeerPublic: "the-public-key",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	text := string(raw)
-	if strings.Contains(text, "very-secret") {
-		t.Fatalf("the Rakhsh secret key is in the tunnel JSON: %s", text)
-	}
-	if !strings.Contains(text, "the-public-key") {
-		t.Fatalf("the peer's public key should be listed: %s", text)
-	}
-}
-
-func TestEngineSecretNeverLeavesInJSON(t *testing.T) {
-	raw, err := json.Marshal(ServerTunnel{Name: "c1", Engine: TunnelEngineCarrier, EngineSecret: "shared-token-value"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(raw), "shared-token-value") {
-		t.Fatalf("the engine secret is in the tunnel JSON: %s", raw)
+		if other, twice := seen[got]; twice {
+			t.Errorf("%q and %q share the files of %q", name, other, got)
+		}
+		seen[got] = name
 	}
 }

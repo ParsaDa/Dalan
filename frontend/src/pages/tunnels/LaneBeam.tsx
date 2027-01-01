@@ -4,14 +4,11 @@ import type { TunnelState } from './TunnelParts';
 
 const W = 330;
 const MID = 22;
-const RINGS = 9;
-const BROKEN_FROM = 3;
-const BROKEN_TO = 5;
 const THIN = 1.5;
 const THICK = 11;
 const UNCOUNTED = 4;
 
-// Half the beam's height. The scale is logarithmic: 1 Mbit/s must show and 1000 must still fit the rings.
+// Half the beam's height. The scale is logarithmic: 1 Mbit/s must show and 1000 must still fit the card.
 export function beamHalf(mbps: number | null): number {
   if (mbps === null) return UNCOUNTED;
   return Math.min(THICK, THIN + 3.2 * Math.log10(1 + Math.max(0, mbps)));
@@ -22,9 +19,6 @@ export function LaneBeam({ state, rate }: { state: TunnelState; rate: number | n
   const lit = state === 'ok';
   const half = beamHalf(rate);
   const beam = { x: 8, width: W - 16, y: MID - half, height: half * 2, rx: half };
-  const rings = Array.from({ length: RINGS }, (_, i) => i).filter(
-    (i) => state !== 'bad' || i < BROKEN_FROM || i > BROKEN_TO,
-  );
   return (
     <svg
       className="lane-beam"
@@ -76,16 +70,6 @@ export function LaneBeam({ state, rate }: { state: TunnelState; rate: number | n
           <path className="lane-cut" d={`M${W - 104} ${MID}H${W - 8}`} />
         </>
       )}
-      {rings.map((i) => (
-        <ellipse
-          key={i}
-          className="lane-ring"
-          cx={8 + (i * (W - 16)) / (RINGS - 1)}
-          cy={MID}
-          rx="5"
-          ry="20"
-        />
-      ))}
     </svg>
   );
 }

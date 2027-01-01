@@ -110,9 +110,11 @@
     "themeUltraDark": "Ultra Dark",
     "themeSystem": "System",
     "tunnels": "Tunnels",
+    "masterDns": "Master DNS",
     "activity": "Activity",
     "logs": "Logs",
     "health": "Server health",
+    "files": "Files",
     "certificates": "Certificates",
     "themes": "Themes",
     "services": "Services",
@@ -3040,7 +3042,6 @@
         "disguise": "Disguise",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -3746,6 +3747,23 @@
           "add": "<b>{who}</b> added certificate <b>{target}</b>",
           "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
           "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
+        },
+        "file": {
+          "folder": "<b>{who}</b> made folder <b>{target}</b>",
+          "rename": "<b>{who}</b> renamed <b>{target}</b>",
+          "move": "<b>{who}</b> moved <b>{target}</b>",
+          "copy": "<b>{who}</b> copied <b>{target}</b>",
+          "delete": "<b>{who}</b> moved <b>{target}</b> to the trash",
+          "edit": "<b>{who}</b> edited <b>{target}</b>",
+          "mode": "<b>{who}</b> changed permissions of <b>{target}</b>",
+          "unzip": "<b>{who}</b> unzipped <b>{target}</b>",
+          "restore": "<b>{who}</b> put back <b>{target}</b> from the trash",
+          "purge": "<b>{who}</b> deleted <b>{target}</b> from the trash forever",
+          "fetch": "<b>{who}</b> downloaded <b>{target}</b> to the server",
+          "upload": "<b>{who}</b> uploaded <b>{target}</b>",
+          "unlock": "<b>{who}</b> unlocked the system folders",
+          "share": "<b>{who}</b> shared <b>{target}</b> with a link",
+          "unshare": "<b>{who}</b> stopped a link to <b>{target}</b>"
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -3939,6 +3957,7 @@
       "tunnel": "Tunnels",
       "node": "Nodes",
       "session": "Sign-ins",
+      "file": "Files",
       "system": "System"
     },
     "server": "Server",
@@ -4011,10 +4030,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4105,8 @@
       "free": "{ports} is free",
       "busy": "{ports} is in use: {name}",
       "best": "suggested",
-      "otherServer": "The other server opens these ports, so this panel cannot tell whether they are free there."
+      "otherServer": "The other server opens these ports, so this panel cannot tell whether they are free there.",
+      "shared": "{ports} is free to share with {names}"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4164,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Add nodes",
+    "backups": {
+      "add": "Add a backup",
+      "down": "Move {name} down",
+      "hint": "When this tunnel is down for 10 seconds, its users move to the first tunnel here that is up. They come back 30 seconds after it recovers.",
+      "lost": "{name} does not carry these forwarded ports: {ports}. They stop while it stands in.",
+      "none": "Make a second Dalan Tunnel to have a backup.",
+      "title": "If {name} goes down",
+      "up": "Move {name} up"
+    },
+    "dalan": {
+      "backupPort": "Backup port",
+      "bothWays": "Connect from both servers",
+      "cdn": "CDN address",
+      "domain": "Domain",
+      "smart": "Smart"
+    },
+    "facts": {
+      "lanes": "Lanes",
+      "real": "Last real check",
+      "role": "Role"
+    },
+    "findBest": "Find the best method",
+    "hall": {
+      "every": "for every node",
+      "some": "for {n} of {total} nodes",
+      "then": "Then {ways}"
+    },
+    "health": {
+      "down": "Down: {names}",
+      "now": "{n} Mbps now",
+      "up": "{n} of {total} up"
+    },
+    "nameHint": "Up to 64 letters, digits, spaces and . _ - + ( ). Start with a letter or a digit.",
+    "nodes": {
+      "create": "Create {n} tunnels",
+      "hint": "Each node gets its own tunnel on the same port. Leave it empty to make the other end by hand with a setup link.",
+      "making": "Making {name}, {n} of {total}…",
+      "nameOf": "Name for {node}",
+      "old": "These nodes run a Dalan older than 0.8.3 and refuse the backup port, the CDN address and connecting from both servers. Update them first: {names}",
+      "title": "Nodes"
+    },
+    "noneHere": "No tunnel here right now.",
+    "noneOf": "No {engine} tunnel yet",
+    "reverse": {
+      "client": "Client name",
+      "clientHint": "Empty: the same as the tag.",
+      "copied": "Config copied",
+      "copy": "Copy config for the other server",
+      "copyHint": "To connect the other server, copy its config and paste it there under Outbound as JSON.",
+      "hint": "Reverse tags are tunnels made with your own VLESS configs. They keep working through a CDN.",
+      "inbound": "VLESS inbound the other server connects to",
+      "madeIn": "Made in",
+      "new": "New reverse tag",
+      "newHint": "Makes a VLESS client with a reverse tag. The other server connects with it.",
+      "noInbound": "Make a VLESS inbound first.",
+      "noLink": "This client has no VLESS link to copy.",
+      "none": "No reverse tag yet",
+      "openConfig": "Open its config",
+      "tagHint": "Routing rules that use the old name follow. Change it in the other server's config too.",
+      "taken": "This tag is already used."
+    },
+    "settingsOf": "{name} settings",
+    "shared": {
+      "differs": "Different per tunnel",
+      "failed": "Not saved for:",
+      "hint": "One door for every node. A change here reaches all of them.",
+      "own": "Port and domain of this tunnel only",
+      "title": "Shared by all Dalan tunnels"
+    },
+    "site": "site in {ms} ms",
+    "standIn": "{name} carries its users now",
+    "tab": {
+      "all": "All tunnels",
+      "down": "{n} down",
+      "reverse": "Reverse tags"
+    },
+    "tools": "Tools",
+    "undo": "Undo",
+    "unsaved": "Unsaved changes",
+    "viewFlow": "Flow"
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -4716,5 +4814,392 @@
     "weaker": "This blocks different things than the main DNS, so as a backup it would open what the main one blocks.",
     "own": "Your own address",
     "add": "Add"
+  },
+  "files": {
+    "sub": "Upload, download and share the files on your servers.",
+    "server": "Server",
+    "find": "Find in this folder",
+    "path": "Folder path",
+    "folder": "Folder",
+    "name": "Name",
+    "shared": "Shared",
+    "changedAt": "{what}, changed {day}",
+    "selected": "{n} selected",
+    "select": "Select {name}",
+    "open": "Open {name}",
+    "more": "More for {name}",
+    "canceled": "Stopped",
+    "tooMany": "Too many files for one download. Pick their folder instead.",
+    "tab": {
+      "label": "What to show",
+      "mine": "My files",
+      "all": "Whole server",
+      "links": "Shared links",
+      "trash": "Trash"
+    },
+    "kind": {
+      "video": "Video",
+      "photos": "Photos",
+      "apps": "Apps",
+      "archives": "Archives",
+      "documents": "Documents",
+      "system": "System"
+    },
+    "space": {
+      "label": "Disk space",
+      "free": "{size} free",
+      "of": "of {size} on {server}",
+      "pick": "Show one kind of file"
+    },
+    "look": {
+      "label": "Look",
+      "tiles": "Pictures",
+      "list": "List"
+    },
+    "items": {
+      "none": "Empty",
+      "single": "1 item",
+      "several": "{n} items"
+    },
+    "none": {
+      "here": "This folder is empty. Upload a file or make a folder.",
+      "locked": "This folder is empty.",
+      "kind": "There is nothing of this kind in My files.",
+      "find": "Nothing here is called \"{name}\".",
+      "more": "Only the first {n} are shown."
+    },
+    "act": {
+      "upload": "Upload files",
+      "folder": "New folder",
+      "fetch": "Download from a link",
+      "create": "Create",
+      "share": "Share link",
+      "edit": "Edit text",
+      "view": "View text",
+      "unzip": "Unzip here",
+      "rename": "Rename",
+      "move": "Move",
+      "copy": "Copy to",
+      "mode": "Permissions",
+      "zip": "Download as zip",
+      "clear": "Clear"
+    },
+    "fetch": {
+      "link": "Link",
+      "hint": "The server downloads it itself, so your own internet is not used."
+    },
+    "place": {
+      "moveOne": "Move {name}",
+      "moveMany": "Move {n} items",
+      "copyOne": "Copy {name}",
+      "copyMany": "Copy {n} items",
+      "moveHere": "Move here",
+      "copyHere": "Copy here",
+      "none": "There are no folders in here."
+    },
+    "mode": {
+      "title": "Permissions of {name}",
+      "who": "Who",
+      "owner": "Owner",
+      "group": "Group",
+      "everyone": "Everyone",
+      "read": "Read",
+      "write": "Write",
+      "run": "Run",
+      "save": "Save as {mode}"
+    },
+    "lock": {
+      "viewOnly": "System folders are view only.",
+      "why": "A wrong change here can stop the server.",
+      "unlock": "Unlock changes",
+      "title": "Unlock system folders",
+      "password": "Panel password",
+      "hint": "Changes are allowed for 15 minutes, then the folders lock again.",
+      "open": "System folders can be changed.",
+      "again": "Locks again in {time}.",
+      "now": "Lock now",
+      "closed": "This place is view only until you unlock changes.",
+      "fixed": "This folder is always view only. The panel or the system keeps its own data here."
+    },
+    "upload": {
+      "label": "Upload of {name}",
+      "progress": "{pct} of {size}",
+      "queued": "waiting for its turn",
+      "sending": "uploading",
+      "paused": "paused",
+      "offline": "waiting for the connection",
+      "finishing": "almost done",
+      "pause": "Pause",
+      "resume": "Resume",
+      "again": "Try again",
+      "from": "Your computer",
+      "offlineHint": "The connection is lost. The upload goes on from the same point when it is back.",
+      "drop": "Drop to upload",
+      "notHere": "Files can't be put in this place.",
+      "noFolders": "Folders can't be dropped here. Zip the folder, upload it, then press Unzip here."
+    },
+    "job": {
+      "folder": "Making the folder",
+      "rename": "Renaming",
+      "move": "Moving",
+      "copy": "Copying",
+      "delete": "Moving to the trash",
+      "text": "Saving",
+      "mode": "Changing permissions",
+      "unzip": "Unzipping",
+      "restore": "Putting back",
+      "purge": "Deleting forever",
+      "fetch": "Downloading from the link",
+      "upload": "Putting the file in its folder",
+      "send": "Copying to the other server"
+    },
+    "done": {
+      "folder": "{name} is made",
+      "rename": "Renamed to {name}",
+      "move": "{name} is moved",
+      "copy": "{name} is copied",
+      "delete": "{name} is in the trash and its links stopped",
+      "text": "{name} is saved",
+      "mode": "Permissions of {name} are saved",
+      "unzip": "{name} is unzipped",
+      "restore": "It is back in its folder",
+      "purge": "Deleted forever",
+      "fetch": "{name} is downloaded",
+      "upload": "{name} is uploaded",
+      "send": "{name} is copied to the other server",
+      "several": "Done for {n} items"
+    },
+    "share": {
+      "title": "Share {name}",
+      "folder": "People get this folder as one zip file.",
+      "worksFor": "Works for",
+      "hour": "1 hour",
+      "day": "1 day",
+      "week": "7 days",
+      "never": "No end",
+      "downloads": "Downloads",
+      "any": "No limit",
+      "once": "Once",
+      "five": "5 times",
+      "route": "Where people download from",
+      "through": "Through this server",
+      "straight": "Straight from {server}",
+      "throughHint": "Opens inside Iran. The file passes through the tunnel.",
+      "straightHint": "Faster, but does not open where {server} is filtered.",
+      "ask": "Ask for a password",
+      "askHint": "Dalan makes one for you to send.",
+      "create": "Create link",
+      "copy": "Copy link",
+      "guest": "Open as guest",
+      "stop": "Stop",
+      "stopped": "That link no longer works",
+      "passwordIs": "Password:",
+      "copyPassword": "Copy password",
+      "onlyNow": "The password is shown only now.",
+      "on": "On {server}",
+      "onLocked": "On {server}, with a password",
+      "used": "Downloads: {n}",
+      "usedOf": "Downloads: {n} of {max}",
+      "secret": "This holds passwords or keys of the server, so it can't be shared.",
+      "empty": "Nothing is shared. Open My files and press the link button on a file."
+    },
+    "left": {
+      "none": "No end",
+      "over": "Ended",
+      "used": "Used up",
+      "days": "{n} days left",
+      "hours": "{n} hours left",
+      "minutes": "{n} min left"
+    },
+    "trash": {
+      "kept": "Deleted files stay here for 30 days.",
+      "empty": "The trash is empty.",
+      "from": "{size}, deleted {day} from",
+      "back": "Put back",
+      "forever": "Delete forever",
+      "clear": "Empty the trash",
+      "ask": "Delete {name} forever?",
+      "noWayBack": "This can't be undone."
+    },
+    "guest": {
+      "locked": "This file has a password",
+      "password": "Password",
+      "continue": "Continue",
+      "wrong": "That password is not right.",
+      "tooMany": "Too many tries. Wait 10 minutes.",
+      "download": "Download",
+      "resume": "If the download stops, press it again and it goes on from there.",
+      "left": "Time left",
+      "days": "d",
+      "hours": "h",
+      "minutes": "min"
+    }
+  },
+  "masterDns": {
+    "sub": "A way out through DNS, for days when everything else is closed.",
+    "tunnel": "DNS tunnel",
+    "power": "{name} on",
+    "inboundCount": "Inbounds: {n}",
+    "onThis": "on this tunnel",
+    "iran": "Entry server",
+    "asks": "asks by DNS",
+    "resolverCount": "Resolvers: {n}",
+    "ordinaryDns": "ordinary DNS",
+    "port53": "port 53",
+    "download": "Download",
+    "upload": "Upload",
+    "delay": "Delay",
+    "connections": "Open connections",
+    "queries": "Queries answered",
+    "copyLink": "Copy setup link",
+    "linkHint": "Open Dalan on the server abroad, go to Tunnels, choose Import link in the menu and paste this link.",
+    "lastTest": "Last test: down {down}, up {up}.",
+    "goodVideo": "Enough for messages, web and simple video.",
+    "goodText": "Good for messages and light pages, not for video.",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "The tunnel goes away on both servers, and its inbounds use their usual way again.",
+    "deleteRecords": "Also remove the records that Dalan made in Cloudflare",
+    "deleteHere": "Delete only here, because the server abroad cannot be reached",
+    "exitHint": "This is the server abroad. Settings are in the panel of the server that users connect to.",
+    "pill": {
+      "ok": "Works",
+      "wait": "Waiting",
+      "bad": "Down",
+      "off": "Off"
+    },
+    "state": {
+      "off": "Turned off.",
+      "problem": "{problem}",
+      "exit": "Answers the queries that arrive.",
+      "exitQuiet": "Ready. No query has arrived yet.",
+      "starting": "Starting…",
+      "searching": "Looking for resolvers that reach the server abroad: {n} of {total} tried.",
+      "noResolver": "No resolver reaches the server abroad. Check the domain records and that UDP port 53 is open there.",
+      "connecting": "Resolvers answer. Connecting can take up to a minute.",
+      "idle": "Connected. No inbound uses it yet.",
+      "standby": "Standing by. It takes over when the usual way is down.",
+      "carrying": "Connected and carrying your inbounds now."
+    },
+    "inbounds": {
+      "title": "Inbounds that leave here",
+      "hint": "Switch one on and its users go out through DNS.",
+      "none": "This server has no active inbound yet.",
+      "port": "port {port}",
+      "active": "over DNS now",
+      "usual": "usually {name}",
+      "direct": "usually direct"
+    },
+    "when": {
+      "label": "When to use it",
+      "always": "Always",
+      "down": "Only when the inbound's usual way is down",
+      "alone": "These have no usual tunnel, so they never switch over: {names}"
+    },
+    "output": {
+      "title": "Output",
+      "hint": "Ready to use anywhere in the panel, or in another program.",
+      "outbound": "Outbound",
+      "outboundHint": "For Routing and balancers",
+      "copyOutbound": "Copy the outbound tag",
+      "socksHint": "On this server only, with a password",
+      "port": "Port",
+      "noUdp": "Carries web and messages. Calls and games (UDP) do not pass through DNS."
+    },
+    "engine": {
+      "label": "Engine",
+      "both": "Both side by side (recommended)",
+      "master": "MasterDNS only",
+      "vay": "VayDNS only",
+      "bothHint": "Each connection takes the engine that does better now.",
+      "masterHint": "Fastest while resolvers are open. Connects in up to a minute.",
+      "vayHint": "Better on slow or limited resolvers, and connects at once.",
+      "streams": "{n} open"
+    },
+    "resolvers": {
+      "title": "Resolvers",
+      "hint": "Tested from this server. The good ones carry the tunnel; bad ones are tried again every few minutes.",
+      "searching": "Testing the built-in list: {n} of {total}",
+      "none": "No resolver has answered yet.",
+      "own": "From your list",
+      "loss": "{n}% lost",
+      "main": "Main",
+      "weak": "Weak",
+      "resting": "Resting",
+      "all": "Show all {n}",
+      "fewer": "Show fewer",
+      "addOwn": "Your own resolver",
+      "add": "Add",
+      "removeOwn": "Remove {address}",
+      "onlyOwn": "Use only my own",
+      "onlyOwnHint": "Leaves the built-in list out."
+    },
+    "scan": {
+      "title": "Scan a list",
+      "hint": "Upload a .txt file of resolvers. All of them are tested and the good ones are chosen for you.",
+      "choose": "Upload a file",
+      "finish": "Finish now",
+      "progress": "{n} of {total} tested, {found} reach the server abroad",
+      "measuring": "Comparing the {found} that answered…",
+      "done": "Scan finished: {n} tested, {found} answered, the best {chosen} chosen.",
+      "inUse": "From your last scan: {n}",
+      "clear": "Remove them",
+      "tooBig": "The file is larger than 8 MB."
+    },
+    "domain": {
+      "title": "Domain",
+      "hint": "These records lead the domain to the server abroad.",
+      "repair": "Repair in Cloudflare",
+      "check": "Check",
+      "stop": "Stop checking"
+    },
+    "record": {
+      "a": "Address record (proxy off)",
+      "ns": "Name server record",
+      "copyName": "Copy the name {name}",
+      "copyContent": "Copy the value {name}"
+    },
+    "token": {
+      "label": "Cloudflare API token",
+      "hint": "It needs only DNS Write and Zone Read, for one domain.",
+      "make": "Make one in Cloudflare",
+      "save": "Save",
+      "checking": "Checking…",
+      "kept": "The token is stored encrypted on this server only.",
+      "forget": "Forget token"
+    },
+    "step": {
+      "token": "Token can change the domain",
+      "exit": "Tunnel made, port 53 free",
+      "records": "Records in Cloudflare",
+      "answer": "Resolvers reach the server abroad",
+      "wait": "Waiting",
+      "run": "Working…",
+      "done": "Done",
+      "fail": "Failed"
+    },
+    "new": {
+      "title": "New DNS tunnel",
+      "hint": "It needs a domain and a server abroad whose port 53 is free.",
+      "server": "Server abroad",
+      "old": "{name} (update it to 0.8.3 first)",
+      "elsewhere": "Another server",
+      "elsewhereHint": "You get a setup link to import in Dalan on that server.",
+      "address": "Its public IP address",
+      "name": "Name",
+      "domain": "Domain",
+      "byHandHint": "Make the tunnel first; you then get the records to add at your DNS provider.",
+      "notCloudflare": "Not on Cloudflare?",
+      "useCloudflare": "Use Cloudflare",
+      "make": "Make the tunnel",
+      "makeCloudflare": "Set up in Cloudflare",
+      "working": "Working…"
+    },
+    "toast": {
+      "setup": "Set up Master DNS",
+      "token": "Cloudflare token",
+      "tokenSaved": "Token saved",
+      "scan": "Scan resolvers",
+      "tokenForgotten": "Token forgotten"
+    }
   }
 }

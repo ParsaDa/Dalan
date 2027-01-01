@@ -19,8 +19,10 @@ func TestNewPortalRejectsSpecsThatCannotWork(t *testing.T) {
 		mutate  func(*PortalSpec)
 		wantErr string
 	}{
-		{"name with spaces", func(s *PortalSpec) { s.Name = "my tunnel" }, "name"},
-		{"upper-case name", func(s *PortalSpec) { s.Name = "DE1" }, "name"},
+		{"empty name", func(s *PortalSpec) { s.Name = "  " }, "name"},
+		{"name that breaks the traffic counters", func(s *PortalSpec) { s.Name = "de>>>traffic" }, "name"},
+		{"name with a path separator", func(s *PortalSpec) { s.Name = "../de1" }, "name"},
+		{"name over the limit", func(s *PortalSpec) { s.Name = strings.Repeat("a", 65) }, "name"},
 		{"empty address", func(s *PortalSpec) { s.Address = "" }, "address"},
 		{"port zero", func(s *PortalSpec) { s.Port = 0 }, "port"},
 		{"port too large", func(s *PortalSpec) { s.Port = 70000 }, "port"},
@@ -46,7 +48,7 @@ func TestParseSetupLinkRejectsLinksItCannotUse(t *testing.T) {
 		{"not JSON", encode("hello"), "not a Dalan tunnel link"},
 		{"newer format", encode(`{"v":9,"name":"a","address":"203.0.113.10","port":8443,"uuid":"8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10","security":"none"}`), "version 9"},
 		{"missing uuid", encode(`{"v":2,"name":"a","address":"203.0.113.10","port":8443,"security":"none"}`), "uuid"},
-		{"bad name", encode(`{"v":2,"name":"A B","address":"203.0.113.10","port":8443,"uuid":"8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10","security":"none"}`), "name"},
+		{"bad name", encode(`{"v":2,"name":"A/B","address":"203.0.113.10","port":8443,"uuid":"8d6f3a0e-5c1b-4f0e-9a51-2f6d1c7b9e10","security":"none"}`), "name"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

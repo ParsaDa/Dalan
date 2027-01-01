@@ -3153,7 +3153,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/status/:id',
         summary:
-          'Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart. real is the last scheduled request that opened a web address through the tunnel (every 30 seconds): ok, checkedAt, latencyMs, exitIp, exitLoc, and for a failure reason (noAnswer or noInternet) and error. down turns true after two failures in a row. It is absent until the first one ran.',
+          'Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart. real is the last scheduled request that opened a web address through the tunnel (every 30 seconds): ok, checkedAt, latencyMs, exitIp, exitLoc, and for a failure reason (noAnswer or noInternet) and error. down turns true after two failures in a row. It is absent until the first one ran. For a Dalan tunnel, dalan holds its ways (https, back for HTTPS opened by the other server, backup, cdn, udp, ping, pingBack), the one in use for each direction, the last change, and in problem what is wrong with its ports. standIn names the backup tunnel that carries its users while it is down.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
         response:
           '{\n  "success": true,\n  "obj": {\n    "connected": true,\n    "latencyMs": 182,\n    "exitIp": "203.0.113.77",\n    "exitLoc": "DE",\n    "error": "",\n    "history": [180, 0, 182],\n    "real": {\n      "ok": true,\n      "checkedAt": 1763600000,\n      "latencyMs": 214,\n      "exitIp": "203.0.113.77",\n      "exitLoc": "DE"\n    }\n  }\n}',
@@ -3312,7 +3312,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/dalan/ports',
         summary:
-          'The ports to pick from for a Dalan tunnel that listens on this server, best first, with free=false and the holder in by for each one that is taken: https lists TCP ports, udp lists ranges for the way over rotating ports. pingError says why this server cannot use the ping way, which has no port. A port or range given in the query is checked too and listed last.',
+          'The ports to pick from for a Dalan tunnel that listens on this server, best first, with free=false and the holder in by for each one that is taken: https lists TCP ports, udp lists ranges for the way over rotating ports. Dalan tunnels can share a port or a range, so one that only they use is free and has their names in sharedWith. pingError says why this server cannot use the ping way, which has no port. A port or range given in the query is checked too and listed last.',
         params: [
           { name: 'port', in: 'query', type: 'number', desc: 'One more TCP port to check.' },
           {
@@ -3329,6 +3329,93 @@ export const sections: readonly Section[] = [
           },
         ],
         responseSchema: 'DalanPortChoices',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dns',
+        summary:
+          'The Master DNS tunnels of this server, which carry traffic inside DNS queries. status is what the engine reports: which of the two engines is up, its delay and speed, and every resolver that answered with its state (main, weak or resting), delay and loss. inbounds lists the local inbounds: on when the tunnel carries it, usual names the tunnel it leaves through otherwise, active when its traffic goes over DNS now.',
+        responseSchema: 'DNSTunnel',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dns/setup',
+        summary:
+          'How far the last Master DNS setup is. Steps are token, exit, records and answer, each wait, run, done or fail with the reason in detail. records lists what the domain needs, for people who make the records by hand.',
+        responseSchema: 'DNSSetupState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/setup',
+        summary:
+          'Make a Master DNS tunnel in the background and check it, or repair the records of the one in tunnelId. With zoneId, a domain of the stored Cloudflare token, the panel makes the A and NS records itself and never changes a record it did not make. Without it, domain is one whose records you make. nodeId is the server abroad when it is a node here; 0 returns a setup link for it. engine is both, master or vay. Poll GET /panel/api/tunnels/dns/setup for the progress.',
+        body: '{\n  "name": "dns-frankfurt",\n  "nodeId": 3,\n  "address": "203.0.113.7",\n  "engine": "both",\n  "zoneId": "023e105f4ecef8ad9ca31a8372d0c353",\n  "inbounds": ["in-443-tcp"]\n}',
+        responseSchema: 'DNSSetupState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/setup/stop',
+        summary: 'Stop waiting for resolvers in a running Master DNS setup. What was made stays.',
+        responseSchema: 'DNSSetupState',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dns/scan',
+        summary:
+          'How far the scan of a list of resolvers is, or how the last one ended. found counts those that reach the server abroad; chosen is how many the tunnel took, error why it took none.',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/scan/:id',
+        summary:
+          'Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. list is the text of a file in any form (lines, CSV, JSON, networks such as 10.0.0.0/24), up to 100000 addresses.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        body: '{\n  "list": "178.22.122.100\\n185.51.200.2"\n}',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/scan/finish',
+        summary: 'End the search of a running scan now and choose from the resolvers found so far.',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dns/cloudflare',
+        summary:
+          'Whether a Cloudflare token is stored and which domains it can change. The token itself is never returned.',
+        responseSchema: 'CloudflareState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/cloudflare',
+        summary:
+          'Store a Cloudflare API token with the permissions DNS Write and Zone Read, after Cloudflare accepted it. It is encrypted on this server and never sent to a node.',
+        body: '{\n  "token": "your-cloudflare-token"\n}',
+        responseSchema: 'CloudflareState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/cloudflare/forget',
+        summary: 'Delete the stored Cloudflare token. Tunnels and their records go on working.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/update/:id',
+        summary:
+          'Change what the entry end of a Master DNS tunnel keeps to itself; the server abroad is not asked, so it works while that server cannot be reached. settings.when is always, or down to carry an inbound only while its usual tunnel is down. settings.socks opens a SOCKS door with a password on loopback; socksPort 0 picks a free port.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        body: '{\n  "engine": "both",\n  "inbounds": ["in-443-tcp"],\n  "settings": {\n    "when": "down",\n    "resolvers": ["178.22.122.100"],\n    "onlyOwn": false,\n    "scanned": [],\n    "socks": true,\n    "socksPort": 10853\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/del/:id',
+        summary:
+          'Delete a Master DNS tunnel at both ends. With records true, the records that Dalan made at Cloudflare go first, and nothing is deleted when that fails. here true deletes this end only, for a server abroad that cannot be reached.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        body: '{\n  "records": true,\n  "here": false\n}',
       },
       {
         method: 'GET',
@@ -3392,7 +3479,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/tunnels/add',
         summary:
-          'Create the entry end of a tunnel on this server. Secrets are generated by the panel. routeInbounds lists the local inbound tags whose traffic leaves through the tunnel. The engine is "backpack" (default), "rakhsh" or a forwarding engine id from /engines; the Xray engine and the GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core forwarding engines were removed. With a forwarding engine, send transport (one of its transports for the chosen mode), mode ("reverse", or "direct" where the transport allows it), forwardPorts and options; the panel makes the secret shared by both ends and the relay port, so the tunnel is also an Xray outbound. The setup link then carries the secret, so treat it as one. With engine "rakhsh", send transport (the carrier, such as wss or quic), forwardPorts and options (see /options?engine=rakhsh); the entry end gets a relay port like BackPack, so the tunnel is also an Xray outbound, and the setup link carries the exit end secret key. With engine "backpack", send transport, forwardPorts (for example "443=127.0.0.1:2096") and optionally fallbackTransports, acceptUdp and options (see /options) and routeInbounds. With mode "direct" and engine "rakhsh" the entry end dials the exit end, which listens, and the tunnel stays an Xray outbound; options.l3_addr adds a routed tun device and needs root. With mode "direct" and engine "backpack" the entry end dials the exit end over a layer-3 link: send options.carrier (pck, sni or xdi) and forwardPorts, and the panel picks the tunnel addresses; this mode needs root and /dev/net/tun on both servers, and the tunnel is not an Xray outbound. Send nodeId to also create the dialling end on that node through its management channel; exitOutbound then names the outbound traffic leaves from there. If the node does not take its end, nothing is created.',
+          'Create the entry end of a tunnel on this server. Secrets are generated by the panel. routeInbounds lists the local inbound tags whose traffic leaves through the tunnel. The engine is "backpack" (default), "rakhsh" or a forwarding engine id from /engines; the Xray engine and the GOST, Rathole, Backhaul, Kariz, sing-box and Xray-core forwarding engines were removed. With a forwarding engine, send transport (one of its transports for the chosen mode), mode ("reverse", or "direct" where the transport allows it), forwardPorts and options; the panel makes the secret shared by both ends and the relay port, so the tunnel is also an Xray outbound. The setup link then carries the secret, so treat it as one. With engine "rakhsh", send transport (the carrier, such as wss or quic), forwardPorts and options (see /options?engine=rakhsh); the entry end gets a relay port like BackPack, so the tunnel is also an Xray outbound, and the setup link carries the exit end secret key. With engine "backpack", send transport, forwardPorts (for example "443=127.0.0.1:2096") and optionally fallbackTransports, acceptUdp and options (see /options) and routeInbounds. With mode "direct" and engine "rakhsh" the entry end dials the exit end, which listens, and the tunnel stays an Xray outbound; options.l3_addr adds a routed tun device and needs root. With mode "direct" and engine "backpack" the entry end dials the exit end over a layer-3 link: send options.carrier (pck, sni or xdi) and forwardPorts, and the panel picks the tunnel addresses; this mode needs root and /dev/net/tun on both servers, and the tunnel is not an Xray outbound. The Dalan tunnels of one server can all listen on the same port. Send nodeId to also create the dialling end on that node through its management channel; exitOutbound then names the outbound traffic leaves from there. If the node does not take its end, nothing is created.',
         body: '{\n  "name": "de1",\n  "address": "203.0.113.10",\n  "port": 8443,\n  "engine": "backpack",\n  "transport": "wssmux",\n  "forwardPorts": ["443=127.0.0.1:2096"],\n  "routeInbounds": ["inbound-443"]\n}',
         responseSchema: 'ServerTunnel',
       },
@@ -3400,7 +3487,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/tunnels/update/:id',
         summary:
-          'Change a tunnel in place. On an entry end send the shared settings (address, port, transport, fallbackTransports, forwardPorts, acceptUdp, options, routeInbounds); when this panel made the other end on a node, the node is sent its end first and a refusal there changes nothing. On an exit end only exitOutbound and options are read. The name, role, engine, mode and secrets never change.',
+          'Change a tunnel in place. On an entry end send the shared settings (address, port, transport, fallbackTransports, forwardPorts, acceptUdp, options, routeInbounds); when this panel made the other end on a node, the node is sent its end first and a refusal there changes nothing. backups lists the ids of the Dalan tunnels that take over the users of this Dalan tunnel while it is down, best first; left out, they stay as they are. On an exit end only exitOutbound and options are read. The name, role, engine, mode and secrets never change.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
         body: '{\n  "address": "203.0.113.10",\n  "port": 8443,\n  "transport": "wssmux",\n  "forwardPorts": ["443=127.0.0.1:2096"],\n  "options": { "nodelay": true }\n}',
         responseSchema: 'ServerTunnel',
@@ -3540,6 +3627,225 @@ export const sections: readonly Section[] = [
     ],
   },
   {
+    id: 'files',
+    title: 'Files',
+    description:
+      'The files of this server and its nodes, and the download links to them. All endpoints under /panel/api/files. server is direct for this server or node:<id>; a node is asked through this panel. Not reachable through the MCP server.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/files/servers',
+        summary: 'The servers whose files can be managed: this one and the enabled nodes.',
+        responseSchema: 'DNSServer',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/list',
+        summary:
+          'One folder of a server. An empty path is My files. locked means nothing can be put there now; unlockedFor is how many more seconds the system folders can be changed. At most 5000 entries are listed.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path of the folder.' },
+        ],
+        responseSchema: 'FileListing',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/stat',
+        summary: 'One file or folder; the size of a folder is that of everything in it.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path.' },
+          {
+            name: 'share',
+            in: 'query',
+            type: 'boolean',
+            desc: 'Refuse what holds passwords or keys, as a link would.',
+          },
+        ],
+        responseSchema: 'FileEntry',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/find',
+        summary: 'The files of one kind in My files, newest first, at most 500.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          {
+            name: 'kind',
+            in: 'query',
+            type: 'string',
+            desc: 'video, photos, apps, archives or documents.',
+          },
+        ],
+        responseSchema: 'FileEntry',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/space',
+        summary:
+          'The disk that holds My files, and how much of it each kind of file takes. system is everything outside My files.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+        ],
+        responseSchema: 'FileSpace',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/text',
+        summary: 'The content of a text file of up to 1 MB.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path.' },
+        ],
+        responseSchema: 'FileText',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/thumb',
+        summary: 'A small copy of a photo, as an image. Answers 422 when there is none.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path.' },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/download',
+        summary:
+          'The file itself, which can be resumed with a Range header. A folder, or path given several times, comes as one zip. Answers 422 with the usual envelope when it can not be sent.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'path', in: 'query', type: 'string', desc: 'Absolute path; may be repeated.' },
+          {
+            name: 'flat',
+            in: 'query',
+            type: 'boolean',
+            desc: 'Leave the name of the folder out of its zip.',
+          },
+          {
+            name: 'share',
+            in: 'query',
+            type: 'boolean',
+            desc: 'Refuse what holds passwords or keys, as a link would.',
+          },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/trash',
+        summary: 'What was deleted in the last 30 days and can be put back.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+        ],
+        responseSchema: 'TrashedFile',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/jobs',
+        summary: 'The changes that are running, and those that ended in the last 10 minutes.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+        ],
+        responseSchema: 'FileJob',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/jobs/cancel',
+        summary: 'Stop a running change.',
+        body: '{\n  "server": "direct",\n  "id": "p4k8s2m1x7q3"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/change',
+        summary:
+          'Change something. kind is folder (to, name), rename (paths, name), move and copy (paths, to), delete (paths, into the trash), text (paths, text, modTime), mode (paths, mode), unzip (paths), restore and purge (paths are ids in the trash) or fetch (url, to: the server downloads a link itself). Answers with the job: done or failed when it ended within a moment, otherwise running; poll jobs for the rest.',
+        body: '{\n  "server": "node:2",\n  "change": {\n    "kind": "rename",\n    "paths": [\n      "/srv/files/old.txt"\n    ],\n    "name": "new.txt"\n  }\n}',
+        responseSchema: 'FileJob',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/send',
+        summary:
+          'Copy files and folders to a folder of another server. The job runs on this server.',
+        body: '{\n  "server": "direct",\n  "paths": [\n    "/srv/files/apps"\n  ],\n  "toServer": "node:2",\n  "to": "/srv/files"\n}',
+        responseSchema: 'FileJob',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/upload/start',
+        summary: 'Begin an upload, or find how much of the same file has already arrived.',
+        body: '{\n  "server": "direct",\n  "plan": {\n    "dir": "/srv/files",\n    "name": "holiday-video.mp4",\n    "size": 671088640,\n    "modified": 1798700000000\n  }\n}',
+        responseSchema: 'FileUpload',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/upload/chunk',
+        summary:
+          'The next part of an upload as raw bytes, at most 4 MB. When offset is not where the file ends, nothing is written; go on from received in the answer.',
+        params: [
+          { name: 'server', in: 'query', type: 'string', desc: 'direct (default) or node:<id>.' },
+          { name: 'id', in: 'query', type: 'string', desc: 'Id of the upload.' },
+          { name: 'offset', in: 'query', type: 'integer', desc: 'Where this part begins.' },
+        ],
+        responseSchema: 'FileUpload',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/upload/finish',
+        summary:
+          'Put a complete upload in its folder. A name that is taken gets a number. path is only for the activity log.',
+        body: '{\n  "server": "direct",\n  "id": "5f2b7c0e9d1a4b365f2b7c0e9d1a4b36",\n  "path": "/srv/files/holiday-video.mp4"\n}',
+        responseSchema: 'FileJob',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/upload/cancel',
+        summary: 'Forget an upload.',
+        body: '{\n  "server": "direct",\n  "id": "5f2b7c0e9d1a4b365f2b7c0e9d1a4b36"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/unlock',
+        summary:
+          'Open the system folders of a server for changes for 15 minutes. Needs the password of the panel; calls with an API token do not.',
+        body: '{\n  "server": "direct",\n  "password": "your panel password"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/lock',
+        summary: 'Close the system folders again.',
+        body: '{\n  "server": "direct"\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/files/shares',
+        summary:
+          'The download links made here. over means that a link ended or used up its downloads.',
+        responseSchema: 'FileShareView',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/share',
+        summary:
+          'Make a download link on the address of the subscription server. hours 0 never ends and maxDownloads 0 is no limit. straight has a node serve its file itself. The password is only told in this answer.',
+        body: '{\n  "server": "direct",\n  "path": "/srv/files/client-guide.pdf",\n  "hours": 24,\n  "maxDownloads": 5,\n  "password": true,\n  "straight": false\n}',
+        responseSchema: 'FileShareView',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/files/share/stop',
+        summary: 'Stop a link at once.',
+        body: '{\n  "id": 1\n}',
+      },
+    ],
+  },
+  {
     id: 'sites',
     title: 'Services',
     description:
@@ -3587,7 +3893,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/sites/game',
         summary:
-          'The last game test, live while running is true, with the paths and match servers a new one can use. Each path is pinged ten times a second for five minutes. pingMs is the median, wayMs the part of it between this server and the exit server of a tunnel, jitterMs the mean step from one echo to the next, spikes the jumps of more than 50 ms, longestCutMs the longest time without any answer, and points one entry per five seconds. verdict is good, playable, bad, or empty while there is too little to tell. places are the countries whose match servers answered, the nearest first. noUdp marks a tunnel whose exit server runs a Dalan older than 0.9.0, which turns UDP away, so a match cannot run through it.',
+          'The last game test, live while running is true, with the paths and match servers a new one can use. Each path is pinged ten times a second for five minutes. pingMs is the median, wayMs the part of it between this server and the exit server of a tunnel, jitterMs the mean step from one echo to the next, spikes the jumps of more than 50 ms, longestCutMs the longest time without any answer, and points one entry per five seconds. verdict is good, playable, bad, or empty while there is too little to tell. places are the countries whose match servers answered, the nearest first. noUdp marks a tunnel whose exit server runs a Dalan older than 0.8.2, which turns UDP away, so a match cannot run through it.',
         responseSchema: 'GameTestState',
       },
       {

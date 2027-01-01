@@ -1053,6 +1053,22 @@ export const EXAMPLES: Record<string, unknown> = {
     "onlineCount": 1,
     "total": 2000
   },
+  "CloudflareState": {
+    "error": "",
+    "hasToken": true,
+    "zones": [
+      {
+        "id": "023e105f4ecef8ad9ca31a8372d0c353",
+        "name": "example.com",
+        "status": "active"
+      }
+    ]
+  },
+  "CloudflareZone": {
+    "id": "023e105f4ecef8ad9ca31a8372d0c353",
+    "name": "example.com",
+    "status": "active"
+  },
   "ConfigReverseTunnel": {
     "address": "203.0.113.10:443",
     "clientEmail": "bridge@ir",
@@ -1070,6 +1086,22 @@ export const EXAMPLES: Record<string, unknown> = {
   },
   "CurrentUser": {
     "username": "admin"
+  },
+  "DNSEngine": {
+    "delayMs": 180,
+    "down": 41943040,
+    "id": "vay",
+    "rate": 262144,
+    "streams": 9,
+    "up": true
+  },
+  "DNSInbound": {
+    "active": true,
+    "on": true,
+    "port": 443,
+    "remark": "VLESS-443",
+    "tag": "in-443-tcp",
+    "usual": "de1"
   },
   "DNSPage": {
     "providers": [
@@ -1091,9 +1123,69 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ]
   },
+  "DNSRecord": {
+    "content": "n.example.com",
+    "name": "m.example.com",
+    "type": "NS"
+  },
+  "DNSResolver": {
+    "addr": "178.22.122.100:53",
+    "answer": 1000,
+    "delayMs": 42,
+    "lossPct": 0,
+    "own": false,
+    "record": "txt",
+    "state": "main"
+  },
+  "DNSScanState": {
+    "chosen": 0,
+    "done": 1200,
+    "error": "",
+    "finishing": false,
+    "found": 37,
+    "running": true,
+    "total": 5000,
+    "tunnelId": 7
+  },
   "DNSServer": {
     "key": "node:2",
     "name": "Frankfurt"
+  },
+  "DNSSettings": {
+    "onlyOwn": false,
+    "resolvers": [
+      ""
+    ],
+    "scanned": [
+      ""
+    ],
+    "socks": true,
+    "socksPort": 10853,
+    "when": "always"
+  },
+  "DNSSetupState": {
+    "link": "",
+    "records": [
+      {
+        "content": "n.example.com",
+        "name": "m.example.com",
+        "type": "NS"
+      }
+    ],
+    "running": false,
+    "steps": [
+      {
+        "detail": "",
+        "id": "records",
+        "state": "done"
+      }
+    ],
+    "tunnelId": 7
+  },
+  "DNSSetupStep": {
+    "detail": "",
+    "id": "records",
+    "state": "done"
   },
   "DNSState": {
     "choice": {
@@ -1104,12 +1196,99 @@ export const EXAMPLES: Record<string, unknown> = {
     },
     "manual": false
   },
+  "DNSStatus": {
+    "at": 1766966400,
+    "down": 52428800,
+    "downRate": 307200,
+    "engines": [
+      {
+        "delayMs": 180,
+        "down": 41943040,
+        "id": "vay",
+        "rate": 262144,
+        "streams": 9,
+        "up": true
+      }
+    ],
+    "entry": true,
+    "lastQuery": 1766966399,
+    "problem": "",
+    "queries": 18234,
+    "record": "txt",
+    "resolvers": [
+      {
+        "addr": "178.22.122.100:53",
+        "answer": 1000,
+        "delayMs": 42,
+        "lossPct": 0,
+        "own": false,
+        "record": "txt",
+        "state": "main"
+      }
+    ],
+    "searchTotal": 1262,
+    "searched": 412,
+    "streams": 14,
+    "up": 1048576,
+    "upRate": 20480
+  },
+  "DNSTunnel": {
+    "address": "203.0.113.7",
+    "down": 5242880,
+    "enable": true,
+    "engine": "both",
+    "entry": true,
+    "id": 7,
+    "inbounds": [
+      {
+        "active": true,
+        "on": true,
+        "port": 443,
+        "remark": "VLESS-443",
+        "tag": "in-443-tcp",
+        "usual": "de1"
+      }
+    ],
+    "masterDomain": "m.example.com",
+    "name": "dns-frankfurt",
+    "nodeId": 3,
+    "outbound": "tunnel-dns-frankfurt",
+    "problem": "",
+    "records": [
+      {
+        "content": "n.example.com",
+        "name": "m.example.com",
+        "type": "NS"
+      }
+    ],
+    "settings": {
+      "onlyOwn": false,
+      "resolvers": [
+        ""
+      ],
+      "scanned": [
+        ""
+      ],
+      "socks": true,
+      "socksPort": 10853,
+      "when": "always"
+    },
+    "socksPass": "0f3a5c7e9b1d2f4a6c8e",
+    "socksUser": "dalan",
+    "status": null,
+    "up": 1048576,
+    "vayDomain": "v.example.com"
+  },
   "DalanPortChoices": {
     "https": [
       {
         "by": "the inbound \"main\"",
         "free": false,
-        "ports": "443"
+        "ports": "443",
+        "sharedWith": [
+          "de1",
+          "fi1"
+        ]
       }
     ],
     "pingError": "",
@@ -1117,7 +1296,11 @@ export const EXAMPLES: Record<string, unknown> = {
       {
         "by": "the inbound \"main\"",
         "free": false,
-        "ports": "443"
+        "ports": "443",
+        "sharedWith": [
+          "de1",
+          "fi1"
+        ]
       }
     ]
   },
@@ -1125,6 +1308,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "at": 1766966400,
     "limitKB": 5120,
     "ownCertificate": false,
+    "problem": "",
     "receiving": "udp",
     "sending": "https",
     "smart": true,
@@ -1263,6 +1447,131 @@ export const EXAMPLES: Record<string, unknown> = {
   "FallbackParentInfo": {
     "masterId": 0,
     "path": ""
+  },
+  "FileEntry": {
+    "count": 0,
+    "dir": false,
+    "kind": "documents",
+    "link": false,
+    "locked": false,
+    "modTime": 1798700000,
+    "mode": "644",
+    "name": "client-guide.pdf",
+    "path": "/srv/files/client-guide.pdf",
+    "private": false,
+    "size": 2516582,
+    "text": false
+  },
+  "FileJob": {
+    "done": 1048576,
+    "error": "",
+    "id": "p4k8s2m1",
+    "kind": "fetch",
+    "name": "geoip.dat",
+    "result": {
+      "made": [
+        ""
+      ],
+      "moved": [
+        {
+          "from": "",
+          "to": ""
+        }
+      ]
+    },
+    "state": "running",
+    "total": 4194304
+  },
+  "FileListing": {
+    "entries": [
+      {
+        "count": 0,
+        "dir": false,
+        "kind": "documents",
+        "link": false,
+        "locked": false,
+        "modTime": 1798700000,
+        "mode": "644",
+        "name": "client-guide.pdf",
+        "path": "/srv/files/client-guide.pdf",
+        "private": false,
+        "size": 2516582,
+        "text": false
+      }
+    ],
+    "fixed": false,
+    "home": "/srv/files",
+    "locked": false,
+    "more": false,
+    "path": "/srv/files",
+    "unlockedFor": 0
+  },
+  "FileMove": {
+    "from": "",
+    "to": ""
+  },
+  "FileResult": {
+    "made": [
+      ""
+    ],
+    "moved": [
+      {
+        "from": "",
+        "to": ""
+      }
+    ]
+  },
+  "FileShare": {
+    "createdAt": 1798700000,
+    "dir": false,
+    "downloads": 1,
+    "expiresAt": 1798786400,
+    "id": 1,
+    "maxDownloads": 5,
+    "name": "client-guide.pdf",
+    "path": "/srv/files/client-guide.pdf",
+    "size": 2516582,
+    "straight": false
+  },
+  "FileShareView": {
+    "createdAt": 1798700000,
+    "dir": false,
+    "downloads": 1,
+    "expiresAt": 1798786400,
+    "hasPassword": true,
+    "id": 1,
+    "maxDownloads": 5,
+    "name": "client-guide.pdf",
+    "over": false,
+    "password": "cedar-86-cloud",
+    "path": "/srv/files/client-guide.pdf",
+    "server": "direct",
+    "size": 2516582,
+    "straight": false,
+    "url": "https://sub.example.com:2096/f/q7Xv2mKd9RtLw4Zs8NcBx1aQ"
+  },
+  "FileSpace": {
+    "free": 12025908428,
+    "kinds": [
+      {
+        "bytes": 4939212390,
+        "kind": "video"
+      }
+    ],
+    "total": 26843545600
+  },
+  "FileSpaceKind": {
+    "bytes": 4939212390,
+    "kind": "video"
+  },
+  "FileText": {
+    "locked": false,
+    "modTime": 1798700000,
+    "text": "hello"
+  },
+  "FileUpload": {
+    "id": "5f2b7c0e9d1a4b36",
+    "received": 8388608
   },
   "ForwardingEngine": {
     "id": "carrier",
@@ -2480,7 +2789,11 @@ export const EXAMPLES: Record<string, unknown> = {
   "PortChoice": {
     "by": "the inbound \"main\"",
     "free": false,
-    "ports": "443"
+    "ports": "443",
+    "sharedWith": [
+      "de1",
+      "fi1"
+    ]
   },
   "PortHolder": {
     "address": "0.0.0.0",
@@ -2653,7 +2966,11 @@ export const EXAMPLES: Record<string, unknown> = {
   "ServerTunnel": {
     "acceptUdp": false,
     "address": "203.0.113.10",
+    "backups": [
+      0
+    ],
     "direct": null,
+    "dns": null,
     "down": 5242880,
     "enable": true,
     "engine": "backpack",
@@ -2998,6 +3315,14 @@ export const EXAMPLES: Record<string, unknown> = {
     "nextReset": 1764547200,
     "periodStart": 1761955200,
     "resetDay": 1
+  },
+  "TrashedFile": {
+    "at": 1798700000,
+    "dir": false,
+    "from": "/srv/files",
+    "id": "k3v9x2ab4c5d",
+    "name": "old-backup.zip",
+    "size": 16882073
   },
   "TrialResult": {
     "error": "",

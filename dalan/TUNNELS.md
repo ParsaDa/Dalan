@@ -11,14 +11,14 @@ Both servers need Dalan.
 
 | Field | What to enter |
 |---|---|
-| Name | Short, lower-case: `de1` |
+| Name | Up to 64 letters, digits and spaces, in any language: `Germany 1` |
 | Address | This server's public IP or domain, as the exit server will reach it |
 | Port | A free port on this server; open it in the firewall |
 | Engine | BackPack (default) or Rakhsh |
 | Transport | How the tunnel looks on the wire; `wssmux` for BackPack, `wss` for Rakhsh |
 | Inbounds that leave through this tunnel | The inbounds of this server whose users should exit from the other server |
 
-Then press the copy button on the tunnel's row to copy its **setup link**.
+Then choose **Copy setup link** in the tunnel's menu.
 
 **On the exit server**, open **Tunnels → Import link**, paste the link, and confirm. Leave *Exit outbound* empty to leave directly from that server, or name one of its outbounds (for example a WARP outbound).
 
@@ -92,7 +92,7 @@ A direct tunnel needs root and `/dev/net/tun` on **both** servers, so it does no
 
 ### Editing
 
-The pencil in the tunnel list changes a tunnel without deleting it. On an entry end you can change the address, port, transport, forwarded ports, options and routed inbounds; the name, secrets, engine and mode stay. When this panel made the other end on a node, the change is sent to the node first and nothing changes if the node refuses. On an exit end only the exit outbound and the options can change; to change a shared setting of a tunnel made by pasting a link, edit the entry end and import its new link on the exit server, which then updates that end instead of failing. A tunnel that carries a node's management cannot have its address, port or transport changed.
+A tunnel's settings are in the tab of its engine; clicking its name opens them. They change it without deleting it. On an entry end you can change the address, port, transport, forwarded ports, options and routed inbounds; the name, secrets, engine and mode stay. When this panel made the other end on a node, the change is sent to the node first and nothing changes if the node refuses. On an exit end only the exit outbound and the options can change; to change a shared setting of a tunnel made by pasting a link, edit the entry end and import its new link on the exit server, which then updates that end instead of failing. A tunnel that carries a node's management cannot have its address, port or transport changed.
 
 ## Forwarding engines (removed in 0.7.6)
 
@@ -129,11 +129,56 @@ Settings: **Public IPv4 address of the end that dials**, **Profile** (`eco`, `tu
 
 ## Dalan Tunnel
 
-Dalan's own engine; it is part of the panel, so nothing has to be installed. It carries the traffic over three ways: **HTTPS**, **UDP on ports that keep changing** and **ping**. **Automatic** uses HTTPS while it passes and moves to the next way when it is blocked, without dropping users; you can also hold it to one way.
+Dalan's own engine; it is part of the panel, so nothing has to be installed. One process on each server carries all its Dalan tunnels. **Automatic** uses the best way that passes and moves to the next when it is blocked, without dropping users; you can also hold a tunnel to one way. The ways, best first:
 
-- **Ports**: one HTTPS port and a range of UDP ports on the server that listens. The form shows which are free and what holds the busy ones. A firewall there must let the UDP range in.
-- **Smart** is off by default. Switch it on for a line that slows each connection down after a few megabytes: the tunnel learns the limit and changes connections before reaching it. The card shows the limit it found.
-- The way over ping needs root on both servers and is capped at the speed you set.
+1. **HTTPS** to the port of the server that listens.
+2. **HTTPS dialled from here**, with **Connect from both servers** on: the listening server dials the other one, for a filter that stops only what comes from outside.
+3. **Backup HTTPS**, on the **Backup port**.
+4. **CDN**, over the **CDN address**.
+5. **UDP** on ports that keep changing.
+6. **Ping**. It needs root on both servers and is capped at the speed you set.
+
+- **One port for every node.** Dalan tunnels that listen on one server can share its HTTPS port, backup port and UDP range; the secret of each tells them apart. The form suggests the shared port, shows which others are free and what holds the busy ones. **Shared by all Dalan tunnels** in the Dalan tab changes the port, domain and switches of all of them.
+- **Firewall**: open the HTTPS port, the backup port and the UDP range on the server that listens. **Connect from both servers** needs the same HTTPS port open on the other server.
+- **Smart** is off by default. Switch it on for a line that slows each connection down after a few megabytes: the tunnel learns the limit and changes connections before reaching it. The tunnel shows the limit it found.
+- **If a tunnel goes down**, its users can move to others: put them in order in its settings. It has to be down for 10 seconds, and its users come back 30 seconds after it recovers. A backup carries a forwarded port only when it leads to the same place itself.
+- **Several nodes at once**: choose them in **Add nodes**. Each gets its own tunnel, named after the node.
+
+### Through a CDN
+
+The CDN way looks like a WebSocket of an ordinary site, with the tunnel's own encryption inside, because the CDN opens the outer one. For ArvanCloud:
+
+1. Make a subdomain that points to the server that listens, with the cloud on.
+2. Let the CDN reach the server over HTTPS on the tunnel's HTTPS port, and turn WebSocket on.
+3. Write the subdomain in **CDN address**. Add a port (`t.example.ir:8443`) only when visitors use another one than 443; the CDN decides which ports it answers on.
+
+The CDN sees that a lot of traffic goes to this domain and bills it, so the tunnel uses this way only while no direct HTTPS way works. Whether the terms of a CDN allow it is for you to check.
+
+## Master DNS
+
+For days when nothing but DNS leaves the country. The page **Master DNS** in the left menu carries users inside ordinary DNS
+queries, with two engines side by side: MasterDNS (fast while resolvers are open) and VayDNS (better on slow or limited ones,
+and it still passes where TXT records are blocked). Both are part of Dalan, so there is nothing to install. It is slow, about
+enough for messages and light pages, and carries no UDP: calls and games do not pass.
+
+1. You need a domain and a server abroad (Dalan 0.8.3 or newer) whose port 53, UDP and TCP, is free and open in its firewall.
+2. On the main panel open Master DNS, choose the server abroad and give its public IP.
+3. With the domain on Cloudflare, save an API token that has **DNS Write** and **Zone Read** for that one domain and press
+   **Set up in Cloudflare**. Dalan makes the records `n` (A), `m` and `v` (NS), marks them as its own and never changes one that
+   somebody else made. Without Cloudflare, make the tunnel first and then add the records it shows at your DNS provider.
+4. Switch on the inbounds that should leave there, always or only while their usual tunnel is down. The tunnel is also an
+   outbound (`tunnel-<name>`) for Routing and balancers, and can open a SOCKS door with a password on this server's loopback.
+   Xray takes such a change within half a minute.
+
+**Resolvers.** Dalan tests a built-in list of about 1,260 from the entry server and uses the best 32. Under **Scan a list** you
+can upload your own file (lines, CSV, JSON or networks such as `10.0.0.0/24`, up to 100,000 addresses, about 50 a second).
+Every address has to prove that it reaches your server abroad; the best 64 are then kept, in place of those of the last scan.
+**Use only my own** leaves the built-in list out.
+
+Make the tunnel before you need it: new records and the setup of the server abroad need a working connection. Everything on
+the page except the domain can be changed while the server abroad cannot be reached.
+
+The token is stored encrypted on the main panel only and can be forgotten at any time; the tunnel goes on without it.
 
 ## Direct download
 
@@ -239,7 +284,9 @@ Tunnel pools were removed in 0.8.0. A balancer does the same job for any outboun
 
 ## Reverse tunnels made with a config
 
-A reverse tunnel you build yourself from a VLESS config is found by its *reverse tag* and listed on the Tunnels page and in **Outbounds**, with a button that opens the config that owns it. The panel asks the running Xray whether the other server is connected. It is changed and deleted in that config, not here.
+A reverse tunnel you build yourself from a VLESS config is found by its *reverse tag* and listed with the other tunnels, in **Outbounds** and in the tab **Reverse tags**. The panel asks the running Xray whether the other server is connected.
+
+In its tab you can rename the tag (the routing rules and balancers that use it follow), pause it, choose the inbounds that leave through it and copy the config for the other server, which goes under Outbound there as JSON. **New reverse tag** makes a VLESS client with the tag on an inbound you choose. Everything else is changed in the config itself, and it is deleted there.
 
 ## Certificates of a tunnel
 
@@ -307,10 +354,14 @@ Version 0.7.8 changes where things are: the Speed test card is on the Tunnels pa
 
 Update **both** servers. Version 0.8.0 removes tunnel pools and the dashboard's traffic map, and moves balancers from the Xray settings to **Routing**. Existing tunnels keep working. To use a C-Tunnel or direct tunnel that an older version made as an outbound, copy its setup link again on the entry server and import it on the exit server.
 
+## Upgrading to 0.8.3
+
+Update **both** servers. No tunnel has to be made again, and a server with 0.8.2 still connects. The backup port, connecting from both servers and the CDN address need 0.8.3 on both; an older node refuses a tunnel that uses them.
+
 ## Upgrading to 0.8.1
 
 Update **both** servers: the new connection test and the speed test of reverse-tag tunnels need 0.8.1 on both, and the upload figure is exact only then. No tunnel changes and nothing has to be made again. A connection test link from an older version does not work any more; make a new one.
 
-## Upgrading to 0.9.0
+## Upgrading to 0.8.2
 
-Update **both** servers. A tunnel carries the UDP of users (games, calls, DNS) once both ends run 0.9.0; it switches by itself within a minute and its open connections reconnect once. QUIC on port 443 is turned away, so browsers use TCP. The Dalan Tunnel, direct download and the ping of match servers through a tunnel need 0.9.0 on both. No tunnel changes and nothing has to be made again.
+Update **both** servers. A tunnel carries the UDP of users (games, calls, DNS) once both ends run 0.8.2; it switches by itself within a minute and its open connections reconnect once. QUIC on port 443 is turned away, so browsers use TCP. The Dalan Tunnel, direct download and the ping of match servers through a tunnel need 0.8.2 on both. No tunnel changes and nothing has to be made again.

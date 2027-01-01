@@ -7,10 +7,14 @@ import { timeAgo } from '@/components/speedtest/SpeedtestLast';
 
 const WAY_LABELS: Record<string, string> = {
   https: 'HTTPS',
+  back: 'HTTPS (dialled from here)',
+  backup: 'Backup HTTPS',
+  cdn: 'CDN',
   udp: 'UDP',
   ping: 'Ping',
+  pingBack: 'Ping (sent from here)',
 };
-const label = (way: string) => WAY_LABELS[way] ?? way;
+export const wayLabel = (way: string) => WAY_LABELS[way] ?? way;
 
 const STATE_KEYS: Record<string, string> = {
   inUse: 'tunnels.ways.state.inUse',
@@ -22,8 +26,8 @@ const STATE_KEYS: Record<string, string> = {
 
 function lastChange(t: TFunction, language: string, last: DalanSwitch): string {
   return t('tunnels.ways.switched', {
-    from: label(last.from),
-    to: label(last.to),
+    from: wayLabel(last.from),
+    to: wayLabel(last.to),
     when: timeAgo(last.at * 1000, Date.now(), language),
   });
 }
@@ -37,8 +41,8 @@ export function DalanWays({ status, brief }: { status?: DalanStatus | null; brie
   const now =
     sending && receiving
       ? sending === receiving
-        ? t('tunnels.ways.both', { way: label(sending) })
-        : t('tunnels.ways.split', { out: label(sending), in: label(receiving) })
+        ? t('tunnels.ways.both', { way: wayLabel(sending) })
+        : t('tunnels.ways.split', { out: wayLabel(sending), in: wayLabel(receiving) })
       : '';
   const changed = last ? lastChange(t, i18n.language, last) : '';
   return (
@@ -52,7 +56,7 @@ export function DalanWays({ status, brief }: { status?: DalanStatus | null; brie
         <div className="row wrap" style={{ gap: 4, marginTop: 4 }}>
           {status.ways.map((w) => (
             <Badge key={w.way} acc={w.state === 'inUse'}>
-              {`${label(w.way)} · ${STATE_KEYS[w.state] ? t(STATE_KEYS[w.state]) : w.state}`}
+              {`${wayLabel(w.way)} · ${STATE_KEYS[w.state] ? t(STATE_KEYS[w.state]) : w.state}`}
             </Badge>
           ))}
         </div>
@@ -62,6 +66,11 @@ export function DalanWays({ status, brief }: { status?: DalanStatus | null; brie
           {status.limitKB > 0
             ? t('tunnels.ways.limit', { mb: Number((status.limitKB / 1024).toFixed(1)) })
             : t('tunnels.ways.noLimit')}
+        </div>
+      )}
+      {status.problem && (
+        <div role="alert" style={{ marginTop: 4, color: 'var(--bad-t)' }}>
+          {status.problem}
         </div>
       )}
       {status.ownCertificate && <div style={{ marginTop: 4 }}>{t('tunnels.ways.ownCert')}</div>}

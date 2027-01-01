@@ -15,6 +15,8 @@ export type ReplicaRetireConflict = string;
 export type Row = InboundSummaryRow;
 export type SpeedtestCode = string;
 export type SpeedtestPhase = string;
+export type progress = unknown;
+export type readerFunc = unknown;
 
 export interface Activity {
   action: string;
@@ -892,6 +894,18 @@ export interface ClientsSummary {
   total: number;
 }
 
+export interface CloudflareState {
+  error: string;
+  hasToken: boolean;
+  zones: CloudflareZone[];
+}
+
+export interface CloudflareZone {
+  id: string;
+  name: string;
+  status: string;
+}
+
 export interface ConfigReverseTunnel {
   address: string;
   clientEmail: string;
@@ -912,9 +926,54 @@ export interface CurrentUser {
   username: string;
 }
 
+export interface DNSEngine {
+  delayMs: number;
+  down: number;
+  id: string;
+  rate: number;
+  streams: number;
+  up: boolean;
+}
+
+export interface DNSInbound {
+  active: boolean;
+  on: boolean;
+  port: number;
+  remark: string;
+  tag: string;
+  usual: string;
+}
+
 export interface DNSPage {
   providers: Provider[];
   servers: DNSServer[];
+}
+
+export interface DNSRecord {
+  content: string;
+  name: string;
+  type: string;
+}
+
+export interface DNSResolver {
+  addr: string;
+  answer: number;
+  delayMs: number;
+  lossPct: number;
+  own: boolean;
+  record: string;
+  state: string;
+}
+
+export interface DNSScanState {
+  chosen: number;
+  done: number;
+  error: string;
+  finishing: boolean;
+  found: number;
+  running: boolean;
+  total: number;
+  tunnelId: number;
 }
 
 export interface DNSServer {
@@ -922,9 +981,72 @@ export interface DNSServer {
   name: string;
 }
 
+export interface DNSSettings {
+  onlyOwn: boolean;
+  resolvers: string[];
+  scanned: string[];
+  socks: boolean;
+  socksPort: number;
+  when: string;
+}
+
+export interface DNSSetupState {
+  link: string;
+  records: DNSRecord[];
+  running: boolean;
+  steps: DNSSetupStep[];
+  tunnelId: number;
+}
+
+export interface DNSSetupStep {
+  detail: string;
+  id: string;
+  state: string;
+}
+
 export interface DNSState {
   choice: Choice;
   manual: boolean;
+}
+
+export interface DNSStatus {
+  at: number;
+  down: number;
+  downRate: number;
+  engines: DNSEngine[];
+  entry: boolean;
+  lastQuery: number;
+  problem: string;
+  queries: number;
+  record: string;
+  resolvers: DNSResolver[];
+  searchTotal: number;
+  searched: number;
+  streams: number;
+  up: number;
+  upRate: number;
+}
+
+export interface DNSTunnel {
+  address: string;
+  down: number;
+  enable: boolean;
+  engine: string;
+  entry: boolean;
+  id: number;
+  inbounds: DNSInbound[];
+  masterDomain: string;
+  name: string;
+  nodeId: number;
+  outbound: string;
+  problem: string;
+  records: DNSRecord[];
+  settings: DNSSettings;
+  socksPass: string;
+  socksUser: string;
+  status?: DNSStatus | null;
+  up: number;
+  vayDomain: string;
 }
 
 export interface DalanPortChoices {
@@ -937,6 +1059,7 @@ export interface DalanStatus {
   at: number;
   limitKB: number;
   ownCertificate: boolean;
+  problem: string;
   receiving: string;
   sending: string;
   smart: boolean;
@@ -1064,6 +1187,105 @@ export interface ExternalLinkInput {
 export interface FallbackParentInfo {
   masterId: number;
   path?: string;
+}
+
+export interface FileEntry {
+  count: number;
+  dir: boolean;
+  kind: string;
+  link: boolean;
+  locked: boolean;
+  modTime: number;
+  mode: string;
+  name: string;
+  path: string;
+  private: boolean;
+  size: number;
+  text: boolean;
+}
+
+export interface FileJob {
+  done: number;
+  error: string;
+  id: string;
+  kind: string;
+  name: string;
+  result: FileResult;
+  state: string;
+  total: number;
+}
+
+export interface FileListing {
+  entries: FileEntry[];
+  fixed: boolean;
+  home: string;
+  locked: boolean;
+  more: boolean;
+  path: string;
+  unlockedFor: number;
+}
+
+export interface FileMove {
+  from: string;
+  to: string;
+}
+
+export interface FileResult {
+  made: string[];
+  moved: FileMove[];
+}
+
+export interface FileShare {
+  createdAt: number;
+  dir: boolean;
+  downloads: number;
+  expiresAt: number;
+  id: number;
+  maxDownloads: number;
+  name: string;
+  path: string;
+  size: number;
+  straight: boolean;
+}
+
+export interface FileShareView {
+  createdAt: number;
+  dir: boolean;
+  downloads: number;
+  expiresAt: number;
+  hasPassword: boolean;
+  id: number;
+  maxDownloads: number;
+  name: string;
+  over: boolean;
+  password: string;
+  path: string;
+  server: string;
+  size: number;
+  straight: boolean;
+  url: string;
+}
+
+export interface FileSpace {
+  free: number;
+  kinds: FileSpaceKind[];
+  total: number;
+}
+
+export interface FileSpaceKind {
+  bytes: number;
+  kind: string;
+}
+
+export interface FileText {
+  locked: boolean;
+  modTime: number;
+  text: string;
+}
+
+export interface FileUpload {
+  id: string;
+  received: number;
 }
 
 export interface ForwardingEngine {
@@ -1954,6 +2176,7 @@ export interface PortChoice {
   by: string;
   free: boolean;
   ports: string;
+  sharedWith: string[];
 }
 
 export interface PortHolder {
@@ -2105,7 +2328,9 @@ export interface ServerSettings {
 export interface ServerTunnel {
   acceptUdp: boolean;
   address: string;
+  backups: number[];
   direct?: DirectDownload | null;
+  dns?: DNSSettings | null;
   down: number;
   enable: boolean;
   engine: string;
@@ -2353,6 +2578,15 @@ export interface TrafficUsage {
   nextReset: number;
   periodStart: number;
   resetDay: number;
+}
+
+export interface TrashedFile {
+  at: number;
+  dir: boolean;
+  from: string;
+  id: string;
+  name: string;
+  size: number;
 }
 
 export interface TrialResult {

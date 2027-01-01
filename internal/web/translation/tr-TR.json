@@ -110,9 +110,11 @@
     "themeUltraDark": "Ultra koyu",
     "themeSystem": "Sistem",
     "tunnels": "Tunnels",
+    "masterDns": "Master DNS",
     "activity": "Activity",
     "logs": "Logs",
     "health": "Server health",
+    "files": "Dosyalar",
     "certificates": "Certificates",
     "themes": "Themes",
     "services": "Services",
@@ -3040,7 +3042,6 @@
         "disguise": "Gizleme",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -3746,6 +3747,23 @@
           "add": "<b>{who}</b> added certificate <b>{target}</b>",
           "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
           "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
+        },
+        "file": {
+          "folder": "<b>{who}</b> made folder <b>{target}</b>",
+          "rename": "<b>{who}</b> renamed <b>{target}</b>",
+          "move": "<b>{who}</b> moved <b>{target}</b>",
+          "copy": "<b>{who}</b> copied <b>{target}</b>",
+          "delete": "<b>{who}</b> moved <b>{target}</b> to the trash",
+          "edit": "<b>{who}</b> edited <b>{target}</b>",
+          "mode": "<b>{who}</b> changed permissions of <b>{target}</b>",
+          "unzip": "<b>{who}</b> unzipped <b>{target}</b>",
+          "restore": "<b>{who}</b> put back <b>{target}</b> from the trash",
+          "purge": "<b>{who}</b> deleted <b>{target}</b> from the trash forever",
+          "fetch": "<b>{who}</b> downloaded <b>{target}</b> to the server",
+          "upload": "<b>{who}</b> uploaded <b>{target}</b>",
+          "unlock": "<b>{who}</b> unlocked the system folders",
+          "share": "<b>{who}</b> shared <b>{target}</b> with a link",
+          "unshare": "<b>{who}</b> stopped a link to <b>{target}</b>"
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -3939,6 +3957,7 @@
       "tunnel": "Tunnels",
       "node": "Nodes",
       "session": "Sign-ins",
+      "file": "Files",
       "system": "System"
     },
     "server": "Server",
@@ -4011,10 +4030,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4105,8 @@
       "free": "{ports} boş",
       "busy": "{ports} kullanımda: {name}",
       "best": "önerilen",
-      "otherServer": "Bu portları diğer sunucu açar, bu yüzden bu panel orada boş olup olmadıklarını bilemez."
+      "otherServer": "Bu portları diğer sunucu açar, bu yüzden bu panel orada boş olup olmadıklarını bilemez.",
+      "shared": "{ports}, {names} ile paylaşılabilir"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4164,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Düğüm ekle",
+    "backups": {
+      "add": "Yedek ekle",
+      "down": "{name} aşağı taşı",
+      "hint": "Bu tünel 10 saniye kapalı kalırsa kullanıcıları buradaki çalışan ilk tünele geçer. Düzeldikten 30 saniye sonra geri dönerler.",
+      "lost": "{name} şu yönlendirilen portları taşımıyor: {ports}. Yerine geçtiği sürece dururlar.",
+      "none": "Yedek için ikinci bir Dalan Tüneli oluşturun.",
+      "title": "{name} kapanırsa",
+      "up": "{name} yukarı taşı"
+    },
+    "dalan": {
+      "backupPort": "Yedek port",
+      "bothWays": "İki sunucudan da bağlan",
+      "cdn": "CDN adresi",
+      "domain": "Alan adı",
+      "smart": "Akıllı"
+    },
+    "facts": {
+      "lanes": "Şeritler",
+      "real": "Son gerçek denetim",
+      "role": "Rol"
+    },
+    "findBest": "En iyi yöntemi bul",
+    "hall": {
+      "every": "tüm düğümler için",
+      "some": "{total} düğümden {n} tanesi için",
+      "then": "Sonra {ways}"
+    },
+    "health": {
+      "down": "Kapalı: {names}",
+      "now": "Şu an {n} Mbps",
+      "up": "{total} tünelden {n} tanesi çalışıyor"
+    },
+    "nameHint": "En çok 64 harf, rakam, boşluk ve . _ - + ( ). Harf veya rakamla başlayın.",
+    "nodes": {
+      "create": "{n} tünel oluştur",
+      "hint": "Her düğüm aynı portta kendi tünelini alır. Diğer ucu kurulum bağlantısıyla elle yapmak için boş bırakın.",
+      "making": "{name} oluşturuluyor, {n}/{total}…",
+      "nameOf": "{node} için ad",
+      "old": "Bu düğümlerdeki Dalan 0.8.3 sürümünden eski; yedek portu, CDN adresini ve iki sunucudan bağlanmayı reddeder. Önce güncelleyin: {names}",
+      "title": "Düğümler"
+    },
+    "noneHere": "Şu an burada tünel yok.",
+    "noneOf": "Henüz {engine} tüneli yok",
+    "reverse": {
+      "client": "İstemci adı",
+      "clientHint": "Boş: etiketle aynı.",
+      "copied": "Yapılandırma kopyalandı",
+      "copy": "Diğer sunucu için yapılandırmayı kopyala",
+      "copyHint": "Diğer sunucuyu bağlamak için yapılandırmasını kopyalayıp orada Outbound altına JSON olarak yapıştırın.",
+      "hint": "Ters etiketler, kendi VLESS yapılandırmalarınızla kurulan tünellerdir. CDN üzerinden de çalışırlar.",
+      "inbound": "Diğer sunucunun bağlandığı VLESS inbound",
+      "madeIn": "Oluşturulduğu yer",
+      "new": "Yeni ters etiket",
+      "newHint": "Ters etiketli bir VLESS istemcisi oluşturur. Diğer sunucu onunla bağlanır.",
+      "noInbound": "Önce bir VLESS inbound oluşturun.",
+      "noLink": "Bu istemcinin kopyalanacak VLESS bağlantısı yok.",
+      "none": "Henüz ters etiket yok",
+      "openConfig": "Yapılandırmasını aç",
+      "tagHint": "Yönlendirme kuralları yeni ada uyar. Diğer sunucunun yapılandırmasında da değiştirin.",
+      "taken": "Bu etiket zaten kullanılıyor."
+    },
+    "settingsOf": "{name} ayarları",
+    "shared": {
+      "differs": "Tünele göre farklı",
+      "failed": "Kaydedilemedi:",
+      "hint": "Tüm düğümler için tek kapı. Buradaki değişiklik hepsine ulaşır.",
+      "own": "Yalnızca bu tünelin portu ve alan adı",
+      "title": "Tüm Dalan tünellerinde ortak"
+    },
+    "site": "site {ms} ms",
+    "standIn": "Kullanıcılarını şimdi {name} taşıyor",
+    "tab": {
+      "all": "Tüm tüneller",
+      "down": "{n} kapalı",
+      "reverse": "Ters etiketler"
+    },
+    "tools": "Araçlar",
+    "undo": "Geri al",
+    "unsaved": "Kaydedilmemiş değişiklikler",
+    "viewFlow": "Akış"
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -4716,5 +4814,392 @@
     "weaker": "Bu, ana DNS'ten farklı şeyleri engeller; yedek olursa ananın engellediğini açar.",
     "own": "Kendi adresiniz",
     "add": "Ekle"
+  },
+  "files": {
+    "sub": "Sunucularındaki dosyaları yükle, indir ve paylaş.",
+    "server": "Sunucu",
+    "find": "Bu klasörde ara",
+    "path": "Klasör yolu",
+    "folder": "Klasör",
+    "name": "Ad",
+    "shared": "Paylaşıldı",
+    "changedAt": "{what}, değişiklik: {day}",
+    "selected": "{n} öğe seçildi",
+    "select": "Seç: {name}",
+    "open": "Aç: {name}",
+    "more": "Diğer işlemler: {name}",
+    "canceled": "Durduruldu",
+    "tooMany": "Tek indirme için çok fazla dosya var. Bunun yerine klasörlerini seç.",
+    "tab": {
+      "label": "Ne gösterilsin",
+      "mine": "Dosyalarım",
+      "all": "Tüm sunucu",
+      "links": "Paylaşılan bağlantılar",
+      "trash": "Çöp kutusu"
+    },
+    "kind": {
+      "video": "Video",
+      "photos": "Fotoğraflar",
+      "apps": "Uygulamalar",
+      "archives": "Arşivler",
+      "documents": "Belgeler",
+      "system": "Sistem"
+    },
+    "space": {
+      "label": "Disk alanı",
+      "free": "{size} boş",
+      "of": "toplam {size}, {server}",
+      "pick": "Tek tür dosyayı göster"
+    },
+    "look": {
+      "label": "Görünüm",
+      "tiles": "Resimler",
+      "list": "Liste"
+    },
+    "items": {
+      "none": "Boş",
+      "single": "1 öğe",
+      "several": "{n} öğe"
+    },
+    "none": {
+      "here": "Bu klasör boş. Dosya yükle veya klasör oluştur.",
+      "locked": "Bu klasör boş.",
+      "kind": "Dosyalarım içinde bu türden bir şey yok.",
+      "find": "Burada \"{name}\" adında bir şey yok.",
+      "more": "Yalnızca ilk {n} öğe gösteriliyor."
+    },
+    "act": {
+      "upload": "Dosya yükle",
+      "folder": "Yeni klasör",
+      "fetch": "Bağlantıdan indir",
+      "create": "Oluştur",
+      "share": "Paylaşım bağlantısı",
+      "edit": "Metni düzenle",
+      "view": "Metni gör",
+      "unzip": "Zip'i burada aç",
+      "rename": "Yeniden adlandır",
+      "move": "Taşı",
+      "copy": "Şuraya kopyala",
+      "mode": "İzinler",
+      "zip": "Zip olarak indir",
+      "clear": "Seçimi kaldır"
+    },
+    "fetch": {
+      "link": "Bağlantı",
+      "hint": "Sunucu kendisi indirir, senin internetin kullanılmaz."
+    },
+    "place": {
+      "moveOne": "Taşı: {name}",
+      "moveMany": "{n} öğeyi taşı",
+      "copyOne": "Kopyala: {name}",
+      "copyMany": "{n} öğeyi kopyala",
+      "moveHere": "Buraya taşı",
+      "copyHere": "Buraya kopyala",
+      "none": "Burada klasör yok."
+    },
+    "mode": {
+      "title": "İzinler: {name}",
+      "who": "Kim",
+      "owner": "Sahip",
+      "group": "Grup",
+      "everyone": "Herkes",
+      "read": "Okuma",
+      "write": "Yazma",
+      "run": "Çalıştırma",
+      "save": "{mode} olarak kaydet"
+    },
+    "lock": {
+      "viewOnly": "Sistem klasörleri yalnızca görüntülenir.",
+      "why": "Buradaki yanlış bir değişiklik sunucuyu durdurabilir.",
+      "unlock": "Değişikliğe aç",
+      "title": "Sistem klasörlerinin kilidini aç",
+      "password": "Panel şifresi",
+      "hint": "Değişikliklere 15 dakika izin verilir, sonra klasörler yeniden kilitlenir.",
+      "open": "Sistem klasörleri değiştirilebilir.",
+      "again": "{time} sonra yeniden kilitlenir.",
+      "now": "Şimdi kilitle",
+      "closed": "Değişikliğe açana kadar burası yalnızca görüntülenir.",
+      "fixed": "Bu klasör her zaman yalnızca görüntülenir. Panel veya sistem kendi verilerini burada tutar."
+    },
+    "upload": {
+      "label": "Yükleme: {name}",
+      "progress": "{pct}, toplam {size}",
+      "queued": "sırasını bekliyor",
+      "sending": "yükleniyor",
+      "paused": "duraklatıldı",
+      "offline": "bağlantı bekleniyor",
+      "finishing": "bitmek üzere",
+      "pause": "Duraklat",
+      "resume": "Sürdür",
+      "again": "Yeniden dene",
+      "from": "Bilgisayarın",
+      "offlineHint": "Bağlantı koptu. Geri geldiğinde yükleme aynı yerden devam eder.",
+      "drop": "Yüklemek için bırak",
+      "notHere": "Buraya dosya konamaz.",
+      "noFolders": "Buraya klasör bırakılamaz. Klasörü zip yap, yükle, sonra \"Zip'i burada aç\" düğmesine bas."
+    },
+    "job": {
+      "folder": "Klasör oluşturuluyor",
+      "rename": "Yeniden adlandırılıyor",
+      "move": "Taşınıyor",
+      "copy": "Kopyalanıyor",
+      "delete": "Çöp kutusuna taşınıyor",
+      "text": "Kaydediliyor",
+      "mode": "İzinler değiştiriliyor",
+      "unzip": "Zip açılıyor",
+      "restore": "Geri konuyor",
+      "purge": "Kalıcı olarak siliniyor",
+      "fetch": "Bağlantıdan indiriliyor",
+      "upload": "Dosya klasörüne konuyor",
+      "send": "Diğer sunucuya kopyalanıyor"
+    },
+    "done": {
+      "folder": "Oluşturuldu: {name}",
+      "rename": "Yeni adı: {name}",
+      "move": "Taşındı: {name}",
+      "copy": "Kopyalandı: {name}",
+      "delete": "{name} çöp kutusunda, bağlantıları durduruldu",
+      "text": "Kaydedildi: {name}",
+      "mode": "İzinler kaydedildi: {name}",
+      "unzip": "Zip açıldı: {name}",
+      "restore": "Klasörüne geri döndü",
+      "purge": "Kalıcı olarak silindi",
+      "fetch": "İndirildi: {name}",
+      "upload": "Yüklendi: {name}",
+      "send": "Diğer sunucuya kopyalandı: {name}",
+      "several": "{n} öğe için tamamlandı"
+    },
+    "share": {
+      "title": "Paylaş: {name}",
+      "folder": "Bu klasör karşı tarafa tek bir zip dosyası olarak gider.",
+      "worksFor": "Geçerlilik süresi",
+      "hour": "1 saat",
+      "day": "1 gün",
+      "week": "7 gün",
+      "never": "Süresiz",
+      "downloads": "İndirme sayısı",
+      "any": "Sınırsız",
+      "once": "Bir kez",
+      "five": "5 kez",
+      "route": "Nereden indirilsin",
+      "through": "Bu sunucu üzerinden",
+      "straight": "Doğrudan {server} üzerinden",
+      "throughHint": "İran içinde açılır. Dosya tünelden geçer.",
+      "straightHint": "Daha hızlıdır, ama {server} engelliyse açılmaz.",
+      "ask": "Şifre sorulsun",
+      "askHint": "Dalan, göndermen için bir şifre üretir.",
+      "create": "Bağlantı oluştur",
+      "copy": "Bağlantıyı kopyala",
+      "guest": "Misafir olarak aç",
+      "stop": "Durdur",
+      "stopped": "Bu bağlantı artık çalışmıyor",
+      "passwordIs": "Şifre:",
+      "copyPassword": "Şifreyi kopyala",
+      "onlyNow": "Şifre yalnızca şimdi gösterilir.",
+      "on": "Sunucu: {server}",
+      "onLocked": "Sunucu: {server}, şifreli",
+      "used": "İndirme: {n}",
+      "usedOf": "İndirme: {n} / {max}",
+      "secret": "İçinde sunucunun şifreleri veya anahtarları var, bu yüzden paylaşılamaz.",
+      "empty": "Paylaşılan bir şey yok. Dosyalarım'ı aç ve bir dosyanın bağlantı düğmesine bas."
+    },
+    "left": {
+      "none": "Süresiz",
+      "over": "Süresi doldu",
+      "used": "Hakkı bitti",
+      "days": "{n} gün kaldı",
+      "hours": "{n} saat kaldı",
+      "minutes": "{n} dk kaldı"
+    },
+    "trash": {
+      "kept": "Silinen dosyalar burada 30 gün kalır.",
+      "empty": "Çöp kutusu boş.",
+      "from": "{size}, silinme: {day}, yeri:",
+      "back": "Geri koy",
+      "forever": "Kalıcı sil",
+      "clear": "Çöpü boşalt",
+      "ask": "{name} kalıcı olarak silinsin mi?",
+      "noWayBack": "Bu geri alınamaz."
+    },
+    "guest": {
+      "locked": "Bu dosya şifreli",
+      "password": "Şifre",
+      "continue": "Devam",
+      "wrong": "Şifre doğru değil.",
+      "tooMany": "Çok fazla deneme. 10 dakika bekle.",
+      "download": "İndir",
+      "resume": "İndirme durursa yeniden bas, kaldığı yerden devam eder.",
+      "left": "Kalan süre",
+      "days": "gün",
+      "hours": "sa",
+      "minutes": "dk"
+    }
+  },
+  "masterDns": {
+    "sub": "A way out through DNS, for days when everything else is closed.",
+    "tunnel": "DNS tunnel",
+    "power": "{name} on",
+    "inboundCount": "Inbounds: {n}",
+    "onThis": "on this tunnel",
+    "iran": "Entry server",
+    "asks": "asks by DNS",
+    "resolverCount": "Resolvers: {n}",
+    "ordinaryDns": "ordinary DNS",
+    "port53": "port 53",
+    "download": "Download",
+    "upload": "Upload",
+    "delay": "Delay",
+    "connections": "Open connections",
+    "queries": "Queries answered",
+    "copyLink": "Copy setup link",
+    "linkHint": "Open Dalan on the server abroad, go to Tunnels, choose Import link in the menu and paste this link.",
+    "lastTest": "Last test: down {down}, up {up}.",
+    "goodVideo": "Enough for messages, web and simple video.",
+    "goodText": "Good for messages and light pages, not for video.",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "The tunnel goes away on both servers, and its inbounds use their usual way again.",
+    "deleteRecords": "Also remove the records that Dalan made in Cloudflare",
+    "deleteHere": "Delete only here, because the server abroad cannot be reached",
+    "exitHint": "This is the server abroad. Settings are in the panel of the server that users connect to.",
+    "pill": {
+      "ok": "Works",
+      "wait": "Waiting",
+      "bad": "Down",
+      "off": "Off"
+    },
+    "state": {
+      "off": "Turned off.",
+      "problem": "{problem}",
+      "exit": "Answers the queries that arrive.",
+      "exitQuiet": "Ready. No query has arrived yet.",
+      "starting": "Starting…",
+      "searching": "Looking for resolvers that reach the server abroad: {n} of {total} tried.",
+      "noResolver": "No resolver reaches the server abroad. Check the domain records and that UDP port 53 is open there.",
+      "connecting": "Resolvers answer. Connecting can take up to a minute.",
+      "idle": "Connected. No inbound uses it yet.",
+      "standby": "Standing by. It takes over when the usual way is down.",
+      "carrying": "Connected and carrying your inbounds now."
+    },
+    "inbounds": {
+      "title": "Inbounds that leave here",
+      "hint": "Switch one on and its users go out through DNS.",
+      "none": "This server has no active inbound yet.",
+      "port": "port {port}",
+      "active": "over DNS now",
+      "usual": "usually {name}",
+      "direct": "usually direct"
+    },
+    "when": {
+      "label": "When to use it",
+      "always": "Always",
+      "down": "Only when the inbound's usual way is down",
+      "alone": "These have no usual tunnel, so they never switch over: {names}"
+    },
+    "output": {
+      "title": "Output",
+      "hint": "Ready to use anywhere in the panel, or in another program.",
+      "outbound": "Outbound",
+      "outboundHint": "For Routing and balancers",
+      "copyOutbound": "Copy the outbound tag",
+      "socksHint": "On this server only, with a password",
+      "port": "Port",
+      "noUdp": "Carries web and messages. Calls and games (UDP) do not pass through DNS."
+    },
+    "engine": {
+      "label": "Engine",
+      "both": "Both side by side (recommended)",
+      "master": "MasterDNS only",
+      "vay": "VayDNS only",
+      "bothHint": "Each connection takes the engine that does better now.",
+      "masterHint": "Fastest while resolvers are open. Connects in up to a minute.",
+      "vayHint": "Better on slow or limited resolvers, and connects at once.",
+      "streams": "{n} open"
+    },
+    "resolvers": {
+      "title": "Resolvers",
+      "hint": "Tested from this server. The good ones carry the tunnel; bad ones are tried again every few minutes.",
+      "searching": "Testing the built-in list: {n} of {total}",
+      "none": "No resolver has answered yet.",
+      "own": "From your list",
+      "loss": "{n}% lost",
+      "main": "Main",
+      "weak": "Weak",
+      "resting": "Resting",
+      "all": "Show all {n}",
+      "fewer": "Show fewer",
+      "addOwn": "Your own resolver",
+      "add": "Add",
+      "removeOwn": "Remove {address}",
+      "onlyOwn": "Use only my own",
+      "onlyOwnHint": "Leaves the built-in list out."
+    },
+    "scan": {
+      "title": "Scan a list",
+      "hint": "Upload a .txt file of resolvers. All of them are tested and the good ones are chosen for you.",
+      "choose": "Upload a file",
+      "finish": "Finish now",
+      "progress": "{n} of {total} tested, {found} reach the server abroad",
+      "measuring": "Comparing the {found} that answered…",
+      "done": "Scan finished: {n} tested, {found} answered, the best {chosen} chosen.",
+      "inUse": "From your last scan: {n}",
+      "clear": "Remove them",
+      "tooBig": "The file is larger than 8 MB."
+    },
+    "domain": {
+      "title": "Domain",
+      "hint": "These records lead the domain to the server abroad.",
+      "repair": "Repair in Cloudflare",
+      "check": "Check",
+      "stop": "Stop checking"
+    },
+    "record": {
+      "a": "Address record (proxy off)",
+      "ns": "Name server record",
+      "copyName": "Copy the name {name}",
+      "copyContent": "Copy the value {name}"
+    },
+    "token": {
+      "label": "Cloudflare API token",
+      "hint": "It needs only DNS Write and Zone Read, for one domain.",
+      "make": "Make one in Cloudflare",
+      "save": "Save",
+      "checking": "Checking…",
+      "kept": "The token is stored encrypted on this server only.",
+      "forget": "Forget token"
+    },
+    "step": {
+      "token": "Token can change the domain",
+      "exit": "Tunnel made, port 53 free",
+      "records": "Records in Cloudflare",
+      "answer": "Resolvers reach the server abroad",
+      "wait": "Waiting",
+      "run": "Working…",
+      "done": "Done",
+      "fail": "Failed"
+    },
+    "new": {
+      "title": "New DNS tunnel",
+      "hint": "It needs a domain and a server abroad whose port 53 is free.",
+      "server": "Server abroad",
+      "old": "{name} (update it to 0.8.3 first)",
+      "elsewhere": "Another server",
+      "elsewhereHint": "You get a setup link to import in Dalan on that server.",
+      "address": "Its public IP address",
+      "name": "Name",
+      "domain": "Domain",
+      "byHandHint": "Make the tunnel first; you then get the records to add at your DNS provider.",
+      "notCloudflare": "Not on Cloudflare?",
+      "useCloudflare": "Use Cloudflare",
+      "make": "Make the tunnel",
+      "makeCloudflare": "Set up in Cloudflare",
+      "working": "Working…"
+    },
+    "toast": {
+      "setup": "Set up Master DNS",
+      "token": "Cloudflare token",
+      "tokenSaved": "Token saved",
+      "scan": "Scan resolvers",
+      "tokenForgotten": "Token forgotten"
+    }
   }
 }

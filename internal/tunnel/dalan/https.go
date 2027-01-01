@@ -23,7 +23,6 @@ import (
 )
 
 const (
-	handshakeWait = 10 * time.Second
 	exporterLabel = "EXPORTER-dalan-tunnel"
 	cookieName    = "sid"
 	proofHeader   = "X-Request-Id"
@@ -80,8 +79,8 @@ func acceptKey(key string) string {
 
 // chromeTLS greets like Chrome opening a WebSocket. The certificate is not checked here: the proofs both ends
 // exchange cover the TLS keys, so an address in the middle cannot pass them on.
-func chromeTLS(ctx context.Context, raw net.Conn, domain string) (*utls.UConn, error) {
-	conf := &utls.Config{ServerName: domain, InsecureSkipVerify: true, MinVersion: utls.VersionTLS13} //nolint:gosec // see above
+func chromeTLS(ctx context.Context, raw net.Conn, domain string, least uint16) (*utls.UConn, error) {
+	conf := &utls.Config{ServerName: domain, InsecureSkipVerify: true, MinVersion: least} //nolint:gosec // see above
 	c := utls.UClient(raw, conf, utls.HelloChrome_Auto)
 	if err := c.BuildHandshakeState(); err != nil {
 		return nil, err
@@ -101,7 +100,7 @@ func chromeTLS(ctx context.Context, raw net.Conn, domain string) (*utls.UConn, e
 	if err := c.HandshakeContext(ctx); err != nil {
 		return nil, err
 	}
-	if c.ConnectionState().Version != utls.VersionTLS13 {
+	if c.ConnectionState().Version < least {
 		return nil, errOldTLS
 	}
 	// Chrome offers renegotiation for TLS 1.2, and while it is on utls withholds the keys the proofs need.
@@ -127,7 +126,7 @@ func dialHTTPS(ctx context.Context, addr, domain, secret string, h hello) (net.C
 func joinHTTPS(ctx context.Context, raw net.Conn, domain, secret string, h hello) (net.Conn, error) {
 	stop := context.AfterFunc(ctx, func() { _ = raw.SetDeadline(time.Unix(1, 0)) })
 	defer stop()
-	c, err := chromeTLS(ctx, raw, domain)
+	c, err := chromeTLS(ctx, raw, domain, utls.VersionTLS13)
 	if err != nil {
 		return nil, fmt.Errorf("TLS with %s: %w", domain, err)
 	}
@@ -141,7 +140,7 @@ func joinHTTPS(ctx context.Context, raw net.Conn, domain, secret string, h hello
 	key := make([]byte, 16)
 	_, _ = rand.Read(key)
 	req := "GET /ws HTTP/1.1\r\nHost: " + domain + "\r\nConnection: Upgrade\r\nPragma: no-cache\r\nCache-Control: no-cache\r\n" +
-		"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36\r\n" +
+		"User-Agent: " + userAgent + "\r\n" +
 		"Upgrade: websocket\r\nOrigin: https://" + domain + "\r\nSec-WebSocket-Version: 13\r\n" +
 		"Accept-Encoding: gzip, deflate, br, zstd\r\nCookie: " + cookieName + "=" + base64.RawURLEncoding.EncodeToString(token) +
 		"\r\nSec-WebSocket-Key: " + base64.StdEncoding.EncodeToString(key) + "\r\n\r\n"
@@ -167,38 +166,41 @@ func joinHTTPS(ctx context.Context, raw net.Conn, domain, secret string, h hello
 	return buffered{c, r}, nil
 }
 
-// readHello returns the hello of a request that proves it knows the secret.
-func readHello(r *http.Request, secret string) (h hello, exported []byte, ok bool) {
+// readToken returns the hello of a request with the proof beside it, which find checks.
+func readToken(r *http.Request) (msg, mac, exported []byte, ok bool) {
 	cookie, err := r.Cookie(cookieName)
 	if err != nil || r.TLS == nil {
-		return h, nil, false
+		return nil, nil, nil, false
 	}
 	token, err := base64.RawURLEncoding.DecodeString(cookie.Value)
 	if err != nil || len(token) != helloSize+sha256.Size {
-		return h, nil, false
+		return nil, nil, nil, false
 	}
-	if exported, err = r.TLS.ExportKeyingMaterial(exporterLabel, nil, 32); err != nil {
-		return h, nil, false
-	}
-	msg := token[:helloSize]
-	if !hmac.Equal(token[helloSize:], proof(secret, exported, "dialer", msg)) {
-		return h, nil, false
-	}
-	return readHelloBytes(msg), exported, true
+	exported, err = r.TLS.ExportKeyingMaterial(exporterLabel, nil, 32)
+	return token[:helloSize], token[helloSize:], exported, err == nil
 }
 
-// newHTTPSServer answers visitors with a site and the other end of the tunnel with a path. join returns nil
-// when it does not know the session.
-func newHTTPSServer(secret string, tlsConfig *stdtls.Config, join func(hello) func(net.Conn)) *http.Server {
+// newHTTPSServer answers visitors with a site and the other end of a tunnel with a path.
+func newHTTPSServer(tlsConfig *stdtls.Config, door *httpsDoor) *http.Server {
 	handler := func(w http.ResponseWriter, r *http.Request) {
-		h, exported, ok := readHello(r, secret)
+		var guest *httpsGuest
+		msg, mac, exported, ok := readToken(r)
+		if ok {
+			guest = door.find(msg, mac, exported)
+		}
+		if guest == nil {
+			if g := door.greetedBy(r); g != nil {
+				g.serve(w, r)
+				return
+			}
+		}
 		hijacker, canHijack := w.(http.Hijacker)
-		if !ok || !canHijack {
+		if guest == nil || !canHijack {
 			serveSite(w, r)
 			return
 		}
-		answer := base64.RawURLEncoding.EncodeToString(proof(secret, exported, "listener", h.bytes()))
-		attach := join(h)
+		answer := base64.RawURLEncoding.EncodeToString(proof(guest.secret, exported, "listener", msg))
+		attach := guest.join(readHelloBytes(msg))
 		if attach == nil {
 			w.Header().Set(proofHeader, answer)
 			w.WriteHeader(http.StatusGone)

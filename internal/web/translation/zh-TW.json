@@ -110,9 +110,11 @@
     "themeUltraDark": "極致深色",
     "themeSystem": "跟隨系統",
     "tunnels": "Tunnels",
+    "masterDns": "Master DNS",
     "activity": "Activity",
     "logs": "Logs",
     "health": "Server health",
+    "files": "檔案",
     "certificates": "Certificates",
     "themes": "Themes",
     "services": "Services",
@@ -3040,7 +3042,6 @@
         "disguise": "偽裝",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -3746,6 +3747,23 @@
           "add": "<b>{who}</b> added certificate <b>{target}</b>",
           "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
           "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
+        },
+        "file": {
+          "folder": "<b>{who}</b> made folder <b>{target}</b>",
+          "rename": "<b>{who}</b> renamed <b>{target}</b>",
+          "move": "<b>{who}</b> moved <b>{target}</b>",
+          "copy": "<b>{who}</b> copied <b>{target}</b>",
+          "delete": "<b>{who}</b> moved <b>{target}</b> to the trash",
+          "edit": "<b>{who}</b> edited <b>{target}</b>",
+          "mode": "<b>{who}</b> changed permissions of <b>{target}</b>",
+          "unzip": "<b>{who}</b> unzipped <b>{target}</b>",
+          "restore": "<b>{who}</b> put back <b>{target}</b> from the trash",
+          "purge": "<b>{who}</b> deleted <b>{target}</b> from the trash forever",
+          "fetch": "<b>{who}</b> downloaded <b>{target}</b> to the server",
+          "upload": "<b>{who}</b> uploaded <b>{target}</b>",
+          "unlock": "<b>{who}</b> unlocked the system folders",
+          "share": "<b>{who}</b> shared <b>{target}</b> with a link",
+          "unshare": "<b>{who}</b> stopped a link to <b>{target}</b>"
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -3939,6 +3957,7 @@
       "tunnel": "Tunnels",
       "node": "Nodes",
       "session": "Sign-ins",
+      "file": "Files",
       "system": "System"
     },
     "server": "Server",
@@ -4011,10 +4030,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4105,8 @@
       "free": "{ports} 空閒",
       "busy": "{ports} 已被占用：{name}",
       "best": "建議",
-      "otherServer": "這些連接埠由另一台伺服器開放，因此本面板無法得知它們在那裡是否空閒。"
+      "otherServer": "這些連接埠由另一台伺服器開放，因此本面板無法得知它們在那裡是否空閒。",
+      "shared": "{ports} 可與 {names} 共用"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4164,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "新增節點",
+    "backups": {
+      "add": "新增備援",
+      "down": "下移 {name}",
+      "hint": "此通道中斷 10 秒後，使用者會轉到這裡第一條可用的通道，恢復 30 秒後再轉回。",
+      "lost": "{name} 不承載這些轉發連接埠：{ports}。在它頂替期間這些連接埠停止運作。",
+      "none": "再建立一條 Dalan 通道即可作為備援。",
+      "title": "如果 {name} 中斷",
+      "up": "上移 {name}"
+    },
+    "dalan": {
+      "backupPort": "備援連接埠",
+      "bothWays": "從兩台伺服器互連",
+      "cdn": "CDN 位址",
+      "domain": "網域",
+      "smart": "智慧"
+    },
+    "facts": {
+      "lanes": "線道",
+      "real": "上次真實檢測",
+      "role": "角色"
+    },
+    "findBest": "尋找最佳方式",
+    "hall": {
+      "every": "供所有節點使用",
+      "some": "供 {total} 個節點中的 {n} 個使用",
+      "then": "然後 {ways}"
+    },
+    "health": {
+      "down": "中斷：{names}",
+      "now": "目前 {n} Mbps",
+      "up": "{total} 條中 {n} 條正常"
+    },
+    "nameHint": "最多 64 個字母、數字、空格和 . _ - + ( )，以字母或數字開頭。",
+    "nodes": {
+      "create": "建立 {n} 條通道",
+      "hint": "每個節點在同一連接埠上取得自己的通道。留空則用設定連結手動建立另一端。",
+      "making": "正在建立 {name}，{n}/{total}…",
+      "nameOf": "{node} 的名稱",
+      "old": "這些節點的 Dalan 早於 0.8.3，不接受備援連接埠、CDN 位址和兩端互連。請先更新：{names}",
+      "title": "節點"
+    },
+    "noneHere": "目前這裡沒有通道。",
+    "noneOf": "還沒有 {engine} 通道",
+    "reverse": {
+      "client": "用戶端名稱",
+      "clientHint": "留空：與標籤相同。",
+      "copied": "設定已複製",
+      "copy": "複製另一台伺服器的設定",
+      "copyHint": "要連接另一台伺服器，請複製其設定，並在那邊的 Outbound 中以 JSON 貼上。",
+      "hint": "反向標籤是用您自己的 VLESS 設定建立的通道，經過 CDN 也能運作。",
+      "inbound": "另一台伺服器連接的 VLESS 入站",
+      "madeIn": "建立於",
+      "new": "新增反向標籤",
+      "newHint": "建立帶反向標籤的 VLESS 用戶端，另一台伺服器用它連接。",
+      "noInbound": "請先建立 VLESS 入站。",
+      "noLink": "此用戶端沒有可複製的 VLESS 連結。",
+      "none": "還沒有反向標籤",
+      "openConfig": "開啟其設定",
+      "tagHint": "路由規則會跟隨新名稱。請在另一台伺服器的設定中同樣修改。",
+      "taken": "此標籤已被使用。"
+    },
+    "settingsOf": "{name} 設定",
+    "shared": {
+      "differs": "各通道不同",
+      "failed": "未能儲存：",
+      "hint": "所有節點共用一個入口。此處的變更對全部生效。",
+      "own": "僅此通道的連接埠和網域",
+      "title": "所有 Dalan 通道共用"
+    },
+    "site": "網站 {ms} 毫秒",
+    "standIn": "其使用者現由 {name} 承載",
+    "tab": {
+      "all": "所有通道",
+      "down": "{n} 條中斷",
+      "reverse": "反向標籤"
+    },
+    "tools": "工具",
+    "undo": "復原",
+    "unsaved": "有未儲存的變更",
+    "viewFlow": "流向"
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -4716,5 +4814,392 @@
     "weaker": "它攔截的內容與主要 DNS 不同，作為備用會開啟主要 DNS 攔截的內容。",
     "own": "自己的位址",
     "add": "新增"
+  },
+  "files": {
+    "sub": "上傳、下載並分享你伺服器上的檔案。",
+    "server": "伺服器",
+    "find": "在此資料夾中尋找",
+    "path": "資料夾路徑",
+    "folder": "資料夾",
+    "name": "名稱",
+    "shared": "已分享",
+    "changedAt": "{what}，修改於 {day}",
+    "selected": "已選 {n} 項",
+    "select": "選取 {name}",
+    "open": "開啟 {name}",
+    "more": "{name} 的更多操作",
+    "canceled": "已停止",
+    "tooMany": "檔案太多，無法一次下載。請改選它們所在的資料夾。",
+    "tab": {
+      "label": "顯示內容",
+      "mine": "我的檔案",
+      "all": "整台伺服器",
+      "links": "分享連結",
+      "trash": "資源回收筒"
+    },
+    "kind": {
+      "video": "影片",
+      "photos": "相片",
+      "apps": "應用程式",
+      "archives": "壓縮檔",
+      "documents": "文件",
+      "system": "系統"
+    },
+    "space": {
+      "label": "磁碟空間",
+      "free": "可用 {size}",
+      "of": "共 {size}，位於 {server}",
+      "pick": "只顯示一類檔案"
+    },
+    "look": {
+      "label": "顯示方式",
+      "tiles": "圖片",
+      "list": "清單"
+    },
+    "items": {
+      "none": "空",
+      "single": "1 項",
+      "several": "{n} 項"
+    },
+    "none": {
+      "here": "此資料夾是空的。上傳檔案或新增資料夾。",
+      "locked": "此資料夾是空的。",
+      "kind": "「我的檔案」中沒有這類檔案。",
+      "find": "這裡沒有名為「{name}」的內容。",
+      "more": "只顯示前 {n} 項。"
+    },
+    "act": {
+      "upload": "上傳檔案",
+      "folder": "新增資料夾",
+      "fetch": "從連結下載",
+      "create": "建立",
+      "share": "分享連結",
+      "edit": "編輯文字",
+      "view": "檢視文字",
+      "unzip": "解壓縮到此處",
+      "rename": "重新命名",
+      "move": "移動",
+      "copy": "複製到",
+      "mode": "權限",
+      "zip": "打包為 zip 下載",
+      "clear": "取消選取"
+    },
+    "fetch": {
+      "link": "連結",
+      "hint": "由伺服器自行下載，不佔用你的網路。"
+    },
+    "place": {
+      "moveOne": "移動 {name}",
+      "moveMany": "移動 {n} 項",
+      "copyOne": "複製 {name}",
+      "copyMany": "複製 {n} 項",
+      "moveHere": "移到這裡",
+      "copyHere": "複製到這裡",
+      "none": "這裡沒有資料夾。"
+    },
+    "mode": {
+      "title": "{name} 的權限",
+      "who": "對象",
+      "owner": "擁有者",
+      "group": "群組",
+      "everyone": "所有人",
+      "read": "讀取",
+      "write": "寫入",
+      "run": "執行",
+      "save": "儲存為 {mode}"
+    },
+    "lock": {
+      "viewOnly": "系統資料夾只能檢視。",
+      "why": "這裡的錯誤變更可能讓伺服器停止運作。",
+      "unlock": "允許變更",
+      "title": "解鎖系統資料夾",
+      "password": "面板密碼",
+      "hint": "允許變更 15 分鐘，之後資料夾會重新鎖定。",
+      "open": "現在可以變更系統資料夾。",
+      "again": "{time} 後重新鎖定。",
+      "now": "立即鎖定",
+      "closed": "在你允許變更之前，這裡只能檢視。",
+      "fixed": "此資料夾永遠只能檢視。面板或系統在這裡保存自己的資料。"
+    },
+    "upload": {
+      "label": "上傳 {name}",
+      "progress": "{pct}，共 {size}",
+      "queued": "排隊中",
+      "sending": "正在上傳",
+      "paused": "已暫停",
+      "offline": "等待連線",
+      "finishing": "即將完成",
+      "pause": "暫停",
+      "resume": "繼續",
+      "again": "重試",
+      "from": "你的電腦",
+      "offlineHint": "連線已中斷。恢復後會從同一位置繼續上傳。",
+      "drop": "放開即可上傳",
+      "notHere": "無法把檔案放在這裡。",
+      "noFolders": "這裡不能拖放資料夾。請先壓縮為 zip 並上傳，再按「解壓縮到此處」。"
+    },
+    "job": {
+      "folder": "正在建立資料夾",
+      "rename": "正在重新命名",
+      "move": "正在移動",
+      "copy": "正在複製",
+      "delete": "正在移到資源回收筒",
+      "text": "正在儲存",
+      "mode": "正在變更權限",
+      "unzip": "正在解壓縮",
+      "restore": "正在還原",
+      "purge": "正在永久刪除",
+      "fetch": "正在從連結下載",
+      "upload": "正在將檔案放入資料夾",
+      "send": "正在複製到另一台伺服器"
+    },
+    "done": {
+      "folder": "已建立 {name}",
+      "rename": "已重新命名為 {name}",
+      "move": "已移動 {name}",
+      "copy": "已複製 {name}",
+      "delete": "{name} 已移到資源回收筒，其連結已停用",
+      "text": "已儲存 {name}",
+      "mode": "已儲存 {name} 的權限",
+      "unzip": "已解壓縮 {name}",
+      "restore": "已放回原資料夾",
+      "purge": "已永久刪除",
+      "fetch": "已下載 {name}",
+      "upload": "已上傳 {name}",
+      "send": "已將 {name} 複製到另一台伺服器",
+      "several": "已完成 {n} 項"
+    },
+    "share": {
+      "title": "分享 {name}",
+      "folder": "對方會收到包含此資料夾的一個 zip 檔。",
+      "worksFor": "有效時間",
+      "hour": "1 小時",
+      "day": "1 天",
+      "week": "7 天",
+      "never": "永久",
+      "downloads": "下載次數",
+      "any": "不限",
+      "once": "一次",
+      "five": "5 次",
+      "route": "對方從哪裡下載",
+      "through": "透過本伺服器",
+      "straight": "直接從 {server}",
+      "throughHint": "在伊朗境內可以開啟。檔案經由隧道傳輸。",
+      "straightHint": "更快，但在 {server} 被封鎖的地方打不開。",
+      "ask": "需要密碼",
+      "askHint": "Dalan 會產生一個密碼供你傳送。",
+      "create": "建立連結",
+      "copy": "複製連結",
+      "guest": "以訪客身分開啟",
+      "stop": "停用",
+      "stopped": "該連結已失效",
+      "passwordIs": "密碼：",
+      "copyPassword": "複製密碼",
+      "onlyNow": "密碼只在此時顯示。",
+      "on": "位於 {server}",
+      "onLocked": "位於 {server}，有密碼",
+      "used": "下載：{n}",
+      "usedOf": "下載：{n} / {max}",
+      "secret": "其中包含伺服器的密碼或金鑰，因此不能分享。",
+      "empty": "還沒有分享任何內容。開啟「我的檔案」，按檔案上的連結按鈕。"
+    },
+    "left": {
+      "none": "永久",
+      "over": "已結束",
+      "used": "次數已用完",
+      "days": "剩餘 {n} 天",
+      "hours": "剩餘 {n} 小時",
+      "minutes": "剩餘 {n} 分鐘"
+    },
+    "trash": {
+      "kept": "刪除的檔案會在這裡保留 30 天。",
+      "empty": "資源回收筒是空的。",
+      "from": "{size}，刪除於 {day}，原位置",
+      "back": "放回原處",
+      "forever": "永久刪除",
+      "clear": "清空資源回收筒",
+      "ask": "永久刪除 {name}？",
+      "noWayBack": "此操作無法復原。"
+    },
+    "guest": {
+      "locked": "此檔案有密碼",
+      "password": "密碼",
+      "continue": "繼續",
+      "wrong": "密碼不正確。",
+      "tooMany": "嘗試次數過多，請等待 10 分鐘。",
+      "download": "下載",
+      "resume": "如果下載中斷，再按一次即可從中斷處繼續。",
+      "left": "剩餘時間",
+      "days": "天",
+      "hours": "小時",
+      "minutes": "分鐘"
+    }
+  },
+  "masterDns": {
+    "sub": "A way out through DNS, for days when everything else is closed.",
+    "tunnel": "DNS tunnel",
+    "power": "{name} on",
+    "inboundCount": "Inbounds: {n}",
+    "onThis": "on this tunnel",
+    "iran": "Entry server",
+    "asks": "asks by DNS",
+    "resolverCount": "Resolvers: {n}",
+    "ordinaryDns": "ordinary DNS",
+    "port53": "port 53",
+    "download": "Download",
+    "upload": "Upload",
+    "delay": "Delay",
+    "connections": "Open connections",
+    "queries": "Queries answered",
+    "copyLink": "Copy setup link",
+    "linkHint": "Open Dalan on the server abroad, go to Tunnels, choose Import link in the menu and paste this link.",
+    "lastTest": "Last test: down {down}, up {up}.",
+    "goodVideo": "Enough for messages, web and simple video.",
+    "goodText": "Good for messages and light pages, not for video.",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "The tunnel goes away on both servers, and its inbounds use their usual way again.",
+    "deleteRecords": "Also remove the records that Dalan made in Cloudflare",
+    "deleteHere": "Delete only here, because the server abroad cannot be reached",
+    "exitHint": "This is the server abroad. Settings are in the panel of the server that users connect to.",
+    "pill": {
+      "ok": "Works",
+      "wait": "Waiting",
+      "bad": "Down",
+      "off": "Off"
+    },
+    "state": {
+      "off": "Turned off.",
+      "problem": "{problem}",
+      "exit": "Answers the queries that arrive.",
+      "exitQuiet": "Ready. No query has arrived yet.",
+      "starting": "Starting…",
+      "searching": "Looking for resolvers that reach the server abroad: {n} of {total} tried.",
+      "noResolver": "No resolver reaches the server abroad. Check the domain records and that UDP port 53 is open there.",
+      "connecting": "Resolvers answer. Connecting can take up to a minute.",
+      "idle": "Connected. No inbound uses it yet.",
+      "standby": "Standing by. It takes over when the usual way is down.",
+      "carrying": "Connected and carrying your inbounds now."
+    },
+    "inbounds": {
+      "title": "Inbounds that leave here",
+      "hint": "Switch one on and its users go out through DNS.",
+      "none": "This server has no active inbound yet.",
+      "port": "port {port}",
+      "active": "over DNS now",
+      "usual": "usually {name}",
+      "direct": "usually direct"
+    },
+    "when": {
+      "label": "When to use it",
+      "always": "Always",
+      "down": "Only when the inbound's usual way is down",
+      "alone": "These have no usual tunnel, so they never switch over: {names}"
+    },
+    "output": {
+      "title": "Output",
+      "hint": "Ready to use anywhere in the panel, or in another program.",
+      "outbound": "Outbound",
+      "outboundHint": "For Routing and balancers",
+      "copyOutbound": "Copy the outbound tag",
+      "socksHint": "On this server only, with a password",
+      "port": "Port",
+      "noUdp": "Carries web and messages. Calls and games (UDP) do not pass through DNS."
+    },
+    "engine": {
+      "label": "Engine",
+      "both": "Both side by side (recommended)",
+      "master": "MasterDNS only",
+      "vay": "VayDNS only",
+      "bothHint": "Each connection takes the engine that does better now.",
+      "masterHint": "Fastest while resolvers are open. Connects in up to a minute.",
+      "vayHint": "Better on slow or limited resolvers, and connects at once.",
+      "streams": "{n} open"
+    },
+    "resolvers": {
+      "title": "Resolvers",
+      "hint": "Tested from this server. The good ones carry the tunnel; bad ones are tried again every few minutes.",
+      "searching": "Testing the built-in list: {n} of {total}",
+      "none": "No resolver has answered yet.",
+      "own": "From your list",
+      "loss": "{n}% lost",
+      "main": "Main",
+      "weak": "Weak",
+      "resting": "Resting",
+      "all": "Show all {n}",
+      "fewer": "Show fewer",
+      "addOwn": "Your own resolver",
+      "add": "Add",
+      "removeOwn": "Remove {address}",
+      "onlyOwn": "Use only my own",
+      "onlyOwnHint": "Leaves the built-in list out."
+    },
+    "scan": {
+      "title": "Scan a list",
+      "hint": "Upload a .txt file of resolvers. All of them are tested and the good ones are chosen for you.",
+      "choose": "Upload a file",
+      "finish": "Finish now",
+      "progress": "{n} of {total} tested, {found} reach the server abroad",
+      "measuring": "Comparing the {found} that answered…",
+      "done": "Scan finished: {n} tested, {found} answered, the best {chosen} chosen.",
+      "inUse": "From your last scan: {n}",
+      "clear": "Remove them",
+      "tooBig": "The file is larger than 8 MB."
+    },
+    "domain": {
+      "title": "Domain",
+      "hint": "These records lead the domain to the server abroad.",
+      "repair": "Repair in Cloudflare",
+      "check": "Check",
+      "stop": "Stop checking"
+    },
+    "record": {
+      "a": "Address record (proxy off)",
+      "ns": "Name server record",
+      "copyName": "Copy the name {name}",
+      "copyContent": "Copy the value {name}"
+    },
+    "token": {
+      "label": "Cloudflare API token",
+      "hint": "It needs only DNS Write and Zone Read, for one domain.",
+      "make": "Make one in Cloudflare",
+      "save": "Save",
+      "checking": "Checking…",
+      "kept": "The token is stored encrypted on this server only.",
+      "forget": "Forget token"
+    },
+    "step": {
+      "token": "Token can change the domain",
+      "exit": "Tunnel made, port 53 free",
+      "records": "Records in Cloudflare",
+      "answer": "Resolvers reach the server abroad",
+      "wait": "Waiting",
+      "run": "Working…",
+      "done": "Done",
+      "fail": "Failed"
+    },
+    "new": {
+      "title": "New DNS tunnel",
+      "hint": "It needs a domain and a server abroad whose port 53 is free.",
+      "server": "Server abroad",
+      "old": "{name} (update it to 0.8.3 first)",
+      "elsewhere": "Another server",
+      "elsewhereHint": "You get a setup link to import in Dalan on that server.",
+      "address": "Its public IP address",
+      "name": "Name",
+      "domain": "Domain",
+      "byHandHint": "Make the tunnel first; you then get the records to add at your DNS provider.",
+      "notCloudflare": "Not on Cloudflare?",
+      "useCloudflare": "Use Cloudflare",
+      "make": "Make the tunnel",
+      "makeCloudflare": "Set up in Cloudflare",
+      "working": "Working…"
+    },
+    "toast": {
+      "setup": "Set up Master DNS",
+      "token": "Cloudflare token",
+      "tokenSaved": "Token saved",
+      "scan": "Scan resolvers",
+      "tokenForgotten": "Token forgotten"
+    }
   }
 }

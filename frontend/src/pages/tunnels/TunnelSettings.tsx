@@ -1,10 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Form, Input, InputNumber, Select, Switch } from 'antd';
+import { Alert, Collapse, Form, Input, InputNumber, Select, Switch } from 'antd';
 
-import Icon from '@/components/dl/Icon';
-import { FormModal } from '@/components/dl/overlays';
-import { Badge, Btn } from '@/components/dl/primitives';
+import { Btn } from '@/components/dl/primitives';
 
 import { selectTagRender } from '@/components/form/SelectTag';
 import type {
@@ -14,39 +12,66 @@ import type {
   TunnelOption,
 } from '@/api/queries/useTunnels';
 import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
+import BackupOrder from './BackupOrder';
 import DalanPorts from './DalanPorts';
 import MethodSelect from './MethodSelect';
+import SaveBar from './SaveBar';
 import { BACKPACK_FALLBACKS, carriesUdp, takesFallbacks } from './backpackTransports';
 import { isForwarder, ownControls, requiredSettings, upFrontSettings } from './forwardingEngines';
 import { carriesRelay, isRawCarrier, needsPeerIp } from './rakhshCarriers';
+import { sharesDoor } from './tabs';
 
 interface Props {
   tunnel: ServerTunnel;
   options: TunnelOption[];
   transports: { value: string; label: string }[];
   inboundTagOptions: { value: string; label: string }[];
+  // Every tunnel of this panel, for the ones that can stand in for this one.
+  tunnels: readonly ServerTunnel[];
   onSubmit: (id: number, values: TunnelEditValues) => Promise<boolean>;
-  onClose: () => void;
+  onFindBest: () => void;
 }
 
-// Mount it only while editing (keyed by tunnel), so the form always starts from the stored values.
+// What the form edits, for a key: it has to start again when another form changed one of these.
+export const storedSettings = (tunnel: ServerTunnel): string =>
+  JSON.stringify([
+    tunnel.id,
+    tunnel.address,
+    tunnel.port,
+    tunnel.transport,
+    tunnel.fallbackTransports,
+    tunnel.forwardPorts,
+    tunnel.acceptUdp,
+    tunnel.routeInbounds,
+    tunnel.exitOutbound,
+    tunnel.backups,
+    tunnel.options,
+  ]);
+
+// Mount it keyed by storedSettings, so the form always starts from the stored values.
 // The entry end owns the shared settings; the exit end only owns where its traffic leaves and its own options.
-export default function TunnelEditModal({
+export default function TunnelSettings({
   tunnel,
   options,
   transports,
   inboundTagOptions,
+  tunnels,
   onSubmit,
-  onClose,
+  onFindBest,
 }: Props) {
   const { t } = useTranslation();
   const [form] = Form.useForm<TunnelEditValues>();
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
 
   const portal = tunnel.role === 'portal';
   const backpack = tunnel.engine === 'backpack';
   const rakhsh = tunnel.engine === 'rakhsh';
   const forwarder = isForwarder(tunnel.engine);
+  const dalan = portal && tunnel.engine === 'dalan';
+  // The tunnels that share a door have it in one block of the page, so here it stays folded.
+  const shares = sharesDoor(tunnel) && tunnels.filter(sharesDoor).length > 1;
+  const forwards = Form.useWatch('forwardPorts', form) ?? tunnel.forwardPorts;
   const transport = Form.useWatch('transport', form) ?? tunnel.transport;
   const links = Form.useWatch(['options', 'links'], form) as { carrier?: string }[] | undefined;
   const rakhshNeedsPeerIp = needsPeerIp([transport, ...(links ?? []).map((l) => l.carrier)]);
@@ -58,6 +83,8 @@ export default function TunnelEditModal({
   const directCarriers = (
     options.find((o) => o.mode === 'direct' && o.key === 'carrier')?.choices ?? []
   ).map((value) => ({ value, label: value }));
+
+  const initial = useMemo(() => ({ ...tunnel }), [tunnel]);
 
   const submit = async () => {
     const values = await form.validateFields().catch(() => null);
@@ -74,6 +101,7 @@ export default function TunnelEditModal({
             address: (values.address ?? '').trim(),
             port: values.port,
             routeInbounds: values.routeInbounds ?? [],
+            ...(dalan ? { backups: values.backups ?? [] } : {}),
             ...(rakhsh || forwarder
               ? {
                   transport: values.transport,
@@ -95,39 +123,39 @@ export default function TunnelEditModal({
             exitOutbound: (values.exitOutbound ?? '').trim(),
             options: chosen,
           };
-      if (await onSubmit(tunnel.id, body)) onClose();
+      if (await onSubmit(tunnel.id, body)) setDirty(false);
     } finally {
       setSaving(false);
     }
   };
 
+  const door = dalan && (
+    <>
+      <DalanPorts method={transport} here={mode !== 'direct'} tunnelId={tunnel.id} />
+      <TunnelOptionFields
+        options={options}
+        mode={mode}
+        method={method}
+        upFront={upFrontSettings(tunnel.engine)}
+        skip={ownControls(tunnel.engine)}
+        part="upFront"
+      />
+    </>
+  );
+
   return (
-    <FormModal
-      open
-      title={`${t('pages.tunnels.editTunnel')} · ${tunnel.name}`}
-      subtitle={
-        <Badge acc={mode !== 'direct'}>
-          {mode === 'direct' ? t('pages.tunnels.modeDirect') : t('pages.tunnels.modeReverse')}
-        </Badge>
-      }
-      art={
-        <span className="ico acc">
-          <Icon name="tunnel" />
-        </span>
-      }
-      width={640}
-      onClose={onClose}
-      footer={
-        <>
-          <Btn kind="ghost" onClick={onClose}>
-            {t('cancel')}
-          </Btn>
-          <Btn kind="pri" icon="check" disabled={saving} onClick={submit}>
-            {t('save')}
-          </Btn>
-        </>
-      }
+    <section
+      className="tile dense tset"
+      aria-label={t('tunnels.settingsOf', { name: tunnel.name })}
     >
+      <div className="row wrap sp" style={{ marginBottom: 14 }}>
+        <h2 className="h2">{t('tunnels.settingsOf', { name: tunnel.name })}</h2>
+        {portal && (
+          <Btn icon="activity" onClick={onFindBest}>
+            {t('tunnels.findBest')}
+          </Btn>
+        )}
+      </div>
       {portal && tunnel.nodeId > 0 && (
         <Alert
           type="info"
@@ -136,7 +164,13 @@ export default function TunnelEditModal({
           style={{ marginBottom: 12 }}
         />
       )}
-      <Form form={form} layout="vertical" initialValues={tunnel}>
+      <Form
+        form={form}
+        layout="vertical"
+        className="tset-form"
+        initialValues={initial}
+        onValuesChange={() => setDirty(true)}
+      >
         {portal ? (
           <>
             <Form.Item
@@ -169,9 +203,7 @@ export default function TunnelEditModal({
                     style={{ marginBottom: 12 }}
                   />
                 )}
-                {tunnel.engine === 'dalan' && (
-                  <DalanPorts method={transport} here={mode !== 'direct'} tunnelId={tunnel.id} />
-                )}
+                {!shares && door}
                 <Form.Item
                   name="forwardPorts"
                   label={t('pages.tunnels.forwardPorts')}
@@ -264,6 +296,21 @@ export default function TunnelEditModal({
             <Input placeholder="direct" autoComplete="off" />
           </Form.Item>
         )}
+        {dalan && (
+          <Form.Item name="backups" className="wide">
+            <BackupOrder tunnel={tunnel} tunnels={tunnels} forwards={forwards ?? []} />
+          </Form.Item>
+        )}
+        {shares && (
+          <Collapse
+            size="small"
+            className="wide"
+            style={{ marginBottom: 16 }}
+            items={[
+              { key: 'own', label: t('tunnels.shared.own'), forceRender: true, children: door },
+            ]}
+          />
+        )}
         {backpack && (
           <TunnelOptionFields
             options={options}
@@ -284,6 +331,7 @@ export default function TunnelEditModal({
             pinned={requiredSettings(options)}
             upFront={upFrontSettings(tunnel.engine)}
             skip={ownControls(tunnel.engine)}
+            part={dalan ? 'rest' : undefined}
           />
         )}
         {rakhsh && (
@@ -296,6 +344,16 @@ export default function TunnelEditModal({
           />
         )}
       </Form>
-    </FormModal>
+      {dirty && (
+        <SaveBar
+          saving={saving}
+          onSave={submit}
+          onUndo={() => {
+            form.resetFields();
+            setDirty(false);
+          }}
+        />
+      )}
+    </section>
   );
 }

@@ -50,7 +50,8 @@ func (s *UserService) HasDefaultCredential() (bool, error) {
 	return user.Username == "admin" && crypto.CheckPasswordHash(user.Password, "admin"), nil
 }
 
-func (s *UserService) CheckUser(username string, password string, twoFactorCode string) (*model.User, error) {
+// CheckPassword verifies the login password alone, for a step an open session has to confirm.
+func (s *UserService) CheckPassword(username string, password string) (*model.User, error) {
 	db := database.GetDB()
 
 	user := &model.User{}
@@ -97,6 +98,14 @@ func (s *UserService) CheckUser(username string, password string, twoFactorCode 
 		if err != nil || !ok {
 			return nil, errors.New("invalid credentials")
 		}
+	}
+	return user, nil
+}
+
+func (s *UserService) CheckUser(username string, password string, twoFactorCode string) (*model.User, error) {
+	user, err := s.CheckPassword(username, password)
+	if err != nil {
+		return nil, err
 	}
 
 	twoFactorEnable, err := s.settingService.GetTwoFactorEnable()

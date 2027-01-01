@@ -26,10 +26,15 @@ func (e Engine) NewSupervisor(binary, dir string) *engine.Supervisor {
 			return e.Render(p)
 		},
 		Args:         e.Args,
+		Together:     e.Together,
+		Join:         e.Join,
 		NotInstalled: errors.New(e.Label + " is not installed on this server"),
 		Leftovers: func(dir, name string) []string {
 			return []string{filepath.Join(dir, name+".crt"), filepath.Join(dir, name+".key"), DalanStatusFile(dir, name)}
 		},
+	}
+	if e.ID == model.TunnelEngineDNS {
+		sup.Leftovers = func(dir, name string) []string { return []string{DalanStatusFile(dir, name), dnsKnownFile(dir, name)} }
 	}
 	if e.Files != nil {
 		sup.Files = func(t model.ServerTunnel) (map[string]string, error) {
@@ -81,7 +86,7 @@ const AnswerHint = "the exit server does not answer through the tunnel. If this 
 // Check says whether a tunnel end is up. The entry end proves it through its relay and reports the answer's
 // delay; the exit end has no listener of its own to ask, so its running process is all there is to show.
 func Check(t model.ServerTunnel, running func(name string) bool, timeout time.Duration) (time.Duration, bool) {
-	if !running(t.Name) {
+	if !running(t.FileName()) {
 		return 0, false
 	}
 	if t.Role != model.TunnelRolePortal || t.RelayPort == 0 {

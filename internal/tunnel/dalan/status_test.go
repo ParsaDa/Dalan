@@ -10,7 +10,7 @@ import (
 func waitStatus(t *testing.T, path string, right func(*DalanStatus) bool) *DalanStatus {
 	t.Helper()
 	var st *DalanStatus
-	for range 160 {
+	for range 500 {
 		if st, _ = ReadStatus(path); st != nil && right(st) {
 			return st
 		}

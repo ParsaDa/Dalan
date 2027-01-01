@@ -110,9 +110,11 @@
     "themeUltraDark": "Siêu tối",
     "themeSystem": "Hệ thống",
     "tunnels": "Tunnels",
+    "masterDns": "Master DNS",
     "activity": "Activity",
     "logs": "Logs",
     "health": "Server health",
+    "files": "Tệp",
     "certificates": "Certificates",
     "themes": "Themes",
     "services": "Services",
@@ -3040,7 +3042,6 @@
         "disguise": "Ngụy trang",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -3746,6 +3747,23 @@
           "add": "<b>{who}</b> added certificate <b>{target}</b>",
           "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
           "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
+        },
+        "file": {
+          "folder": "<b>{who}</b> made folder <b>{target}</b>",
+          "rename": "<b>{who}</b> renamed <b>{target}</b>",
+          "move": "<b>{who}</b> moved <b>{target}</b>",
+          "copy": "<b>{who}</b> copied <b>{target}</b>",
+          "delete": "<b>{who}</b> moved <b>{target}</b> to the trash",
+          "edit": "<b>{who}</b> edited <b>{target}</b>",
+          "mode": "<b>{who}</b> changed permissions of <b>{target}</b>",
+          "unzip": "<b>{who}</b> unzipped <b>{target}</b>",
+          "restore": "<b>{who}</b> put back <b>{target}</b> from the trash",
+          "purge": "<b>{who}</b> deleted <b>{target}</b> from the trash forever",
+          "fetch": "<b>{who}</b> downloaded <b>{target}</b> to the server",
+          "upload": "<b>{who}</b> uploaded <b>{target}</b>",
+          "unlock": "<b>{who}</b> unlocked the system folders",
+          "share": "<b>{who}</b> shared <b>{target}</b> with a link",
+          "unshare": "<b>{who}</b> stopped a link to <b>{target}</b>"
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -3939,6 +3957,7 @@
       "tunnel": "Tunnels",
       "node": "Nodes",
       "session": "Sign-ins",
+      "file": "Files",
       "system": "System"
     },
     "server": "Server",
@@ -4011,10 +4030,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4105,8 @@
       "free": "{ports} còn trống",
       "busy": "{ports} đang được dùng: {name}",
       "best": "đề xuất",
-      "otherServer": "Máy chủ kia mở các cổng này nên bảng điều khiển này không biết chúng có còn trống ở đó không."
+      "otherServer": "Máy chủ kia mở các cổng này nên bảng điều khiển này không biết chúng có còn trống ở đó không.",
+      "shared": "{ports} có thể dùng chung với {names}"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4164,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Thêm nút",
+    "backups": {
+      "add": "Thêm dự phòng",
+      "down": "Chuyển {name} xuống",
+      "hint": "Khi đường hầm này ngừng 10 giây, người dùng chuyển sang đường hầm đầu tiên đang chạy ở đây. Họ quay lại sau khi nó hồi phục 30 giây.",
+      "lost": "{name} không mang các cổng chuyển tiếp này: {ports}. Chúng dừng khi nó thay thế.",
+      "none": "Tạo Dalan Tunnel thứ hai để có dự phòng.",
+      "title": "Nếu {name} ngừng",
+      "up": "Chuyển {name} lên"
+    },
+    "dalan": {
+      "backupPort": "Cổng dự phòng",
+      "bothWays": "Kết nối từ cả hai máy chủ",
+      "cdn": "Địa chỉ CDN",
+      "domain": "Tên miền",
+      "smart": "Thông minh"
+    },
+    "facts": {
+      "lanes": "Làn",
+      "real": "Lần kiểm tra thật gần nhất",
+      "role": "Vai trò"
+    },
+    "findBest": "Tìm phương thức tốt nhất",
+    "hall": {
+      "every": "cho mọi nút",
+      "some": "cho {n} trên {total} nút",
+      "then": "Sau đó {ways}"
+    },
+    "health": {
+      "down": "Ngừng: {names}",
+      "now": "Hiện {n} Mbps",
+      "up": "{n} trên {total} đang chạy"
+    },
+    "nameHint": "Tối đa 64 chữ cái, chữ số, khoảng trắng và . _ - + ( ). Bắt đầu bằng chữ cái hoặc chữ số.",
+    "nodes": {
+      "create": "Tạo {n} đường hầm",
+      "hint": "Mỗi nút có đường hầm riêng trên cùng cổng. Để trống để tự tạo đầu kia bằng liên kết thiết lập.",
+      "making": "Đang tạo {name}, {n}/{total}…",
+      "nameOf": "Tên cho {node}",
+      "old": "Các nút này chạy Dalan cũ hơn 0.8.3 và từ chối cổng dự phòng, địa chỉ CDN và kết nối từ cả hai máy chủ. Hãy cập nhật trước: {names}",
+      "title": "Nút"
+    },
+    "noneHere": "Hiện không có đường hầm nào ở đây.",
+    "noneOf": "Chưa có đường hầm {engine}",
+    "reverse": {
+      "client": "Tên máy khách",
+      "clientHint": "Trống: giống thẻ.",
+      "copied": "Đã sao chép cấu hình",
+      "copy": "Sao chép cấu hình cho máy chủ kia",
+      "copyHint": "Để kết nối máy chủ kia, sao chép cấu hình và dán vào Outbound ở đó dưới dạng JSON.",
+      "hint": "Thẻ ngược là đường hầm tạo bằng cấu hình VLESS của bạn. Chúng vẫn chạy qua CDN.",
+      "inbound": "Inbound VLESS mà máy chủ kia kết nối tới",
+      "madeIn": "Tạo tại",
+      "new": "Thẻ ngược mới",
+      "newHint": "Tạo máy khách VLESS có thẻ ngược. Máy chủ kia kết nối bằng nó.",
+      "noInbound": "Hãy tạo inbound VLESS trước.",
+      "noLink": "Máy khách này không có liên kết VLESS để sao chép.",
+      "none": "Chưa có thẻ ngược",
+      "openConfig": "Mở cấu hình",
+      "tagHint": "Quy tắc định tuyến theo tên mới. Hãy đổi cả trong cấu hình máy chủ kia.",
+      "taken": "Thẻ này đã được dùng."
+    },
+    "settingsOf": "Cài đặt {name}",
+    "shared": {
+      "differs": "Khác nhau giữa các đường hầm",
+      "failed": "Chưa lưu cho:",
+      "hint": "Một cửa cho mọi nút. Thay đổi ở đây áp dụng cho tất cả.",
+      "own": "Cổng và tên miền chỉ của đường hầm này",
+      "title": "Dùng chung cho mọi đường hầm Dalan"
+    },
+    "site": "trang web {ms} ms",
+    "standIn": "{name} đang phục vụ người dùng của nó",
+    "tab": {
+      "all": "Tất cả đường hầm",
+      "down": "{n} ngừng",
+      "reverse": "Thẻ ngược"
+    },
+    "tools": "Công cụ",
+    "undo": "Hoàn tác",
+    "unsaved": "Thay đổi chưa lưu",
+    "viewFlow": "Dòng chảy"
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -4716,5 +4814,392 @@
     "weaker": "DNS này chặn những thứ khác với DNS chính, nên nếu làm dự phòng sẽ mở thứ DNS chính đã chặn.",
     "own": "Địa chỉ của bạn",
     "add": "Thêm"
+  },
+  "files": {
+    "sub": "Tải lên, tải xuống và chia sẻ tệp trên máy chủ của bạn.",
+    "server": "Máy chủ",
+    "find": "Tìm trong thư mục này",
+    "path": "Đường dẫn thư mục",
+    "folder": "Thư mục",
+    "name": "Tên",
+    "shared": "Đã chia sẻ",
+    "changedAt": "{what}, sửa {day}",
+    "selected": "Đã chọn {n}",
+    "select": "Chọn {name}",
+    "open": "Mở {name}",
+    "more": "Thêm thao tác cho {name}",
+    "canceled": "Đã dừng",
+    "tooMany": "Quá nhiều tệp cho một lần tải. Hãy chọn thư mục của chúng.",
+    "tab": {
+      "label": "Nội dung hiển thị",
+      "mine": "Tệp của tôi",
+      "all": "Toàn bộ máy chủ",
+      "links": "Liên kết chia sẻ",
+      "trash": "Thùng rác"
+    },
+    "kind": {
+      "video": "Video",
+      "photos": "Ảnh",
+      "apps": "Ứng dụng",
+      "archives": "Tệp nén",
+      "documents": "Tài liệu",
+      "system": "Hệ thống"
+    },
+    "space": {
+      "label": "Dung lượng đĩa",
+      "free": "Còn trống {size}",
+      "of": "trên tổng {size} ở {server}",
+      "pick": "Hiện một loại tệp"
+    },
+    "look": {
+      "label": "Kiểu xem",
+      "tiles": "Hình ảnh",
+      "list": "Danh sách"
+    },
+    "items": {
+      "none": "Trống",
+      "single": "1 mục",
+      "several": "{n} mục"
+    },
+    "none": {
+      "here": "Thư mục này trống. Hãy tải tệp lên hoặc tạo thư mục.",
+      "locked": "Thư mục này trống.",
+      "kind": "Không có loại này trong Tệp của tôi.",
+      "find": "Không có gì tên \"{name}\" ở đây.",
+      "more": "Chỉ hiện {n} mục đầu tiên."
+    },
+    "act": {
+      "upload": "Tải tệp lên",
+      "folder": "Thư mục mới",
+      "fetch": "Tải xuống từ liên kết",
+      "create": "Tạo",
+      "share": "Liên kết chia sẻ",
+      "edit": "Sửa văn bản",
+      "view": "Xem văn bản",
+      "unzip": "Giải nén tại đây",
+      "rename": "Đổi tên",
+      "move": "Di chuyển",
+      "copy": "Sao chép đến",
+      "mode": "Quyền",
+      "zip": "Tải xuống dạng zip",
+      "clear": "Bỏ chọn"
+    },
+    "fetch": {
+      "link": "Liên kết",
+      "hint": "Máy chủ tự tải về nên không dùng mạng của bạn."
+    },
+    "place": {
+      "moveOne": "Di chuyển {name}",
+      "moveMany": "Di chuyển {n} mục",
+      "copyOne": "Sao chép {name}",
+      "copyMany": "Sao chép {n} mục",
+      "moveHere": "Chuyển đến đây",
+      "copyHere": "Sao chép vào đây",
+      "none": "Không có thư mục nào ở đây."
+    },
+    "mode": {
+      "title": "Quyền của {name}",
+      "who": "Ai",
+      "owner": "Chủ sở hữu",
+      "group": "Nhóm",
+      "everyone": "Mọi người",
+      "read": "Đọc",
+      "write": "Ghi",
+      "run": "Chạy",
+      "save": "Lưu là {mode}"
+    },
+    "lock": {
+      "viewOnly": "Thư mục hệ thống chỉ để xem.",
+      "why": "Một thay đổi sai ở đây có thể làm dừng máy chủ.",
+      "unlock": "Cho phép thay đổi",
+      "title": "Mở khóa thư mục hệ thống",
+      "password": "Mật khẩu bảng điều khiển",
+      "hint": "Được thay đổi trong 15 phút, sau đó các thư mục khóa lại.",
+      "open": "Có thể thay đổi thư mục hệ thống.",
+      "again": "Khóa lại sau {time}.",
+      "now": "Khóa ngay",
+      "closed": "Nơi này chỉ để xem cho đến khi bạn cho phép thay đổi.",
+      "fixed": "Thư mục này luôn chỉ để xem. Bảng điều khiển hoặc hệ thống giữ dữ liệu của mình ở đây."
+    },
+    "upload": {
+      "label": "Tải lên {name}",
+      "progress": "{pct} của {size}",
+      "queued": "đang chờ đến lượt",
+      "sending": "đang tải lên",
+      "paused": "đã tạm dừng",
+      "offline": "đang chờ kết nối",
+      "finishing": "sắp xong",
+      "pause": "Tạm dừng",
+      "resume": "Tiếp tục",
+      "again": "Thử lại",
+      "from": "Máy tính của bạn",
+      "offlineHint": "Mất kết nối. Khi có lại, việc tải lên tiếp tục từ chỗ cũ.",
+      "drop": "Thả để tải lên",
+      "notHere": "Không thể đặt tệp ở đây.",
+      "noFolders": "Không thể thả thư mục ở đây. Hãy nén thành zip, tải lên rồi bấm Giải nén tại đây."
+    },
+    "job": {
+      "folder": "Đang tạo thư mục",
+      "rename": "Đang đổi tên",
+      "move": "Đang di chuyển",
+      "copy": "Đang sao chép",
+      "delete": "Đang chuyển vào thùng rác",
+      "text": "Đang lưu",
+      "mode": "Đang đổi quyền",
+      "unzip": "Đang giải nén",
+      "restore": "Đang đưa trở lại",
+      "purge": "Đang xóa vĩnh viễn",
+      "fetch": "Đang tải xuống từ liên kết",
+      "upload": "Đang đưa tệp vào thư mục",
+      "send": "Đang sao chép sang máy chủ khác"
+    },
+    "done": {
+      "folder": "Đã tạo {name}",
+      "rename": "Đã đổi tên thành {name}",
+      "move": "Đã di chuyển {name}",
+      "copy": "Đã sao chép {name}",
+      "delete": "{name} đã vào thùng rác, các liên kết của nó đã dừng",
+      "text": "Đã lưu {name}",
+      "mode": "Đã lưu quyền của {name}",
+      "unzip": "Đã giải nén {name}",
+      "restore": "Đã trở lại thư mục cũ",
+      "purge": "Đã xóa vĩnh viễn",
+      "fetch": "Đã tải xuống {name}",
+      "upload": "Đã tải lên {name}",
+      "send": "Đã sao chép {name} sang máy chủ khác",
+      "several": "Đã xong {n} mục"
+    },
+    "share": {
+      "title": "Chia sẻ {name}",
+      "folder": "Người nhận sẽ tải thư mục này dưới dạng một tệp zip.",
+      "worksFor": "Có hiệu lực trong",
+      "hour": "1 giờ",
+      "day": "1 ngày",
+      "week": "7 ngày",
+      "never": "Không hết hạn",
+      "downloads": "Lượt tải",
+      "any": "Không giới hạn",
+      "once": "Một lần",
+      "five": "5 lần",
+      "route": "Mọi người tải từ đâu",
+      "through": "Qua máy chủ này",
+      "straight": "Trực tiếp từ {server}",
+      "throughHint": "Mở được trong Iran. Tệp đi qua đường hầm.",
+      "straightHint": "Nhanh hơn, nhưng không mở được ở nơi {server} bị chặn.",
+      "ask": "Yêu cầu mật khẩu",
+      "askHint": "Dalan tạo sẵn một mật khẩu để bạn gửi.",
+      "create": "Tạo liên kết",
+      "copy": "Sao chép liên kết",
+      "guest": "Mở như khách",
+      "stop": "Dừng",
+      "stopped": "Liên kết đó không còn dùng được",
+      "passwordIs": "Mật khẩu:",
+      "copyPassword": "Sao chép mật khẩu",
+      "onlyNow": "Mật khẩu chỉ hiện lúc này.",
+      "on": "Trên {server}",
+      "onLocked": "Trên {server}, có mật khẩu",
+      "used": "Lượt tải: {n}",
+      "usedOf": "Lượt tải: {n} / {max}",
+      "secret": "Mục này chứa mật khẩu hoặc khóa của máy chủ nên không thể chia sẻ.",
+      "empty": "Chưa chia sẻ gì. Mở Tệp của tôi và bấm nút liên kết trên một tệp."
+    },
+    "left": {
+      "none": "Không hết hạn",
+      "over": "Đã hết hạn",
+      "used": "Đã dùng hết",
+      "days": "Còn {n} ngày",
+      "hours": "Còn {n} giờ",
+      "minutes": "Còn {n} phút"
+    },
+    "trash": {
+      "kept": "Tệp đã xóa được giữ ở đây 30 ngày.",
+      "empty": "Thùng rác trống.",
+      "from": "{size}, xóa {day} từ",
+      "back": "Đưa trở lại",
+      "forever": "Xóa vĩnh viễn",
+      "clear": "Dọn thùng rác",
+      "ask": "Xóa vĩnh viễn {name}?",
+      "noWayBack": "Không thể hoàn tác việc này."
+    },
+    "guest": {
+      "locked": "Tệp này có mật khẩu",
+      "password": "Mật khẩu",
+      "continue": "Tiếp tục",
+      "wrong": "Mật khẩu không đúng.",
+      "tooMany": "Thử quá nhiều lần. Hãy chờ 10 phút.",
+      "download": "Tải xuống",
+      "resume": "Nếu tải bị dừng, bấm lại để tiếp tục từ chỗ đó.",
+      "left": "Thời gian còn lại",
+      "days": "ngày",
+      "hours": "giờ",
+      "minutes": "phút"
+    }
+  },
+  "masterDns": {
+    "sub": "A way out through DNS, for days when everything else is closed.",
+    "tunnel": "DNS tunnel",
+    "power": "{name} on",
+    "inboundCount": "Inbounds: {n}",
+    "onThis": "on this tunnel",
+    "iran": "Entry server",
+    "asks": "asks by DNS",
+    "resolverCount": "Resolvers: {n}",
+    "ordinaryDns": "ordinary DNS",
+    "port53": "port 53",
+    "download": "Download",
+    "upload": "Upload",
+    "delay": "Delay",
+    "connections": "Open connections",
+    "queries": "Queries answered",
+    "copyLink": "Copy setup link",
+    "linkHint": "Open Dalan on the server abroad, go to Tunnels, choose Import link in the menu and paste this link.",
+    "lastTest": "Last test: down {down}, up {up}.",
+    "goodVideo": "Enough for messages, web and simple video.",
+    "goodText": "Good for messages and light pages, not for video.",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "The tunnel goes away on both servers, and its inbounds use their usual way again.",
+    "deleteRecords": "Also remove the records that Dalan made in Cloudflare",
+    "deleteHere": "Delete only here, because the server abroad cannot be reached",
+    "exitHint": "This is the server abroad. Settings are in the panel of the server that users connect to.",
+    "pill": {
+      "ok": "Works",
+      "wait": "Waiting",
+      "bad": "Down",
+      "off": "Off"
+    },
+    "state": {
+      "off": "Turned off.",
+      "problem": "{problem}",
+      "exit": "Answers the queries that arrive.",
+      "exitQuiet": "Ready. No query has arrived yet.",
+      "starting": "Starting…",
+      "searching": "Looking for resolvers that reach the server abroad: {n} of {total} tried.",
+      "noResolver": "No resolver reaches the server abroad. Check the domain records and that UDP port 53 is open there.",
+      "connecting": "Resolvers answer. Connecting can take up to a minute.",
+      "idle": "Connected. No inbound uses it yet.",
+      "standby": "Standing by. It takes over when the usual way is down.",
+      "carrying": "Connected and carrying your inbounds now."
+    },
+    "inbounds": {
+      "title": "Inbounds that leave here",
+      "hint": "Switch one on and its users go out through DNS.",
+      "none": "This server has no active inbound yet.",
+      "port": "port {port}",
+      "active": "over DNS now",
+      "usual": "usually {name}",
+      "direct": "usually direct"
+    },
+    "when": {
+      "label": "When to use it",
+      "always": "Always",
+      "down": "Only when the inbound's usual way is down",
+      "alone": "These have no usual tunnel, so they never switch over: {names}"
+    },
+    "output": {
+      "title": "Output",
+      "hint": "Ready to use anywhere in the panel, or in another program.",
+      "outbound": "Outbound",
+      "outboundHint": "For Routing and balancers",
+      "copyOutbound": "Copy the outbound tag",
+      "socksHint": "On this server only, with a password",
+      "port": "Port",
+      "noUdp": "Carries web and messages. Calls and games (UDP) do not pass through DNS."
+    },
+    "engine": {
+      "label": "Engine",
+      "both": "Both side by side (recommended)",
+      "master": "MasterDNS only",
+      "vay": "VayDNS only",
+      "bothHint": "Each connection takes the engine that does better now.",
+      "masterHint": "Fastest while resolvers are open. Connects in up to a minute.",
+      "vayHint": "Better on slow or limited resolvers, and connects at once.",
+      "streams": "{n} open"
+    },
+    "resolvers": {
+      "title": "Resolvers",
+      "hint": "Tested from this server. The good ones carry the tunnel; bad ones are tried again every few minutes.",
+      "searching": "Testing the built-in list: {n} of {total}",
+      "none": "No resolver has answered yet.",
+      "own": "From your list",
+      "loss": "{n}% lost",
+      "main": "Main",
+      "weak": "Weak",
+      "resting": "Resting",
+      "all": "Show all {n}",
+      "fewer": "Show fewer",
+      "addOwn": "Your own resolver",
+      "add": "Add",
+      "removeOwn": "Remove {address}",
+      "onlyOwn": "Use only my own",
+      "onlyOwnHint": "Leaves the built-in list out."
+    },
+    "scan": {
+      "title": "Scan a list",
+      "hint": "Upload a .txt file of resolvers. All of them are tested and the good ones are chosen for you.",
+      "choose": "Upload a file",
+      "finish": "Finish now",
+      "progress": "{n} of {total} tested, {found} reach the server abroad",
+      "measuring": "Comparing the {found} that answered…",
+      "done": "Scan finished: {n} tested, {found} answered, the best {chosen} chosen.",
+      "inUse": "From your last scan: {n}",
+      "clear": "Remove them",
+      "tooBig": "The file is larger than 8 MB."
+    },
+    "domain": {
+      "title": "Domain",
+      "hint": "These records lead the domain to the server abroad.",
+      "repair": "Repair in Cloudflare",
+      "check": "Check",
+      "stop": "Stop checking"
+    },
+    "record": {
+      "a": "Address record (proxy off)",
+      "ns": "Name server record",
+      "copyName": "Copy the name {name}",
+      "copyContent": "Copy the value {name}"
+    },
+    "token": {
+      "label": "Cloudflare API token",
+      "hint": "It needs only DNS Write and Zone Read, for one domain.",
+      "make": "Make one in Cloudflare",
+      "save": "Save",
+      "checking": "Checking…",
+      "kept": "The token is stored encrypted on this server only.",
+      "forget": "Forget token"
+    },
+    "step": {
+      "token": "Token can change the domain",
+      "exit": "Tunnel made, port 53 free",
+      "records": "Records in Cloudflare",
+      "answer": "Resolvers reach the server abroad",
+      "wait": "Waiting",
+      "run": "Working…",
+      "done": "Done",
+      "fail": "Failed"
+    },
+    "new": {
+      "title": "New DNS tunnel",
+      "hint": "It needs a domain and a server abroad whose port 53 is free.",
+      "server": "Server abroad",
+      "old": "{name} (update it to 0.8.3 first)",
+      "elsewhere": "Another server",
+      "elsewhereHint": "You get a setup link to import in Dalan on that server.",
+      "address": "Its public IP address",
+      "name": "Name",
+      "domain": "Domain",
+      "byHandHint": "Make the tunnel first; you then get the records to add at your DNS provider.",
+      "notCloudflare": "Not on Cloudflare?",
+      "useCloudflare": "Use Cloudflare",
+      "make": "Make the tunnel",
+      "makeCloudflare": "Set up in Cloudflare",
+      "working": "Working…"
+    },
+    "toast": {
+      "setup": "Set up Master DNS",
+      "token": "Cloudflare token",
+      "tokenSaved": "Token saved",
+      "scan": "Scan resolvers",
+      "tokenForgotten": "Token forgotten"
+    }
   }
 }

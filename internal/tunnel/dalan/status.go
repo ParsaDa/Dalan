@@ -1,6 +1,7 @@
 package dalan
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -51,9 +52,11 @@ type DalanStatus struct {
 	LimitKB int64 `json:"limitKB" example:"5120"`
 	// OwnCertificate is true when this end listens with a certificate Dalan made, which is no real disguise.
 	OwnCertificate bool `json:"ownCertificate" example:"false"`
+	// Problem is why the tunnel cannot start here, such as a port another program holds; it is tried again.
+	Problem string `json:"problem" example:""`
 }
 
-var wayNames = [ranks]string{pathHTTPS, pathUDP, pathPing}
+var wayNames = [ranks]string{pathHTTPS, pathBack, pathBackup, pathCDN, pathUDP, pathPing, pathPingBack}
 
 func wayName(rank int) string {
 	if rank < 0 || rank >= ranks {
@@ -120,7 +123,7 @@ func (s *Session) Ways(uses func(string) bool) DalanStatus {
 	return st
 }
 
-func (t *tunnel) report() {
+func (t *tunnel) report(ctx context.Context) {
 	tick := time.NewTicker(statusEvery)
 	defer tick.Stop()
 	defer os.Remove(t.cfg.Status)
@@ -131,14 +134,18 @@ func (t *tunnel) report() {
 		}
 		st := s.Ways(t.cfg.uses)
 		st.At, st.OwnCertificate = time.Now().Unix(), t.cfg.OwnCertificate
-		if b, err := json.Marshal(st); err == nil && os.WriteFile(t.cfg.Status+".new", b, 0o600) == nil {
-			_ = os.Rename(t.cfg.Status+".new", t.cfg.Status)
-		}
+		writeStatus(t.cfg.Status, st)
 		select {
-		case <-t.ctx.Done():
+		case <-ctx.Done():
 			return
 		case <-tick.C:
 		}
+	}
+}
+
+func writeStatus(path string, st DalanStatus) {
+	if b, err := json.Marshal(st); err == nil && os.WriteFile(path+".new", b, 0o600) == nil {
+		_ = os.Rename(path+".new", path)
 	}
 }
 

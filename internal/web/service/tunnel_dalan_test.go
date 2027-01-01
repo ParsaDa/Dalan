@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +19,19 @@ func dalanSpec(name string, port int) tunnel.PortalSpec {
 	return tunnel.PortalSpec{Name: name, Address: "203.0.113.10", Port: port, Engine: model.TunnelEngineDalan, Transport: "auto"}
 }
 
+func rangesByTunnel(t *testing.T, svc *TunnelService) map[string]any {
+	t.Helper()
+	tunnels, err := svc.GetAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]any{}
+	for _, tun := range tunnels {
+		out[tun.Name] = tun.Options["udpPorts"]
+	}
+	return out
+}
+
 func TestDalanTunnelTakesAFreeRangeOfUDPPortsAndKeepsIt(t *testing.T) {
 	svc := newTunnelDB(t)
 	fakeForwarder(t, model.TunnelEngineDalan, true)
@@ -30,7 +44,7 @@ func TestDalanTunnelTakesAFreeRangeOfUDPPortsAndKeepsIt(t *testing.T) {
 		}
 		taken[ports[i]] = true
 	}
-	for i := range 9 {
+	for i := range 8 { // one range fewer than are left, for a program of this machine that holds one
 		portal, err := svc.CreatePortal(dalanSpec("ir"+string(rune('a'+i)), 8440+i), nil)
 		if err != nil {
 			t.Fatalf("tunnel %d: %v", i+1, err)
@@ -41,13 +55,35 @@ func TestDalanTunnelTakesAFreeRangeOfUDPPortsAndKeepsIt(t *testing.T) {
 		}
 		taken[got] = true
 	}
-	if _, err := svc.CreatePortal(dalanSpec("irz", 8460), nil); err == nil || !strings.Contains(err.Error(), "type a free range") {
-		t.Fatalf("a tunnel with no free range left: %v", err)
+	for i := range 2 {
+		if _, err := svc.CreatePortal(dalanSpec("irx"+string(rune('a'+i)), 8450+i), nil); err != nil {
+			t.Fatalf("with no unused range left a tunnel has to share one: %v", err)
+		}
+	}
+	for name, used := range rangesByTunnel(t, svc) {
+		if used == ports[0] || used == ports[1] || used == ports[2] {
+			t.Errorf("%s got the range %s, where an inbound is", name, used)
+		}
 	}
 	own := dalanSpec("irz", 8460)
 	own.Options = map[string]any{"udpPorts": "20000-20600"}
 	if _, err := svc.CreatePortal(own, nil); err == nil || !strings.Contains(err.Error(), "the inbound") {
 		t.Fatalf("a range over an inbound: %v", err)
+	}
+}
+
+func TestDalanTunnelNeedsATypedRangeWhenInboundsAreInAllOfThem(t *testing.T) {
+	svc := newTunnelDB(t)
+	fakeForwarder(t, model.TunnelEngineDalan, true)
+	for _, ports := range forwarder.DalanUDPRanges(0) {
+		first, _, _ := strings.Cut(ports, "-")
+		port, _ := strconv.Atoi(first)
+		if err := database.GetDB().Create(&model.Inbound{Port: port + 7, Tag: ports, Protocol: model.VLESS}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := svc.CreatePortal(dalanSpec("irz", 8460), nil); err == nil || !strings.Contains(err.Error(), "type a free range") {
+		t.Fatalf("a tunnel with no free range left: %v", err)
 	}
 }
 

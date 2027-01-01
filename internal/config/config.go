@@ -338,3 +338,16 @@ func init() {
 	}
 	_ = copyFile(oldDBPath, newDBPath) // ignore error
 }
+
+// GetFilesFolder returns the folder behind "My files" of the file manager, configurable through
+// XUI_FILES_FOLDER. It has to stay writable for the service.
+func GetFilesFolder() string {
+	if p := strings.TrimSpace(os.Getenv("XUI_FILES_FOLDER")); p != "" {
+		return p
+	}
+	if runtime.GOOS == "windows" || os.Getenv("XUI_IN_DOCKER") == "true" {
+		// Next to the database, which is the only folder a container keeps.
+		return filepath.Join(GetDBFolderPath(), "files")
+	}
+	return "/srv/files"
+}

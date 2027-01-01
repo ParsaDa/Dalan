@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -31,6 +32,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/dnspick"
+	"github.com/mhsanaei/3x-ui/v3/internal/files"
 	"github.com/mhsanaei/3x-ui/v3/internal/gameping"
 	"github.com/mhsanaei/3x-ui/v3/internal/sitecheck"
 	"github.com/mhsanaei/3x-ui/v3/internal/speedtest"
@@ -831,6 +833,9 @@ var remoteMethodsOutsideContract = map[string]string{
 	"FetchDNS":                    "needs admin or node-admin, covered by TestMasterNodeDNSContract",
 	"TestDNS":                     "needs admin or node-admin, covered by TestMasterNodeDNSContract",
 	"ChooseDNS":                   "needs admin or node-admin, covered by TestMasterNodeDNSContract",
+	"FilesCall":                   "needs admin or node-admin, covered by TestMasterNodeFilesContract",
+	"FilesOpen":                   "needs admin or node-admin, covered by TestMasterNodeFilesContract",
+	"FilesAppend":                 "needs admin or node-admin, covered by TestMasterNodeFilesContract",
 }
 
 // A Remote method with no cell is how activeInbounds and bulkResetTraffic
@@ -1018,6 +1023,79 @@ func TestMasterNodeDNSContract(t *testing.T) {
 	t.Run(model.ApiScopeNodeSync, func(t *testing.T) {
 		if err := startContractNode(t).masterWithToken(t, model.ApiScopeNodeSync).ChooseDNS(ctx, want); err == nil {
 			t.Error("a node-sync token changed the DNS of the node")
+		}
+	})
+}
+
+func TestMasterNodeFilesContract(t *testing.T) {
+	ctx := context.Background()
+	start := func(t *testing.T, scope string) (*nodeUnderContract, *runtime.Remote, string) {
+		t.Helper()
+		home := t.TempDir()
+		t.Setenv("XUI_FILES_FOLDER", home)
+		node := startContractNode(t)
+		return node, node.masterWithToken(t, scope), home
+	}
+	for _, scope := range []string{model.ApiScopeAdmin, model.ApiScopeNodeAdmin} {
+		t.Run(scope, func(t *testing.T) {
+			node, master, home := start(t, scope)
+			plan := files.UploadPlan{Dir: home, Name: "a b.bin", Size: 6}
+			var up files.FileUpload
+			if err := master.FilesCall(ctx, "upload/start", nil, map[string]any{"plan": plan}, &up); err != nil {
+				t.Fatal(err)
+			}
+			for _, part := range []string{"abc", "def"} {
+				got, err := master.FilesAppend(ctx, up.Id, up.Received, []byte(part))
+				if err != nil {
+					t.Fatal(err)
+				}
+				up = got
+			}
+			var job files.FileJob
+			if err := master.FilesCall(ctx, "upload/finish", nil, map[string]any{"id": up.Id}, &job); err != nil || job.State != files.JobDone {
+				t.Fatalf("finish = %+v (%v)", job, err)
+			}
+			var list files.FileListing
+			if err := master.FilesCall(ctx, "list", nil, nil, &list); err != nil || len(list.Entries) != 1 || list.Entries[0].Name != "a b.bin" || list.Entries[0].Size != 6 {
+				t.Fatalf("list = %+v (%v)", list, err)
+			}
+			resp, err := master.FilesOpen(ctx, "download", url.Values{"path": {job.Result.Made[0]}}, http.Header{"Range": {"bytes=2-"}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, _ := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			if resp.StatusCode != http.StatusPartialContent || string(body) != "cdef" || resp.Header.Get("Content-Encoding") != "" {
+				t.Fatalf("download = %d %q %v", resp.StatusCode, body, resp.Header)
+			}
+			if _, err := master.FilesOpen(ctx, "download", url.Values{"path": {home + "/none"}}, nil); err == nil || err.Error() != files.ErrNotFound.Error() {
+				t.Fatalf("download of nothing = %v", err)
+			}
+			if err := master.FilesCall(ctx, "unlock", nil, map[string]any{}, nil); err != nil {
+				t.Fatal(err)
+			}
+			if err := master.FilesCall(ctx, "list", nil, nil, &list); err != nil || list.UnlockedFor < 890 {
+				t.Fatalf("after the unlock = %d s (%v)", list.UnlockedFor, err)
+			}
+			if err := master.FilesCall(ctx, "lock", nil, map[string]any{}, nil); err != nil {
+				t.Fatal(err)
+			}
+			var made service.FileShareView
+			if err := master.FilesCall(ctx, "share", nil, service.FileShareRequest{Path: job.Result.Made[0], Password: true}, &made); err != nil || made.Password == "" || !strings.Contains(made.URL, "://127.0.0.1:2096/f/") {
+				t.Fatalf("share = %+v (%v)", made, err)
+			}
+			if err := master.FilesCall(ctx, "share/stop", nil, map[string]any{"id": made.Id}, nil); err != nil {
+				t.Fatal(err)
+			}
+			if refused := node.takeRefused(); len(refused) != 0 {
+				t.Fatalf("node refused master requests: %v", refused)
+			}
+		})
+	}
+	t.Run(model.ApiScopeNodeSync, func(t *testing.T) {
+		_, master, _ := start(t, model.ApiScopeNodeSync)
+		if err := master.FilesCall(ctx, "list", nil, nil, nil); err == nil {
+			t.Error("a node-sync token listed the files of the node")
 		}
 	})
 }

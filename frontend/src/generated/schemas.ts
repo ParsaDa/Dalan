@@ -3840,6 +3840,54 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "CloudflareState": {
+    "description": "CloudflareState says what the page may show about the token, which is never the token itself.",
+    "properties": {
+      "error": {
+        "description": "Error is why the domains could not be read.",
+        "type": "string"
+      },
+      "hasToken": {
+        "example": true,
+        "type": "boolean"
+      },
+      "zones": {
+        "items": {
+          "$ref": "#/components/schemas/CloudflareZone"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "error",
+      "hasToken",
+      "zones"
+    ],
+    "type": "object"
+  },
+  "CloudflareZone": {
+    "description": "CloudflareZone is one domain that the stored token can change.",
+    "properties": {
+      "id": {
+        "example": "023e105f4ecef8ad9ca31a8372d0c353",
+        "type": "string"
+      },
+      "name": {
+        "example": "example.com",
+        "type": "string"
+      },
+      "status": {
+        "example": "active",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "status"
+    ],
+    "type": "object"
+  },
   "ConfigReverseTunnel": {
     "description": "ConfigReverseTunnel is one end of a reverse tunnel made with a VLESS config and not on the Tunnels page: a\nportal is a client of an inbound, whose tag is an outbound; a bridge is an outbound that dials the portal.",
     "properties": {
@@ -3928,6 +3976,89 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DNSEngine": {
+    "description": "DNSEngine is one of the two ways side by side.",
+    "properties": {
+      "delayMs": {
+        "example": 180,
+        "format": "int64",
+        "type": "integer"
+      },
+      "down": {
+        "example": 41943040,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": "vay",
+        "type": "string"
+      },
+      "rate": {
+        "description": "Rate is how many bytes a second its last larger downloads got.",
+        "example": 262144,
+        "format": "int64",
+        "type": "integer"
+      },
+      "streams": {
+        "example": 9,
+        "format": "int64",
+        "type": "integer"
+      },
+      "up": {
+        "example": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "delayMs",
+      "down",
+      "id",
+      "rate",
+      "streams",
+      "up"
+    ],
+    "type": "object"
+  },
+  "DNSInbound": {
+    "description": "DNSInbound is a local inbound and how it stands to a DNS tunnel.",
+    "properties": {
+      "active": {
+        "description": "Active says that its traffic goes over DNS now.",
+        "example": true,
+        "type": "boolean"
+      },
+      "on": {
+        "example": true,
+        "type": "boolean"
+      },
+      "port": {
+        "example": 443,
+        "type": "integer"
+      },
+      "remark": {
+        "example": "VLESS-443",
+        "type": "string"
+      },
+      "tag": {
+        "example": "in-443-tcp",
+        "type": "string"
+      },
+      "usual": {
+        "description": "Usual is the tunnel it leaves through otherwise, empty when it has none.",
+        "example": "de1",
+        "type": "string"
+      }
+    },
+    "required": [
+      "active",
+      "on",
+      "port",
+      "remark",
+      "tag",
+      "usual"
+    ],
+    "type": "object"
+  },
   "DNSPage": {
     "description": "DNSPage is what the DNS page shows before anything is measured.",
     "properties": {
@@ -3950,6 +4081,122 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DNSRecord": {
+    "description": "DNSRecord is one record of a Master DNS tunnel, for people who make them by hand.",
+    "properties": {
+      "content": {
+        "example": "n.example.com",
+        "type": "string"
+      },
+      "name": {
+        "example": "m.example.com",
+        "type": "string"
+      },
+      "type": {
+        "example": "NS",
+        "type": "string"
+      }
+    },
+    "required": [
+      "content",
+      "name",
+      "type"
+    ],
+    "type": "object"
+  },
+  "DNSResolver": {
+    "description": "DNSResolver is one resolver as measured from the entry server.",
+    "properties": {
+      "addr": {
+        "example": "178.22.122.100:53",
+        "type": "string"
+      },
+      "answer": {
+        "example": 1000,
+        "type": "integer"
+      },
+      "delayMs": {
+        "example": 42,
+        "format": "int64",
+        "type": "integer"
+      },
+      "lossPct": {
+        "example": 0,
+        "type": "integer"
+      },
+      "own": {
+        "example": false,
+        "type": "boolean"
+      },
+      "record": {
+        "example": "txt",
+        "type": "string"
+      },
+      "state": {
+        "example": "main",
+        "type": "string"
+      }
+    },
+    "required": [
+      "addr",
+      "answer",
+      "delayMs",
+      "lossPct",
+      "own",
+      "record",
+      "state"
+    ],
+    "type": "object"
+  },
+  "DNSScanState": {
+    "description": "DNSScanState is how far the scan of a list of resolvers is.",
+    "properties": {
+      "chosen": {
+        "description": "Chosen is how many of them the tunnel took at the end.",
+        "example": 0,
+        "type": "integer"
+      },
+      "done": {
+        "example": 1200,
+        "type": "integer"
+      },
+      "error": {
+        "type": "string"
+      },
+      "finishing": {
+        "description": "Finishing says that the search is over and the ones it found are measured more closely.",
+        "example": false,
+        "type": "boolean"
+      },
+      "found": {
+        "example": 37,
+        "type": "integer"
+      },
+      "running": {
+        "example": true,
+        "type": "boolean"
+      },
+      "total": {
+        "example": 5000,
+        "type": "integer"
+      },
+      "tunnelId": {
+        "example": 7,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "chosen",
+      "done",
+      "error",
+      "finishing",
+      "found",
+      "running",
+      "total",
+      "tunnelId"
+    ],
+    "type": "object"
+  },
   "DNSServer": {
     "description": "DNSServer is a server whose DNS can be chosen: this one, or a node it manages.",
     "properties": {
@@ -3969,6 +4216,111 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DNSSettings": {
+    "description": "DNSSettings can change while the server abroad cannot be reached, which is when they matter.",
+    "properties": {
+      "onlyOwn": {
+        "example": false,
+        "type": "boolean"
+      },
+      "resolvers": {
+        "description": "Resolvers are the operator's own; OnlyOwn leaves the built-in list out.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "scanned": {
+        "description": "Scanned are the best of the last list that was scanned, best first; the next scan replaces them.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "socks": {
+        "description": "Socks opens a SOCKS door on SocksPort of this server's loopback.",
+        "example": true,
+        "type": "boolean"
+      },
+      "socksPort": {
+        "example": 10853,
+        "type": "integer"
+      },
+      "when": {
+        "description": "When is \"always\", or \"down\" to take an inbound only while the tunnel it usually leaves through is down.",
+        "example": "always",
+        "type": "string"
+      }
+    },
+    "required": [
+      "onlyOwn",
+      "resolvers",
+      "scanned",
+      "socks",
+      "socksPort",
+      "when"
+    ],
+    "type": "object"
+  },
+  "DNSSetupState": {
+    "description": "DNSSetupState is the last setup this server ran, or runs now.",
+    "properties": {
+      "link": {
+        "description": "Link is the setup link for a server abroad that is not a node of this panel.",
+        "type": "string"
+      },
+      "records": {
+        "items": {
+          "$ref": "#/components/schemas/DNSRecord"
+        },
+        "type": "array"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "steps": {
+        "items": {
+          "$ref": "#/components/schemas/DNSSetupStep"
+        },
+        "type": "array"
+      },
+      "tunnelId": {
+        "example": 7,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "link",
+      "records",
+      "running",
+      "steps",
+      "tunnelId"
+    ],
+    "type": "object"
+  },
+  "DNSSetupStep": {
+    "description": "DNSSetupStep is one line of the progress of a setup.",
+    "properties": {
+      "detail": {
+        "type": "string"
+      },
+      "id": {
+        "example": "records",
+        "type": "string"
+      },
+      "state": {
+        "example": "done",
+        "type": "string"
+      }
+    },
+    "required": [
+      "detail",
+      "id",
+      "state"
+    ],
+    "type": "object"
+  },
   "DNSState": {
     "description": "DNSState is the DNS one server uses now.",
     "properties": {
@@ -3984,6 +4336,228 @@ export const SCHEMAS: Record<string, unknown> = {
     "required": [
       "choice",
       "manual"
+    ],
+    "type": "object"
+  },
+  "DNSStatus": {
+    "description": "DNSStatus is what the process of a DNS tunnel reports about one end.",
+    "properties": {
+      "at": {
+        "example": 1766966400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "down": {
+        "example": 52428800,
+        "format": "int64",
+        "type": "integer"
+      },
+      "downRate": {
+        "example": 307200,
+        "format": "int64",
+        "type": "integer"
+      },
+      "engines": {
+        "items": {
+          "$ref": "#/components/schemas/DNSEngine"
+        },
+        "type": "array"
+      },
+      "entry": {
+        "example": true,
+        "type": "boolean"
+      },
+      "lastQuery": {
+        "example": 1766966399,
+        "format": "int64",
+        "type": "integer"
+      },
+      "problem": {
+        "description": "Problem is why this end cannot work, such as a port 53 that another program holds.",
+        "type": "string"
+      },
+      "queries": {
+        "description": "Queries and LastQuery tell at the exit whether the domains lead here.",
+        "example": 18234,
+        "format": "int64",
+        "type": "integer"
+      },
+      "record": {
+        "description": "Record is the kind of DNS record that carries the data now.",
+        "example": "txt",
+        "type": "string"
+      },
+      "resolvers": {
+        "description": "Resolvers are the ones that have answered since the start, best first.",
+        "items": {
+          "$ref": "#/components/schemas/DNSResolver"
+        },
+        "type": "array"
+      },
+      "searchTotal": {
+        "example": 1262,
+        "type": "integer"
+      },
+      "searched": {
+        "description": "Searched and SearchTotal show how far the search for resolvers is.",
+        "example": 412,
+        "type": "integer"
+      },
+      "streams": {
+        "example": 14,
+        "format": "int64",
+        "type": "integer"
+      },
+      "up": {
+        "example": 1048576,
+        "format": "int64",
+        "type": "integer"
+      },
+      "upRate": {
+        "description": "UpRate and DownRate are bytes a second now; Up and Down count since the process started.",
+        "example": 20480,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "at",
+      "down",
+      "downRate",
+      "engines",
+      "entry",
+      "lastQuery",
+      "problem",
+      "queries",
+      "record",
+      "resolvers",
+      "searchTotal",
+      "searched",
+      "streams",
+      "up",
+      "upRate"
+    ],
+    "type": "object"
+  },
+  "DNSTunnel": {
+    "description": "DNSTunnel is one Master DNS tunnel as its page shows it.",
+    "properties": {
+      "address": {
+        "example": "203.0.113.7",
+        "type": "string"
+      },
+      "down": {
+        "example": 5242880,
+        "format": "int64",
+        "type": "integer"
+      },
+      "enable": {
+        "example": true,
+        "type": "boolean"
+      },
+      "engine": {
+        "description": "Engine is \"both\", \"master\" or \"vay\".",
+        "example": "both",
+        "type": "string"
+      },
+      "entry": {
+        "example": true,
+        "type": "boolean"
+      },
+      "id": {
+        "example": 7,
+        "type": "integer"
+      },
+      "inbounds": {
+        "items": {
+          "$ref": "#/components/schemas/DNSInbound"
+        },
+        "type": "array"
+      },
+      "masterDomain": {
+        "example": "m.example.com",
+        "type": "string"
+      },
+      "name": {
+        "example": "dns-frankfurt",
+        "type": "string"
+      },
+      "nodeId": {
+        "example": 3,
+        "type": "integer"
+      },
+      "outbound": {
+        "description": "Outbound is the tag that rules and balancers can use.",
+        "example": "tunnel-dns-frankfurt",
+        "type": "string"
+      },
+      "problem": {
+        "type": "string"
+      },
+      "records": {
+        "description": "Records are what its domains need at their DNS provider.",
+        "items": {
+          "$ref": "#/components/schemas/DNSRecord"
+        },
+        "type": "array"
+      },
+      "settings": {
+        "$ref": "#/components/schemas/DNSSettings"
+      },
+      "socksPass": {
+        "example": "0f3a5c7e9b1d2f4a6c8e",
+        "type": "string"
+      },
+      "socksUser": {
+        "description": "SocksUser and SocksPass open the SOCKS door; they are empty at the exit end.",
+        "example": "dalan",
+        "type": "string"
+      },
+      "status": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DNSStatus"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ],
+        "description": "Status is what the engine reports; Problem says why there is no report."
+      },
+      "up": {
+        "description": "Up and Down are all bytes that went through its outbound.",
+        "example": 1048576,
+        "format": "int64",
+        "type": "integer"
+      },
+      "vayDomain": {
+        "example": "v.example.com",
+        "type": "string"
+      }
+    },
+    "required": [
+      "address",
+      "down",
+      "enable",
+      "engine",
+      "entry",
+      "id",
+      "inbounds",
+      "masterDomain",
+      "name",
+      "nodeId",
+      "outbound",
+      "problem",
+      "records",
+      "settings",
+      "socksPass",
+      "socksUser",
+      "up",
+      "vayDomain"
     ],
     "type": "object"
   },
@@ -4032,6 +4606,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": false,
         "type": "boolean"
       },
+      "problem": {
+        "description": "Problem is why the tunnel cannot start here, such as a port another program holds; it is tried again.",
+        "type": "string"
+      },
       "receiving": {
         "example": "udp",
         "type": "string"
@@ -4070,6 +4648,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "at",
       "limitKB",
       "ownCertificate",
+      "problem",
       "receiving",
       "sending",
       "smart",
@@ -4557,6 +5136,466 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "masterId"
+    ],
+    "type": "object"
+  },
+  "FileEntry": {
+    "description": "FileEntry is one file or folder of a server.",
+    "properties": {
+      "count": {
+        "description": "Count is how many entries a folder holds, at most 1000.",
+        "example": 0,
+        "type": "integer"
+      },
+      "dir": {
+        "example": false,
+        "type": "boolean"
+      },
+      "kind": {
+        "example": "documents",
+        "type": "string"
+      },
+      "link": {
+        "description": "Link tells that this only points to another place.",
+        "example": false,
+        "type": "boolean"
+      },
+      "locked": {
+        "description": "Locked folders and files need the panel password before a change.",
+        "example": false,
+        "type": "boolean"
+      },
+      "modTime": {
+        "description": "ModTime is Unix seconds.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "mode": {
+        "description": "Mode is the three octal digits of owner, group and everyone.",
+        "example": "644",
+        "type": "string"
+      },
+      "name": {
+        "example": "client-guide.pdf",
+        "type": "string"
+      },
+      "path": {
+        "example": "/srv/files/client-guide.pdf",
+        "type": "string"
+      },
+      "private": {
+        "description": "Private things hold passwords or keys and can't be shared.",
+        "example": false,
+        "type": "boolean"
+      },
+      "size": {
+        "example": 2516582,
+        "format": "int64",
+        "type": "integer"
+      },
+      "text": {
+        "description": "Text files are small enough to open in the editor.",
+        "example": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "count",
+      "dir",
+      "kind",
+      "link",
+      "locked",
+      "modTime",
+      "mode",
+      "name",
+      "path",
+      "private",
+      "size",
+      "text"
+    ],
+    "type": "object"
+  },
+  "FileJob": {
+    "description": "FileJob is a change that may take longer than one request.",
+    "properties": {
+      "done": {
+        "example": 1048576,
+        "format": "int64",
+        "type": "integer"
+      },
+      "error": {
+        "type": "string"
+      },
+      "id": {
+        "example": "p4k8s2m1",
+        "type": "string"
+      },
+      "kind": {
+        "description": "Kind is the kind of the change, upload, or send for a copy to another server.",
+        "example": "fetch",
+        "type": "string"
+      },
+      "name": {
+        "example": "geoip.dat",
+        "type": "string"
+      },
+      "result": {
+        "$ref": "#/components/schemas/FileResult"
+      },
+      "state": {
+        "description": "State is running, done or failed.",
+        "example": "running",
+        "type": "string"
+      },
+      "total": {
+        "description": "Total is 0 while it is not known.",
+        "example": 4194304,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "done",
+      "error",
+      "id",
+      "kind",
+      "name",
+      "result",
+      "state",
+      "total"
+    ],
+    "type": "object"
+  },
+  "FileListing": {
+    "description": "FileListing is one folder of a server.",
+    "properties": {
+      "entries": {
+        "items": {
+          "$ref": "#/components/schemas/FileEntry"
+        },
+        "type": "array"
+      },
+      "fixed": {
+        "description": "Fixed folders stay closed also after the unlock: they are the panel's or the kernel's.",
+        "example": false,
+        "type": "boolean"
+      },
+      "home": {
+        "example": "/srv/files",
+        "type": "string"
+      },
+      "locked": {
+        "description": "Locked tells that nothing can be put in this folder now.",
+        "example": false,
+        "type": "boolean"
+      },
+      "more": {
+        "description": "More tells that the folder holds more than the entries listed.",
+        "example": false,
+        "type": "boolean"
+      },
+      "path": {
+        "example": "/srv/files",
+        "type": "string"
+      },
+      "unlockedFor": {
+        "description": "UnlockedFor is how many more seconds the system folders can be changed.",
+        "example": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "entries",
+      "fixed",
+      "home",
+      "locked",
+      "more",
+      "path",
+      "unlockedFor"
+    ],
+    "type": "object"
+  },
+  "FileMove": {
+    "description": "FileMove is an entry that is somewhere else now; To is empty when it is gone.",
+    "properties": {
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "from",
+      "to"
+    ],
+    "type": "object"
+  },
+  "FileResult": {
+    "description": "FileResult is what a finished change left behind.",
+    "properties": {
+      "made": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "moved": {
+        "items": {
+          "$ref": "#/components/schemas/FileMove"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "made",
+      "moved"
+    ],
+    "type": "object"
+  },
+  "FileShare": {
+    "description": "FileShare is a download link to a file or folder of a server.",
+    "properties": {
+      "createdAt": {
+        "description": "CreatedAt and ExpiresAt are Unix seconds; ExpiresAt 0 never ends.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "dir": {
+        "example": false,
+        "type": "boolean"
+      },
+      "downloads": {
+        "example": 1,
+        "type": "integer"
+      },
+      "expiresAt": {
+        "example": 1798786400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "maxDownloads": {
+        "description": "MaxDownloads 0 is no limit.",
+        "example": 5,
+        "type": "integer"
+      },
+      "name": {
+        "example": "client-guide.pdf",
+        "type": "string"
+      },
+      "path": {
+        "example": "/srv/files/client-guide.pdf",
+        "type": "string"
+      },
+      "size": {
+        "example": 2516582,
+        "format": "int64",
+        "type": "integer"
+      },
+      "straight": {
+        "description": "Straight links are served by the node itself, which keeps the link under RemoteId.",
+        "example": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "createdAt",
+      "dir",
+      "downloads",
+      "expiresAt",
+      "id",
+      "maxDownloads",
+      "name",
+      "path",
+      "size",
+      "straight"
+    ],
+    "type": "object"
+  },
+  "FileShareView": {
+    "description": "FileShareView is a link as the panel shows it.",
+    "properties": {
+      "createdAt": {
+        "description": "CreatedAt and ExpiresAt are Unix seconds; ExpiresAt 0 never ends.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "dir": {
+        "example": false,
+        "type": "boolean"
+      },
+      "downloads": {
+        "example": 1,
+        "type": "integer"
+      },
+      "expiresAt": {
+        "example": 1798786400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "hasPassword": {
+        "example": true,
+        "type": "boolean"
+      },
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "maxDownloads": {
+        "description": "MaxDownloads 0 is no limit.",
+        "example": 5,
+        "type": "integer"
+      },
+      "name": {
+        "example": "client-guide.pdf",
+        "type": "string"
+      },
+      "over": {
+        "description": "Over tells that the link ended or used up its downloads.",
+        "example": false,
+        "type": "boolean"
+      },
+      "password": {
+        "description": "Password is only told once, when the link is made.",
+        "example": "cedar-86-cloud",
+        "type": "string"
+      },
+      "path": {
+        "example": "/srv/files/client-guide.pdf",
+        "type": "string"
+      },
+      "server": {
+        "example": "direct",
+        "type": "string"
+      },
+      "size": {
+        "example": 2516582,
+        "format": "int64",
+        "type": "integer"
+      },
+      "straight": {
+        "description": "Straight links are served by the node itself, which keeps the link under RemoteId.",
+        "example": false,
+        "type": "boolean"
+      },
+      "url": {
+        "example": "https://sub.example.com:2096/f/q7Xv2mKd9RtLw4Zs8NcBx1aQ",
+        "type": "string"
+      }
+    },
+    "required": [
+      "createdAt",
+      "dir",
+      "downloads",
+      "expiresAt",
+      "hasPassword",
+      "id",
+      "maxDownloads",
+      "name",
+      "over",
+      "password",
+      "path",
+      "server",
+      "size",
+      "straight",
+      "url"
+    ],
+    "type": "object"
+  },
+  "FileSpace": {
+    "description": "FileSpace is the disk of a server and what My files put on it.",
+    "properties": {
+      "free": {
+        "example": 12025908428,
+        "format": "int64",
+        "type": "integer"
+      },
+      "kinds": {
+        "items": {
+          "$ref": "#/components/schemas/FileSpaceKind"
+        },
+        "type": "array"
+      },
+      "total": {
+        "example": 26843545600,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "free",
+      "kinds",
+      "total"
+    ],
+    "type": "object"
+  },
+  "FileSpaceKind": {
+    "description": "FileSpaceKind is the room one kind of file takes.",
+    "properties": {
+      "bytes": {
+        "example": 4939212390,
+        "format": "int64",
+        "type": "integer"
+      },
+      "kind": {
+        "example": "video",
+        "type": "string"
+      }
+    },
+    "required": [
+      "bytes",
+      "kind"
+    ],
+    "type": "object"
+  },
+  "FileText": {
+    "description": "FileText is the content of a small text file.",
+    "properties": {
+      "locked": {
+        "example": false,
+        "type": "boolean"
+      },
+      "modTime": {
+        "description": "ModTime goes back with the save, so a change made meanwhile is not lost.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "text": {
+        "example": "hello",
+        "type": "string"
+      }
+    },
+    "required": [
+      "locked",
+      "modTime",
+      "text"
+    ],
+    "type": "object"
+  },
+  "FileUpload": {
+    "description": "FileUpload is how much of a file has arrived. The same plan finds the same upload again.",
+    "properties": {
+      "id": {
+        "example": "5f2b7c0e9d1a4b36",
+        "type": "string"
+      },
+      "received": {
+        "example": 8388608,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "id",
+      "received"
     ],
     "type": "object"
   },
@@ -8612,12 +9651,24 @@ export const SCHEMAS: Record<string, unknown> = {
       "ports": {
         "example": "443",
         "type": "string"
+      },
+      "sharedWith": {
+        "description": "SharedWith names the Dalan tunnels that already listen there; a new one may join them.",
+        "example": [
+          "de1",
+          "fi1"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       }
     },
     "required": [
       "by",
       "free",
-      "ports"
+      "ports",
+      "sharedWith"
     ],
     "type": "object"
   },
@@ -9264,6 +10315,13 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "203.0.113.10",
         "type": "string"
       },
+      "backups": {
+        "description": "Backups (portal) are the tunnels that take over the users of this one while it is down, by id, best first.",
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
       "direct": {
         "anyOf": [
           {
@@ -9278,6 +10336,21 @@ export const SCHEMAS: Record<string, unknown> = {
           }
         ],
         "description": "Direct (portal) is the inbound abroad whose downloads skip this server; nil when it is off."
+      },
+      "dns": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DNSSettings"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ],
+        "description": "DNS (portal) is what the entry end of a DNS tunnel keeps to itself; nil reads as the defaults."
       },
       "down": {
         "example": 5242880,
@@ -9391,6 +10464,7 @@ export const SCHEMAS: Record<string, unknown> = {
     "required": [
       "acceptUdp",
       "address",
+      "backups",
       "down",
       "enable",
       "engine",
@@ -10470,6 +11544,48 @@ export const SCHEMAS: Record<string, unknown> = {
       "nextReset",
       "periodStart",
       "resetDay"
+    ],
+    "type": "object"
+  },
+  "TrashedFile": {
+    "description": "TrashedFile is something deleted that can still be put back.",
+    "properties": {
+      "at": {
+        "description": "At is when it was deleted, Unix seconds.",
+        "example": 1798700000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "dir": {
+        "example": false,
+        "type": "boolean"
+      },
+      "from": {
+        "description": "From is the folder it was deleted from.",
+        "example": "/srv/files",
+        "type": "string"
+      },
+      "id": {
+        "example": "k3v9x2ab4c5d",
+        "type": "string"
+      },
+      "name": {
+        "example": "old-backup.zip",
+        "type": "string"
+      },
+      "size": {
+        "example": 16882073,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "at",
+      "dir",
+      "from",
+      "id",
+      "name",
+      "size"
     ],
     "type": "object"
   },

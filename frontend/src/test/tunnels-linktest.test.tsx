@@ -82,7 +82,8 @@ function openModal() {
       <TunnelsPage />
     </MemoryRouter>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Connection test' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Connection test' }));
   return screen.findByRole('dialog');
 }
 

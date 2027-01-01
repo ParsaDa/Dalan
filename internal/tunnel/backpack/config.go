@@ -106,7 +106,7 @@ func RenderConfig(t model.ServerTunnel, dir string) (string, error) {
 	if err := renderOptions(&b, modeReverse, t.Transport, t.Role, t.Options); err != nil {
 		return "", fmt.Errorf("tunnel %q: %w", t.Name, err)
 	}
-	base := fileBase(dir, t.Name)
+	base := fileBase(dir, t.FileName())
 	switch {
 	case isHTTPS(t.Transport):
 		b.WriteString(renderHelper(t, base, runtime.GOARCH))
@@ -176,7 +176,7 @@ func renderDirect(t model.ServerTunnel, dir string) (string, error) {
 		return "", fmt.Errorf("tunnel %q: %w", t.Name, err)
 	}
 	if methodOf(t) == carrierMasque {
-		b.WriteString(renderMasque(t, fileBase(dir, t.Name)))
+		b.WriteString(renderMasque(t, fileBase(dir, t.FileName())))
 	}
 	return b.String(), nil
 }

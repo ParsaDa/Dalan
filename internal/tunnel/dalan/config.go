@@ -15,9 +15,14 @@ const (
 	minSecret          = 16
 
 	pathHTTPS   = "https"
+	pathBackup  = "backup"
 	pathUDP     = "udp"
 	pathPing    = "ping"
 	maxPingMbit = 1000
+	// Through a site that stands before the listening end, and two ways opened by the end that otherwise listens.
+	pathCDN      = "cdn"
+	pathBack     = "back"
+	pathPingBack = "pingBack"
 )
 
 // Forward is a port the entry end opens and the address the exit end delivers it to.
@@ -29,6 +34,8 @@ type Forward struct {
 
 // Config is one end of a tunnel. The end with Listen waits for the end with Dial; either may be the entry.
 type Config struct {
+	// Name is what the log calls the tunnel.
+	Name   string `json:"name,omitempty"`
 	Entry  bool   `json:"entry"`
 	Secret string `json:"secret"`
 	Listen string `json:"listen,omitempty"`
@@ -36,6 +43,16 @@ type Config struct {
 	Key    string `json:"key,omitempty"`
 	Dial   string `json:"dial,omitempty"`
 	Domain string `json:"domain,omitempty"`
+	// BackupListen and BackupDial are a second HTTPS port, used while the first is blocked; empty means none.
+	BackupListen string `json:"backupListen,omitempty"`
+	BackupDial   string `json:"backupDial,omitempty"`
+	// BackListen is where the dialling end waits for the other one to dial it in turn, and BackDial is that address
+	// at the listening end; without a host it is wherever the other end came from. A filter may stop one direction only.
+	BackListen string `json:"backListen,omitempty"`
+	BackDial   string `json:"backDial,omitempty"`
+	BackDomain string `json:"backDomain,omitempty"`
+	// CDN is a domain, with a port or for 443, whose CDN passes visitors on to the HTTPS port of the listening end.
+	CDN string `json:"cdn,omitempty"`
 	// Connections is how many HTTPS connections the dialling end keeps; RotateMB replaces each after so much data.
 	Connections int `json:"connections,omitempty"`
 	RotateMB    int `json:"rotateMB,omitempty"`
@@ -49,6 +66,8 @@ type Config struct {
 	UDPHop   int    `json:"udpHop,omitempty"`
 	// PingMbit is how fast ping may send, since a flood of it draws attention; 0 leaves ping out.
 	PingMbit int `json:"pingMbit,omitempty"`
+	// Backups name the tunnels of the same process that take the users of this entry while it is down, best first.
+	Backups []string `json:"backups,omitempty"`
 	// Status is a file the tunnel keeps writing its state to; OwnCertificate is passed on in it.
 	Status         string `json:"status,omitempty"`
 	OwnCertificate bool   `json:"ownCertificate,omitempty"`
@@ -64,10 +83,15 @@ func Load(path string) (Config, error) {
 	if err := json.Unmarshal(b, &c); err != nil {
 		return c, fmt.Errorf("%s: %w", path, err)
 	}
+	c = c.withDefaults()
+	return c, c.Validate()
+}
+
+func (c Config) withDefaults() Config {
 	if c.Connections == 0 {
 		c.Connections = defaultConnections
 	}
-	return c, c.Validate()
+	return c
 }
 
 // Validate says what is missing before anything is opened.
@@ -111,6 +135,15 @@ func (c Config) Validate() error {
 			return errors.New("rotateMB cannot be negative")
 		}
 	}
+	if c.BackupListen != "" && c.Listen == "" || c.BackupDial != "" && c.Dial == "" {
+		return errors.New("a backup port needs the first port at the same end")
+	}
+	if c.BackListen != "" && c.Dial == "" || c.BackDial != "" && c.Listen == "" {
+		return errors.New("backListen belongs to the end that dials and backDial to the end that listens")
+	}
+	if c.BackListen != "" && c.uses(pathHTTPS) && (c.Cert == "" || c.Key == "") {
+		return errors.New("the end that is dialled in turn needs a certificate and its key")
+	}
 	if len(c.Forwards) == 0 {
 		return errors.New("the tunnel forwards no port")
 	}
@@ -126,7 +159,20 @@ func (c Config) Validate() error {
 	return nil
 }
 
+func (c Config) bothWays() bool { return c.BackListen+c.BackDial != "" }
+
 func (c Config) uses(path string) bool {
+	switch path {
+	case pathCDN:
+		return c.CDN != "" && c.uses(pathHTTPS)
+	case pathBack:
+		return c.bothWays() && c.uses(pathHTTPS)
+	case pathPingBack:
+		return c.bothWays() && c.uses(pathPing)
+	}
+	if path == pathBackup {
+		return c.BackupListen+c.BackupDial != "" && c.uses(pathHTTPS)
+	}
 	if path == pathUDP && c.UDPPorts == "" || path == pathPing && c.PingMbit == 0 {
 		return false
 	}

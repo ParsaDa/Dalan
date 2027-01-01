@@ -305,5 +305,18 @@ export const ICONS = {
     ['rect', { x: '3.5', y: '11', width: '17', height: '4', rx: '1.6' }],
     ['rect', { x: '3.5', y: '17', width: '17', height: '3', rx: '1.4' }],
   ],
+  folder: [
+    [
+      'path',
+      {
+        d: 'M3.5 18.5v-12a1.6 1.6 0 0 1 1.6-1.6h4.2l2.2 2.6h7.4a1.6 1.6 0 0 1 1.6 1.6v9.4a1.6 1.6 0 0 1-1.6 1.6H5.1a1.6 1.6 0 0 1-1.6-1.6Z',
+      },
+    ],
+  ],
+  up: [
+    ['path', { d: 'M12 16.5V4.5' }],
+    ['path', { d: 'm7 9 5-4.500 5 4.500' }],
+    ['path', { d: 'M4.500 19.500h15' }],
+  ],
 } as const satisfies Record<string, readonly IconNode[]>;
 export type IconName = keyof typeof ICONS;

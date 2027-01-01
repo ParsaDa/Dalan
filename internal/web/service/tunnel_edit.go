@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -28,6 +29,8 @@ type TunnelEdit struct {
 	Options            map[string]any `json:"options"`
 	RouteInbounds      []string       `json:"routeInbounds"`
 	ExitOutbound       string         `json:"exitOutbound" example:"direct"`
+	// Backups are the ids of the Dalan tunnels that take over while this one is down; left out, they stay.
+	Backups []int `json:"backups"`
 }
 
 // Update changes a tunnel in place. An entry end made for a node sends the node its end first, so a refusal
@@ -61,6 +64,9 @@ func (s *TunnelService) Update(id int, edit TunnelEdit) (*model.ServerTunnel, er
 // commitEdit stores a changed tunnel, the node's end first when this panel made both.
 func (s *TunnelService) commitEdit(old, next *model.ServerTunnel) error {
 	both := old.Role == model.TunnelRolePortal && old.NodeId > 0
+	if onlyLocal(*old, *next) {
+		both = false
+	}
 	if both {
 		if err := s.pushToNode(next); err != nil {
 			return fmt.Errorf("the node did not take the change to tunnel %q: %w", old.Name, err)
@@ -76,6 +82,20 @@ func (s *TunnelService) commitEdit(old, next *model.ServerTunnel) error {
 	}
 	s.applyChange()
 	return nil
+}
+
+// onlyLocal says whether an edit changed nothing but what the entry end keeps to itself, which has to work while
+// the node is down: that is when backups are chosen.
+func onlyLocal(old, next model.ServerTunnel) bool {
+	before := fmt.Sprint(old)
+	if before == fmt.Sprint(next) {
+		return false
+	}
+	next.Backups, next.RouteInbounds = old.Backups, old.RouteInbounds
+	if old.Engine == model.TunnelEngineDNS {
+		next.DNS, next.Transport = old.DNS, old.Transport
+	}
+	return before == fmt.Sprint(next)
 }
 
 func applyExitEdit(old, next *model.ServerTunnel, edit TunnelEdit) error {
@@ -126,6 +146,12 @@ func (s *TunnelService) applyEntryEdit(old, next *model.ServerTunnel, edit Tunne
 		return fmt.Errorf("tunnel port %d is out of range", next.Port)
 	}
 	next.RouteInbounds = edit.RouteInbounds
+	if edit.Backups != nil {
+		next.Backups = edit.Backups
+		if err := s.checkBackups(*next); err != nil {
+			return err
+		}
+	}
 	// The port of a direct download belongs to its switch, so an edit of the tunnel cannot drop or repeat it.
 	if old.Direct != nil {
 		edit.ForwardPorts = withDirectForward(edit.ForwardPorts, old.Direct, old.Direct)
@@ -181,13 +207,9 @@ func (s *TunnelService) applyEntryEdit(old, next *model.ServerTunnel, edit Tunne
 			return err
 		}
 	}
-	if tunnel.TakesPort(*next) && (next.Port != old.Port || !tunnel.TakesPort(*old)) {
-		if err := s.checkPortFree(next.Port, old.Id); err != nil {
-			return err
-		}
-		return heldByProgram(*next)
-	}
-	return nil
+	own := tunnel.TakenPorts(*old)
+	fresh := slices.DeleteFunc(tunnel.TakenPorts(*next), func(port int) bool { return slices.Contains(own, port) })
+	return s.checkPortsFree(*next, fresh)
 }
 
 // A node's management rides on the tunnel's address, port and identity, so those stay while it does.

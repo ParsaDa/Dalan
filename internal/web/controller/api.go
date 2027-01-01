@@ -172,6 +172,26 @@ var nodeAdminScopeAllow = map[string]map[string]struct{}{
 	"/dns/state":               {http.MethodGet: {}},
 	"/dns/test":                {http.MethodPost: {}},
 	"/dns/choose":              {http.MethodPost: {}},
+	"/files/list":              {http.MethodGet: {}},
+	"/files/stat":              {http.MethodGet: {}},
+	"/files/find":              {http.MethodGet: {}},
+	"/files/space":             {http.MethodGet: {}},
+	"/files/text":              {http.MethodGet: {}},
+	"/files/thumb":             {http.MethodGet: {}},
+	"/files/download":          {http.MethodGet: {}},
+	"/files/trash":             {http.MethodGet: {}},
+	"/files/jobs":              {http.MethodGet: {}},
+	"/files/shares":            {http.MethodGet: {}},
+	"/files/jobs/cancel":       {http.MethodPost: {}},
+	"/files/change":            {http.MethodPost: {}},
+	"/files/upload/start":      {http.MethodPost: {}},
+	"/files/upload/chunk":      {http.MethodPost: {}},
+	"/files/upload/finish":     {http.MethodPost: {}},
+	"/files/upload/cancel":     {http.MethodPost: {}},
+	"/files/unlock":            {http.MethodPost: {}},
+	"/files/lock":              {http.MethodPost: {}},
+	"/files/share":             {http.MethodPost: {}},
+	"/files/share/stop":        {http.MethodPost: {}},
 }
 
 func scopeAllows(allow map[string]map[string]struct{}, path, method string) bool {
@@ -287,6 +307,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	// Sites API — which services open from where
 	NewSitesController(api.Group("/sites"))
 	NewDNSController(api.Group("/dns"))
+	NewFilesController(api.Group("/files"))
 	NewCertificateController(api.Group("/certificates"))
 	NewEnrolmentController(api.Group("/enrolments"), g)
 

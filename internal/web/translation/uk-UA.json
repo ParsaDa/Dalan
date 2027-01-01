@@ -110,9 +110,11 @@
     "themeUltraDark": "Ультратемна",
     "themeSystem": "Системна",
     "tunnels": "Tunnels",
+    "masterDns": "Master DNS",
     "activity": "Activity",
     "logs": "Logs",
     "health": "Server health",
+    "files": "Файли",
     "certificates": "Certificates",
     "themes": "Themes",
     "services": "Services",
@@ -3040,7 +3042,6 @@
         "disguise": "Маскування",
         "kcp": "KCP"
       },
-      "editTunnel": "Edit tunnel",
       "editReachesNode": "The change is also sent to the node that holds the other end.",
       "optionRequired": "This setting is required.",
       "engineRakhsh": "Rakhsh",
@@ -3746,6 +3747,23 @@
           "add": "<b>{who}</b> added certificate <b>{target}</b>",
           "issue": "<b>{who}</b> requested certificate <b>{target}</b>",
           "delete": "<b>{who}</b> deleted certificate <b>{target}</b>"
+        },
+        "file": {
+          "folder": "<b>{who}</b> made folder <b>{target}</b>",
+          "rename": "<b>{who}</b> renamed <b>{target}</b>",
+          "move": "<b>{who}</b> moved <b>{target}</b>",
+          "copy": "<b>{who}</b> copied <b>{target}</b>",
+          "delete": "<b>{who}</b> moved <b>{target}</b> to the trash",
+          "edit": "<b>{who}</b> edited <b>{target}</b>",
+          "mode": "<b>{who}</b> changed permissions of <b>{target}</b>",
+          "unzip": "<b>{who}</b> unzipped <b>{target}</b>",
+          "restore": "<b>{who}</b> put back <b>{target}</b> from the trash",
+          "purge": "<b>{who}</b> deleted <b>{target}</b> from the trash forever",
+          "fetch": "<b>{who}</b> downloaded <b>{target}</b> to the server",
+          "upload": "<b>{who}</b> uploaded <b>{target}</b>",
+          "unlock": "<b>{who}</b> unlocked the system folders",
+          "share": "<b>{who}</b> shared <b>{target}</b> with a link",
+          "unshare": "<b>{who}</b> stopped a link to <b>{target}</b>"
         }
       },
       "generic": "<b>{who}</b> {action} <b>{target}</b>"
@@ -3939,6 +3957,7 @@
       "tunnel": "Tunnels",
       "node": "Nodes",
       "session": "Sign-ins",
+      "file": "Files",
       "system": "System"
     },
     "server": "Server",
@@ -4011,10 +4030,7 @@
       "all": "All",
       "ok": "Up",
       "bad": "Down",
-      "off": "Paused",
-      "backpack": "BackPack",
-      "rakhsh": "Rakhsh",
-      "forwarding": "Other engines"
+      "off": "Paused"
     },
     "colTunnel": "Tunnel",
     "colEngine": "Engine",
@@ -4089,7 +4105,8 @@
       "free": "{ports}: вільно",
       "busy": "{ports}: зайнято, {name}",
       "best": "рекомендовано",
-      "otherServer": "Ці порти відкриває інший сервер, тому панель не знає, чи вони там вільні."
+      "otherServer": "Ці порти відкриває інший сервер, тому панель не знає, чи вони там вільні.",
+      "shared": "{ports} можна ділити з {names}"
     },
     "direct": {
       "title": "Direct download",
@@ -4147,7 +4164,88 @@
         "tunnelTls": "The tunnel does not bring port {port} to {city} yet. Check that the tunnel is connected.",
         "clients": "The port works, but some clients could not be added. Test again to retry."
       }
-    }
+    },
+    "addNodes": "Додати вузли",
+    "backups": {
+      "add": "Додати резервний",
+      "down": "Перемістити {name} нижче",
+      "hint": "Якщо тунель не працює 10 секунд, його користувачі переходять на перший робочий тунель звідси. Вони повернуться через 30 секунд після відновлення.",
+      "lost": "{name} не передає ці проброшені порти: {ports}. Вони не працюють, поки він заміняє.",
+      "none": "Створіть другий тунель Dalan, щоб мати резерв.",
+      "title": "Якщо {name} впаде",
+      "up": "Перемістити {name} вище"
+    },
+    "dalan": {
+      "backupPort": "Резервний порт",
+      "bothWays": "Підключатися з обох серверів",
+      "cdn": "Адреса CDN",
+      "domain": "Домен",
+      "smart": "Розумний режим"
+    },
+    "facts": {
+      "lanes": "Лінії",
+      "real": "Остання реальна перевірка",
+      "role": "Роль"
+    },
+    "findBest": "Знайти найкращий метод",
+    "hall": {
+      "every": "для всіх вузлів",
+      "some": "для {n} з {total} вузлів",
+      "then": "Потім {ways}"
+    },
+    "health": {
+      "down": "Не працюють: {names}",
+      "now": "{n} Мбіт/с зараз",
+      "up": "Працюють {n} з {total}"
+    },
+    "nameHint": "До 64 літер, цифр, пробілів і . _ - + ( ). Почніть з літери або цифри.",
+    "nodes": {
+      "create": "Створити тунелі: {n}",
+      "hint": "Кожен вузол отримує свій тунель на тому самому порту. Залиште порожнім, щоб створити інший кінець вручну за посиланням налаштування.",
+      "making": "Створюється {name}, {n} з {total}…",
+      "nameOf": "Назва для {node}",
+      "old": "На цих вузлах Dalan старіший за 0.8.3: вони не приймають резервний порт, адресу CDN і підключення з обох серверів. Спочатку оновіть їх: {names}",
+      "title": "Вузли"
+    },
+    "noneHere": "Зараз тут немає тунелів.",
+    "noneOf": "Тунелів {engine} ще немає",
+    "reverse": {
+      "client": "Назва клієнта",
+      "clientHint": "Порожньо: як тег.",
+      "copied": "Конфігурацію скопійовано",
+      "copy": "Копіювати конфігурацію для іншого сервера",
+      "copyHint": "Щоб підключити інший сервер, скопіюйте його конфігурацію і вставте там в Outbound як JSON.",
+      "hint": "Зворотні теги — це тунелі з ваших власних конфігурацій VLESS. Вони працюють і через CDN.",
+      "inbound": "VLESS inbound, до якого підключається інший сервер",
+      "madeIn": "Створено в",
+      "new": "Новий зворотний тег",
+      "newHint": "Створює клієнта VLESS зі зворотним тегом. Інший сервер підключається з ним.",
+      "noInbound": "Спочатку створіть VLESS inbound.",
+      "noLink": "У цього клієнта немає посилання VLESS для копіювання.",
+      "none": "Зворотних тегів ще немає",
+      "openConfig": "Відкрити конфігурацію",
+      "tagHint": "Правила маршрутизації перейдуть на нову назву. Змініть її і в конфігурації іншого сервера.",
+      "taken": "Цей тег уже зайнятий."
+    },
+    "settingsOf": "Налаштування {name}",
+    "shared": {
+      "differs": "Різне в тунелів",
+      "failed": "Не збережено для:",
+      "hint": "Одні двері для всіх вузлів. Зміна тут дійде до всіх.",
+      "own": "Порт і домен лише цього тунелю",
+      "title": "Спільне для всіх тунелів Dalan"
+    },
+    "site": "сайт за {ms} мс",
+    "standIn": "Його користувачів зараз веде {name}",
+    "tab": {
+      "all": "Усі тунелі",
+      "down": "{n} не працює",
+      "reverse": "Зворотні теги"
+    },
+    "tools": "Інструменти",
+    "undo": "Скасувати",
+    "unsaved": "Незбережені зміни",
+    "viewFlow": "Потік"
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -4716,5 +4814,392 @@
     "weaker": "Він блокує не те саме, що основний, і як резерв відкриє те, що основний блокує.",
     "own": "Своя адреса",
     "add": "Додати"
+  },
+  "files": {
+    "sub": "Завантажуйте файли на свої сервери, скачуйте їх і діліться ними.",
+    "server": "Сервер",
+    "find": "Знайти в цій папці",
+    "path": "Шлях до папки",
+    "folder": "Папка",
+    "name": "Назва",
+    "shared": "Є посилання",
+    "changedAt": "{what}, змінено {day}",
+    "selected": "Вибрано: {n}",
+    "select": "Вибрати {name}",
+    "open": "Відкрити {name}",
+    "more": "Дії з {name}",
+    "canceled": "Зупинено",
+    "tooMany": "Забагато файлів для одного скачування. Виберіть їхню папку.",
+    "tab": {
+      "label": "Що показати",
+      "mine": "Мої файли",
+      "all": "Увесь сервер",
+      "links": "Посилання",
+      "trash": "Кошик"
+    },
+    "kind": {
+      "video": "Відео",
+      "photos": "Фото",
+      "apps": "Програми",
+      "archives": "Архіви",
+      "documents": "Документи",
+      "system": "Система"
+    },
+    "space": {
+      "label": "Місце на диску",
+      "free": "Вільно {size}",
+      "of": "з {size} на {server}",
+      "pick": "Показати один вид файлів"
+    },
+    "look": {
+      "label": "Вигляд",
+      "tiles": "Картинки",
+      "list": "Список"
+    },
+    "items": {
+      "none": "Порожньо",
+      "single": "1 об'єкт",
+      "several": "Об'єктів: {n}"
+    },
+    "none": {
+      "here": "Папка порожня. Завантажте файл або створіть папку.",
+      "locked": "Папка порожня.",
+      "kind": "У «Моїх файлах» немає нічого такого.",
+      "find": "Тут немає нічого з назвою «{name}».",
+      "more": "Показано лише перші {n}."
+    },
+    "act": {
+      "upload": "Завантажити файли",
+      "folder": "Нова папка",
+      "fetch": "Скачати за посиланням",
+      "create": "Створити",
+      "share": "Посилання на скачування",
+      "edit": "Змінити текст",
+      "view": "Переглянути текст",
+      "unzip": "Розпакувати тут",
+      "rename": "Перейменувати",
+      "move": "Перемістити",
+      "copy": "Копіювати в",
+      "mode": "Права доступу",
+      "zip": "Скачати в zip",
+      "clear": "Зняти вибір"
+    },
+    "fetch": {
+      "link": "Посилання",
+      "hint": "Файл скачує сам сервер, ваш інтернет не витрачається."
+    },
+    "place": {
+      "moveOne": "Перемістити {name}",
+      "moveMany": "Перемістити об'єктів: {n}",
+      "copyOne": "Копіювати {name}",
+      "copyMany": "Копіювати об'єктів: {n}",
+      "moveHere": "Перемістити сюди",
+      "copyHere": "Копіювати сюди",
+      "none": "Папок тут немає."
+    },
+    "mode": {
+      "title": "Права на {name}",
+      "who": "Хто",
+      "owner": "Власник",
+      "group": "Група",
+      "everyone": "Усі",
+      "read": "Читання",
+      "write": "Запис",
+      "run": "Запуск",
+      "save": "Зберегти як {mode}"
+    },
+    "lock": {
+      "viewOnly": "Системні папки можна лише переглядати.",
+      "why": "Помилка тут може зупинити сервер.",
+      "unlock": "Дозволити зміни",
+      "title": "Відкрити системні папки",
+      "password": "Пароль панелі",
+      "hint": "Зміни дозволено на 15 хвилин, потім папки знову закриються.",
+      "open": "Системні папки можна змінювати.",
+      "again": "Закриються через {time}.",
+      "now": "Закрити зараз",
+      "closed": "Поки зміни не дозволено, тут можна лише переглядати.",
+      "fixed": "Цю папку завжди можна лише переглядати. Тут панель або система зберігає свої дані."
+    },
+    "upload": {
+      "label": "Завантаження {name}",
+      "progress": "{pct} з {size}",
+      "queued": "чекає черги",
+      "sending": "завантажується",
+      "paused": "на паузі",
+      "offline": "чекає з'єднання",
+      "finishing": "майже готово",
+      "pause": "Пауза",
+      "resume": "Продовжити",
+      "again": "Повторити",
+      "from": "Ваш комп'ютер",
+      "offlineHint": "Зв'язок зник. Коли він повернеться, завантаження продовжиться з того самого місця.",
+      "drop": "Відпустіть, щоб завантажити",
+      "notHere": "Сюди не можна покласти файли.",
+      "noFolders": "Папки сюди перетягнути не можна. Запакуйте папку в zip, завантажте й натисніть «Розпакувати тут»."
+    },
+    "job": {
+      "folder": "Створення папки",
+      "rename": "Перейменування",
+      "move": "Переміщення",
+      "copy": "Копіювання",
+      "delete": "Переміщення в кошик",
+      "text": "Збереження",
+      "mode": "Зміна прав",
+      "unzip": "Розпакування",
+      "restore": "Повернення на місце",
+      "purge": "Видалення назавжди",
+      "fetch": "Скачування за посиланням",
+      "upload": "Файл переноситься у свою папку",
+      "send": "Копіювання на інший сервер"
+    },
+    "done": {
+      "folder": "Створено: {name}",
+      "rename": "Нова назва: {name}",
+      "move": "Переміщено: {name}",
+      "copy": "Скопійовано: {name}",
+      "delete": "{name} у кошику, посилання на нього вимкнено",
+      "text": "Збережено: {name}",
+      "mode": "Права на {name} збережено",
+      "unzip": "Розпаковано: {name}",
+      "restore": "Повернено у свою папку",
+      "purge": "Видалено назавжди",
+      "fetch": "Скачано: {name}",
+      "upload": "Завантажено: {name}",
+      "send": "{name} скопійовано на інший сервер",
+      "several": "Готово, об'єктів: {n}"
+    },
+    "share": {
+      "title": "Поділитися: {name}",
+      "folder": "Люди отримають цю папку одним zip-файлом.",
+      "worksFor": "Скільки працює",
+      "hour": "1 година",
+      "day": "1 день",
+      "week": "7 днів",
+      "never": "Без строку",
+      "downloads": "Скачування",
+      "any": "Без ліміту",
+      "once": "Один раз",
+      "five": "5 разів",
+      "route": "Звідки скачують",
+      "through": "Через цей сервер",
+      "straight": "Прямо з {server}",
+      "throughHint": "Відкривається всередині Ірану. Файл іде через тунель.",
+      "straightHint": "Швидше, але не відкриється там, де {server} заблоковано.",
+      "ask": "Питати пароль",
+      "askHint": "Dalan придумає його, вам залишиться надіслати.",
+      "create": "Створити посилання",
+      "copy": "Копіювати посилання",
+      "guest": "Відкрити як гість",
+      "stop": "Вимкнути",
+      "stopped": "Це посилання більше не працює",
+      "passwordIs": "Пароль:",
+      "copyPassword": "Копіювати пароль",
+      "onlyNow": "Пароль показується лише зараз.",
+      "on": "На {server}",
+      "onLocked": "На {server}, з паролем",
+      "used": "Скачувань: {n}",
+      "usedOf": "Скачувань: {n} з {max}",
+      "secret": "Тут паролі або ключі сервера, тому ділитися цим не можна.",
+      "empty": "Поки нічим не поділилися. Відкрийте «Мої файли» і натисніть кнопку посилання біля файлу."
+    },
+    "left": {
+      "none": "Без строку",
+      "over": "Строк минув",
+      "used": "Ліміт вичерпано",
+      "days": "Залишилося днів: {n}",
+      "hours": "Залишилося годин: {n}",
+      "minutes": "Залишилося хвилин: {n}"
+    },
+    "trash": {
+      "kept": "Видалені файли зберігаються тут 30 днів.",
+      "empty": "Кошик порожній.",
+      "from": "{size}, видалено {day} з",
+      "back": "Повернути",
+      "forever": "Видалити назавжди",
+      "clear": "Очистити кошик",
+      "ask": "Видалити {name} назавжди?",
+      "noWayBack": "Це не можна скасувати."
+    },
+    "guest": {
+      "locked": "Файл захищено паролем",
+      "password": "Пароль",
+      "continue": "Продовжити",
+      "wrong": "Пароль неправильний.",
+      "tooMany": "Забагато спроб. Зачекайте 10 хвилин.",
+      "download": "Скачати",
+      "resume": "Якщо скачування перерветься, натисніть ще раз, і воно продовжиться з того самого місця.",
+      "left": "Залишилося",
+      "days": "дн.",
+      "hours": "год",
+      "minutes": "хв"
+    }
+  },
+  "masterDns": {
+    "sub": "A way out through DNS, for days when everything else is closed.",
+    "tunnel": "DNS tunnel",
+    "power": "{name} on",
+    "inboundCount": "Inbounds: {n}",
+    "onThis": "on this tunnel",
+    "iran": "Entry server",
+    "asks": "asks by DNS",
+    "resolverCount": "Resolvers: {n}",
+    "ordinaryDns": "ordinary DNS",
+    "port53": "port 53",
+    "download": "Download",
+    "upload": "Upload",
+    "delay": "Delay",
+    "connections": "Open connections",
+    "queries": "Queries answered",
+    "copyLink": "Copy setup link",
+    "linkHint": "Open Dalan on the server abroad, go to Tunnels, choose Import link in the menu and paste this link.",
+    "lastTest": "Last test: down {down}, up {up}.",
+    "goodVideo": "Enough for messages, web and simple video.",
+    "goodText": "Good for messages and light pages, not for video.",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "The tunnel goes away on both servers, and its inbounds use their usual way again.",
+    "deleteRecords": "Also remove the records that Dalan made in Cloudflare",
+    "deleteHere": "Delete only here, because the server abroad cannot be reached",
+    "exitHint": "This is the server abroad. Settings are in the panel of the server that users connect to.",
+    "pill": {
+      "ok": "Works",
+      "wait": "Waiting",
+      "bad": "Down",
+      "off": "Off"
+    },
+    "state": {
+      "off": "Turned off.",
+      "problem": "{problem}",
+      "exit": "Answers the queries that arrive.",
+      "exitQuiet": "Ready. No query has arrived yet.",
+      "starting": "Starting…",
+      "searching": "Looking for resolvers that reach the server abroad: {n} of {total} tried.",
+      "noResolver": "No resolver reaches the server abroad. Check the domain records and that UDP port 53 is open there.",
+      "connecting": "Resolvers answer. Connecting can take up to a minute.",
+      "idle": "Connected. No inbound uses it yet.",
+      "standby": "Standing by. It takes over when the usual way is down.",
+      "carrying": "Connected and carrying your inbounds now."
+    },
+    "inbounds": {
+      "title": "Inbounds that leave here",
+      "hint": "Switch one on and its users go out through DNS.",
+      "none": "This server has no active inbound yet.",
+      "port": "port {port}",
+      "active": "over DNS now",
+      "usual": "usually {name}",
+      "direct": "usually direct"
+    },
+    "when": {
+      "label": "When to use it",
+      "always": "Always",
+      "down": "Only when the inbound's usual way is down",
+      "alone": "These have no usual tunnel, so they never switch over: {names}"
+    },
+    "output": {
+      "title": "Output",
+      "hint": "Ready to use anywhere in the panel, or in another program.",
+      "outbound": "Outbound",
+      "outboundHint": "For Routing and balancers",
+      "copyOutbound": "Copy the outbound tag",
+      "socksHint": "On this server only, with a password",
+      "port": "Port",
+      "noUdp": "Carries web and messages. Calls and games (UDP) do not pass through DNS."
+    },
+    "engine": {
+      "label": "Engine",
+      "both": "Both side by side (recommended)",
+      "master": "MasterDNS only",
+      "vay": "VayDNS only",
+      "bothHint": "Each connection takes the engine that does better now.",
+      "masterHint": "Fastest while resolvers are open. Connects in up to a minute.",
+      "vayHint": "Better on slow or limited resolvers, and connects at once.",
+      "streams": "{n} open"
+    },
+    "resolvers": {
+      "title": "Resolvers",
+      "hint": "Tested from this server. The good ones carry the tunnel; bad ones are tried again every few minutes.",
+      "searching": "Testing the built-in list: {n} of {total}",
+      "none": "No resolver has answered yet.",
+      "own": "From your list",
+      "loss": "{n}% lost",
+      "main": "Main",
+      "weak": "Weak",
+      "resting": "Resting",
+      "all": "Show all {n}",
+      "fewer": "Show fewer",
+      "addOwn": "Your own resolver",
+      "add": "Add",
+      "removeOwn": "Remove {address}",
+      "onlyOwn": "Use only my own",
+      "onlyOwnHint": "Leaves the built-in list out."
+    },
+    "scan": {
+      "title": "Scan a list",
+      "hint": "Upload a .txt file of resolvers. All of them are tested and the good ones are chosen for you.",
+      "choose": "Upload a file",
+      "finish": "Finish now",
+      "progress": "{n} of {total} tested, {found} reach the server abroad",
+      "measuring": "Comparing the {found} that answered…",
+      "done": "Scan finished: {n} tested, {found} answered, the best {chosen} chosen.",
+      "inUse": "From your last scan: {n}",
+      "clear": "Remove them",
+      "tooBig": "The file is larger than 8 MB."
+    },
+    "domain": {
+      "title": "Domain",
+      "hint": "These records lead the domain to the server abroad.",
+      "repair": "Repair in Cloudflare",
+      "check": "Check",
+      "stop": "Stop checking"
+    },
+    "record": {
+      "a": "Address record (proxy off)",
+      "ns": "Name server record",
+      "copyName": "Copy the name {name}",
+      "copyContent": "Copy the value {name}"
+    },
+    "token": {
+      "label": "Cloudflare API token",
+      "hint": "It needs only DNS Write and Zone Read, for one domain.",
+      "make": "Make one in Cloudflare",
+      "save": "Save",
+      "checking": "Checking…",
+      "kept": "The token is stored encrypted on this server only.",
+      "forget": "Forget token"
+    },
+    "step": {
+      "token": "Token can change the domain",
+      "exit": "Tunnel made, port 53 free",
+      "records": "Records in Cloudflare",
+      "answer": "Resolvers reach the server abroad",
+      "wait": "Waiting",
+      "run": "Working…",
+      "done": "Done",
+      "fail": "Failed"
+    },
+    "new": {
+      "title": "New DNS tunnel",
+      "hint": "It needs a domain and a server abroad whose port 53 is free.",
+      "server": "Server abroad",
+      "old": "{name} (update it to 0.8.3 first)",
+      "elsewhere": "Another server",
+      "elsewhereHint": "You get a setup link to import in Dalan on that server.",
+      "address": "Its public IP address",
+      "name": "Name",
+      "domain": "Domain",
+      "byHandHint": "Make the tunnel first; you then get the records to add at your DNS provider.",
+      "notCloudflare": "Not on Cloudflare?",
+      "useCloudflare": "Use Cloudflare",
+      "make": "Make the tunnel",
+      "makeCloudflare": "Set up in Cloudflare",
+      "working": "Working…"
+    },
+    "toast": {
+      "setup": "Set up Master DNS",
+      "token": "Cloudflare token",
+      "tokenSaved": "Token saved",
+      "scan": "Scan resolvers",
+      "tokenForgotten": "Token forgotten"
+    }
   }
 }
