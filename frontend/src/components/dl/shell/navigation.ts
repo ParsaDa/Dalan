@@ -36,6 +36,7 @@ const CLIENTS: NavItem = {
 const GROUPS: NavItem = { path: '/groups', icon: 'groups', labelKey: 'menu.groups' };
 const HOSTS: NavItem = { path: '/hosts', icon: 'hosts', labelKey: 'menu.hosts' };
 const TUNNELS: NavItem = { path: '/tunnels', icon: 'tunnel', labelKey: 'menu.tunnels' };
+const MASTER_DNS: NavItem = { path: '/master-dns', icon: 'layers', labelKey: 'menu.masterDns' };
 const OUTBOUNDS: NavItem = { path: '/outbound', icon: 'outbound', labelKey: 'menu.outbounds' };
 const ROUTING: NavItem = { path: '/routing', icon: 'routing', labelKey: 'menu.routing' };
 const SERVICES: NavItem = { path: '/services', icon: 'app', labelKey: 'menu.services' };
@@ -61,7 +62,10 @@ const SETTINGS: NavItem = { path: '/settings', icon: 'settings', labelKey: 'menu
 export const ADVANCED_NAV: NavGroup[] = [
   { titleKey: 'shell.nav.overview', items: [DASHBOARD, ACTIVITY] },
   { titleKey: 'shell.nav.usersAccess', items: [INBOUNDS, CLIENTS, GROUPS, HOSTS] },
-  { titleKey: 'shell.nav.network', items: [TUNNELS, OUTBOUNDS, ROUTING, DNS, NODES, SERVICES] },
+  {
+    titleKey: 'shell.nav.network',
+    items: [TUNNELS, MASTER_DNS, OUTBOUNDS, ROUTING, DNS, NODES, SERVICES],
+  },
   {
     titleKey: 'shell.nav.system',
     items: [HEALTH, FILES, CERTIFICATES, THEMES, XRAY, LOGS, SETTINGS],
@@ -70,7 +74,10 @@ export const ADVANCED_NAV: NavGroup[] = [
 
 // Simple mode: plain names, raw Xray options hidden; everything stays reachable from search.
 export const SIMPLE_NAV: NavGroup[] = [
-  { titleKey: '', items: [DASHBOARD, CLIENTS, INBOUNDS, NODES, TUNNELS, SERVICES, DNS] },
+  {
+    titleKey: '',
+    items: [DASHBOARD, CLIENTS, INBOUNDS, NODES, TUNNELS, MASTER_DNS, SERVICES, DNS],
+  },
   { titleKey: '', items: [ACTIVITY, FILES, THEMES, SETTINGS] },
 ];
 

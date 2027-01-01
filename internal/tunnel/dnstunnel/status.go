@@ -1,7 +1,6 @@
 package dnstunnel
 
 import (
-	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -80,18 +79,15 @@ func (e *entry) status() DNSStatus {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	s.Record, s.Searched, s.SearchTotal = p.set.Record, p.done, p.total
-	for _, r := range p.byAddr {
-		s.Resolvers = append(s.Resolvers, DNSResolver{
-			Addr: r.addr, State: r.state(), Own: r.own, DelayMs: r.delay.Milliseconds(),
-			LossPct: int(math.Round(r.loss * 100)), Record: r.record, Answer: r.size,
-		})
-	}
-	order := []string{StateMain, StateWeak, StateResting}
-	slices.SortFunc(s.Resolvers, func(a, b DNSResolver) int {
-		return cmp.Or(cmp.Compare(slices.Index(order, a.State), slices.Index(order, b.State)),
-			cmp.Compare(a.DelayMs, b.DelayMs), cmp.Compare(a.Addr, b.Addr))
-	})
+	s.Resolvers = p.listLocked()
 	return s
+}
+
+func (r *resolver) view() DNSResolver {
+	return DNSResolver{
+		Addr: r.addr, State: r.state(), Own: r.own, DelayMs: r.delay.Milliseconds(),
+		LossPct: int(math.Round(r.loss * 100)), Record: r.record, Answer: r.size,
+	}
 }
 
 func (e *exit) status() DNSStatus {

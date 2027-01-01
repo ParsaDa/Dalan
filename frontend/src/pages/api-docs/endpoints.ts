@@ -3332,6 +3332,93 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/tunnels/dns',
+        summary:
+          'The Master DNS tunnels of this server, which carry traffic inside DNS queries. status is what the engine reports: which of the two engines is up, its delay and speed, and every resolver that answered with its state (main, weak or resting), delay and loss. inbounds lists the local inbounds: on when the tunnel carries it, usual names the tunnel it leaves through otherwise, active when its traffic goes over DNS now.',
+        responseSchema: 'DNSTunnel',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dns/setup',
+        summary:
+          'How far the last Master DNS setup is. Steps are token, exit, records and answer, each wait, run, done or fail with the reason in detail. records lists what the domain needs, for people who make the records by hand.',
+        responseSchema: 'DNSSetupState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/setup',
+        summary:
+          'Make a Master DNS tunnel in the background and check it, or repair the records of the one in tunnelId. With zoneId, a domain of the stored Cloudflare token, the panel makes the A and NS records itself and never changes a record it did not make. Without it, domain is one whose records you make. nodeId is the server abroad when it is a node here; 0 returns a setup link for it. engine is both, master or vay. Poll GET /panel/api/tunnels/dns/setup for the progress.',
+        body: '{\n  "name": "dns-frankfurt",\n  "nodeId": 3,\n  "address": "203.0.113.7",\n  "engine": "both",\n  "zoneId": "023e105f4ecef8ad9ca31a8372d0c353",\n  "inbounds": ["in-443-tcp"]\n}',
+        responseSchema: 'DNSSetupState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/setup/stop',
+        summary: 'Stop waiting for resolvers in a running Master DNS setup. What was made stays.',
+        responseSchema: 'DNSSetupState',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dns/scan',
+        summary:
+          'How far the scan of a list of resolvers is, or how the last one ended. found counts those that reach the server abroad; chosen is how many the tunnel took, error why it took none.',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/scan/:id',
+        summary:
+          'Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. list is the text of a file in any form (lines, CSV, JSON, networks such as 10.0.0.0/24), up to 100000 addresses.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        body: '{\n  "list": "178.22.122.100\\n185.51.200.2"\n}',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/scan/finish',
+        summary: 'End the search of a running scan now and choose from the resolvers found so far.',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dns/cloudflare',
+        summary:
+          'Whether a Cloudflare token is stored and which domains it can change. The token itself is never returned.',
+        responseSchema: 'CloudflareState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/cloudflare',
+        summary:
+          'Store a Cloudflare API token with the permissions DNS Write and Zone Read, after Cloudflare accepted it. It is encrypted on this server and never sent to a node.',
+        body: '{\n  "token": "your-cloudflare-token"\n}',
+        responseSchema: 'CloudflareState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/cloudflare/forget',
+        summary: 'Delete the stored Cloudflare token. Tunnels and their records go on working.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/update/:id',
+        summary:
+          'Change what the entry end of a Master DNS tunnel keeps to itself; the server abroad is not asked, so it works while that server cannot be reached. settings.when is always, or down to carry an inbound only while its usual tunnel is down. settings.socks opens a SOCKS door with a password on loopback; socksPort 0 picks a free port.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        body: '{\n  "engine": "both",\n  "inbounds": ["in-443-tcp"],\n  "settings": {\n    "when": "down",\n    "resolvers": ["178.22.122.100"],\n    "onlyOwn": false,\n    "scanned": [],\n    "socks": true,\n    "socksPort": 10853\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/del/:id',
+        summary:
+          'Delete a Master DNS tunnel at both ends. With records true, the records that Dalan made at Cloudflare go first, and nothing is deleted when that fails. here true deletes this end only, for a server abroad that cannot be reached.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        body: '{\n  "records": true,\n  "here": false\n}',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/tunnels/options',
         summary:
           'Every setting of BackPack or Rakhsh the panel can write, for reverse and direct tunnels: key, kind, which end reads it, group, allowed values and a hint in English (hintEn) and Persian (hintFa). Send values under options of add or update, keyed as listed here.',

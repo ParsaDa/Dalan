@@ -431,7 +431,7 @@ func (s *TunnelService) SaveCloudflareToken(token string) (CloudflareState, erro
 func (s *TunnelService) ForgetCloudflareToken() error { return (&CloudflareToken{}).Forget() }
 
 // DeleteDNS removes a tunnel at both ends, and its records at Cloudflare when asked to.
-func (s *TunnelService) DeleteDNS(id int, records bool) error {
+func (s *TunnelService) DeleteDNS(id int, records, here bool) error {
 	t, err := s.getDNS(id)
 	if err != nil {
 		return err
@@ -440,6 +440,9 @@ func (s *TunnelService) DeleteDNS(id int, records bool) error {
 		if err := s.removeRecords(context.Background(), *t); err != nil {
 			return fmt.Errorf("the records at Cloudflare could not be removed, so nothing was: %w", err)
 		}
+	}
+	if here {
+		return s.DeleteHere(id)
 	}
 	return s.Delete(id)
 }

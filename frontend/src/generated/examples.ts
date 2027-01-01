@@ -1053,6 +1053,22 @@ export const EXAMPLES: Record<string, unknown> = {
     "onlineCount": 1,
     "total": 2000
   },
+  "CloudflareState": {
+    "error": "",
+    "hasToken": true,
+    "zones": [
+      {
+        "id": "023e105f4ecef8ad9ca31a8372d0c353",
+        "name": "example.com",
+        "status": "active"
+      }
+    ]
+  },
+  "CloudflareZone": {
+    "id": "023e105f4ecef8ad9ca31a8372d0c353",
+    "name": "example.com",
+    "status": "active"
+  },
   "ConfigReverseTunnel": {
     "address": "203.0.113.10:443",
     "clientEmail": "bridge@ir",
@@ -1070,6 +1086,22 @@ export const EXAMPLES: Record<string, unknown> = {
   },
   "CurrentUser": {
     "username": "admin"
+  },
+  "DNSEngine": {
+    "delayMs": 180,
+    "down": 41943040,
+    "id": "vay",
+    "rate": 262144,
+    "streams": 9,
+    "up": true
+  },
+  "DNSInbound": {
+    "active": true,
+    "on": true,
+    "port": 443,
+    "remark": "VLESS-443",
+    "tag": "in-443-tcp",
+    "usual": "de1"
   },
   "DNSPage": {
     "providers": [
@@ -1091,9 +1123,69 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ]
   },
+  "DNSRecord": {
+    "content": "n.example.com",
+    "name": "m.example.com",
+    "type": "NS"
+  },
+  "DNSResolver": {
+    "addr": "178.22.122.100:53",
+    "answer": 1000,
+    "delayMs": 42,
+    "lossPct": 0,
+    "own": false,
+    "record": "txt",
+    "state": "main"
+  },
+  "DNSScanState": {
+    "chosen": 0,
+    "done": 1200,
+    "error": "",
+    "finishing": false,
+    "found": 37,
+    "running": true,
+    "total": 5000,
+    "tunnelId": 7
+  },
   "DNSServer": {
     "key": "node:2",
     "name": "Frankfurt"
+  },
+  "DNSSettings": {
+    "onlyOwn": false,
+    "resolvers": [
+      ""
+    ],
+    "scanned": [
+      ""
+    ],
+    "socks": true,
+    "socksPort": 10853,
+    "when": "always"
+  },
+  "DNSSetupState": {
+    "link": "",
+    "records": [
+      {
+        "content": "n.example.com",
+        "name": "m.example.com",
+        "type": "NS"
+      }
+    ],
+    "running": false,
+    "steps": [
+      {
+        "detail": "",
+        "id": "records",
+        "state": "done"
+      }
+    ],
+    "tunnelId": 7
+  },
+  "DNSSetupStep": {
+    "detail": "",
+    "id": "records",
+    "state": "done"
   },
   "DNSState": {
     "choice": {
@@ -1103,6 +1195,89 @@ export const EXAMPLES: Record<string, unknown> = {
       "main": "cloudflare"
     },
     "manual": false
+  },
+  "DNSStatus": {
+    "at": 1766966400,
+    "down": 52428800,
+    "downRate": 307200,
+    "engines": [
+      {
+        "delayMs": 180,
+        "down": 41943040,
+        "id": "vay",
+        "rate": 262144,
+        "streams": 9,
+        "up": true
+      }
+    ],
+    "entry": true,
+    "lastQuery": 1766966399,
+    "problem": "",
+    "queries": 18234,
+    "record": "txt",
+    "resolvers": [
+      {
+        "addr": "178.22.122.100:53",
+        "answer": 1000,
+        "delayMs": 42,
+        "lossPct": 0,
+        "own": false,
+        "record": "txt",
+        "state": "main"
+      }
+    ],
+    "searchTotal": 1262,
+    "searched": 412,
+    "streams": 14,
+    "up": 1048576,
+    "upRate": 20480
+  },
+  "DNSTunnel": {
+    "address": "203.0.113.7",
+    "down": 5242880,
+    "enable": true,
+    "engine": "both",
+    "entry": true,
+    "id": 7,
+    "inbounds": [
+      {
+        "active": true,
+        "on": true,
+        "port": 443,
+        "remark": "VLESS-443",
+        "tag": "in-443-tcp",
+        "usual": "de1"
+      }
+    ],
+    "masterDomain": "m.example.com",
+    "name": "dns-frankfurt",
+    "nodeId": 3,
+    "outbound": "tunnel-dns-frankfurt",
+    "problem": "",
+    "records": [
+      {
+        "content": "n.example.com",
+        "name": "m.example.com",
+        "type": "NS"
+      }
+    ],
+    "settings": {
+      "onlyOwn": false,
+      "resolvers": [
+        ""
+      ],
+      "scanned": [
+        ""
+      ],
+      "socks": true,
+      "socksPort": 10853,
+      "when": "always"
+    },
+    "socksPass": "0f3a5c7e9b1d2f4a6c8e",
+    "socksUser": "dalan",
+    "status": null,
+    "up": 1048576,
+    "vayDomain": "v.example.com"
   },
   "DalanPortChoices": {
     "https": [
@@ -2795,6 +2970,7 @@ export const EXAMPLES: Record<string, unknown> = {
       0
     ],
     "direct": null,
+    "dns": null,
     "down": 5242880,
     "enable": true,
     "engine": "backpack",

@@ -207,7 +207,7 @@ func TestCloudflareSetupMakesTheRecordsAndProvesThem(t *testing.T) {
 		t.Fatalf("records of the second tunnel = %q", lines[4:])
 	}
 
-	if err := svc.DeleteDNS(got.TunnelId, true); err != nil {
+	if err := svc.DeleteDNS(got.TunnelId, true, false); err != nil {
 		t.Fatal(err)
 	}
 	if lines := cf.lines(); len(lines) != 4 || lines[0] != want[0] || lines[1] != "A n2.example.com 203.0.113.8" {

@@ -110,6 +110,7 @@
     "themeUltraDark": "极致深色",
     "themeSystem": "跟随系统",
     "tunnels": "Tunnels",
+    "masterDns": "Master DNS",
     "activity": "Activity",
     "logs": "Logs",
     "health": "Server health",
@@ -5032,6 +5033,173 @@
       "days": "天",
       "hours": "小时",
       "minutes": "分钟"
+    }
+  },
+  "masterDns": {
+    "sub": "A way out through DNS, for days when everything else is closed.",
+    "tunnel": "DNS tunnel",
+    "power": "{name} on",
+    "inboundCount": "Inbounds: {n}",
+    "onThis": "on this tunnel",
+    "iran": "Entry server",
+    "asks": "asks by DNS",
+    "resolverCount": "Resolvers: {n}",
+    "ordinaryDns": "ordinary DNS",
+    "port53": "port 53",
+    "download": "Download",
+    "upload": "Upload",
+    "delay": "Delay",
+    "connections": "Open connections",
+    "queries": "Queries answered",
+    "copyLink": "Copy setup link",
+    "linkHint": "Open Dalan on the server abroad, go to Tunnels, choose Import link in the menu and paste this link.",
+    "lastTest": "Last test: down {down}, up {up}.",
+    "goodVideo": "Enough for messages, web and simple video.",
+    "goodText": "Good for messages and light pages, not for video.",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "The tunnel goes away on both servers, and its inbounds use their usual way again.",
+    "deleteRecords": "Also remove the records that Dalan made in Cloudflare",
+    "deleteHere": "Delete only here, because the server abroad cannot be reached",
+    "exitHint": "This is the server abroad. Settings are in the panel of the server that users connect to.",
+    "pill": {
+      "ok": "Works",
+      "wait": "Waiting",
+      "bad": "Down",
+      "off": "Off"
+    },
+    "state": {
+      "off": "Turned off.",
+      "problem": "{problem}",
+      "exit": "Answers the queries that arrive.",
+      "exitQuiet": "Ready. No query has arrived yet.",
+      "starting": "Starting…",
+      "searching": "Looking for resolvers that reach the server abroad: {n} of {total} tried.",
+      "noResolver": "No resolver reaches the server abroad. Check the domain records and that UDP port 53 is open there.",
+      "connecting": "Resolvers answer. Connecting can take up to a minute.",
+      "idle": "Connected. No inbound uses it yet.",
+      "standby": "Standing by. It takes over when the usual way is down.",
+      "carrying": "Connected and carrying your inbounds now."
+    },
+    "inbounds": {
+      "title": "Inbounds that leave here",
+      "hint": "Switch one on and its users go out through DNS.",
+      "none": "This server has no active inbound yet.",
+      "port": "port {port}",
+      "active": "over DNS now",
+      "usual": "usually {name}",
+      "direct": "usually direct"
+    },
+    "when": {
+      "label": "When to use it",
+      "always": "Always",
+      "down": "Only when the inbound's usual way is down",
+      "alone": "These have no usual tunnel, so they never switch over: {names}"
+    },
+    "output": {
+      "title": "Output",
+      "hint": "Ready to use anywhere in the panel, or in another program.",
+      "outbound": "Outbound",
+      "outboundHint": "For Routing and balancers",
+      "copyOutbound": "Copy the outbound tag",
+      "socksHint": "On this server only, with a password",
+      "port": "Port",
+      "noUdp": "Carries web and messages. Calls and games (UDP) do not pass through DNS."
+    },
+    "engine": {
+      "label": "Engine",
+      "both": "Both side by side (recommended)",
+      "master": "MasterDNS only",
+      "vay": "VayDNS only",
+      "bothHint": "Each connection takes the engine that does better now.",
+      "masterHint": "Fastest while resolvers are open. Connects in up to a minute.",
+      "vayHint": "Better on slow or limited resolvers, and connects at once.",
+      "streams": "{n} open"
+    },
+    "resolvers": {
+      "title": "Resolvers",
+      "hint": "Tested from this server. The good ones carry the tunnel; bad ones are tried again every few minutes.",
+      "searching": "Testing the built-in list: {n} of {total}",
+      "none": "No resolver has answered yet.",
+      "own": "From your list",
+      "loss": "{n}% lost",
+      "main": "Main",
+      "weak": "Weak",
+      "resting": "Resting",
+      "all": "Show all {n}",
+      "fewer": "Show fewer",
+      "addOwn": "Your own resolver",
+      "add": "Add",
+      "removeOwn": "Remove {address}",
+      "onlyOwn": "Use only my own",
+      "onlyOwnHint": "Leaves the built-in list out."
+    },
+    "scan": {
+      "title": "Scan a list",
+      "hint": "Upload a .txt file of resolvers. All of them are tested and the good ones are chosen for you.",
+      "choose": "Upload a file",
+      "finish": "Finish now",
+      "progress": "{n} of {total} tested, {found} reach the server abroad",
+      "measuring": "Comparing the {found} that answered…",
+      "done": "Scan finished: {n} tested, {found} answered, the best {chosen} chosen.",
+      "inUse": "From your last scan: {n}",
+      "clear": "Remove them",
+      "tooBig": "The file is larger than 8 MB."
+    },
+    "domain": {
+      "title": "Domain",
+      "hint": "These records lead the domain to the server abroad.",
+      "repair": "Repair in Cloudflare",
+      "check": "Check",
+      "stop": "Stop checking"
+    },
+    "record": {
+      "a": "Address record (proxy off)",
+      "ns": "Name server record",
+      "copyName": "Copy the name {name}",
+      "copyContent": "Copy the value {name}"
+    },
+    "token": {
+      "label": "Cloudflare API token",
+      "hint": "It needs only DNS Write and Zone Read, for one domain.",
+      "make": "Make one in Cloudflare",
+      "save": "Save",
+      "checking": "Checking…",
+      "kept": "The token is stored encrypted on this server only.",
+      "forget": "Forget token"
+    },
+    "step": {
+      "token": "Token can change the domain",
+      "exit": "Tunnel made, port 53 free",
+      "records": "Records in Cloudflare",
+      "answer": "Resolvers reach the server abroad",
+      "wait": "Waiting",
+      "run": "Working…",
+      "done": "Done",
+      "fail": "Failed"
+    },
+    "new": {
+      "title": "New DNS tunnel",
+      "hint": "It needs a domain and a server abroad whose port 53 is free.",
+      "server": "Server abroad",
+      "old": "{name} (update it to 0.8.3 first)",
+      "elsewhere": "Another server",
+      "elsewhereHint": "You get a setup link to import in Dalan on that server.",
+      "address": "Its public IP address",
+      "name": "Name",
+      "domain": "Domain",
+      "byHandHint": "Make the tunnel first; you then get the records to add at your DNS provider.",
+      "notCloudflare": "Not on Cloudflare?",
+      "useCloudflare": "Use Cloudflare",
+      "make": "Make the tunnel",
+      "makeCloudflare": "Set up in Cloudflare",
+      "working": "Working…"
+    },
+    "toast": {
+      "setup": "Set up Master DNS",
+      "token": "Cloudflare token",
+      "tokenSaved": "Token saved",
+      "scan": "Scan resolvers",
+      "tokenForgotten": "Token forgotten"
     }
   }
 }

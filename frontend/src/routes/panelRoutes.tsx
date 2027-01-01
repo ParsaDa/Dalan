@@ -7,6 +7,7 @@ import {
   ClusterOutlined,
   MedicineBoxOutlined,
   NodeIndexOutlined,
+  PartitionOutlined,
   DashboardOutlined,
   FileTextOutlined,
   FolderOpenOutlined,
@@ -31,6 +32,7 @@ const NodesPage = lazy(() => import('@/pages/nodes/NodesPage'));
 const TunnelsPage = lazy(() => import('@/pages/tunnels/TunnelsPage'));
 const ServicesPage = lazy(() => import('@/pages/services/ServicesPage'));
 const DnsPage = lazy(() => import('@/pages/dns/DnsPage'));
+const MasterDnsPage = lazy(() => import('@/pages/master-dns/MasterDnsPage'));
 const FilesPage = lazy(() => import('@/pages/files/FilesPage'));
 const HostsPage = lazy(() => import('@/pages/hosts/HostsPage'));
 const ThemesPage = lazy(() => import('@/pages/themes/ThemesPage'));
@@ -60,6 +62,12 @@ export const PANEL_ROUTES: PanelRoute[] = [
   { path: '/groups', titleKey: 'menu.groups', icon: TagsOutlined, component: GroupsPage },
   { path: '/nodes', titleKey: 'menu.nodes', icon: ClusterOutlined, component: NodesPage },
   { path: '/tunnels', titleKey: 'menu.tunnels', icon: NodeIndexOutlined, component: TunnelsPage },
+  {
+    path: '/master-dns',
+    titleKey: 'menu.masterDns',
+    icon: PartitionOutlined,
+    component: MasterDnsPage,
+  },
   { path: '/services', titleKey: 'menu.services', icon: AppstoreOutlined, component: ServicesPage },
   { path: '/dns', titleKey: 'menu.dns', icon: GlobalOutlined, component: DnsPage },
   { path: '/hosts', titleKey: 'menu.hosts', icon: GlobalOutlined, component: HostsPage },

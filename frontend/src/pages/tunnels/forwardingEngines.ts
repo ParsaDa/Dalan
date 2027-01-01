@@ -6,11 +6,17 @@ export const FORWARDER_LABELS = {
   dalan: 'Dalan Tunnel',
   carrier: 'Kernel carriers',
   ctunnel: 'C-Tunnel gaming',
+  dns: 'Master DNS',
 } as const;
 
 export type ForwarderEngine = keyof typeof FORWARDER_LABELS;
 
-export const FORWARDER_ENGINES = Object.keys(FORWARDER_LABELS) as ForwarderEngine[];
+// A DNS tunnel is made and changed on a page of its own; the Tunnels page only lists it.
+export const DNS_ENGINE = 'dns';
+
+export const FORWARDER_ENGINES = (Object.keys(FORWARDER_LABELS) as ForwarderEngine[]).filter(
+  (id) => id !== DNS_ENGINE,
+);
 
 // Engines that are part of the panel itself, so there is nothing to install.
 export const BUILT_IN_ENGINES: readonly ForwarderEngine[] = ['dalan', 'carrier'];

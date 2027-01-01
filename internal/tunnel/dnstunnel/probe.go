@@ -92,7 +92,7 @@ func answerProbe(secret, domain string, query []byte) []byte {
 	}
 	r := new(dns.Msg)
 	r.SetReply(&m)
-	r.Authoritative = true
+	r.Authoritative, r.Compress = true, true // a large answer has to fit into 1232 bytes
 	if m.IsEdns0() != nil {
 		r.SetEdns0(1232, false)
 	}

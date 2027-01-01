@@ -894,6 +894,18 @@ export interface ClientsSummary {
   total: number;
 }
 
+export interface CloudflareState {
+  error: string;
+  hasToken: boolean;
+  zones: CloudflareZone[];
+}
+
+export interface CloudflareZone {
+  id: string;
+  name: string;
+  status: string;
+}
+
 export interface ConfigReverseTunnel {
   address: string;
   clientEmail: string;
@@ -914,9 +926,54 @@ export interface CurrentUser {
   username: string;
 }
 
+export interface DNSEngine {
+  delayMs: number;
+  down: number;
+  id: string;
+  rate: number;
+  streams: number;
+  up: boolean;
+}
+
+export interface DNSInbound {
+  active: boolean;
+  on: boolean;
+  port: number;
+  remark: string;
+  tag: string;
+  usual: string;
+}
+
 export interface DNSPage {
   providers: Provider[];
   servers: DNSServer[];
+}
+
+export interface DNSRecord {
+  content: string;
+  name: string;
+  type: string;
+}
+
+export interface DNSResolver {
+  addr: string;
+  answer: number;
+  delayMs: number;
+  lossPct: number;
+  own: boolean;
+  record: string;
+  state: string;
+}
+
+export interface DNSScanState {
+  chosen: number;
+  done: number;
+  error: string;
+  finishing: boolean;
+  found: number;
+  running: boolean;
+  total: number;
+  tunnelId: number;
 }
 
 export interface DNSServer {
@@ -924,9 +981,72 @@ export interface DNSServer {
   name: string;
 }
 
+export interface DNSSettings {
+  onlyOwn: boolean;
+  resolvers: string[];
+  scanned: string[];
+  socks: boolean;
+  socksPort: number;
+  when: string;
+}
+
+export interface DNSSetupState {
+  link: string;
+  records: DNSRecord[];
+  running: boolean;
+  steps: DNSSetupStep[];
+  tunnelId: number;
+}
+
+export interface DNSSetupStep {
+  detail: string;
+  id: string;
+  state: string;
+}
+
 export interface DNSState {
   choice: Choice;
   manual: boolean;
+}
+
+export interface DNSStatus {
+  at: number;
+  down: number;
+  downRate: number;
+  engines: DNSEngine[];
+  entry: boolean;
+  lastQuery: number;
+  problem: string;
+  queries: number;
+  record: string;
+  resolvers: DNSResolver[];
+  searchTotal: number;
+  searched: number;
+  streams: number;
+  up: number;
+  upRate: number;
+}
+
+export interface DNSTunnel {
+  address: string;
+  down: number;
+  enable: boolean;
+  engine: string;
+  entry: boolean;
+  id: number;
+  inbounds: DNSInbound[];
+  masterDomain: string;
+  name: string;
+  nodeId: number;
+  outbound: string;
+  problem: string;
+  records: DNSRecord[];
+  settings: DNSSettings;
+  socksPass: string;
+  socksUser: string;
+  status?: DNSStatus | null;
+  up: number;
+  vayDomain: string;
 }
 
 export interface DalanPortChoices {
@@ -2210,6 +2330,7 @@ export interface ServerTunnel {
   address: string;
   backups: number[];
   direct?: DirectDownload | null;
+  dns?: DNSSettings | null;
   down: number;
   enable: boolean;
   engine: string;

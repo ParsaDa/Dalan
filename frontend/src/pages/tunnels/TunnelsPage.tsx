@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { message } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -45,6 +45,7 @@ import DalanHall from './DalanHall';
 import DalanShared from './DalanShared';
 import FlowView from './FlowView';
 import {
+  DNS_ENGINE,
   FORWARDER_ENGINES,
   isAdvanced,
   isBuiltIn,
@@ -190,7 +191,12 @@ export default function TunnelsPage() {
   const tab = tabs.includes(asked) ? asked : ALL_TAB;
   const picked = params.get('tunnel') ?? '';
   const top = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   const goTo = (nextTab: string, tunnel = '') => {
+    if (nextTab === DNS_ENGINE) {
+      void navigate(`/master-dns?tunnel=${tunnel}`);
+      return;
+    }
     setParams({
       ...(nextTab !== ALL_TAB && { tab: nextTab }),
       ...(tunnel && { tunnel }),

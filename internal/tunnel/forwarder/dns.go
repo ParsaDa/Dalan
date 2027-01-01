@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/dnstunnel"
@@ -96,7 +97,7 @@ func joinDNS(tunnels []model.ServerTunnel, rendered map[string]string) (string, 
 		}
 		if c.Entry {
 			own := t.DNSOrDefault()
-			c.Resolvers, c.OnlyOwn = own.Resolvers, own.OnlyOwn
+			c.Resolvers, c.OnlyOwn = slices.Concat(own.Resolvers, own.Scanned), own.OnlyOwn
 		}
 		out.Tunnels[t.FileName()] = c
 	}

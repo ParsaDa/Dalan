@@ -1,0 +1,255 @@
+/* The Master DNS page: the way through ordinary resolvers, and the lists beside it. */
+.dl .mdns-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.dl .mdns-way {
+  display: flex;
+  align-items: center;
+}
+.dl .mdns-leg {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.dl .mdns-leg:not(:first-child) {
+  flex: 1;
+}
+.dl .mdns-leg > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--inp);
+  font-weight: 650;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.dl .mdns-leg small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 500;
+}
+.dl .mdns-way.on .mdns-leg > .hot {
+  border-color: var(--acc);
+  color: var(--acc-text);
+}
+.dl .mdns-leg > i {
+  flex: 1;
+  min-width: 18px;
+  height: 6px;
+  margin-inline: 8px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(90deg, var(--track-hi) 0 8px, transparent 8px 16px);
+}
+.dl .mdns-way.on .mdns-leg > i {
+  background-image: repeating-linear-gradient(90deg, var(--acc) 0 8px, transparent 8px 16px);
+  background-size: 16px 6px;
+  animation: mdns-flow 0.9s linear infinite;
+}
+[dir='rtl'] .dl .mdns-way.on .mdns-leg > i,
+.dl[dir='rtl'] .mdns-way.on .mdns-leg > i {
+  animation-direction: reverse;
+}
+@keyframes mdns-flow {
+  to {
+    background-position: 16px 0;
+  }
+}
+.dl .mdns-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.dl .mdns-facts dt {
+  color: var(--mut);
+  font-size: 13px;
+}
+.dl .mdns-facts dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 750;
+}
+.dl .mdns-list,
+.dl .mdns-res,
+.dl .mdns-own {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dl .mdns-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.dl .mdns-list > li > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dl .mdns-list small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+}
+.dl .mdns-list .tg,
+.dl .mdns-list .pill {
+  flex: none;
+}
+.dl .mdns-list code,
+.dl .mdns-own li {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--inp);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dl .mdns-list > .mdns-socks {
+  flex-wrap: wrap;
+  border-top: 0;
+  padding-top: 0;
+}
+.dl .mdns-socks form {
+  flex-basis: 100%;
+}
+.dl .mdns-socks .inp {
+  width: 96px;
+}
+.dl .mdns-list > .step > span {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 650;
+}
+.dl .mdns-list > .step.done > span {
+  color: var(--ok-t);
+}
+.dl .mdns-list > .step.run > span {
+  color: var(--acc-text);
+}
+.dl .mdns-list > .step.fail > span,
+.dl .mdns-list > .step.fail small {
+  color: var(--bad-t);
+}
+.dl .mdns-record {
+  text-align: start;
+  white-space: pre-wrap;
+}
+.dl .mdns-link {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--acc);
+  border-radius: 14px;
+}
+.dl .mdns-link p {
+  margin: 0;
+}
+.dl .mdns-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--tx);
+}
+.dl .mdns-res {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto auto;
+  gap: 0 18px;
+}
+.dl .mdns-res > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.dl .mdns-res small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+}
+.dl .mdns-res > li > i {
+  height: 6px;
+  border-radius: 4px;
+  background: var(--line-soft);
+}
+.dl .mdns-res > li > i > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--acc);
+}
+.dl .mdns-res .pill {
+  justify-self: end;
+}
+.dl .mdns-scan {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed var(--ctl-b);
+  border-radius: 14px;
+}
+.dl .mdns-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dl .mdns-own li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 860px) {
+  .dl .mdns-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dl .mdns-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dl .mdns-way {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .dl .mdns-leg {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .dl .mdns-leg > i {
+    flex: none;
+    align-self: center;
+    width: 6px;
+    min-width: 0;
+    height: 22px;
+    margin: 4px 0;
+    background: repeating-linear-gradient(var(--track-hi) 0 6px, transparent 6px 11px);
+  }
+  .dl .mdns-way.on .mdns-leg > i {
+    background: repeating-linear-gradient(var(--acc) 0 6px, transparent 6px 11px);
+    animation: none;
+  }
+  .dl .mdns-res {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .dl .mdns-res > li > i,
+  .dl .mdns-res > li > .mut {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl .mdns-way.on .mdns-leg > i {
+    animation: none;
+  }
+}

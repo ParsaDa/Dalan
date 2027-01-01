@@ -122,6 +122,8 @@ type DNSSettings struct {
 	// Resolvers are the operator's own; OnlyOwn leaves the built-in list out.
 	Resolvers []string `json:"resolvers"`
 	OnlyOwn   bool     `json:"onlyOwn" example:"false"`
+	// Scanned are the best of the last list that was scanned, best first; the next scan replaces them.
+	Scanned []string `json:"scanned"`
 	// Socks opens a SOCKS door on SocksPort of this server's loopback.
 	Socks     bool `json:"socks" example:"true"`
 	SocksPort int  `json:"socksPort" example:"10853"`

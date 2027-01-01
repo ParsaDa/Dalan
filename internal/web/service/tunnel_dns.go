@@ -46,6 +46,8 @@ type DNSTunnel struct {
 	SocksUser string       `json:"socksUser" example:"dalan"`
 	SocksPass string       `json:"socksPass" example:"0f3a5c7e9b1d2f4a6c8e"`
 	Inbounds  []DNSInbound `json:"inbounds"`
+	// Records are what its domains need at their DNS provider.
+	Records []DNSRecord `json:"records"`
 	// Status is what the engine reports; Problem says why there is no report.
 	Status  *dnstunnel.DNSStatus `json:"status,omitempty"`
 	Problem string               `json:"problem" example:""`
@@ -105,11 +107,14 @@ func (s *TunnelService) DNSTunnels() ([]DNSTunnel, error) {
 func viewDNS(t model.ServerTunnel, all []model.ServerTunnel, inbounds []model.Inbound) DNSTunnel {
 	v := DNSTunnel{
 		Id: t.Id, Name: t.Name, Enable: t.Enable, Entry: t.Role == model.TunnelRolePortal, Address: t.Address, NodeId: t.NodeId,
-		Engine: t.Transport, Settings: t.DNSOrDefault(), Inbounds: []DNSInbound{}, Up: t.Up, Down: t.Down,
+		Engine: t.Transport, Settings: t.DNSOrDefault(), Inbounds: []DNSInbound{}, Records: []DNSRecord{}, Up: t.Up, Down: t.Down,
 	}
 	v.MasterDomain, _ = t.Options[forwarder.DNSMasterDomain].(string)
 	v.VayDomain, _ = t.Options[forwarder.DNSVayDomain].(string)
-	v.Settings.Resolvers = append([]string{}, v.Settings.Resolvers...)
+	v.Settings.Resolvers, v.Settings.Scanned = append([]string{}, v.Settings.Resolvers...), append([]string{}, v.Settings.Scanned...)
+	if records, err := dnsRecordsOf(t); err == nil {
+		v.Records = records
+	}
 	if t.Enable {
 		st, err := dnstunnel.ReadStatus(dnsStatusFile(t))
 		if err != nil {
@@ -184,18 +189,20 @@ func (s *TunnelService) checkDNSSettings(old *model.ServerTunnel, d *model.DNSSe
 	default:
 		return fmt.Errorf("when has to be %q or %q", model.DNSWhenAlways, model.DNSWhenDown)
 	}
-	own := []string{}
-	for _, r := range d.Resolvers {
-		addr, err := dnstunnel.CleanResolver(r)
-		if err != nil {
-			return err
+	for _, list := range []*[]string{&d.Resolvers, &d.Scanned} {
+		own := []string{}
+		for _, r := range *list {
+			addr, err := dnstunnel.CleanResolver(r)
+			if err != nil {
+				return err
+			}
+			if !slices.Contains(own, addr) {
+				own = append(own, addr)
+			}
 		}
-		if !slices.Contains(own, addr) {
-			own = append(own, addr)
-		}
+		*list = own
 	}
-	d.Resolvers = own
-	if d.OnlyOwn && len(own) == 0 {
+	if d.OnlyOwn && len(d.Resolvers)+len(d.Scanned) == 0 {
 		return errors.New("add a resolver of your own before you leave the built-in list out")
 	}
 	if !d.Socks {
