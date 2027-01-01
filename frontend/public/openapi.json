@@ -32882,7 +32882,7 @@
         "tags": [
           "Xray Settings"
         ],
-        "summary": "Return the Xray config template (JSON string), available inbound tags, client reverse tags, and the configured outbound test URL in one response.",
+        "summary": "Return the Xray config template (JSON string), available inbound tags, client reverse tags, and the configured outbound test URL in one response. reverseOutboundTags, present when there are any, lists the reverse tunnels this server can send traffic through.",
         "operationId": "post_panel_api_xray",
         "responses": {
           "200": {
@@ -32906,7 +32906,12 @@
                   "obj": {
                     "xraySetting": "{...raw xray config...}",
                     "inboundTags": "[\"in-443-tcp\"]",
-                    "clientReverseTags": "[]",
+                    "clientReverseTags": [
+                      "grday0"
+                    ],
+                    "reverseOutboundTags": [
+                      "grday0"
+                    ],
                     "outboundTestUrl": "https://www.google.com/generate_204"
                   }
                 }

@@ -3,12 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { ServerTunnel, TunnelOption } from '@/api/queries/useTunnels';
 import { lostPorts, moveBackup } from '@/pages/tunnels/backups';
 import { NAME_PATTERN, nameFor } from '@/pages/tunnels/names';
-import {
-  inboundsThrough,
-  otherServerConfig,
-  renameTag,
-  routeThrough,
-} from '@/pages/tunnels/reverseRouting';
+import { inboundsThrough, otherServerConfig, routeThrough } from '@/pages/tunnels/reverseRouting';
 import { sharedValues, withShared } from '@/pages/tunnels/sharedDoor';
 import type { XraySettingsValue } from '@/schemas/xray';
 
@@ -115,19 +110,6 @@ describe('inbounds that leave through a reverse tag', () => {
       { type: 'field', inboundTag: ['in-1'], outboundTag: 'r-de' },
       all,
     ]);
-  });
-
-  test('a new name reaches the rules and the balancers', () => {
-    const before = {
-      routing: {
-        rules: [some, block],
-        balancers: [{ tag: 'b', selector: ['r-de', 'direct'], fallbackTag: 'r-de' }],
-      },
-    } as XraySettingsValue;
-    expect(renameTag(before, 'r-de', 'r-tr').routing).toEqual({
-      rules: [{ ...some, outboundTag: 'r-tr' }, block],
-      balancers: [{ tag: 'b', selector: ['r-tr', 'direct'], fallbackTag: 'r-tr' }],
-    });
   });
 
   test('the other server gets the outbound of the link with the tag in its settings', () => {

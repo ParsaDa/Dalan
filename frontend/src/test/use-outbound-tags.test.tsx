@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
+import type { TFunction } from 'i18next';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useOutboundTagGroups, useOutboundTags } from '@/api/queries/useOutboundTags';
+import { useExitTags } from '@/api/queries/useOutboundTags';
+import { exitOptions } from '@/lib/xray/exit-tags';
 import { makeTestQueryClient } from '@/test/test-utils';
 import { HttpUtil, Msg } from '@/utils';
 
@@ -13,18 +15,15 @@ afterEach(() => {
 
 // The core lowercases a protocol id before it resolves the handler, so a
 // template that spells the block outbound "Blackhole" still drops traffic.
-function mockConfig() {
-  const payload = {
-    xraySetting: {
-      outbounds: [
-        { tag: 'direct', protocol: 'freedom' },
-        { tag: 'blocked', protocol: 'Blackhole' },
-        { tag: 'warp', protocol: 'wireguard' },
-      ],
-    },
-  };
-  vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', JSON.stringify(payload)));
-}
+const BLOCKING = {
+  xraySetting: {
+    outbounds: [
+      { tag: 'direct', protocol: 'freedom' },
+      { tag: 'blocked', protocol: 'Blackhole' },
+      { tag: 'warp', protocol: 'wireguard' },
+    ],
+  },
+};
 
 function wrapperFor() {
   const queryClient = makeTestQueryClient();
@@ -34,66 +33,57 @@ function wrapperFor() {
 }
 
 describe('outbound tag pickers', () => {
+  async function offered(payload: object, excludeBlackhole = false) {
+    vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', JSON.stringify(payload)));
+    const { result } = renderHook(() => useExitTags({ excludeBlackhole }), {
+      wrapper: wrapperFor(),
+    });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    return result.current.data;
+  }
+
   it('excludes a block outbound whose id is spelled differently', async () => {
-    mockConfig();
-
-    const { result } = renderHook(() => useOutboundTags({ excludeBlackhole: true }), {
-      wrapper: wrapperFor(),
-    });
-
-    await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(result.current.data).toEqual(['direct', 'warp']);
-  });
-
-  it('keeps the same tag in the grouped picker out of its outbound list', async () => {
-    mockConfig();
-
-    const { result } = renderHook(() => useOutboundTagGroups({ excludeBlackhole: true }), {
-      wrapper: wrapperFor(),
-    });
-
-    await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(result.current.data?.outbounds).toEqual(['direct', 'warp']);
+    expect((await offered(BLOCKING, true))?.outbounds).toEqual(['direct', 'warp']);
   });
 
   it('offers every tag when the caller does not exclude blocks', async () => {
-    mockConfig();
-
-    const { result } = renderHook(() => useOutboundTags(), { wrapper: wrapperFor() });
-
-    await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(result.current.data).toEqual(['direct', 'blocked', 'warp']);
+    expect((await offered(BLOCKING))?.outbounds).toEqual(['direct', 'blocked', 'warp']);
   });
 
-  it('offers a tunnel as an exit next to the panel outbounds', async () => {
+  it('puts reverse tags next to the tunnels and apart from the other ways out', async () => {
     const payload = {
-      xraySetting: { outbounds: [{ tag: 'direct', protocol: 'freedom' }] },
+      xraySetting: {
+        outbounds: [{ tag: 'direct', protocol: 'freedom' }],
+        routing: { balancers: [{ tag: 'lb', selector: ['direct'] }] },
+      },
+      subscriptionOutboundTags: ['sub-1'],
       tunnelOutbounds: [{ tag: 'tunnel-de1', name: 'de1', engine: 'backpack' }],
-    };
-    vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', JSON.stringify(payload)));
-
-    const flat = renderHook(() => useOutboundTags(), { wrapper: wrapperFor() });
-    const grouped = renderHook(() => useOutboundTagGroups(), { wrapper: wrapperFor() });
-
-    await waitFor(() => expect(flat.result.current.data).toBeDefined());
-    await waitFor(() => expect(grouped.result.current.data).toBeDefined());
-    expect(flat.result.current.data).toEqual(['direct', 'tunnel-de1']);
-    expect(grouped.result.current.data?.outbounds).toEqual(['direct', 'tunnel-de1']);
-  });
-
-  it('offers a Tor exit as an exit next to the panel outbounds', async () => {
-    const payload = {
-      xraySetting: { outbounds: [{ tag: 'direct', protocol: 'freedom' }] },
+      reverseOutboundTags: ['grday0'],
       torOutbounds: [{ tag: 'tor-de', country: 'de', enable: true }],
     };
-    vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true, '', JSON.stringify(payload)));
+    expect(await offered(payload)).toEqual({
+      tunnels: ['tunnel-de1', 'grday0'],
+      outbounds: ['direct', 'sub-1', 'tor-de'],
+      balancers: ['lb'],
+    });
+  });
+});
 
-    const flat = renderHook(() => useOutboundTags(), { wrapper: wrapperFor() });
-    const grouped = renderHook(() => useOutboundTagGroups(), { wrapper: wrapperFor() });
+describe('exit options', () => {
+  const t = ((key: string) => key) as unknown as TFunction;
 
-    await waitFor(() => expect(flat.result.current.data).toBeDefined());
-    await waitFor(() => expect(grouped.result.current.data).toBeDefined());
-    expect(flat.result.current.data).toEqual(['direct', 'tor-de']);
-    expect(grouped.result.current.data?.outbounds).toEqual(['direct', 'tor-de']);
+  it('has no headings while there are only plain outbounds', () => {
+    expect(exitOptions({ outbounds: ['direct'] }, t)).toEqual([
+      { label: 'direct', value: 'direct' },
+    ]);
+  });
+
+  it('keeps the heading of tunnels even when nothing else is there', () => {
+    expect(exitOptions({ tunnels: ['grday0'], outbounds: [] }, t)).toEqual([
+      {
+        label: 'pages.engineRoute.groupTunnel',
+        options: [{ label: 'grday0', value: 'grday0' }],
+      },
+    ]);
   });
 });

@@ -21,7 +21,7 @@ const (
 	masterB = "bbbbbbbb-0000-4000-8000-000000000002"
 )
 
-var directOutbound = json_util.RawMessage(`[{"protocol":"freedom","tag":"direct"}]`)
+var directOutbound = map[string]bool{"direct": true}
 
 // initRoutingDB opens the test database without the routing state an earlier test left:
 // on PostgreSQL every test of a package shares one schema, so nothing starts empty there.

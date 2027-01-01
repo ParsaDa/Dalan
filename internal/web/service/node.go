@@ -94,7 +94,7 @@ func (s *NodeService) FetchCertFingerprint(ctx context.Context, n *model.Node) (
 	}
 	probeURL := &url.URL{
 		Scheme: scheme,
-		Host:   net.JoinHostPort(addr, strconv.Itoa(n.Port)),
+		Host:   runtime.NodeHost(scheme, addr, n.Port),
 		Path:   normalizeBasePath(n.BasePath) + "panel/api/server/status",
 	}
 	req, err := http.NewRequestWithContext(
@@ -1463,7 +1463,7 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string,
 	}
 	probeURL := &url.URL{
 		Scheme: scheme,
-		Host:   net.JoinHostPort(addr, strconv.Itoa(n.Port)),
+		Host:   runtime.NodeHost(scheme, addr, n.Port),
 		Path:   normalizeBasePath(n.BasePath) + "panel/api/server/status",
 	}
 

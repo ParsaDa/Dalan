@@ -20,7 +20,8 @@ import type { RemoteInboundOption } from '@/api/queries/useNodeMutations';
 import type { Msg } from '@/utils';
 import { NodeFormSchema, type NodeFormValues, type ProbeResult } from '@/schemas/node';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
-import { useOutboundTagGroups } from '@/api/queries/useOutboundTags';
+import { useExitTags } from '@/api/queries/useOutboundTags';
+import { exitOptions } from '@/lib/xray/exit-tags';
 import { AccentPicker, CountrySelect } from './NodeIdentityFields';
 import Icon from '@/components/dl/Icon';
 import { Modal as DlModal } from '@/components/dl/overlays';
@@ -155,29 +156,10 @@ function NodeFormSession({
   const tlsVerifyMode = useWatch({ control: methods.control, name: 'tlsVerifyMode' }) ?? 'verify';
   const country = useWatch({ control: methods.control, name: 'country' }) ?? '';
   const inboundSyncMode = useWatch({ control: methods.control, name: 'inboundSyncMode' }) ?? 'all';
-  const { data: outboundGroups } = useOutboundTagGroups({ excludeBlackhole: true });
-
-  // Outbounds and balancers share one picker (like the panel-outbound selector);
-  // when balancers exist they get a labeled group so it's clear the selection
-  // routes through a balancer. Empty falls back to the placeholder ("Direct
-  // connection") rather than a synthetic option, so it can't read as a second
-  // "direct" next to a real freedom outbound.
-  const outboundOptions = useMemo<
-    (
-      | { label: string; value: string }
-      | { label: string; options: { label: string; value: string }[] }
-    )[]
-  >(() => {
-    const outOpts = (outboundGroups?.outbounds ?? []).map((tag) => ({ label: tag, value: tag }));
-    if (!outboundGroups?.balancers.length) return outOpts;
-    return [
-      { label: t('pages.xray.Outbounds'), options: outOpts },
-      {
-        label: t('pages.xray.Balancers'),
-        options: outboundGroups.balancers.map((tag) => ({ label: tag, value: tag })),
-      },
-    ];
-  }, [outboundGroups, t]);
+  const { data: exits } = useExitTags({ excludeBlackhole: true });
+  // Empty falls back to the placeholder ("Direct connection") rather than an option of its own, so it
+  // can't read as a second "direct" next to a real freedom outbound.
+  const outboundOptions = useMemo(() => exitOptions(exits, t), [exits, t]);
 
   const title = useMemo(
     () => (mode === 'edit' ? t('pages.nodes.editNode') : t('pages.nodes.addNode')),

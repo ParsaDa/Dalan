@@ -83,6 +83,8 @@ export const XrayConfigPayloadSchema = z
     // balancers / routing rules.
     subscriptionOutbounds: z.array(z.unknown()).optional(),
     subscriptionOutboundTags: z.array(z.string()).optional(),
+    // Tags of reverse tunnels this server can send traffic through; the core adds them by itself.
+    reverseOutboundTags: z.array(z.string()).optional(),
     tunnelOutbounds: z.array(TunnelOutboundSchema).optional(),
     torOutbounds: z.array(TorOutboundSchema).optional(),
     geodataSources: z.array(z.object({ url: z.string(), file: z.string() })).optional(),

@@ -6,12 +6,15 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/tunnelroute"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/link"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/netproxy"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service/outbound"
+	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 )
 
 // The ways an engine download can reach its release server.
@@ -49,16 +52,23 @@ var (
 		return (&outbound.OutboundService{}).OpenProxy(chosen, all)
 	}
 	engineRouteOutbounds = runningOutbounds
+	engineRouteConfig    = runningConfig
 )
+
+// runningConfig is the config of the running Xray, or nil while it is stopped.
+func runningConfig() *xray.Config {
+	if proc := XrayProcess(); proc != nil && proc.IsRunning() {
+		return proc.GetConfig()
+	}
+	return nil
+}
 
 // runningOutbounds lists the outbounds of the running Xray, which include the injected tunnels and Tor exits;
 // without a running core it falls back to the stored template.
 func runningOutbounds() []any {
 	var raw []byte
-	if proc := XrayProcess(); proc != nil && proc.IsRunning() {
-		if cfg := proc.GetConfig(); cfg != nil {
-			raw = cfg.OutboundConfigs
-		}
+	if cfg := runningConfig(); cfg != nil {
+		raw = cfg.OutboundConfigs
 	}
 	if len(raw) == 0 {
 		var template struct {
@@ -118,6 +128,11 @@ func (s *EngineRouteService) resolve(route EngineRoute) (proxyURL string, closeR
 			return s.openCore(chosen, all)
 		}
 	}
+	// Only the running core holds the other end of a reverse tunnel, so no temporary one could go through it.
+	if cfg := engineRouteConfig(); cfg != nil && slices.Contains(tunnelroute.ReverseTags(cfg), tag) {
+		proxyURL, err = tunnelroute.ReverseProxyURL(cfg, tag)
+		return proxyURL, func() {}, err
+	}
 	return "", nil, fmt.Errorf("the panel has no outbound named %q (is Xray running?)", tag)
 }
 
@@ -165,6 +180,13 @@ func (s *EngineRouteService) Choices() ([]EngineRouteChoice, error) {
 		}
 		seen[tag] = true
 		choices = append(choices, EngineRouteChoice{Via: RouteOutbound, Value: tag, Kind: outboundKind(tag)})
+	}
+	if cfg := engineRouteConfig(); cfg != nil {
+		for _, tag := range tunnelroute.ReverseTags(cfg) {
+			if !seen[tag] {
+				choices = append(choices, EngineRouteChoice{Via: RouteOutbound, Value: tag, Kind: "tunnel"})
+			}
+		}
 	}
 	return choices, nil
 }

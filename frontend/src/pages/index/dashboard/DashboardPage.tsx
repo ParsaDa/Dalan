@@ -496,9 +496,11 @@ function NodeView({ node, nodes }: { node: NodeRecord; nodes: NodeRecord[] }) {
               <dd>{node.country ? countryName(node.country, i18n.language) : '–'}</dd>
               <dt>{t('dashboard.nodes.link')}</dt>
               <dd>
-                {link
-                  ? `${engineLabel(link.engine)} · ${t(link.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse')}`
-                  : t('dashboard.nodes.panelLink')}
+                {node.outboundTag
+                  ? node.outboundTag
+                  : link
+                    ? `${engineLabel(link.engine)} · ${t(link.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse')}`
+                    : t('dashboard.nodes.panelLink')}
               </dd>
               <dt>{t('dashboard.nodes.inbounds')}</dt>
               <dd className="num">{node.inboundCount ?? 0}</dd>

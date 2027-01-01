@@ -997,7 +997,7 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 	if err != nil {
 		return nil, err
 	}
-	if xrayConfig.RouterConfig, err = mergeMasterRouting(xrayConfig.RouterConfig, xrayConfig.OutboundConfigs, masterRouting); err != nil {
+	if xrayConfig.RouterConfig, err = mergeMasterRouting(xrayConfig.RouterConfig, ruleTargets(xrayConfig), masterRouting); err != nil {
 		return nil, err
 	}
 
@@ -1125,7 +1125,7 @@ func injectPanelEgress(cfg *xray.Config, outboundTag string) {
 			return
 		}
 	}
-	if !routingTargetExists(routing, cfg.OutboundConfigs, outboundTag) {
+	if !routingTargetExists(routing, ruleTargets(cfg), outboundTag) {
 		logger.Warning("panel egress: target tag [", outboundTag, "] not found, skipping injection")
 		return
 	}
@@ -1172,23 +1172,28 @@ func injectPanelEgress(cfg *xray.Config, outboundTag string) {
 	})
 }
 
-func outboundTagExists(outbounds json_util.RawMessage, tag string) bool {
+// ruleTargets holds every tag a rule of cfg may send traffic to, including those of reverse tunnels, which
+// are written in the clients of an inbound and become outbounds once the other server connects.
+func ruleTargets(cfg *xray.Config) map[string]bool {
 	var parsed []struct {
 		Tag string `json:"tag"`
 	}
-	if tag == "" || json.Unmarshal(outbounds, &parsed) != nil {
-		return false
+	tags := map[string]bool{}
+	if json.Unmarshal(cfg.OutboundConfigs, &parsed) != nil {
+		return tags
 	}
 	for _, outbound := range parsed {
-		if outbound.Tag == tag {
-			return true
-		}
+		tags[outbound.Tag] = true
 	}
-	return false
+	for _, tag := range tunnelroute.ReverseTags(cfg) {
+		tags[tag] = true
+	}
+	delete(tags, "")
+	return tags
 }
 
-func routingTargetExists(routing map[string]any, outbounds json_util.RawMessage, tag string) bool {
-	return routingTagIsBalancer(routing, tag) || outboundTagExists(outbounds, tag)
+func routingTargetExists(routing map[string]any, outbounds map[string]bool, tag string) bool {
+	return routingTagIsBalancer(routing, tag) || outbounds[tag]
 }
 
 // NodeEgressInboundTag returns the loopback SOCKS inbound tag for a given node.
@@ -1220,12 +1225,13 @@ func injectNodeEgresses(cfg *xray.Config, nodes []*model.Node) {
 
 	rules, _ := routing["rules"].([]any)
 	newRules := make([]any, 0)
+	outbounds := ruleTargets(cfg)
 
 	for _, n := range nodes {
 		if !n.Enable || n.OutboundTag == "" {
 			continue
 		}
-		if !routingTargetExists(routing, cfg.OutboundConfigs, n.OutboundTag) {
+		if !routingTargetExists(routing, outbounds, n.OutboundTag) {
 			logger.Warning("node egress: target tag [", n.OutboundTag, "] not found, skipping node [", n.Id, "]")
 			continue
 		}
@@ -1339,7 +1345,7 @@ func injectMtprotoEgress(cfg *xray.Config, inbound *model.Inbound) {
 				return
 			}
 		}
-		if !routingTargetExists(routing, cfg.OutboundConfigs, parsed.OutboundTag) {
+		if !routingTargetExists(routing, ruleTargets(cfg), parsed.OutboundTag) {
 			logger.Warning("mtproto egress: target tag [", parsed.OutboundTag, "] not found, skipping injection")
 			return
 		}

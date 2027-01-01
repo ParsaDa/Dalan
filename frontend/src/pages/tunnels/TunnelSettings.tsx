@@ -13,6 +13,7 @@ import type {
 } from '@/api/queries/useTunnels';
 import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
 import BackupOrder from './BackupOrder';
+import ExitOutboundInput from './ExitOutboundInput';
 import DalanPorts from './DalanPorts';
 import MethodSelect from './MethodSelect';
 import SaveBar from './SaveBar';
@@ -293,7 +294,7 @@ export default function TunnelSettings({
             label={t('pages.tunnels.exitOutbound')}
             extra={t('pages.tunnels.exitOutboundHint')}
           >
-            <Input placeholder="direct" autoComplete="off" />
+            <ExitOutboundInput />
           </Form.Item>
         )}
         {dalan && (

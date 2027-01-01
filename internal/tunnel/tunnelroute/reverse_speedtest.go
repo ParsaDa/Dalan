@@ -1,6 +1,7 @@
 package tunnelroute
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"crypto/hmac"
@@ -9,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -106,6 +108,33 @@ func HasReverseBridge(cfg *xray.Config) bool {
 // ReverseSpeedtestDial opens connections that leave at the bridge of the reverse tunnel tag; cfg is the
 // config the core runs, since only that one knows the door.
 func ReverseSpeedtestDial(cfg *xray.Config, tag string) (func(ctx context.Context, network, addr string) (net.Conn, error), error) {
+	addr, account, err := reverseAccount(cfg, tag)
+	if err != nil {
+		return nil, err
+	}
+	return backpack.SocksDial(addr, account.User, account.Pass), nil
+}
+
+// ReverseProxyURL is the same door as a proxy address: what goes through it leaves at the bridge of tag.
+func ReverseProxyURL(cfg *xray.Config, tag string) (string, error) {
+	addr, account, err := reverseAccount(cfg, tag)
+	if err != nil {
+		return "", err
+	}
+	return (&url.URL{Scheme: "socks5", Host: addr, User: url.UserPassword(account.User, account.Pass)}).String(), nil
+}
+
+// ReverseTags are the outbounds the reverse tunnels of cfg add while their bridge is connected. A rule may
+// name one at any time: until it connects, the core closes the connection instead of sending it elsewhere.
+func ReverseTags(cfg *xray.Config) []string {
+	var tags []string
+	for _, a := range portalAccounts(cfg) {
+		tags = append(tags, a.User)
+	}
+	return tags
+}
+
+func reverseAccount(cfg *xray.Config, tag string) (string, socksAccount, error) {
 	for _, in := range cfg.InboundConfigs {
 		if in.Tag != reverseSpeedtestInbound {
 			continue
@@ -114,15 +143,15 @@ func ReverseSpeedtestDial(cfg *xray.Config, tag string) (func(ctx context.Contex
 			Accounts []socksAccount `json:"accounts"`
 		}
 		if err := json.Unmarshal(in.Settings, &settings); err != nil {
-			return nil, err
+			return "", socksAccount{}, err
 		}
 		for _, a := range settings.Accounts {
 			if a.User == tag {
-				return backpack.SocksDial(net.JoinHostPort("127.0.0.1", strconv.Itoa(in.Port)), a.User, a.Pass), nil
+				return net.JoinHostPort("127.0.0.1", strconv.Itoa(in.Port)), a, nil
 			}
 		}
 	}
-	return nil, fmt.Errorf("the running Xray has no reverse tunnel %q on this server; it may be disabled or not applied yet", tag)
+	return "", socksAccount{}, fmt.Errorf("the running Xray has no reverse tunnel %q on this server; it may be disabled or not applied yet", tag)
 }
 
 func reverseDoor(cfg *xray.Config, accounts []socksAccount) (xray.InboundConfig, error) {
@@ -156,7 +185,7 @@ func portalAccounts(cfg *xray.Config) []socksAccount {
 	var accounts []socksAccount
 	seen := map[string]bool{}
 	for _, in := range cfg.InboundConfigs {
-		if in.Protocol != "vless" {
+		if in.Protocol != "vless" || !bytes.Contains(in.Settings, []byte(`"reverse"`)) {
 			continue
 		}
 		var settings struct {

@@ -286,7 +286,9 @@ Tunnel pools were removed in 0.8.0. A balancer does the same job for any outboun
 
 A reverse tunnel you build yourself from a VLESS config is found by its *reverse tag* and listed with the other tunnels, in **Outbounds** and in the tab **Reverse tags**. The panel asks the running Xray whether the other server is connected.
 
-In its tab you can rename the tag (the routing rules and balancers that use it follow), pause it, choose the inbounds that leave through it and copy the config for the other server, which goes under Outbound there as JSON. **New reverse tag** makes a VLESS client with the tag on an inbound you choose. Everything else is changed in the config itself, and it is deleted there.
+In its tab you can rename the tag (everything on this server that uses it follows: rules, balancers, the connection of the panel and of nodes), pause it, choose the inbounds that leave through it and copy the config for the other server, which goes under Outbound there as JSON. **New reverse tag** makes a VLESS client with the tag on an inbound you choose. Everything else is changed in the config itself, and it is deleted there.
+
+A reverse tag is a way out like any tunnel. From 0.8.4 it stands in the group **Tunnels** in every list that asks for one: **Settings > General > Panel Traffic Outbound**, the connection outbound of a node, MTProto, engine and geodata downloads, the proxy of another outbound and the exit outbound of a tunnel. Only tags whose client is on an inbound of this server and is switched on are offered. While the other server is not connected, this traffic waits instead of going out directly.
 
 ## Certificates of a tunnel
 

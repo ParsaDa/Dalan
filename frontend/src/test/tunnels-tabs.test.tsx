@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -232,19 +232,18 @@ test('a backup is chosen with a warning about the port it does not carry', async
   );
 });
 
-test('a reverse tag is renamed in its client and in the routing rules', async () => {
+test('a reverse tag is renamed in its client, and the server takes care of what uses it', async () => {
   open('?tab=reverse');
   const settings = within(await screen.findByRole('region', { name: 'r-de settings' }));
   fireEvent.change(settings.getByLabelText('Reverse tag'), { target: { value: 'r-new' } });
   fireEvent.click(settings.getByRole('button', { name: 'Save' }));
 
-  await waitFor(() => expect(sent('/panel/api/xray/update')).toHaveLength(1));
-  expect(sent('/panel/api/clients/update/')).toEqual([['rev-de', { reverse: { tag: 'r-new' } }]]);
-  const [[, body]] = sent('/panel/api/xray/update');
-  expect(JSON.parse((body as { xraySetting: string }).xraySetting)).toEqual({
-    ...template,
-    routing: { rules: [{ type: 'field', domain: ['x.com'], outboundTag: 'r-new' }] },
-  });
+  await waitFor(() =>
+    expect(sent('/panel/api/clients/update/')).toEqual([['rev-de', { reverse: { tag: 'r-new' } }]]),
+  );
+  await act(async () => {});
+  // A second save from here would put back the config as it was before the server renamed the tag.
+  expect(sent('/panel/api/xray/update')).toEqual([]);
 });
 
 test('a new reverse tag is a VLESS client, and its config for the other server can be copied', async () => {
