@@ -235,7 +235,7 @@ export function NewDnsTunnel({
   const nodeId = picked ?? fresh?.id ?? ELSEWHERE;
   const node = usable.find((n) => n.id === nodeId);
   const [typedAddress, setAddress] = useState<string | null>(null);
-  const address = typedAddress ?? (looksLikeIp(node?.address) ? (node?.address ?? '') : '');
+  const address = typedAddress ?? [node?.publicAddress, node?.address].find(looksLikeIp) ?? '';
   const [typedName, setName] = useState<string | null>(null);
   const name = typedName ?? nameFor(`dns-${node?.name || 'tunnel'}`, taken);
   const [byHand, setByHand] = useState(false);

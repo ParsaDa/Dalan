@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"io"
 	"net"
 	"path/filepath"
@@ -256,7 +257,7 @@ func TestExitAnswersOnlyProbesMadeWithTheSecret(t *testing.T) {
 		t.Fatal(err)
 	}
 	forged := []dns.RR{&dns.TXT{Txt: []string{"v=spf1 -all"}}}
-	if err := checkProbe(testSecret, nonce, bigAnswer, forged); err != errNotOurs {
+	if err := checkProbe(testSecret, nonce, bigAnswer, forged); !errors.Is(err, errNotOurs) {
 		t.Fatalf("a forged answer gave %v", err)
 	}
 }

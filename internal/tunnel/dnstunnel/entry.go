@@ -29,7 +29,7 @@ type entry struct {
 }
 
 func startEntry(ctx context.Context, cfg Config, pace timing) (*entry, error) {
-	l, err := net.Listen("tcp", cfg.Relay)
+	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.Relay)
 	if err != nil {
 		return nil, err
 	}

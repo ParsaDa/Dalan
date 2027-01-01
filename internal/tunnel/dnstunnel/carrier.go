@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"masterdnsvpn-go/embed"
 	"net"
 	"os"
 	"path/filepath"
@@ -14,8 +15,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"masterdnsvpn-go/embed"
 
 	vayclient "github.com/net2share/vaydns/client"
 	"github.com/net2share/vaydns/noise"
@@ -312,7 +311,7 @@ func (c hiddenConn) Close() error                { return c.inner.Close() }
 func (c hiddenConn) CloseWrite() error { return nil }
 
 func freePort() (int, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	l, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return 0, err
 	}

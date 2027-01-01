@@ -216,7 +216,6 @@ func (p *pool) measure(ctx context.Context, addr string) {
 	}
 	p.mu.Unlock()
 	found := resolver{addr: addr, seen: time.Now()}
-	sent, lost := 0, 0
 	for _, t := range recordTypes {
 		if first != "" && t.name != first {
 			continue
@@ -231,9 +230,7 @@ func (p *pool) measure(ctx context.Context, addr string) {
 			bigErr = errNotOurs
 		}
 		both.Wait()
-		sent, lost = sent+1, lost+1
 		if smallErr == nil || bigErr == nil {
-			lost--
 			found.record, found.delay, found.size = t.name, max(small, big), smallAnswer
 			if smallErr == nil {
 				found.delay = small

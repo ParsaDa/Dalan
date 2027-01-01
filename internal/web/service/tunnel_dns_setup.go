@@ -116,8 +116,10 @@ func (s *TunnelService) StartDNSSetup(req DNSSetupRequest) error {
 	steps := []DNSSetupStep{{ID: dnsStepExit, State: stepWait}, {ID: dnsStepAnswer, State: stepWait}}
 	if req.ZoneId != "" {
 		steps = []DNSSetupStep{
-			{ID: dnsStepToken, State: stepWait}, {ID: dnsStepExit, State: stepWait},
-			{ID: dnsStepRecords, State: stepWait}, {ID: dnsStepAnswer, State: stepWait},
+			{ID: dnsStepToken, State: stepWait},
+			{ID: dnsStepExit, State: stepWait},
+			{ID: dnsStepRecords, State: stepWait},
+			{ID: dnsStepAnswer, State: stepWait},
 		}
 	}
 	ctx, stop := context.WithCancel(context.Background())

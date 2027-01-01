@@ -51,6 +51,9 @@ file locations when it can answer in one hop.
   listeners, per-peer IPv6 egress aliases.
 - `internal/tunnel/dalan/` — the Dalan Tunnel, the panel's own engine, run as `x-ui dalan <file>`: users' streams over
   HTTPS, UDP on rotating ports and ping; its panel side is `internal/tunnel/forwarder/dalan.go`.
+- `internal/tunnel/dnstunnel/` — Master DNS, run as `x-ui dnstunnel <file>`: MasterDNS and VayDNS side by side over measured
+  resolvers, and the scan of uploaded lists; its panel side is `internal/web/service/tunnel_dns*.go` and `cloudflare.go`.
+- `third_party/` — the two DNS engines as nested modules with small changes of ours; see its README.
 - `internal/gameping/` + `internal/gametest/` — echoes to a game's match servers, and the five-minute game test on top.
 - `internal/dnspick/` — the DNS chosen for a server: known resolvers, their speed from here, and their place in the Xray config.
 - `internal/files/` — the file manager of one server: what may be read, changed and shared, resumable uploads, zips, trash,

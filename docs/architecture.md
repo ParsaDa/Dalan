@@ -578,6 +578,16 @@ Xray restart.
 
 ---
 
+### 5.9 Master DNS
+
+- `internal/tunnel/dnstunnel/` runs as `x-ui dnstunnel <file>`, one process for all DNS tunnels of a server. The exit
+  shares one port 53 between its tunnels; the entry listens on the tunnel's relay port and spreads streams over the
+  engines that are up. `third_party/masterdns` and `third_party/vaydns` are the engines.
+- `pool.go` proves with signed probes that a resolver reaches the exit, and `scan.go` does the same for an uploaded list.
+- `service/tunnel_dns.go` keeps the entry's own settings (`ServerTunnel.DNS`), which change without asking the exit;
+  `tunnel_dns_setup.go` makes a tunnel with its records, `cloudflare.go` holds the token, `tunnel_dns_scan.go` the scan.
+- `tunnelroute/dns.go` puts its rules before all others; `dnsStandIns` moves inbounds to DNS while their usual tunnel is down.
+
 ## 6. Data model cheat-sheet
 
 GORM models in `internal/database/model/` (main file `model.go` + siblings); all registered

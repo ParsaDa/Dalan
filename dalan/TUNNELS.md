@@ -154,6 +154,32 @@ The CDN way looks like a WebSocket of an ordinary site, with the tunnel's own en
 
 The CDN sees that a lot of traffic goes to this domain and bills it, so the tunnel uses this way only while no direct HTTPS way works. Whether the terms of a CDN allow it is for you to check.
 
+## Master DNS
+
+For days when nothing but DNS leaves the country. The page **Master DNS** in the left menu carries users inside ordinary DNS
+queries, with two engines side by side: MasterDNS (fast while resolvers are open) and VayDNS (better on slow or limited ones,
+and it still passes where TXT records are blocked). Both are part of Dalan, so there is nothing to install. It is slow, about
+enough for messages and light pages, and carries no UDP: calls and games do not pass.
+
+1. You need a domain and a server abroad (Dalan 0.8.3 or newer) whose port 53, UDP and TCP, is free and open in its firewall.
+2. On the main panel open Master DNS, choose the server abroad and give its public IP.
+3. With the domain on Cloudflare, save an API token that has **DNS Write** and **Zone Read** for that one domain and press
+   **Set up in Cloudflare**. Dalan makes the records `n` (A), `m` and `v` (NS), marks them as its own and never changes one that
+   somebody else made. Without Cloudflare, make the tunnel first and then add the records it shows at your DNS provider.
+4. Switch on the inbounds that should leave there, always or only while their usual tunnel is down. The tunnel is also an
+   outbound (`tunnel-<name>`) for Routing and balancers, and can open a SOCKS door with a password on this server's loopback.
+   Xray takes such a change within half a minute.
+
+**Resolvers.** Dalan tests a built-in list of about 1,260 from the entry server and uses the best 32. Under **Scan a list** you
+can upload your own file (lines, CSV, JSON or networks such as `10.0.0.0/24`, up to 100,000 addresses, about 50 a second).
+Every address has to prove that it reaches your server abroad; the best 64 are then kept, in place of those of the last scan.
+**Use only my own** leaves the built-in list out.
+
+Make the tunnel before you need it: new records and the setup of the server abroad need a working connection. Everything on
+the page except the domain can be changed while the server abroad cannot be reached.
+
+The token is stored encrypted on the main panel only and can be forgotten at any time; the tunnel goes on without it.
+
 ## Direct download
 
 The switch **Direct download** on a tunnel's card makes one inbound on the server abroad. Users upload through the tunnel and download straight from that server, so the download uses none of the Iran server's traffic.

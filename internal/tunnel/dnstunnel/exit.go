@@ -8,14 +8,13 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"masterdnsvpn-go/embed"
 	"net"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
-
-	"masterdnsvpn-go/embed"
 
 	"github.com/net2share/vaydns/noise"
 	vayserver "github.com/net2share/vaydns/server"
@@ -95,7 +94,7 @@ func (d *door) listen(addr string) error {
 	_ = c.SetWriteBuffer(4 << 20)
 	d.udp = append(d.udp, c)
 	// Few resolvers need TCP, so a program that holds it alone does not keep the tunnel from working.
-	if l, err := net.Listen("tcp", c.LocalAddr().String()); err == nil {
+	if l, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", c.LocalAddr().String()); err == nil {
 		d.tcp = append(d.tcp, l)
 	}
 	return nil
@@ -451,7 +450,7 @@ func (e *exit) unwrap(c net.Conn) {
 		return
 	}
 	_ = c.SetDeadline(time.Time{})
-	up, err := net.DialTimeout("tcp", e.relay, dialRelay)
+	up, err := (&net.Dialer{Timeout: dialRelay}).DialContext(e.ctx, "tcp", e.relay)
 	if err != nil {
 		return
 	}
