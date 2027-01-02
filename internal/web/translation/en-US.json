@@ -4093,6 +4093,21 @@
         "closed": "closed"
       }
     },
+    "waytest": {
+      "open": "Test the ways",
+      "title": "Ways of {name}",
+      "hint": "Every way is tried again at both servers. Users stay connected, and the tunnel moves to the best way that passes.",
+      "again": "Test again",
+      "testing": "Testing…",
+      "works": "Works, {ms} ms",
+      "stops": "Connects, but data stops after {kb} KB",
+      "closed": "Does not connect",
+      "silent": "The other server sent no result",
+      "off": "Not set up",
+      "setUp": "Set up",
+      "down": "The tunnel has no way through now, so nothing can be tested. It keeps trying every way by itself.",
+      "oldPeer": "The other server needs Dalan 0.8.4 for this test."
+    },
     "ports": {
       "https": "HTTPS port",
       "httpsHint": "443 is the best choice, since ordinary sites use it. If it is taken, use 8443. The others are HTTPS ports of Cloudflare and look normal too.",

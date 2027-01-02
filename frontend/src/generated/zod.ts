@@ -1163,6 +1163,7 @@ export const DalanStatusSchema = z.object({
   sending: z.string(),
   smart: z.boolean(),
   switch: z.lazy(() => DalanSwitchSchema).nullable().optional(),
+  test: z.lazy(() => DalanTestSchema).nullable().optional(),
   ways: z.array(z.lazy(() => DalanWaySchema)),
 });
 export type DalanStatus = z.infer<typeof DalanStatusSchema>;
@@ -1175,6 +1176,14 @@ export const DalanSwitchSchema = z.object({
 });
 export type DalanSwitch = z.infer<typeof DalanSwitchSchema>;
 
+export const DalanTestSchema = z.object({
+  at: z.number().int(),
+  problem: z.string(),
+  running: z.boolean(),
+  ways: z.array(z.lazy(() => DalanWayTestSchema)),
+});
+export type DalanTest = z.infer<typeof DalanTestSchema>;
+
 export const DalanWaySchema = z.object({
   connections: z.number().int(),
   latencyMs: z.number().int(),
@@ -1182,6 +1191,15 @@ export const DalanWaySchema = z.object({
   way: z.string(),
 });
 export type DalanWay = z.infer<typeof DalanWaySchema>;
+
+export const DalanWayTestSchema = z.object({
+  error: z.string(),
+  kb: z.number().int(),
+  latencyMs: z.number().int(),
+  state: z.string(),
+  way: z.string(),
+});
+export type DalanWayTest = z.infer<typeof DalanWayTestSchema>;
 
 export const DetachCandidateSchema = z.object({
   comment: z.string(),

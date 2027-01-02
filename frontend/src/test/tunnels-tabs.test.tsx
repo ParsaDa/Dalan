@@ -272,3 +272,51 @@ test('a new reverse tag is a VLESS client, and its config for the other server c
     ]),
   );
 });
+
+test('the ways of a Dalan tunnel are tested on demand, and a way that is missing leads to the settings', async () => {
+  const way = (name: string, state: string, more = {}) => ({
+    way: name,
+    state,
+    latencyMs: 0,
+    kb: 0,
+    error: '',
+    ...more,
+  });
+  const test = { at: 1, running: true, problem: '', ways: [way('https', 'testing')] };
+  const done = {
+    ...test,
+    running: false,
+    ways: [
+      way('https', 'stops', { kb: 8 }),
+      way('back', 'works', { latencyMs: 92 }),
+      way('udp', 'closed', { error: 'no answer' }),
+      way('ping', 'silent'),
+    ],
+  };
+  const path = '/panel/api/tunnels/dalan/test/1';
+  const get = vi.mocked(HttpUtil.get).getMockImplementation()!;
+  vi.mocked(HttpUtil.get).mockImplementation(async (url, ...rest) =>
+    url === path ? new Msg(true, '', done) : get(url, ...rest),
+  );
+  const post = vi.mocked(HttpUtil.post).getMockImplementation()!;
+  vi.mocked(HttpUtil.post).mockImplementation(async (url, ...rest) =>
+    url === path ? new Msg(true, '', test) : post(url, ...rest),
+  );
+  open('?tab=dalan');
+  fireEvent.click(await screen.findByRole('button', { name: 'Test the ways' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(await dialog.findAllByText('Testing…')).toHaveLength(2);
+  expect(
+    await dialog.findByText('Connects, but data stops after 8 KB', {}, { timeout: 3000 }),
+  ).toBeTruthy();
+  expect(dialog.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'HTTPSConnects, but data stops after 8 KB',
+    'HTTPS (dialled from here)Works, 92 ms',
+    'Backup HTTPSNot set upSet up',
+    'CDNNot set upSet up',
+    'UDPDoes not connectno answer',
+    'PingThe other server sent no result',
+  ]);
+  fireEvent.click(dialog.getByRole('button', { name: 'Test again' }));
+  await waitFor(() => expect(sent(path)).toHaveLength(2));
+});

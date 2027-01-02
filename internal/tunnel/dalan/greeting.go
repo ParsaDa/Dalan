@@ -156,11 +156,11 @@ type dialler struct {
 	own     wires
 	links   linkSet
 	mu      sync.Mutex
-	waiting chan []byte
+	waiting map[chan []byte]struct{}
 }
 
 func newDialler(secret string, hop int, open func(taker) (wires, error)) (*dialler, error) {
-	d := &dialler{secret: secret, hop: hop}
+	d := &dialler{secret: secret, hop: hop, waiting: map[chan []byte]struct{}{}}
 	var err error
 	d.own, err = open(func(b []byte, from netip.AddrPort) bool {
 		if d.links.receive(b, from.Addr()) {
@@ -168,9 +168,9 @@ func newDialler(secret string, hop int, open func(taker) (wires, error)) (*diall
 		}
 		d.mu.Lock()
 		defer d.mu.Unlock()
-		if d.waiting != nil {
+		for answers := range d.waiting {
 			select {
-			case d.waiting <- bytes.Clone(b):
+			case answers <- bytes.Clone(b):
 			default:
 			}
 		}
@@ -187,9 +187,9 @@ func (d *dialler) greet(ctx context.Context, host string, first, count int, h he
 	peer := addrs[0].Unmap()
 	answers := make(chan []byte, 16)
 	d.mu.Lock()
-	d.waiting = answers
+	d.waiting[answers] = struct{}{}
 	d.mu.Unlock()
-	defer func() { d.mu.Lock(); d.waiting = nil; d.mu.Unlock() }()
+	defer func() { d.mu.Lock(); delete(d.waiting, answers); d.mu.Unlock() }()
 	ctx, cancel := context.WithTimeout(ctx, greetWait)
 	defer cancel()
 	again := time.NewTicker(greetAgain)

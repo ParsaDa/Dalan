@@ -1313,6 +1313,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "sending": "https",
     "smart": true,
     "switch": null,
+    "test": null,
     "ways": [
       {
         "connections": 8,
@@ -1328,11 +1329,32 @@ export const EXAMPLES: Record<string, unknown> = {
     "sending": true,
     "to": "udp"
   },
+  "DalanTest": {
+    "at": 1766966400,
+    "problem": "",
+    "running": false,
+    "ways": [
+      {
+        "error": "",
+        "kb": 300,
+        "latencyMs": 82,
+        "state": "works",
+        "way": "cdn"
+      }
+    ]
+  },
   "DalanWay": {
     "connections": 8,
     "latencyMs": 92,
     "state": "inUse",
     "way": "https"
+  },
+  "DalanWayTest": {
+    "error": "",
+    "kb": 300,
+    "latencyMs": 82,
+    "state": "works",
+    "way": "cdn"
   },
   "DetachCandidate": {
     "comment": "",

@@ -4093,6 +4093,21 @@
         "closed": "kapalı"
       }
     },
+    "waytest": {
+      "open": "Yolları test et",
+      "title": "{name} yolları",
+      "hint": "Tüm yollar iki sunucudan yeniden denenir. Kullanıcılar bağlı kalır ve tünel, testi geçen en iyi yola geçer.",
+      "again": "Yeniden test et",
+      "testing": "Test ediliyor…",
+      "works": "Çalışıyor, {ms} ms",
+      "stops": "Bağlanıyor, ama veri {kb} KB sonra duruyor",
+      "closed": "Bağlanmıyor",
+      "silent": "Diğer sunucu sonuç göndermedi",
+      "off": "Ayarlanmadı",
+      "setUp": "Ayarla",
+      "down": "Tünelin şu anda açık bir yolu yok, bu yüzden test edilecek bir şey yok. Tüm yolları kendisi denemeyi sürdürüyor.",
+      "oldPeer": "Bu test için diğer sunucuda Dalan 0.8.4 gerekir."
+    },
     "ports": {
       "https": "HTTPS portu",
       "httpsHint": "En iyi seçim 443'tür, çünkü sıradan siteler onu kullanır. Doluysa 8443'ü seçin. Diğerleri Cloudflare'in HTTPS portlarıdır ve onlar da normal görünür.",

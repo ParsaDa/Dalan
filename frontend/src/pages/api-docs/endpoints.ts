@@ -3169,6 +3169,22 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/tunnels/dalan/test/:id',
+        summary:
+          'Test every way of a running Dalan tunnel again, from either end: HTTPS, HTTPS opened by the other server, the backup port, the CDN, UDP and ping, as far as they are set up. Each server opens one more connection over each way that it dials, and about 300 KB go over it in both directions. Users stay on the way they have; a way that passes is trusted again at once, so the tunnel moves to it when it is the better one. The call returns when the test began; read its progress with GET on the same path. Both servers need Dalan 0.8.4.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        responseSchema: 'DalanTest',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dalan/test/:id',
+        summary:
+          'The last test of the ways of a Dalan tunnel, or null when there was none since the tunnel started. state of a way is testing, works, stops (it connects but data stops after kb), closed (it does not connect, error says why) or silent (the other server, which opens it, did not report). problem is down when the tunnel has no way through, so that nothing could be tested, and oldPeer when the other server is older than 0.8.4.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        responseSchema: 'DalanTest',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/tunnels/speedtest/start/:id',
         summary:
           'Start a speed test of an entry tunnel: ping, download, upload and the ping under load are measured through the tunnel to the exit server, which answers on a loopback port next to the relay port, so speedtest.net is not used. One test runs at a time on a panel; the others wait in line. Only an enabled entry tunnel with a relay can be tested; an exit end, a disabled tunnel and a management tunnel are refused.',

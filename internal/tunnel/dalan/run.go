@@ -57,6 +57,7 @@ type tunnel struct {
 	upAt atomic.Int64
 	// backups can change while the tunnel runs.
 	backups atomic.Pointer[[]string]
+	tests   tests
 }
 
 func newTunnel(name string, c Config, d *doors, peer func(string) *tunnel) *tunnel {
@@ -227,6 +228,7 @@ func (t *tunnel) taught(s *Session) *Session {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.smart, s.dials = t.cfg.Smart, t.cfg.Dial != ""
+	s.onTest = func(m testMessage) { t.testSaid(s, m) }
 	return s
 }
 
@@ -294,7 +296,7 @@ func (t *tunnel) join(h hello, rank int) func(net.Conn) {
 			t.came = host
 			t.mu.Unlock()
 		}
-		s.Attach(h.Path, rank, c)
+		s.join(h, rank, c)
 	}
 }
 
@@ -383,7 +385,7 @@ func (t *tunnel) listenHTTPS(addr, domain string, rank int) (leave func(), err e
 			if s == nil {
 				return nil
 			}
-			return func(c io.ReadWriteCloser) { s.Attach(h.Path, rankCDN, c) }
+			return func(c io.ReadWriteCloser) { s.join(h, rankCDN, c) }
 		}
 	}
 	return t.doors.enterHTTPS(addr, g)
@@ -432,7 +434,7 @@ func (t *tunnel) answer(rank int, key string, open func(context.Context, taker) 
 }
 
 func (t *tunnel) attachLink(s *Session, rank int, r *newRoute, links *linkSet) *path {
-	p := s.AttachLink(r.h.Path, rank, func(deliver func(byte, []byte), acked func([]*frame)) *link {
+	p := s.joinLink(r.h, rank, func(deliver func(byte, []byte), acked func([]*frame)) *link {
 		return newLink(r.keys, r.rtt, r.send, deliver, acked)
 	})
 	if rank == rankPing || rank == rankPingBack {
@@ -481,11 +483,7 @@ func (t *tunnel) pause(d time.Duration) {
 // dialAhead opens every way of the end that dials.
 func (c *connections) dialAhead(slots *sync.WaitGroup) {
 	t := c.t
-	fixed := func(addr string) func() (string, string) {
-		return func() (string, string) { return addr, t.cfg.Domain }
-	}
-	c.first = port{way: "HTTPS", rank: rankHTTPS, addr: fixed(t.cfg.Dial)}
-	c.backup = port{way: "HTTPS on the backup port", rank: rankBackup, addr: fixed(t.cfg.BackupDial)}
+	c.first, c.backup, c.cdn = t.port(rankHTTPS), t.port(rankBackup), t.port(rankCDN)
 	if t.cfg.uses(pathHTTPS) {
 		for i := range t.cfg.Connections { // one goes on trying a blocked port, for more would only draw attention
 			slots.Go(func() { c.keepWhile(i, &c.first, func() bool { return i == 0 || !c.distrusted(rankHTTPS) }) })
@@ -494,9 +492,6 @@ func (c *connections) dialAhead(slots *sync.WaitGroup) {
 			c.keepReady(slots, &c.backup, rankHTTPS+1)
 		}
 		if t.cfg.uses(pathCDN) {
-			c.cdn = port{way: "CDN", rank: rankCDN, addr: fixed(t.cfg.CDN), dial: func(addr, _ string, h hello) (io.ReadWriteCloser, error) {
-				return dialCDN(t.ctx, addr, t.cfg.Secret, h)
-			}}
 			c.keepReady(slots, &c.cdn, rankCDN)
 		}
 		if t.cfg.Smart {
@@ -507,10 +502,10 @@ func (c *connections) dialAhead(slots *sync.WaitGroup) {
 	}
 	if t.udp != nil {
 		first, count, _ := t.cfg.udpRange()
-		slots.Go(func() { c.keepLink("UDP", rankUDP, t.udp, c.first.addr, first, count) })
+		slots.Go(func() { c.keepLink("UDP", rankUDP, t.udp, first, count) })
 	}
 	if t.ping != nil {
-		slots.Go(func() { c.keepLink("Ping", rankPing, t.ping, c.first.addr, 1, 1) })
+		slots.Go(func() { c.keepLink("Ping", rankPing, t.ping, 1, 1) })
 	}
 }
 
@@ -518,12 +513,12 @@ func (c *connections) dialAhead(slots *sync.WaitGroup) {
 func (c *connections) dialBack(slots *sync.WaitGroup) {
 	t := c.t
 	c.next.Store(backPaths)
-	c.first = port{way: "HTTPS from this end", rank: rankBack, addr: t.backAddr}
+	c.first = t.port(rankBack)
 	if t.cfg.uses(pathBack) {
 		c.keepReady(slots, &c.first, rankHTTPS+1)
 	}
 	if t.ping != nil {
-		slots.Go(func() { c.keepLink("Ping from this end", rankPingBack, t.ping, t.backAddr, 1, 1) })
+		slots.Go(func() { c.keepLink("Ping from this end", rankPingBack, t.ping, 1, 1) })
 	}
 }
 
@@ -592,38 +587,69 @@ func (c *connections) sleep(d time.Duration) {
 // open dials until it has a path; nil means that the session is over.
 func (c *connections) open(to *port) *path {
 	return c.retry(to.way, &to.failed, func(h hello) (*path, error) {
-		addr, domain := to.addr()
-		if addr == "" {
-			return nil, errNoAddress
-		}
-		var conn io.ReadWriteCloser
-		var err error
-		if to.dial != nil {
-			conn, err = to.dial(addr, domain, h)
-		} else {
-			conn, err = dialHTTPS(c.t.ctx, addr, domain, c.t.cfg.Secret, h)
-		}
-		if err != nil {
-			return nil, err
-		}
-		return c.s.Attach(h.Path, to.rank, conn), nil
+		return c.t.joinPort(c.s, to, h)
 	})
 }
 
-func (c *connections) keepLink(way string, rank int, d *dialler, at func() (string, string), first, count int) {
+// port is the HTTPS port that a way leads to.
+func (t *tunnel) port(rank int) port {
+	fixed := func(addr string) func() (string, string) {
+		return func() (string, string) { return addr, t.cfg.Domain }
+	}
+	switch rank {
+	case rankBack:
+		return port{way: "HTTPS from this end", rank: rank, addr: t.backAddr}
+	case rankBackup:
+		return port{way: "HTTPS on the backup port", rank: rank, addr: fixed(t.cfg.BackupDial)}
+	case rankCDN:
+		return port{way: "CDN", rank: rank, addr: fixed(t.cfg.CDN), dial: func(addr, _ string, h hello) (io.ReadWriteCloser, error) {
+			return dialCDN(t.ctx, addr, t.cfg.Secret, h)
+		}}
+	}
+	return port{way: "HTTPS", rank: rankHTTPS, addr: fixed(t.cfg.Dial)}
+}
+
+// joinPort opens one connection to a port for a session.
+func (t *tunnel) joinPort(s *Session, to *port, h hello) (*path, error) {
+	addr, domain := to.addr()
+	if addr == "" {
+		return nil, errNoAddress
+	}
+	var conn io.ReadWriteCloser
+	var err error
+	if to.dial != nil {
+		conn, err = to.dial(addr, domain, h)
+	} else {
+		conn, err = dialHTTPS(t.ctx, addr, domain, t.cfg.Secret, h)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.join(h, to.rank, conn), nil
+}
+
+// joinPackets opens one link over UDP or ping for a session.
+func (t *tunnel) joinPackets(s *Session, rank int, d *dialler, first, count int, h hello) (*path, error) {
+	addr := t.cfg.Dial
+	if rank == rankPingBack {
+		addr, _ = t.backAddr()
+	}
+	if addr == "" {
+		return nil, errNoAddress
+	}
+	host, _, _ := net.SplitHostPort(addr)
+	r, err := d.greet(t.ctx, host, first, count, h)
+	if err != nil {
+		return nil, err
+	}
+	return t.attachLink(s, rank, r, &d.links), nil
+}
+
+func (c *connections) keepLink(way string, rank int, d *dialler, first, count int) {
 	var failed atomic.Pointer[string]
 	for {
 		p := c.retry(way, &failed, func(h hello) (*path, error) {
-			addr, _ := at()
-			if addr == "" {
-				return nil, errNoAddress
-			}
-			host, _, _ := net.SplitHostPort(addr)
-			r, err := d.greet(c.t.ctx, host, first, count, h)
-			if err != nil {
-				return nil, err
-			}
-			return c.t.attachLink(c.s, rank, r, &d.links), nil
+			return c.t.joinPackets(c.s, rank, d, first, count, h)
 		})
 		if p == nil {
 			return

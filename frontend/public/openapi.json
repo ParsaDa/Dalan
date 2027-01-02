@@ -4663,6 +4663,21 @@
               }
             ]
           },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DalanTest"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "Test is the last test of every way that somebody asked for, absent before the first one."
+          },
           "ways": {
             "items": {
               "$ref": "#/components/schemas/DalanWay"
@@ -4712,6 +4727,37 @@
         ],
         "type": "object"
       },
+      "DalanTest": {
+        "description": "DalanTest is a test of every way of a tunnel, made while users stay on the way they have.",
+        "properties": {
+          "at": {
+            "example": 1766966400,
+            "format": "int64",
+            "type": "integer"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "running": {
+            "example": false,
+            "type": "boolean"
+          },
+          "ways": {
+            "description": "Ways holds the ways that are set up; the others were not tested.",
+            "items": {
+              "$ref": "#/components/schemas/DalanWayTest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "at",
+          "problem",
+          "running",
+          "ways"
+        ],
+        "type": "object"
+      },
       "DalanWay": {
         "description": "DalanWay is one way through and how it is doing.",
         "properties": {
@@ -4735,6 +4781,41 @@
         },
         "required": [
           "connections",
+          "latencyMs",
+          "state",
+          "way"
+        ],
+        "type": "object"
+      },
+      "DalanWayTest": {
+        "description": "DalanWayTest is how one way did when it was tested.",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "kb": {
+            "description": "KB is how much passed in the weaker direction.",
+            "example": 300,
+            "format": "int64",
+            "type": "integer"
+          },
+          "latencyMs": {
+            "example": 82,
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "example": "works",
+            "type": "string"
+          },
+          "way": {
+            "example": "cdn",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "kb",
           "latencyMs",
           "state",
           "way"
@@ -24974,6 +25055,124 @@
                     "error": "the exit server answered, but no web address opened from it",
                     "down": true,
                     "downSince": 1763599970
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/dalan/test/{id}": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Test every way of a running Dalan tunnel again, from either end: HTTPS, HTTPS opened by the other server, the backup port, the CDN, UDP and ping, as far as they are set up. Each server opens one more connection over each way that it dials, and about 300 KB go over it in both directions. Users stay on the way they have; a way that passes is trusted again at once, so the tunnel moves to it when it is the better one. The call returns when the test began; read its progress with GET on the same path. Both servers need Dalan 0.8.4.",
+        "operationId": "post_panel_api_tunnels_dalan_test_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Tunnel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DalanTest"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "at": 1766966400,
+                    "problem": "",
+                    "running": false,
+                    "ways": [
+                      {
+                        "error": "",
+                        "kb": 300,
+                        "latencyMs": 82,
+                        "state": "works",
+                        "way": "cdn"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "The last test of the ways of a Dalan tunnel, or null when there was none since the tunnel started. state of a way is testing, works, stops (it connects but data stops after kb), closed (it does not connect, error says why) or silent (the other server, which opens it, did not report). problem is down when the tunnel has no way through, so that nothing could be tested, and oldPeer when the other server is older than 0.8.4.",
+        "operationId": "get_panel_api_tunnels_dalan_test_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Tunnel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DalanTest"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "at": 1766966400,
+                    "problem": "",
+                    "running": false,
+                    "ways": [
+                      {
+                        "error": "",
+                        "kb": 300,
+                        "latencyMs": 82,
+                        "state": "works",
+                        "way": "cdn"
+                      }
+                    ]
                   }
                 }
               }

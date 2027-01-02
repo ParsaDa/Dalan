@@ -3,6 +3,7 @@ package dalan
 import (
 	"bufio"
 	"encoding/binary"
+	"encoding/json"
 	"io"
 	"math/rand/v2"
 	"slices"
@@ -78,6 +79,9 @@ type path struct {
 	retired  bool
 	dead     bool
 	gone     chan struct{}
+	// probe marks a path that only tests its way: tests sent, those that arrived, and those of the other end.
+	probe                    bool
+	testsSent, proved, heard int
 }
 
 // Session is what both ends keep of one tunnel while its connections come and go.
@@ -86,6 +90,7 @@ type Session struct {
 	born       time.Time
 	onStream   func(*Stream)
 	onDatagram func(flow uint32, forward uint16, p []byte)
+	onTest     func(testMessage)
 
 	mu       sync.Mutex
 	wake     *sync.Cond
@@ -110,9 +115,11 @@ type Session struct {
 	peerLevel int
 	// pings numbers the pings sent; peerPings is the newest one that came.
 	pings, peerPings uint32
-	used             [2]used
-	switched         *DalanSwitch
-	trust            [ranks]trust
+	// peerTests is true when the other end can test its ways.
+	peerTests bool
+	used      [2]used
+	switched  *DalanSwitch
+	trust     [ranks]trust
 	// smart learns the limit of the line; dials is true at the end that opens the connections.
 	smart, dials bool
 	learner      learner
@@ -156,7 +163,12 @@ func (s *Session) Close() {
 
 // Attach gives the session one more connection to use. The path's gone channel closes when it is lost.
 func (s *Session) Attach(id uint32, rank int, conn io.ReadWriteCloser) *path {
-	p := newPath(id, rank)
+	return s.join(hello{Path: id}, rank, conn)
+}
+
+func (s *Session) join(h hello, rank int, conn io.ReadWriteCloser) *path {
+	p := newPath(h.Path, rank)
+	p.probe = h.Probe
 	p.conn = conn
 	if s.attach(p) {
 		go s.send(p)
@@ -167,7 +179,12 @@ func (s *Session) Attach(id uint32, rank int, conn io.ReadWriteCloser) *path {
 
 // AttachLink is Attach for a path of packets. Its records come through deliver, its arrivals through acked.
 func (s *Session) AttachLink(id uint32, rank int, build func(deliver func(byte, []byte), acked func([]*frame)) *link) *path {
-	p := newPath(id, rank)
+	return s.joinLink(hello{Path: id}, rank, build)
+}
+
+func (s *Session) joinLink(h hello, rank int, build func(deliver func(byte, []byte), acked func([]*frame)) *link) *path {
+	p := newPath(h.Path, rank)
+	p.probe = h.Probe
 	p.out = map[*frame]time.Time{}
 	p.link = build(func(kind byte, body []byte) { s.arrive(p, kind, body) }, func(done []*frame) { s.delivered(p, done) })
 	p.conn = linkCloser{p.link}
@@ -264,7 +281,7 @@ func (s *Session) resend(p *path) {
 
 // repeats tells records of the session from those that speak of one path or one moment only.
 func repeats(kind byte) bool {
-	return kind == recOpen || kind == recData || kind == recFin || kind == recReset || kind == recWindow || kind == recWorn
+	return kind == recOpen || kind == recData || kind == recFin || kind == recReset || kind == recWindow || kind == recWorn || kind == recTest
 }
 
 func (s *Session) send(p *path) {
@@ -314,12 +331,13 @@ func (s *Session) pingRecord(p *path, size int) []byte {
 	}
 	s.pings++
 	binary.BigEndian.PutUint32(b[recHead+6:], s.pings)
+	b[recHead+leastPing] = 1
 	return seal(b)
 }
 
 // troubled notes a connection that broke or fell silent, which a filter does after so many bytes.
 func (s *Session) troubled(p *path, now time.Time) {
-	if s.smart && s.dials && p.link == nil && !p.worn && !p.retired {
+	if s.smart && s.dials && p.link == nil && !p.probe && !p.worn && !p.retired {
 		s.learner.trouble(p.done, p.opened, now)
 	}
 }
@@ -367,7 +385,7 @@ func (s *Session) next(p *path, batch []byte, recs []outgoing) ([]byte, []outgoi
 	}
 	if s.ackNow {
 		for id, from := range s.acks { // a path that lost its speed speaks for itself only: others would wait on it
-			if (p.stalled || p.worn || p.left) && from != p {
+			if (p.stalled || p.worn || p.left || p.probe) && from != p {
 				continue
 			}
 			put(nil, streamRecord(recAck, id, from.received), false)
@@ -384,6 +402,7 @@ func (s *Session) next(p *path, batch []byte, recs []outgoing) ([]byte, []outgoi
 		put(nil, seal(record(recRetire, 0)), true)
 	}
 	for ; p.testDue > 0; p.testDue-- {
+		p.testsSent++
 		put(nil, s.pingRecord(p, testSize), true)
 	}
 	if p.stalled || p.retired || !s.carries(p) {
@@ -550,12 +569,16 @@ func (s *Session) arrive(p *path, kind byte, body []byte) bool {
 }
 
 func (s *Session) handle(p *path, kind byte, b []byte) (after func(), ok bool) {
-	need := map[byte]int{recPing: pingSize, recAck: 12, recOpen: 6, recData: 12, recFin: 12, recReset: 4, recWindow: 12, recDatagram: 14, recWorn: 12}[kind]
+	need := map[byte]int{recPing: leastPing, recAck: 12, recOpen: 6, recData: 12, recFin: 12, recReset: 4, recWindow: 12, recDatagram: 14, recWorn: 12}[kind]
 	if len(b) < need {
 		return nil, false
 	}
 	switch kind {
 	case recPing:
+		s.peerTests = s.peerTests || len(b) > leastPing && b[leastPing] == 1
+		if len(b) >= testSize {
+			p.heard++
+		}
 		// Pings take different paths, so one that comes late says what is no longer true.
 		if n := binary.BigEndian.Uint32(b[6:]); int32(n-s.peerPings) > 0 {
 			s.peerPings = n
@@ -570,6 +593,14 @@ func (s *Session) handle(p *path, kind byte, b []byte) (after func(), ok bool) {
 		if !s.dials {
 			p.freed = p.freed || b[5] == 1
 			p.full = p.full && !p.freed
+		}
+	case recTest:
+		var m testMessage
+		if json.Unmarshal(b, &m) != nil {
+			return nil, false
+		}
+		if s.onTest != nil {
+			return func() { s.onTest(m) }, true
 		}
 	case recRetire:
 		s.retire(p)
@@ -625,6 +656,9 @@ func (s *Session) confirm(p *path, count uint64) bool {
 		if e.asks {
 			p.waiting--
 			p.tested++
+			if e.size >= testSize {
+				p.proved++
+			}
 			p.measure(now.Sub(e.at))
 			if s.carries(p) {
 				s.hold.sample(now.Sub(e.at))
@@ -658,6 +692,9 @@ func (s *Session) delivered(p *path, done []*frame) {
 		if at, ok := p.out[f]; ok {
 			p.measure(now.Sub(at))
 			p.tested++
+			if len(f.buf) >= testSize {
+				p.proved++
+			}
 			delete(p.out, f)
 		}
 		s.settle(f)
@@ -754,7 +791,11 @@ func (s *Session) check(now time.Time, ping bool) bool {
 		if p.link == nil && p.passes() && (s.smart && p.speed.slowed(p.done, p.late(lateAfter, now), now) || s.behind(p, now)) {
 			s.wear(p, p.speed.good, now)
 		}
-		if p.trial && !p.stalled {
+		switch {
+		case p.stalled:
+		case p.probe:
+			p.testDue = min(testsPerTick, probeTests-p.testsSent)
+		case p.trial:
 			p.testDue = min(testsPerTick, s.trust[p.rank].need)
 		}
 		if p.waiting == 0 && !p.stalled {

@@ -4093,6 +4093,21 @@
         "closed": "đã đóng"
       }
     },
+    "waytest": {
+      "open": "Kiểm tra các đường",
+      "title": "Các đường của {name}",
+      "hint": "Mọi đường được thử lại từ cả hai máy chủ. Người dùng vẫn kết nối và đường hầm chuyển sang đường tốt nhất hoạt động được.",
+      "again": "Kiểm tra lại",
+      "testing": "Đang kiểm tra…",
+      "works": "Hoạt động, {ms} ms",
+      "stops": "Kết nối được, nhưng dữ liệu dừng sau {kb} KB",
+      "closed": "Không kết nối được",
+      "silent": "Máy chủ kia không gửi kết quả",
+      "off": "Chưa thiết lập",
+      "setUp": "Thiết lập",
+      "down": "Đường hầm hiện không có đường nào thông nên không có gì để kiểm tra. Nó vẫn tự thử mọi đường.",
+      "oldPeer": "Máy chủ kia cần Dalan 0.8.4 cho bài kiểm tra này."
+    },
     "ports": {
       "https": "Cổng HTTPS",
       "httpsHint": "443 là lựa chọn tốt nhất vì các trang web thông thường dùng nó. Nếu đã bị chiếm, hãy dùng 8443. Các cổng còn lại là cổng HTTPS của Cloudflare và cũng trông bình thường.",

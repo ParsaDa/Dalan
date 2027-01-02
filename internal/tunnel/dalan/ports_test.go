@@ -103,6 +103,19 @@ func TestGreeting(t *testing.T) {
 		t.Fatalf("a session nobody knows gave %v", err)
 	}
 
+	both := make(chan error, 8)
+	for i := range cap(both) { // a way is tested while the tunnel goes on trying it
+		go func() {
+			_, err := d.greet(ctx, "127.0.0.1", first, 16, hello{Session: [16]byte{4}, Path: uint32(20 + i), First: true})
+			both <- err
+		}()
+	}
+	for range cap(both) {
+		if err := <-both; err != nil {
+			t.Fatalf("one of several greetings at once failed: %v", err)
+		}
+	}
+
 	stranger, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
 		t.Fatal(err)

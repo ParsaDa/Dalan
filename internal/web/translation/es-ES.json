@@ -4093,6 +4093,21 @@
         "closed": "cerrado"
       }
     },
+    "waytest": {
+      "open": "Probar las vías",
+      "title": "Vías de {name}",
+      "hint": "Se vuelven a probar todas las vías desde ambos servidores. Los usuarios siguen conectados y el túnel pasa a la mejor vía que funcione.",
+      "again": "Probar de nuevo",
+      "testing": "Probando…",
+      "works": "Funciona, {ms} ms",
+      "stops": "Conecta, pero los datos se detienen tras {kb} KB",
+      "closed": "No conecta",
+      "silent": "El otro servidor no envió ningún resultado",
+      "off": "Sin configurar",
+      "setUp": "Configurar",
+      "down": "El túnel no tiene ninguna vía abierta ahora, así que no se puede probar nada. Sigue intentándolas todas por sí solo.",
+      "oldPeer": "El otro servidor necesita Dalan 0.8.4 para esta prueba."
+    },
     "ports": {
       "https": "Puerto HTTPS",
       "httpsHint": "443 es la mejor opción, porque lo usan los sitios normales. Si está ocupado, usa 8443. Los demás son puertos HTTPS de Cloudflare y también parecen normales.",

@@ -110,7 +110,7 @@ export default function DalanHall({ tunnels, chosen, statusOf, stateOf, onPick }
     .map((w) => wayLabel(w.way));
   return (
     <section className="hall" aria-label="Dalan Tunnel">
-      <div className="arches">
+      <div className="hall-arches">
         {tunnels.map((tunnel, i) => (
           <Arch
             key={tunnel.id}

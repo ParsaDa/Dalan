@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"strconv"
 	"strings"
@@ -131,5 +132,47 @@ func TestDalanStatusShowsItsWays(t *testing.T) {
 	got := says(dalan.DalanStatus{Sending: "udp", Receiving: "https"})
 	if !got.Connected || got.Dalan == nil || got.Dalan.Sending != "udp" || got.Dalan.Receiving != "https" {
 		t.Fatalf("with two ways: %+v", got)
+	}
+}
+
+func TestWaysAreTestedOnlyOnADalanTunnelThatRuns(t *testing.T) {
+	svc := newTunnelDB(t)
+	dir := fakeForwarder(t, model.TunnelEngineDalan, true)
+	portal, err := svc.CreatePortal(dalanSpec("ir1", 8443), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.StartDalanTest(portal.Id); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("a tunnel that does not report yet gave %v", err)
+	}
+	path := forwarder.DalanStatusFile(dir, "ir1")
+	want := dalan.DalanWayTest{Way: "cdn", State: dalan.TestWorks, LatencyMs: 82, KB: 300}
+	go func() { // the process of the tunnel
+		for range 50 {
+			st := dalan.DalanStatus{At: time.Now().Unix()}
+			if _, err := os.Stat(path + ".ask"); err == nil {
+				st.Test = &dalan.DalanTest{At: time.Now().Unix(), Ways: []dalan.DalanWayTest{want}}
+			}
+			b, _ := json.Marshal(st)
+			_ = os.WriteFile(path+".new", b, 0o600)
+			_ = os.Rename(path+".new", path)
+			if st.Test != nil {
+				return
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}()
+	time.Sleep(100 * time.Millisecond)
+	if got, err := svc.StartDalanTest(portal.Id); err != nil || len(got.Ways) != 1 || got.Ways[0] != want {
+		t.Fatalf("start: %+v, %v", got, err)
+	}
+	if got, err := svc.DalanTest(portal.Id); err != nil || len(got.Ways) != 1 || got.Ways[0] != want {
+		t.Fatalf("read: %+v, %v", got, err)
+	}
+	if err := svc.SetEnable(portal.Id, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.StartDalanTest(portal.Id); err == nil || !strings.Contains(err.Error(), "disabled") {
+		t.Fatalf("a disabled tunnel gave %v", err)
 	}
 }

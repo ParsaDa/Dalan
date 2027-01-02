@@ -20,7 +20,8 @@ var wireRanks = [ranks + 1]byte{rankHTTPS: 0, rankBack: 5, rankBackup: 4, rankCD
 const (
 	testSize     = 1200
 	testsPerTick = 8
-	pingSize     = 10 // rank, the limit in KB as uint32, 1 for a path that may pass it, number as uint32
+	leastPing    = 10            // rank, the limit in KB as uint32, 1 for a path that may pass it, number as uint32
+	pingSize     = leastPing + 1 // and 1 from an end that can test its ways, since 0.8.4
 	firstTests   = 64
 	moreTests    = 4
 	lastTests    = 4096
@@ -38,7 +39,7 @@ type trust struct {
 	failures []time.Time
 }
 
-func (p *path) passes() bool { return !p.stalled && !p.retired && !p.dead }
+func (p *path) passes() bool { return !p.probe && !p.stalled && !p.retired && !p.dead }
 
 // carries says whether a path takes users' data now.
 func (s *Session) carries(p *path) bool {
@@ -75,7 +76,7 @@ func (s *Session) relevel() {
 // failed counts the trusted paths a rank lost lately. A filter that cuts each connection after some packets
 // lets fresh ones pass for a moment, so there is always a good one.
 func (s *Session) failed(p *path) {
-	if p.trial || !s.otherWay(p.rank) {
+	if p.trial || p.probe || !s.otherWay(p.rank) {
 		return
 	}
 	t, now := &s.trust[p.rank], time.Now()

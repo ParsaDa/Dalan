@@ -144,6 +144,10 @@ Dalan's own engine; it is part of the panel, so nothing has to be installed. One
 - **If a tunnel goes down**, its users can move to others: put them in order in its settings. It has to be down for 10 seconds, and its users come back 30 seconds after it recovers. A backup carries a forwarded port only when it leads to the same place itself.
 - **Several nodes at once**: choose them in **Add nodes**. Each gets its own tunnel, named after the node.
 
+### Test the ways
+
+The tunnel tries every way by itself all the time and goes back to a better one after it has proven itself, which takes up to a minute. **Test the ways** asks for it now, from either server. Each way gets one more connection, and about 300 KB go over it in both directions, since a filter often lets the first few KB pass. A way that passes carries the users at once if it is the best one; one whose data stops is left for another. **Not set up** means the tunnel has no such way: a CDN address, a backup port and dialling from both servers are settings of the tunnel. When the tunnel has no way through at all nothing can be tested, because the other server cannot be asked. Both servers need Dalan 0.8.4.
+
 ### Through a CDN
 
 The CDN way looks like a WebSocket of an ordinary site, with the tunnel's own encryption inside, because the CDN opens the outer one. For ArvanCloud:

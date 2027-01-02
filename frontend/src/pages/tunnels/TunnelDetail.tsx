@@ -58,6 +58,11 @@ export default function TunnelDetail(p: RowProps) {
               {t('tunnels.test')}
             </Btn>
           )}
+          {run('ways') && (
+            <Btn icon="routing" onClick={run('ways')}>
+              {t('tunnels.waytest.open')}
+            </Btn>
+          )}
           {own && (
             <Btn icon="bolt" onClick={run('speed')}>
               {t('tunnels.speedtest.open')}

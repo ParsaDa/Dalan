@@ -273,7 +273,7 @@ func run(root, outDir string) error {
 		},
 		{
 			Path:        resolveRel(root, "internal/tunnel/dalan"),
-			StructAllow: setOf("DalanStatus", "DalanWay", "DalanSwitch"),
+			StructAllow: setOf("DalanStatus", "DalanWay", "DalanSwitch", "DalanTest", "DalanWayTest"),
 			AliasAllow:  setOf(),
 		},
 		{

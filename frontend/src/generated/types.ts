@@ -1064,6 +1064,7 @@ export interface DalanStatus {
   sending: string;
   smart: boolean;
   switch?: DalanSwitch | null;
+  test?: DalanTest | null;
   ways: DalanWay[];
 }
 
@@ -1074,8 +1075,23 @@ export interface DalanSwitch {
   to: string;
 }
 
+export interface DalanTest {
+  at: number;
+  problem: string;
+  running: boolean;
+  ways: DalanWayTest[];
+}
+
 export interface DalanWay {
   connections: number;
+  latencyMs: number;
+  state: string;
+  way: string;
+}
+
+export interface DalanWayTest {
+  error: string;
+  kb: number;
   latencyMs: number;
   state: string;
   way: string;

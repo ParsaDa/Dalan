@@ -4637,6 +4637,21 @@ export const SCHEMAS: Record<string, unknown> = {
           }
         ]
       },
+      "test": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DalanTest"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ],
+        "description": "Test is the last test of every way that somebody asked for, absent before the first one."
+      },
       "ways": {
         "items": {
           "$ref": "#/components/schemas/DalanWay"
@@ -4686,6 +4701,37 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DalanTest": {
+    "description": "DalanTest is a test of every way of a tunnel, made while users stay on the way they have.",
+    "properties": {
+      "at": {
+        "example": 1766966400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "problem": {
+        "type": "string"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "ways": {
+        "description": "Ways holds the ways that are set up; the others were not tested.",
+        "items": {
+          "$ref": "#/components/schemas/DalanWayTest"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "at",
+      "problem",
+      "running",
+      "ways"
+    ],
+    "type": "object"
+  },
   "DalanWay": {
     "description": "DalanWay is one way through and how it is doing.",
     "properties": {
@@ -4709,6 +4755,41 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "connections",
+      "latencyMs",
+      "state",
+      "way"
+    ],
+    "type": "object"
+  },
+  "DalanWayTest": {
+    "description": "DalanWayTest is how one way did when it was tested.",
+    "properties": {
+      "error": {
+        "type": "string"
+      },
+      "kb": {
+        "description": "KB is how much passed in the weaker direction.",
+        "example": 300,
+        "format": "int64",
+        "type": "integer"
+      },
+      "latencyMs": {
+        "example": 82,
+        "format": "int64",
+        "type": "integer"
+      },
+      "state": {
+        "example": "works",
+        "type": "string"
+      },
+      "way": {
+        "example": "cdn",
+        "type": "string"
+      }
+    },
+    "required": [
+      "error",
+      "kb",
       "latencyMs",
       "state",
       "way"

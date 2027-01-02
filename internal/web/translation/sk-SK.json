@@ -4093,6 +4093,21 @@
         "closed": "zatvorené"
       }
     },
+    "waytest": {
+      "open": "Otestovať cesty",
+      "title": "Cesty {name}",
+      "hint": "Všetky cesty sa znova vyskúšajú z oboch serverov. Používatelia ostanú pripojení a tunel prejde na najlepšiu funkčnú cestu.",
+      "again": "Otestovať znova",
+      "testing": "Testuje sa…",
+      "works": "Funguje, {ms} ms",
+      "stops": "Pripojí sa, ale dáta sa zastavia po {kb} KB",
+      "closed": "Nepripojí sa",
+      "silent": "Druhý server neposlal výsledok",
+      "off": "Nenastavené",
+      "setUp": "Nastaviť",
+      "down": "Tunel teraz nemá žiadnu otvorenú cestu, preto nie je čo testovať. Sám ďalej skúša všetky cesty.",
+      "oldPeer": "Druhý server potrebuje na tento test Dalan 0.8.4."
+    },
     "ports": {
       "https": "Port HTTPS",
       "httpsHint": "Najlepšia voľba je 443, lebo ho používajú bežné stránky. Ak je obsadený, použite 8443. Ostatné sú HTTPS porty Cloudflare a tiež vyzerajú bežne.",

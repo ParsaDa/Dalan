@@ -54,6 +54,8 @@ type DalanStatus struct {
 	OwnCertificate bool `json:"ownCertificate" example:"false"`
 	// Problem is why the tunnel cannot start here, such as a port another program holds; it is tried again.
 	Problem string `json:"problem" example:""`
+	// Test is the last test of every way that somebody asked for, absent before the first one.
+	Test *DalanTest `json:"test,omitempty"`
 }
 
 var wayNames = [ranks]string{pathHTTPS, pathBack, pathBackup, pathCDN, pathUDP, pathPing, pathPingBack}
@@ -96,7 +98,7 @@ func (s *Session) Ways(uses func(string) bool) DalanStatus {
 		w := DalanWay{Way: name, State: WayClosed}
 		passing, proven := false, false
 		for _, p := range s.paths {
-			if p.rank != rank || p.retired {
+			if p.rank != rank || p.retired || p.probe {
 				continue
 			}
 			w.Connections++
@@ -124,16 +126,29 @@ func (s *Session) Ways(uses func(string) bool) DalanStatus {
 }
 
 func (t *tunnel) report(ctx context.Context) {
-	tick := time.NewTicker(statusEvery)
+	tick := time.NewTicker(askedEvery)
 	defer tick.Stop()
 	defer os.Remove(t.cfg.Status)
-	for {
+	_ = os.Remove(askFile(t.cfg.Status))
+	for n := 0; ; n++ {
+		asked := os.Remove(askFile(t.cfg.Status)) == nil
+		if asked {
+			t.startTest()
+		}
+		if test := t.tests.now(); !asked && n%int(statusEvery/askedEvery) != 0 && (test == nil || !test.Running) {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+			}
+			continue
+		}
 		s := t.session(0)
 		if s == nil { // not connected yet, or no longer
 			s = &Session{level: ranks, peerLevel: ranks, smart: t.cfg.Smart}
 		}
 		st := s.Ways(t.cfg.uses)
-		st.At, st.OwnCertificate = time.Now().Unix(), t.cfg.OwnCertificate
+		st.At, st.OwnCertificate, st.Test = time.Now().Unix(), t.cfg.OwnCertificate, t.tests.now()
 		writeStatus(t.cfg.Status, st)
 		select {
 		case <-ctx.Done():

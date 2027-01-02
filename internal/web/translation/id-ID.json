@@ -4093,6 +4093,21 @@
         "closed": "tertutup"
       }
     },
+    "waytest": {
+      "open": "Uji jalur",
+      "title": "Jalur {name}",
+      "hint": "Semua jalur dicoba lagi dari kedua server. Pengguna tetap terhubung, dan tunnel pindah ke jalur terbaik yang lolos.",
+      "again": "Uji lagi",
+      "testing": "Menguji…",
+      "works": "Berfungsi, {ms} ms",
+      "stops": "Terhubung, tetapi data berhenti setelah {kb} KB",
+      "closed": "Tidak terhubung",
+      "silent": "Server lain tidak mengirim hasil",
+      "off": "Belum diatur",
+      "setUp": "Atur",
+      "down": "Tunnel tidak punya jalur terbuka sekarang, jadi tidak ada yang bisa diuji. Tunnel terus mencoba semua jalur sendiri.",
+      "oldPeer": "Server lain memerlukan Dalan 0.8.4 untuk uji ini."
+    },
     "ports": {
       "https": "Port HTTPS",
       "httpsHint": "443 pilihan terbaik karena dipakai situs biasa. Bila terpakai, gunakan 8443. Sisanya port HTTPS Cloudflare dan juga terlihat wajar.",
