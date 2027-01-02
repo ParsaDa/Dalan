@@ -169,6 +169,7 @@ var nodeAdminScopeAllow = map[string]map[string]struct{}{
 	"/tunnels/engine/releases": {http.MethodPost: {}},
 	"/sites/check/run":         {http.MethodPost: {}},
 	"/sites/game/run":          {http.MethodPost: {}},
+	"/sites/cdn/run":           {http.MethodPost: {}},
 	"/dns/state":               {http.MethodGet: {}},
 	"/dns/test":                {http.MethodPost: {}},
 	"/dns/choose":              {http.MethodPost: {}},

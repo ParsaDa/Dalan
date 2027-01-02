@@ -92,6 +92,10 @@ func onlyLocal(old, next model.ServerTunnel) bool {
 		return false
 	}
 	next.Backups, next.RouteInbounds = old.Backups, old.RouteInbounds
+	if old.Engine == model.TunnelEngineDalan && forwarder.Dials(old) { // the end that listens never asks a CDN
+		next.Options, old.Options = withoutCDNAddresses(next.Options), withoutCDNAddresses(old.Options)
+		before = fmt.Sprint(old)
+	}
 	if old.Engine == model.TunnelEngineDNS {
 		next.DNS, next.Transport = old.DNS, old.Transport
 	}
@@ -259,6 +263,7 @@ func (s *TunnelService) updateDialingEnd(existing *model.ServerTunnel, fresh mod
 	if fresh.ExitOutbound == "" {
 		fresh.ExitOutbound = existing.ExitOutbound
 	}
+	keepFoundAddresses(existing, &fresh)
 	fresh.Id, fresh.Enable = existing.Id, existing.Enable
 	if err := database.GetDB().Save(&fresh).Error; err != nil {
 		return nil, err

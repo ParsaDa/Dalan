@@ -28,6 +28,7 @@ import (
 	"github.com/robfig/cron/v3"
 	"gorm.io/gorm"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/cdnscan"
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -830,6 +831,7 @@ var remoteMethodsOutsideContract = map[string]string{
 	"ListEngineReleases":          "needs admin or node-admin, covered by TestMasterNodeTunnelContract",
 	"CheckSites":                  "needs admin or node-admin, covered by TestMasterNodeSitesContract",
 	"PingGame":                    "needs admin or node-admin, covered by TestMasterNodeSitesContract",
+	"CheckCDN":                    "needs admin or node-admin, covered by TestMasterNodeSitesContract",
 	"FetchDNS":                    "needs admin or node-admin, covered by TestMasterNodeDNSContract",
 	"TestDNS":                     "needs admin or node-admin, covered by TestMasterNodeDNSContract",
 	"ChooseDNS":                   "needs admin or node-admin, covered by TestMasterNodeDNSContract",
@@ -948,6 +950,10 @@ func TestMasterNodeSitesContract(t *testing.T) {
 	site := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer site.Close()
 	address := strings.TrimPrefix(site.URL, "http://")
+	edgeSite := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer edgeSite.Close()
+	_, cdnscan.SitePort, _ = net.SplitHostPort(edgeSite.Listener.Addr().String())
+	t.Cleanup(func() { cdnscan.SitePort = "443" })
 	start := func(t *testing.T, scope string) (*nodeUnderContract, *runtime.Remote) {
 		t.Helper()
 		t.Setenv("XUI_DB_FOLDER", t.TempDir())
@@ -969,6 +975,14 @@ func TestMasterNodeSitesContract(t *testing.T) {
 			if _, err := master.PingGame(ctx, runtime.GamePingRequest{Addrs: []netip.Addr{netip.MustParseAddr("10.0.0.1")}, Count: 2, GapMs: 100}); err == nil || !strings.Contains(err.Error(), "not a public address") {
 				t.Fatalf("PingGame of a private address = %v, want it refused", err)
 			}
+			edge := netip.MustParseAddr("127.0.0.1")
+			checks, err := master.CheckCDN(ctx, runtime.CDNCheckRequest{Addrs: []netip.Addr{edge, netip.MustParseAddr("127.0.0.9")}, Domain: "example.com"})
+			if err != nil || len(checks) != 2 || checks[0].State != cdnscan.Answers || checks[1].State != cdnscan.Silent || checks[1].Address != "127.0.0.9" {
+				t.Fatalf("CheckCDN = %+v (%v), want a server with the site of another and a silent one", checks, err)
+			}
+			if _, err := master.CheckCDN(ctx, runtime.CDNCheckRequest{Addrs: []netip.Addr{netip.MustParseAddr("10.0.0.1")}}); err == nil || !strings.Contains(err.Error(), "not a public address") {
+				t.Fatalf("CheckCDN of a private address = %v, want it refused", err)
+			}
 			if refused := node.takeRefused(); len(refused) != 0 {
 				t.Fatalf("node refused master requests: %v", refused)
 			}
@@ -976,6 +990,9 @@ func TestMasterNodeSitesContract(t *testing.T) {
 	}
 	t.Run(model.ApiScopeNodeSync, func(t *testing.T) {
 		_, master := start(t, model.ApiScopeNodeSync)
+		if _, err := master.CheckCDN(ctx, runtime.CDNCheckRequest{Addrs: []netip.Addr{netip.MustParseAddr("127.0.0.1")}}); err == nil {
+			t.Error("a node-sync token made the node scan a CDN")
+		}
 		if _, err := master.CheckSites(ctx, runtime.SiteCheckRequest{Custom: []string{address}}); err == nil {
 			t.Error("a node-sync token made the node ask a service")
 		}

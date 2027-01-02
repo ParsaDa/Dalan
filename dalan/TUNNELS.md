@@ -176,7 +176,19 @@ The CDN way looks like a WebSocket of an ordinary site, with the tunnel's own en
 
 A CDN has many servers, and while the internet is cut some of them may not reach yours. The tunnel tries all addresses the domain leads to, one after the other, and stays with one that works. **cdnAddresses** adds IP addresses of the CDN to try first.
 
+**Services → CDN scanner** finds such addresses. Open it on the panel of the server that connects the tunnel (the one abroad for a reverse tunnel; a main panel can also scan from its nodes), pick the CDN the domain is on and the tunnel, and start. An address counts only when it leads to the other end of the tunnel, and the best have to carry 64 KB each way too. **Use the best** then writes up to eight of them, from different ranges, to that server. They stay there when the other server changes its settings, unless it names addresses itself. All of ArvanCloud's addresses are tried; of Cloudflare's 1.5 million one out of every 256, and more where that one works. On Cloudflare every address leads to the same place, so another one helps only when the first is blocked.
+
 The CDN sees that a lot of traffic goes to this domain and bills it, so the tunnel uses this way only while no direct HTTPS way works. Whether the terms of a CDN allow it is for you to check.
+
+### What a filter of January 2027 was seen to do
+
+An outside report ([filternet](https://github.com/v7lthronyx1/filternet), one Iranian data centre, not checked by us) found that connections over IPv4 open and freeze after about 1.2 KB, most UDP is lost, and IPv6 and ping pass. What that means here:
+
+- A connection that opens proves nothing. **Test the ways** and the CDN scanner send real data.
+- When both servers have IPv6, give the tunnel the IPv6 address of the server that listens, or a domain with an AAAA record. HTTPS then goes over IPv6; UDP, raw TCP and ping use IPv4 only.
+- Ping is a way of the tunnel. When it is slow or draws attention, lower **pingMbit**.
+- On Cloudflare the same report saw the filter judge the domain, not the address: then no scan helps, and another domain or ArvanCloud may.
+- With `net.ipv4.tcp_mtu_probing = 1`, which some tuning scripts set, Linux shrinks the packets of a frozen connection to 48 bytes. `sysctl net.ipv4.tcp_mtu_probing` shows it; 0 turns it off. Dalan does not set it.
 
 ### When a tunnel does not connect
 

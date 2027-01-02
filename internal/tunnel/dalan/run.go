@@ -416,6 +416,9 @@ func (t *tunnel) listenHTTPS(addr, domain string, rank int) (leave func(), err e
 	}
 	if rank == rankHTTPS && t.cfg.uses(pathCDN) {
 		g.joinCDN = func(h hello) func(io.ReadWriteCloser) {
+			if h.Load {
+				return answerLoad
+			}
 			s := t.sessionOf(h)
 			if s == nil {
 				return nil

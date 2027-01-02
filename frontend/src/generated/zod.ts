@@ -6,6 +6,9 @@ export type BlockerCode = z.infer<typeof BlockerCodeSchema>;
 export const CategorySchema = z.string();
 export type Category = z.infer<typeof CategorySchema>;
 
+export const CheckerSchema = z.unknown();
+export type Checker = z.infer<typeof CheckerSchema>;
+
 export const CountsSchema = z.lazy(() => InboundSummaryCountsSchema);
 export type Counts = z.infer<typeof CountsSchema>;
 
@@ -693,6 +696,75 @@ export const BulkSetEnableResultSchema = z.object({
   skipped: z.array(z.lazy(() => BulkSetEnableReportSchema)).optional(),
 });
 export type BulkSetEnableResult = z.infer<typeof BulkSetEnableResultSchema>;
+
+export const CDNAddressSchema = z.object({
+  address: z.string(),
+  asked: z.number().int(),
+  latencyMs: z.number().int(),
+  passed: z.number().int(),
+});
+export type CDNAddress = z.infer<typeof CDNAddressSchema>;
+
+export const CDNCheckSchema = z.object({
+  address: z.string(),
+  error: z.string(),
+  latencyMs: z.number().int(),
+  loaded: z.boolean(),
+  state: z.string(),
+});
+export type CDNCheck = z.infer<typeof CDNCheckSchema>;
+
+export const CDNProviderSchema = z.object({
+  addresses: z.number().int(),
+  id: z.string(),
+  list: z.string(),
+  name: z.string(),
+});
+export type CDNProvider = z.infer<typeof CDNProviderSchema>;
+
+export const CDNRangeSchema = z.object({
+  asked: z.number().int(),
+  range: z.string(),
+  works: z.number().int(),
+});
+export type CDNRange = z.infer<typeof CDNRangeSchema>;
+
+export const CDNScanStateSchema = z.object({
+  addresses: z.number().int(),
+  answers: z.number().int(),
+  best: z.array(z.lazy(() => CDNAddressSchema)),
+  builtIn: z.boolean(),
+  domain: z.string(),
+  done: z.number().int(),
+  error: z.string(),
+  example: z.string(),
+  finishedAt: z.number().int(),
+  light: z.boolean(),
+  provider: z.string(),
+  providers: z.array(z.lazy(() => CDNProviderSchema)),
+  ranges: z.array(z.lazy(() => CDNRangeSchema)),
+  running: z.boolean(),
+  silent: z.number().int(),
+  step: z.string(),
+  stopped: z.boolean(),
+  target: z.string(),
+  targets: z.array(z.lazy(() => CDNTargetSchema)),
+  total: z.number().int(),
+  works: z.number().int(),
+});
+export type CDNScanState = z.infer<typeof CDNScanStateSchema>;
+
+export const CDNTargetSchema = z.object({
+  domain: z.string(),
+  elsewhere: z.boolean(),
+  inUse: z.array(z.string()),
+  key: z.string(),
+  kind: z.string(),
+  name: z.string(),
+  node: z.string(),
+  tunnelId: z.number().int(),
+});
+export type CDNTarget = z.infer<typeof CDNTargetSchema>;
 
 export const CertificateInfoSchema = z.object({
   certFile: z.string(),

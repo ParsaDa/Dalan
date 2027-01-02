@@ -3177,7 +3177,8 @@
     "services": {
       "toasts": {
         "check": "Service test",
-        "game": "Game test"
+        "game": "Game test",
+        "cdn": "CDN scanner"
       }
     }
   },
@@ -4757,7 +4758,8 @@
     "matchPingNote": "These are servers that real matches ran on. A ping through a tunnel is the way to its exit server plus the ping from there to the match server. The game can use another address next time; you can add it under My addresses.",
     "tab": {
       "opening": "Opening test",
-      "game": "Game test"
+      "game": "Game test",
+      "cdn": "CDN scanner"
     },
     "game": {
       "sub": "How a match feels over each path: ping, lost packets and jumps.",
@@ -4788,6 +4790,47 @@
         "playable": "Playable",
         "bad": "Not for matches"
       }
+    },
+    "cdn": {
+      "sub": "Find the servers of a CDN that still get through, and bring a broken tunnel back over them.",
+      "title": "CDN scanner",
+      "hint": "Tries all {n} addresses {name} publishes.",
+      "which": "CDN",
+      "target": "Scan for",
+      "toTunnel": "Tunnel {name}",
+      "fromServer": "Any use, from {name}",
+      "noTunnel": "To revive a tunnel, give a Dalan Tunnel its CDN domain in its settings first. It then shows here.",
+      "runsOn": "The scan runs on {name}, which connects this tunnel to {domain}. An address counts only when it leads to the other end of the tunnel. Pick the CDN that domain is on.",
+      "elsewhere": "The other server connects this tunnel, so its own addresses matter. Open the panel of that server and scan there.",
+      "domain": "Your domain on this CDN",
+      "domainHint": "With a domain, an address counts only when it leads to your site. Without one, every address that answers counts.",
+      "own": "Scan other ranges",
+      "ownHint": "One range or address per line. They are scanned in place of the published list.",
+      "start": "Start scan",
+      "search": "Trying the ranges: {done} of {total}",
+      "deepen": "Looking closer at the ranges that work: {done} of {total}",
+      "confirm": "Trying the best ones again, now with data: {done} of {total}",
+      "reading": "Reading the list of ranges",
+      "works": "work",
+      "answers": "answer, but lead nowhere",
+      "silent": "silent",
+      "addresses": "Addresses that work",
+      "ranges": "Ranges that work",
+      "tries": "{n} of {total} tries",
+      "worksOf": "{n} of {total}",
+      "use": "Use the best {n} for {name}",
+      "used": "Tunnel {name} now tries these addresses first.",
+      "inUse": "Tunnel {name} tries these {n} addresses first: {list}",
+      "forget": "Stop using them",
+      "none": "No address works from this server now",
+      "noneBody": "Try again later, or try the other CDN.",
+      "said": "One that answers says: {reason}",
+      "stopped": "The scan was stopped before its end.",
+      "builtIn": "The published list could not be opened from here, so the copy inside Dalan was used.",
+      "emptyBody": "Pick what to scan for and start. It takes a few minutes, longer for Cloudflare.",
+      "note": "An address that works now can stop working later; then scan again. Cloudflare's terms do not allow proxy traffic, so a domain there can be closed.",
+      "hintMany": "{name} publishes {n} addresses. One out of every 256 is tried, and more where that one works.",
+      "light": "These addresses connected, but were not tested with data. That needs Dalan 0.8.4 at both ends of the tunnel, or your domain when you scan without a tunnel."
     }
   },
   "dns": {

@@ -10,6 +10,7 @@ import (
 const (
 	siteCheckToast = "pages.services.toasts.check"
 	gameTestToast  = "pages.services.toasts.game"
+	cdnScanToast   = "pages.services.toasts.cdn"
 )
 
 // SitesController tests which services open from each server and tunnel.
@@ -28,6 +29,11 @@ func NewSitesController(g *gin.RouterGroup) *SitesController {
 	g.POST("/game/start", a.startGame)
 	g.POST("/game/stop", a.stopGame)
 	g.POST("/game/run", a.runGame)
+	g.GET("/cdn", a.cdnState)
+	g.POST("/cdn/start", a.startCDN)
+	g.POST("/cdn/stop", a.stopCDN)
+	g.POST("/cdn/use", a.useCDN)
+	g.POST("/cdn/run", a.runCDN)
 	return a
 }
 
@@ -115,4 +121,53 @@ func (a *SitesController) runGame(c *gin.Context) {
 	}
 	answer, err := a.checks.PingGameHere(c.Request.Context(), req)
 	jsonObj(c, answer, err)
+}
+
+func (a *SitesController) cdnState(c *gin.Context) {
+	state, err := a.checks.CDNScan()
+	jsonObj(c, state, err)
+}
+
+func (a *SitesController) startCDN(c *gin.Context) {
+	var req service.CDNScanRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, cdnScanToast), err)
+		return
+	}
+	if err := a.checks.StartCDNScan(req); err != nil {
+		jsonMsg(c, I18nWeb(c, cdnScanToast), err)
+		return
+	}
+	a.cdnState(c)
+}
+
+func (a *SitesController) stopCDN(c *gin.Context) {
+	a.checks.StopCDNScan()
+	a.cdnState(c)
+}
+
+func (a *SitesController) useCDN(c *gin.Context) {
+	var req struct {
+		TunnelId  int      `json:"tunnelId"`
+		Addresses []string `json:"addresses"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, cdnScanToast), err)
+		return
+	}
+	if err := a.checks.UseCDNAddresses(req.TunnelId, req.Addresses); err != nil {
+		jsonMsg(c, I18nWeb(c, cdnScanToast), err)
+		return
+	}
+	a.cdnState(c)
+}
+
+func (a *SitesController) runCDN(c *gin.Context) {
+	var req runtime.CDNCheckRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, cdnScanToast), err)
+		return
+	}
+	results, err := a.checks.CheckCDNHere(c.Request.Context(), req)
+	jsonObj(c, results, err)
 }

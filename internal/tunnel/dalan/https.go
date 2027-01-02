@@ -41,6 +41,7 @@ type hello struct {
 	Path    uint32
 	First   bool
 	Probe   bool
+	Load    bool // asks for no session, only to have data sent there and back; known since 0.8.4
 }
 
 func (h hello) bytes() []byte {
@@ -50,6 +51,8 @@ func (h hello) bytes() []byte {
 		return append(b, 1)
 	case h.Probe:
 		return append(b, 2)
+	case h.Load:
+		return append(b, 3)
 	}
 	return append(b, 0)
 }
@@ -57,7 +60,7 @@ func (h hello) bytes() []byte {
 const helloSize = 16 + 4 + 1
 
 func readHelloBytes(b []byte) hello {
-	return hello{Session: [16]byte(b), Path: binary.BigEndian.Uint32(b[16:]), First: b[20] == 1, Probe: b[20] == 2}
+	return hello{Session: [16]byte(b), Path: binary.BigEndian.Uint32(b[16:]), First: b[20] == 1, Probe: b[20] == 2, Load: b[20] == 3}
 }
 
 // proof binds a message to the shared secret and to this one TLS connection, so nobody can use it on another.

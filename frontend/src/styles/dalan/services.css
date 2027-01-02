@@ -172,3 +172,51 @@
 .dl .gt-place {
   white-space: nowrap;
 }
+
+/* The CDN scanner: how many answered, and the addresses beside their ranges. */
+.dl .cdn-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.dl .cdn-counts b {
+  display: block;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.dl .cdn-counts > :first-child b {
+  color: var(--ok-t);
+}
+.dl .cdn-found {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.dl .cdn-list {
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.dl .cdn-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 14px;
+}
+.dl .cdn-list .mono {
+  min-width: 15ch;
+}
+.dl .cdn-share {
+  flex: 1;
+  max-width: 120px;
+}
+.dl .cdn-note {
+  align-items: flex-start;
+  font-size: 14px;
+}

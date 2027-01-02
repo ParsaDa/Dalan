@@ -3956,6 +3956,44 @@ export const sections: readonly Section[] = [
         body: '{\n  "addrs": ["162.62.62.152"],\n  "count": 200,\n  "gapMs": 100\n}',
         responseSchema: 'GamePingAnswer',
       },
+      {
+        method: 'GET',
+        path: '/panel/api/sites/cdn',
+        summary:
+          'The scan of a CDN that runs, or the last one since the panel started, with the CDNs and targets a new one can use. best are the addresses that work, the ones that failed least first and then the quickest, and ranges the blocks of 256 addresses with the most of them. For a tunnel an address works when it leads to the other end of the tunnel. elsewhere marks a tunnel that has to be scanned in the panel of the other server, which connects it. inUse are the addresses a tunnel tries first now.',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/start',
+        summary:
+          'Look for the servers of a CDN that work. provider is arvan or cloudflare. target is a key from targets: a tunnel, direct for this server, or a node. domain is used without a tunnel only; empty counts every address that answers. ranges replaces the published list of the CDN. Lists of up to 4096 addresses are tried whole, longer ones by one address out of 256 and more where that one works. The best are tried twice more with 64 KB of data, because a filter can freeze a connection after its first KB; light says that the other end was too old for that, or that there was no domain to send it to. One scan runs at a time. Returns the state; poll GET /panel/api/sites/cdn.',
+        body: '{\n  "provider": "arvan",\n  "target": "tunnel:3",\n  "domain": "",\n  "ranges": []\n}',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/stop',
+        summary: 'Stop the running scan of a CDN and keep what it found so far.',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/use',
+        summary:
+          'Have a Dalan Tunnel try up to 16 servers of its CDN before those its domain names. An empty list goes back to the domain alone. When a node connects the tunnel, it gets the change first. The tunnel connects anew.',
+        body: '{\n  "tunnelId": 3,\n  "addresses": ["185.143.233.7", "94.101.182.3"]\n}',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/run',
+        summary:
+          'Node side of the scan: try up to 16 public IPv4 addresses, for the Dalan Tunnel of that name on this server, for the site of a domain, or only for an answer. Needs an admin or node-admin token.',
+        body: '{\n  "addrs": ["185.143.233.7"],\n  "tunnel": "netherlands",\n  "domain": "",\n  "load": true\n}',
+        responseSchema: 'CDNCheck',
+        responseSchemaArray: true,
+      },
     ],
   },
 

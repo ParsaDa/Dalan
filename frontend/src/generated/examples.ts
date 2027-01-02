@@ -691,6 +691,98 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ]
   },
+  "CDNAddress": {
+    "address": "185.143.233.7",
+    "asked": 3,
+    "latencyMs": 240,
+    "passed": 3
+  },
+  "CDNCheck": {
+    "address": "185.143.233.7",
+    "error": "",
+    "latencyMs": 240,
+    "loaded": true,
+    "state": "works"
+  },
+  "CDNProvider": {
+    "addresses": 2300,
+    "id": "arvan",
+    "list": "https://www.arvancloud.ir/en/ips.txt",
+    "name": "ArvanCloud"
+  },
+  "CDNRange": {
+    "asked": 256,
+    "range": "185.143.233.0/24",
+    "works": 41
+  },
+  "CDNScanState": {
+    "addresses": 2300,
+    "answers": 500,
+    "best": [
+      {
+        "address": "185.143.233.7",
+        "asked": 3,
+        "latencyMs": 240,
+        "passed": 3
+      }
+    ],
+    "builtIn": false,
+    "domain": "cdn.example.com",
+    "done": 640,
+    "error": "",
+    "example": "",
+    "finishedAt": 1763600300,
+    "light": false,
+    "provider": "arvan",
+    "providers": [
+      {
+        "addresses": 2300,
+        "id": "arvan",
+        "list": "https://www.arvancloud.ir/en/ips.txt",
+        "name": "ArvanCloud"
+      }
+    ],
+    "ranges": [
+      {
+        "asked": 256,
+        "range": "185.143.233.0/24",
+        "works": 41
+      }
+    ],
+    "running": false,
+    "silent": 99,
+    "step": "search",
+    "stopped": false,
+    "target": "tunnel:3",
+    "targets": [
+      {
+        "domain": "cdn.example.com",
+        "elsewhere": false,
+        "inUse": [
+          ""
+        ],
+        "key": "tunnel:3",
+        "kind": "tunnel",
+        "name": "netherlands",
+        "node": "",
+        "tunnelId": 3
+      }
+    ],
+    "total": 2300,
+    "works": 41
+  },
+  "CDNTarget": {
+    "domain": "cdn.example.com",
+    "elsewhere": false,
+    "inUse": [
+      ""
+    ],
+    "key": "tunnel:3",
+    "kind": "tunnel",
+    "name": "netherlands",
+    "node": "",
+    "tunnelId": 3
+  },
   "CertificateInfo": {
     "certFile": "/etc/x-ui/certs/example.com-k3x9/fullchain.pem",
     "domains": [
