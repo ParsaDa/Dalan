@@ -4106,7 +4106,8 @@
       "off": "Nenastavené",
       "setUp": "Nastaviť",
       "down": "Tunel teraz nemá žiadnu otvorenú cestu, preto nie je čo testovať. Sám ďalej skúša všetky cesty.",
-      "oldPeer": "Druhý server potrebuje na tento test Dalan 0.8.4."
+      "oldPeer": "Druhý server potrebuje na tento test Dalan 0.8.4.",
+      "turnedOff": "Vypnuté"
     },
     "ports": {
       "https": "Port HTTPS",
@@ -4260,7 +4261,14 @@
     "tools": "Nástroje",
     "undo": "Vrátiť",
     "unsaved": "Neuložené zmeny",
-    "viewFlow": "Tok"
+    "viewFlow": "Tok",
+    "off": {
+      "title": "Cesty, ktoré môže tento tunel použiť",
+      "hint": "Vypnutá cesta sa nikdy nepoužije ani neskúša, ani pri teste ciest, ani keď neprejde žiadna iná. Vypnite cestu, ktorá by mohla upozorniť na server. Oba servery potrebujú Dalan 0.8.4.",
+      "incoming": "Druhý server sa pripája k tomuto",
+      "outgoing": "Tento server sa pripája k druhému",
+      "none": "Všetky cesty sú vypnuté. Zapnite aspoň jednu."
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",

@@ -132,7 +132,7 @@ func TestDalanStatusShowsItsWays(t *testing.T) {
 	}
 	closed := []dalan.DalanWay{{Way: "https", State: dalan.WayClosed, Error: "connection refused"}, {Way: "ping", State: dalan.WayClosed}}
 	got := says(dalan.DalanStatus{Ways: closed})
-	if got.Connected || !strings.Contains(got.Error, "Nothing came over ping. HTTPS: connection refused. This tunnel has no CDN domain") {
+	if got.Connected || !strings.Contains(got.Error, "Nothing came over ping. HTTPS: connection refused. This tunnel uses no CDN") {
 		t.Fatalf("with no way open: %+v", got)
 	}
 	listenSocksOn(t, portal.RelayPort)

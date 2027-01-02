@@ -9,6 +9,7 @@ import { Btn } from '@/components/dl/primitives';
 import type { DalanWayTest } from '@/generated/zod';
 
 import { wayLabel } from './DalanWays';
+import { isTurnedOff } from './waySwitches';
 
 const WAYS = ['https', 'back', 'backup', 'cdn', 'udp', 'raw', 'ping'];
 const TONES: Record<string, string> = { works: 'ok', stops: 'warn', closed: 'bad', silent: 'warn' };
@@ -43,6 +44,8 @@ export default function WaysTestModal({
   const { test, error, running, start } = useWaysTest(row.id);
   useEffect(() => start(), [start]);
 
+  const off = (way: string) =>
+    isTurnedOff(way, row.options) ? t('tunnels.waytest.turnedOff') : t('tunnels.waytest.off');
   const found = test?.ways ?? [];
   const extra = found.filter((w) => !WAYS.includes(w.way)).map((w) => w.way);
   const problem =
@@ -83,7 +86,7 @@ export default function WaysTestModal({
                   <i aria-hidden="true" />
                   <b>{wayLabel(name)}</b>
                   <span>
-                    {way ? said(t, num, way) : t('tunnels.waytest.off')}
+                    {way ? said(t, num, way) : off(name)}
                     {way?.error && (
                       <small>
                         <bdi>{way.error}</bdi>

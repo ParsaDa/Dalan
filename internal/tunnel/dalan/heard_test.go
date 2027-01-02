@@ -65,7 +65,9 @@ func natUDP(t *testing.T, first, count int) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		mu.Lock()
 		open = append(open, in)
+		mu.Unlock()
 		go func() {
 			out := map[netip.AddrPort]net.Conn{}
 			b := make([]byte, 2048)

@@ -1,5 +1,6 @@
 import type { ForwardingEngine } from '@/generated/zod';
 import type { TunnelMode, TunnelOption } from '@/api/queries/useTunnels';
+import { WAY_SWITCH_KEYS } from './waySwitches';
 
 // Engines whose process Dalan runs with a file per end; the engine id is what the tunnel stores.
 export const FORWARDER_LABELS = {
@@ -28,7 +29,9 @@ const UP_FRONT: Partial<Record<string, string[]>> = {
 export const upFrontSettings = (engine: string | undefined) => UP_FRONT[engine ?? ''] ?? [];
 
 // Settings that a control of the engine's own takes care of.
-const OWN_CONTROLS: Partial<Record<string, string[]>> = { dalan: ['udpPorts'] };
+const OWN_CONTROLS: Partial<Record<string, string[]>> = {
+  dalan: ['udpPorts', ...WAY_SWITCH_KEYS],
+};
 export const ownControls = (engine: string | undefined) => OWN_CONTROLS[engine ?? ''] ?? [];
 
 // engineLabel names a tunnel engine the way the panel shows it, for an engine id a tunnel stores.

@@ -29,6 +29,7 @@ import {
   takesFallbacks,
 } from './backpackTransports';
 import DalanPorts from './DalanPorts';
+import DalanWaySwitches from './DalanWaySwitches';
 import {
   FORWARDER_LABELS,
   isForwarder,
@@ -569,6 +570,7 @@ function NewTunnelForm({
             />
           </>
         )}
+        {dalan && forwarderDef && <DalanWaySwitches method={chosenTransport} mode={mode} />}
         {(engine !== 'rakhsh' || carriesRelay(chosenTransport)) && (
           <Form.Item
             name="routeInbounds"

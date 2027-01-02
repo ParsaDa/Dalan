@@ -4106,7 +4106,8 @@
       "off": "Ayarlanmadı",
       "setUp": "Ayarla",
       "down": "Tünelin şu anda açık bir yolu yok, bu yüzden test edilecek bir şey yok. Tüm yolları kendisi denemeyi sürdürüyor.",
-      "oldPeer": "Bu test için diğer sunucuda Dalan 0.8.4 gerekir."
+      "oldPeer": "Bu test için diğer sunucuda Dalan 0.8.4 gerekir.",
+      "turnedOff": "Kapatıldı"
     },
     "ports": {
       "https": "HTTPS portu",
@@ -4260,7 +4261,14 @@
     "tools": "Araçlar",
     "undo": "Geri al",
     "unsaved": "Kaydedilmemiş değişiklikler",
-    "viewFlow": "Akış"
+    "viewFlow": "Akış",
+    "off": {
+      "title": "Bu tünelin kullanabileceği yollar",
+      "hint": "Kapalı bir yol, yollar test edilirken veya başka hiçbir yol geçmezken bile asla kullanılmaz ve denenmez. Sunucuya dikkat çekebilecek yolu kapatın. Her iki sunucuda da Dalan 0.8.4 gerekir.",
+      "incoming": "Diğer sunucu bu sunucuya bağlanır",
+      "outgoing": "Bu sunucu diğer sunucuya bağlanır",
+      "none": "Tüm yollar kapalı. En az birini açın."
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",

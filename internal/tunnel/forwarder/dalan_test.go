@@ -2,8 +2,10 @@ package forwarder
 
 import (
 	"encoding/json"
+	"maps"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -249,5 +251,43 @@ func TestDalanReadsTheServersOfTheCDN(t *testing.T) {
 	}
 	if _, err := dalanEngine.Render(p); err == nil || !strings.Contains(err.Error(), "not an IP address") {
 		t.Fatalf("a name in place of an address gave %v", err)
+	}
+}
+
+func TestDalanSwitchesOffSingleWaysAtBothEnds(t *testing.T) {
+	both := map[string]any{"bothWays": "on", "cdn": "cdn.example.com", "backupPort": "2083"}
+	for _, tc := range []struct {
+		options  map[string]any
+		off      []string
+		ping     bool
+		backPort int
+	}{
+		{nil, nil, true, 8443},
+		{map[string]any{"https": "off", "backupWay": "off"}, []string{"https", "backup"}, true, 8443},
+		{map[string]any{"httpsBack": "off", "cdnWay": "off"}, []string{"back", "cdn"}, true, 0},
+		{map[string]any{"ping": "off"}, []string{"ping"}, false, 8443},
+		{map[string]any{"ping": "off", "pingBack": "on"}, []string{"ping"}, true, 8443},
+		{map[string]any{"pingBack": "off"}, []string{"pingBack"}, true, 8443},
+	} {
+		for _, role := range []string{model.TunnelRolePortal, model.TunnelRoleBridge} {
+			tun := dalanTunnel(role, model.TunnelModeReverse)
+			tun.Options = maps.Clone(both)
+			maps.Copy(tun.Options, tc.options)
+			if err := Validate(tun); err != nil {
+				t.Fatalf("%v was refused: %v", tc.options, err)
+			}
+			c := renderedDalan(t, tun, "/tunnels")
+			if !reflect.DeepEqual(c.Off, tc.off) || slices.Contains(c.Paths, "ping") != tc.ping || DalanBackPort(tun) != tc.backPort {
+				t.Errorf("%v at the %s: off %v, ways %v, back port %d", tc.options, role, c.Off, c.Paths, DalanBackPort(tun))
+			}
+			if want := 2083; tc.options["backupWay"] != "off" && DalanBackupPort(tun) != want || tc.options["backupWay"] == "off" && DalanBackupPort(tun) != 0 {
+				t.Errorf("%v: backup port %d", tc.options, DalanBackupPort(tun))
+			}
+		}
+	}
+	tun := dalanTunnel(model.TunnelRolePortal, model.TunnelModeReverse)
+	tun.Transport, tun.Options = "https", map[string]any{"https": "off"}
+	if err := Validate(tun); err == nil || !strings.Contains(err.Error(), "every way is off") {
+		t.Errorf("a tunnel without a way gave %v", err)
 	}
 }

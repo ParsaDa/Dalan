@@ -69,7 +69,7 @@ func procAddr(s string) (netip.Addr, bool) {
 
 // unanswered says for a way that opens towards this end why it is closed, as far as this server can see.
 func (t *tunnel) unanswered() string {
-	if t.cfg.Listen == "" || !t.cfg.uses(pathHTTPS) {
+	if t.cfg.Listen == "" || !t.cfg.answersHTTPS() {
 		return ""
 	}
 	if time.Since(t.looked) > halfOpenEvery {

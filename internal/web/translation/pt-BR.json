@@ -4106,7 +4106,8 @@
       "off": "Não configurado",
       "setUp": "Configurar",
       "down": "O túnel não tem nenhum caminho aberto agora, então não há o que testar. Ele continua tentando todos sozinho.",
-      "oldPeer": "O outro servidor precisa do Dalan 0.8.4 para este teste."
+      "oldPeer": "O outro servidor precisa do Dalan 0.8.4 para este teste.",
+      "turnedOff": "Desligado"
     },
     "ports": {
       "https": "Porta HTTPS",
@@ -4260,7 +4261,14 @@
     "tools": "Ferramentas",
     "undo": "Desfazer",
     "unsaved": "Alterações não salvas",
-    "viewFlow": "Fluxo"
+    "viewFlow": "Fluxo",
+    "off": {
+      "title": "Caminhos que este túnel pode usar",
+      "hint": "Um caminho desligado nunca é usado nem testado, nem ao testar os caminhos nem quando nenhum outro passa. Desligue o que possa chamar atenção para um servidor. Os dois servidores precisam do Dalan 0.8.4.",
+      "incoming": "O outro servidor se conecta a este",
+      "outgoing": "Este servidor se conecta ao outro",
+      "none": "Todos os caminhos estão desligados. Ligue pelo menos um."
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",

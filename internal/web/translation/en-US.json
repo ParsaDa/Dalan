@@ -4106,7 +4106,8 @@
       "off": "Not set up",
       "setUp": "Set up",
       "down": "The tunnel has no way through now, so nothing can be tested. It keeps trying every way by itself.",
-      "oldPeer": "The other server needs Dalan 0.8.4 for this test."
+      "oldPeer": "The other server needs Dalan 0.8.4 for this test.",
+      "turnedOff": "Turned off"
     },
     "ports": {
       "https": "HTTPS port",
@@ -4260,7 +4261,14 @@
     "tools": "Tools",
     "undo": "Undo",
     "unsaved": "Unsaved changes",
-    "viewFlow": "Flow"
+    "viewFlow": "Flow",
+    "off": {
+      "title": "Ways this tunnel may take",
+      "hint": "A way that is off is never used or tried, not even by Test the ways or when nothing else gets through. Turn off a way that could draw attention to a server. Both servers need Dalan 0.8.4.",
+      "incoming": "The other server connects to this one",
+      "outgoing": "This server connects to the other one",
+      "none": "Every way is off. Turn at least one on."
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",

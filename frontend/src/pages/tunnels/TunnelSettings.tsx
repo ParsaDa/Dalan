@@ -15,6 +15,7 @@ import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
 import BackupOrder from './BackupOrder';
 import ExitOutboundInput from './ExitOutboundInput';
 import DalanPorts from './DalanPorts';
+import DalanWaySwitches from './DalanWaySwitches';
 import MethodSelect from './MethodSelect';
 import SaveBar from './SaveBar';
 import { BACKPACK_FALLBACKS, carriesUdp, takesFallbacks } from './backpackTransports';
@@ -311,6 +312,9 @@ export default function TunnelSettings({
               { key: 'own', label: t('tunnels.shared.own'), forceRender: true, children: door },
             ]}
           />
+        )}
+        {dalan && (
+          <DalanWaySwitches method={transport} mode={mode} onChange={() => setDirty(true)} />
         )}
         {backpack && (
           <TunnelOptionFields

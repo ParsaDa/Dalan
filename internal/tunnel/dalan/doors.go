@@ -28,7 +28,7 @@ func newDoors() *doors {
 type httpsGuest struct {
 	secret, domain string
 	conf           *stdtls.Config
-	join           func(hello) func(net.Conn)
+	join           func(hello) func(net.Conn)           // nil when only a CDN may come in here
 	joinCDN        func(hello) func(io.ReadWriteCloser) // nil without a CDN
 }
 
@@ -90,7 +90,7 @@ func (d *httpsDoor) find(msg, mac, exported []byte) *httpsGuest {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	for _, g := range d.guests {
-		if hmac.Equal(mac, proof(g.secret, exported, "dialer", msg)) {
+		if g.join != nil && hmac.Equal(mac, proof(g.secret, exported, "dialer", msg)) {
 			return g
 		}
 	}

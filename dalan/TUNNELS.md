@@ -145,6 +145,15 @@ Dalan's own engine; it is part of the panel, so nothing has to be installed. One
 - **If a tunnel goes down**, its users can move to others: put them in order in its settings. It has to be down for 10 seconds, and its users come back 30 seconds after it recovers. A backup carries a forwarded port only when it leads to the same place itself.
 - **Several nodes at once**: choose them in **Add nodes**. Each gets its own tunnel, named after the node.
 
+### Turn a way off
+
+**Ways this tunnel may take**, in the settings of a Dalan Tunnel, has a switch for each way that is set up. HTTPS and ping have one for each direction when **Connect from both servers** is on. A way that is off is never used or tried, not when every other way is blocked and not by **Test the ways**, and the server that listens does not answer it.
+
+- To hide a direct connection from the exit server to an Iran server, turn off **HTTPS** with "The other server connects to this one" and keep the CDN. UDP, raw TCP and ping also go straight between the two addresses, so turn them off too if nothing direct may be seen.
+- The HTTPS port stays open while a CDN domain is set, because the CDN connects to it. A visitor who is not the CDN way gets an ordinary page.
+- At least one way has to stay on. Both servers need Dalan 0.8.4.
+- **Find the best method** and **Test ports** still make connections of their own when you press them.
+
 ### Test the ways
 
 The tunnel tries every way by itself all the time and goes back to a better one after it has proven itself, which takes up to a minute. **Test the ways** asks for it now, from either server. Each way gets one more connection, and about 300 KB go over it in both directions, since a filter often lets the first few KB pass. A way that passes carries the users at once if it is the best one; one whose data stops is left for another. **Not set up** means the tunnel has no such way: a CDN address, a backup port and dialling from both servers are settings of the tunnel. When the tunnel has no way through at all nothing can be tested, because the other server cannot be asked. Both servers need Dalan 0.8.4.
@@ -388,7 +397,7 @@ Update **both** servers. No tunnel has to be made again, and a server with 0.8.2
 
 ## Upgrading to 0.8.4
 
-Update **both** servers. No tunnel has to be made again, and a server with 0.8.3 still connects. Raw TCP packets, UDP to a server behind a NAT and **Test the ways** need 0.8.4 on both. A node with 0.8.3 refuses a tunnel whose `raw`, `rawPorts`, `rawFlags` or `cdnAddresses` was changed.
+Update **both** servers. No tunnel has to be made again, and a server with 0.8.3 still connects. Raw TCP packets, UDP to a server behind a NAT and **Test the ways** need 0.8.4 on both. A node with 0.8.3 refuses a tunnel whose `raw`, `rawPorts`, `rawFlags` or `cdnAddresses` was changed, or that has a way turned off which 0.8.3 cannot turn off.
 
 ## Upgrading to 0.8.1
 

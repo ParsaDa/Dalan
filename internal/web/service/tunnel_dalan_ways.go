@@ -71,7 +71,7 @@ func noWayOpen(ways []dalan.DalanWay) string {
 		text += " " + k + "."
 	}
 	if https && !cdn {
-		text += " This tunnel has no CDN domain, which is often the only way left while the internet is cut."
+		text += " This tunnel uses no CDN, which is often the only way left while the internet is cut."
 	}
 	return text
 }

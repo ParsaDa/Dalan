@@ -273,6 +273,47 @@ test('a new reverse tag is a VLESS client, and its config for the other server c
   );
 });
 
+test('a way that is switched off is saved as off, and one switched on again leaves nothing behind', async () => {
+  const before = { bothWays: 'on', cdn: 'cdn.example.com', raw: 'off' };
+  listed = [{ ...germany, options: before }];
+  open('?tab=dalan');
+  const settings = within(await screen.findByRole('region', { name: 'Germany settings' }));
+  const names = (await settings.findAllByRole('switch', { name: /connects to/ })).map((s) => [
+    s.getAttribute('aria-label'),
+    s.getAttribute('aria-checked'),
+  ]);
+  const here = 'The other server connects to this one';
+  const there = 'This server connects to the other one';
+  expect(names).toEqual([
+    [`HTTPS: ${here}`, 'true'],
+    [`HTTPS: ${there}`, 'true'],
+    [`CDN: ${here}`, 'true'],
+    [`UDP: ${here}`, 'true'],
+    [`Raw TCP: ${here}`, 'false'],
+    [`Ping: ${here}`, 'true'],
+    [`Ping: ${there}`, 'true'],
+  ]);
+  const press = (name: string) => fireEvent.click(settings.getByRole('switch', { name }));
+  press(`HTTPS: ${here}`);
+  press(`Raw TCP: ${here}`);
+  await waitFor(() =>
+    expect(
+      settings.getByRole('switch', { name: `Raw TCP: ${here}` }).getAttribute('aria-checked'),
+    ).toBe('true'),
+  );
+  press(`Ping: ${here}`);
+  fireEvent.click(settings.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(sent('/panel/api/tunnels/update/')).toHaveLength(1));
+  const [, body] = sent('/panel/api/tunnels/update/')[0];
+  expect((body as { options: object }).options).toEqual({
+    bothWays: 'on',
+    cdn: 'cdn.example.com',
+    https: 'off',
+    ping: 'off',
+    pingBack: 'on',
+  });
+});
+
 test('the ways of a Dalan tunnel are tested on demand, and a way that is missing leads to the settings', async () => {
   const way = (name: string, state: string, more = {}) => ({
     way: name,
@@ -293,6 +334,7 @@ test('the ways of a Dalan tunnel are tested on demand, and a way that is missing
       way('ping', 'silent'),
     ],
   };
+  listed = [{ ...germany, options: { raw: 'off' } }, turkey];
   const path = '/panel/api/tunnels/dalan/test/1';
   const get = vi.mocked(HttpUtil.get).getMockImplementation()!;
   vi.mocked(HttpUtil.get).mockImplementation(async (url, ...rest) =>
@@ -315,7 +357,7 @@ test('the ways of a Dalan tunnel are tested on demand, and a way that is missing
     'Backup HTTPSNot set upSet up',
     'CDNNot set upSet up',
     'UDPDoes not connectno answer',
-    'Raw TCPNot set upSet up',
+    'Raw TCPTurned offSet up',
     'PingThe other server sent no result',
   ]);
   fireEvent.click(dialog.getByRole('button', { name: 'Test again' }));

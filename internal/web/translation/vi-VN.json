@@ -4106,7 +4106,8 @@
       "off": "Chưa thiết lập",
       "setUp": "Thiết lập",
       "down": "Đường hầm hiện không có đường nào thông nên không có gì để kiểm tra. Nó vẫn tự thử mọi đường.",
-      "oldPeer": "Máy chủ kia cần Dalan 0.8.4 cho bài kiểm tra này."
+      "oldPeer": "Máy chủ kia cần Dalan 0.8.4 cho bài kiểm tra này.",
+      "turnedOff": "Đã tắt"
     },
     "ports": {
       "https": "Cổng HTTPS",
@@ -4260,7 +4261,14 @@
     "tools": "Công cụ",
     "undo": "Hoàn tác",
     "unsaved": "Thay đổi chưa lưu",
-    "viewFlow": "Dòng chảy"
+    "viewFlow": "Dòng chảy",
+    "off": {
+      "title": "Các đường mà đường hầm này được dùng",
+      "hint": "Đường đã tắt không bao giờ được dùng hay thử, kể cả khi kiểm tra các đường hoặc khi không đường nào khác đi qua được. Hãy tắt đường có thể khiến máy chủ bị chú ý. Cả hai máy chủ cần Dalan 0.8.4.",
+      "incoming": "Máy chủ kia kết nối đến máy chủ này",
+      "outgoing": "Máy chủ này kết nối đến máy chủ kia",
+      "none": "Mọi đường đều đã tắt. Hãy bật ít nhất một đường."
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",

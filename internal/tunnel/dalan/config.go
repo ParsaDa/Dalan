@@ -65,6 +65,8 @@ type Config struct {
 	Forwards []Forward `json:"forwards"`
 	// Paths are the ways through, best first; empty means every one that is set up.
 	Paths []string `json:"paths,omitempty"`
+	// Off are single ways that this end neither opens nor answers, by the names the status gives them.
+	Off []string `json:"off,omitempty"`
 	// UDPPorts is the range the listening end opens, "20000-21023"; UDPHop is how many packets one pair carries.
 	UDPPorts string `json:"udpPorts,omitempty"`
 	UDPHop   int    `json:"udpHop,omitempty"`
@@ -115,8 +117,16 @@ func (c Config) Validate() error {
 			return fmt.Errorf("unknown path %q", p)
 		}
 	}
-	if !c.uses(pathHTTPS) && !c.uses(pathUDP) && !c.uses(pathPing) && !c.uses(pathRaw) {
-		return errors.New("the tunnel has no path")
+	for _, way := range c.Off {
+		if !slices.Contains(wayNames[:], way) {
+			return fmt.Errorf("unknown way %q", way)
+		}
+	}
+	if !slices.ContainsFunc(wayNames[:], c.uses) {
+		return errors.New("the tunnel has no path: every way is off or not set up")
+	}
+	if host, _, _ := net.SplitHostPort(c.BackDial); c.BackDial != "" && host == "" && !slices.ContainsFunc(aheadWays, c.uses) {
+		return errors.New("only this server connects, so it needs the address of the other server")
 	}
 	if c.UDPPorts != "" {
 		if _, _, err := c.udpRange(); err != nil {
@@ -142,10 +152,10 @@ func (c Config) Validate() error {
 	if c.UDPHop < 0 {
 		return errors.New("udpHop cannot be negative")
 	}
-	if c.Listen != "" && c.uses(pathHTTPS) && (c.Cert == "" || c.Key == "") {
+	if c.Listen != "" && (c.answersHTTPS() || c.uses(pathBackup)) && (c.Cert == "" || c.Key == "") {
 		return errors.New("the end that listens needs a certificate and its key")
 	}
-	if c.Dial != "" && c.uses(pathHTTPS) {
+	if c.Dial != "" && (c.uses(pathHTTPS) || c.uses(pathBackup)) {
 		if c.Domain == "" {
 			return errors.New("the end that dials needs the domain of the other")
 		}
@@ -162,7 +172,7 @@ func (c Config) Validate() error {
 	if c.BackListen != "" && c.Dial == "" || c.BackDial != "" && c.Listen == "" {
 		return errors.New("backListen belongs to the end that dials and backDial to the end that listens")
 	}
-	if c.BackListen != "" && c.uses(pathHTTPS) && (c.Cert == "" || c.Key == "") {
+	if c.BackListen != "" && c.uses(pathBack) && (c.Cert == "" || c.Key == "") {
 		return errors.New("the end that is dialled in turn needs a certificate and its key")
 	}
 	if len(c.Forwards) == 0 {
@@ -182,22 +192,31 @@ func (c Config) Validate() error {
 
 func (c Config) bothWays() bool { return c.BackListen+c.BackDial != "" }
 
-func (c Config) uses(path string) bool {
-	switch path {
+// answersHTTPS says whether the first port has to be open, which a CDN needs as well.
+func (c Config) answersHTTPS() bool { return c.uses(pathHTTPS) || c.uses(pathCDN) }
+
+// aheadWays are opened by the end that dials, and the two others by the end that otherwise listens.
+var aheadWays = []string{pathHTTPS, pathBackup, pathCDN, pathUDP, pathRaw, pathPing}
+
+func (c Config) uses(way string) bool {
+	path, ready := way, true
+	switch way {
 	case pathCDN:
-		return c.CDN != "" && c.uses(pathHTTPS)
+		path, ready = pathHTTPS, c.CDN != ""
 	case pathBack:
-		return c.bothWays() && c.uses(pathHTTPS)
+		path, ready = pathHTTPS, c.bothWays()
+	case pathBackup:
+		path, ready = pathHTTPS, c.BackupListen+c.BackupDial != ""
 	case pathPingBack:
-		return c.bothWays() && c.uses(pathPing)
+		path, ready = pathPing, c.bothWays() && c.PingMbit > 0
+	case pathUDP:
+		ready = c.UDPPorts != ""
+	case pathPing:
+		ready = c.PingMbit > 0
+	case pathRaw:
+		ready = c.RawPorts != ""
 	}
-	if path == pathBackup {
-		return c.BackupListen+c.BackupDial != "" && c.uses(pathHTTPS)
-	}
-	if path == pathUDP && c.UDPPorts == "" || path == pathPing && c.PingMbit == 0 || path == pathRaw && c.RawPorts == "" {
-		return false
-	}
-	return len(c.Paths) == 0 || slices.Contains(c.Paths, path)
+	return ready && !slices.Contains(c.Off, way) && (len(c.Paths) == 0 || slices.Contains(c.Paths, path))
 }
 
 func (c Config) udpRange() (first, count int, err error) {

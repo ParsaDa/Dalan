@@ -124,6 +124,31 @@ var dalanOptions = []ForwardingSetting{
 		LabelFa: "ادامه روی پینگ وقتی هیچ راه دیگری رد نمی\u200cشود",
 	},
 	{
+		Key: "https", Choices: []string{"on", "off"}, Default: "on", Methods: []string{dalanAuto, dalanHTTPS},
+		Label:   "Direct HTTPS from the server that dials to the one that listens. Off means that no such connection is made or let in; a CDN still reaches the port. Both servers need Dalan 0.8.4",
+		LabelFa: "HTTPS مستقیم از سروری که وصل می\u200cشود به سروری که گوش می\u200cدهد. خاموش یعنی چنین اتصالی نه ساخته و نه پذیرفته می\u200cشود؛ CDN همچنان به پورت می\u200cرسد. هر دو سرور دالان 0.8.4 لازم دارند",
+	},
+	{
+		Key: "httpsBack", Choices: []string{"on", "off"}, Default: "on", Methods: []string{dalanAuto, dalanHTTPS},
+		Label:   "HTTPS in the other direction, from the server that listens, while bothWays is on. Both servers need Dalan 0.8.4",
+		LabelFa: "HTTPS در جهت دیگر، از سروری که گوش می\u200cدهد، وقتی bothWays روشن است. هر دو سرور دالان 0.8.4 لازم دارند",
+	},
+	{
+		Key: "backupWay", Choices: []string{"on", "off"}, Default: "on", Methods: []string{dalanAuto, dalanHTTPS},
+		Label:   "HTTPS on the backup port, when there is one. Both servers need Dalan 0.8.4",
+		LabelFa: "HTTPS روی پورت پشتیبان، اگر تنظیم شده باشد. هر دو سرور دالان 0.8.4 لازم دارند",
+	},
+	{
+		Key: "cdnWay", Choices: []string{"on", "off"}, Default: "on", Methods: []string{dalanAuto, dalanHTTPS},
+		Label:   "The way through the CDN, when a CDN domain is set. Both servers need Dalan 0.8.4",
+		LabelFa: "راه CDN، اگر دامنهٔ CDN تنظیم شده باشد. هر دو سرور دالان 0.8.4 لازم دارند",
+	},
+	{
+		Key: "pingBack", Choices: []string{"on", "off"}, Optional: true, Methods: []string{dalanAuto, dalanPing},
+		Label:   "Ping in the other direction, from the server that listens, while bothWays is on. Empty follows the ping setting. Both servers need Dalan 0.8.4",
+		LabelFa: "پینگ در جهت دیگر، از سروری که گوش می\u200cدهد، وقتی bothWays روشن است. خالی یعنی مثل تنظیم ping. هر دو سرور دالان 0.8.4 لازم دارند",
+	},
+	{
 		Key: "udpPorts", Choices: []string{}, Kind: settingKindText, Optional: true, Methods: []string{dalanAuto, dalanUDP},
 		Label:   "UDP ports that the listening server opens, such as 20480-21503 (1024 at most). Empty lets Dalan pick a free range. A firewall on that server has to let them in",
 		LabelFa: "پورت\u200cهای UDP که سرور گوش\u200cدهنده باز می\u200cکند، مثل 20480-21503 (حداکثر ۱۰۲۴ تا). خالی یعنی دالان یک بازهٔ آزاد انتخاب کند. فایروال آن سرور باید این پورت\u200cها را باز بگذارد",
@@ -182,12 +207,25 @@ func dalanWays(transport string, options map[string]any) []string {
 		return []string{transport}
 	}
 	ways := []string{dalanHTTPS}
+	pingBack := dalanOption(transport, options, "bothWays") == "on" && dalanOption(transport, options, "pingBack") == "on"
 	for _, way := range []string{dalanUDP, dalanRaw, dalanPing} {
-		if dalanOption(transport, options, way) == "on" {
+		if dalanOption(transport, options, way) == "on" || way == dalanPing && pingBack {
 			ways = append(ways, way)
 		}
 	}
 	return ways
+}
+
+// dalanOff names the single ways that are switched off, as the engine calls them.
+func dalanOff(transport string, options map[string]any) (off []string) {
+	for _, s := range []struct{ key, way string }{
+		{"https", "https"}, {"httpsBack", "back"}, {"backupWay", "backup"}, {"cdnWay", "cdn"}, {"ping", "ping"}, {"pingBack", "pingBack"},
+	} {
+		if dalanOption(transport, options, s.key) == "off" {
+			off = append(off, s.way)
+		}
+	}
+	return off
 }
 
 // DalanUDPRanges are the ranges to pick from for a tunnel, the one both ends use without being told first.
@@ -241,6 +279,9 @@ func DalanBackupPort(t model.ServerTunnel) int {
 	if t.Engine != model.TunnelEngineDalan {
 		return 0
 	}
+	if dalanOption(t.Transport, t.Options, "backupWay") == "off" {
+		return 0
+	}
 	port, _ := dalanBackupPort(t.Transport, t.Options, t.Port)
 	return port
 }
@@ -262,7 +303,8 @@ func dalanBackupPort(transport string, options map[string]any, first int) (int, 
 
 // DalanBackPort is the port that the dialling end of a tunnel opens for the other one, 0 when it opens none.
 func DalanBackPort(t model.ServerTunnel) int {
-	if t.Engine != model.TunnelEngineDalan || t.Transport == dalanPing || dalanOption(t.Transport, t.Options, "bothWays") != "on" {
+	if t.Engine != model.TunnelEngineDalan || t.Transport == dalanPing || dalanOption(t.Transport, t.Options, "bothWays") != "on" ||
+		dalanOption(t.Transport, t.Options, "httpsBack") == "off" {
 		return 0
 	}
 	port, _ := dalanBackPort(t.Transport, t.Options, t.Port)
@@ -373,7 +415,7 @@ func dalanDomain(p Plan) (string, error) {
 
 func renderDalan(p Plan) (string, error) {
 	ways := dalanWays(p.Transport, p.Options)
-	cfg := dalan.Config{Name: p.Title, Entry: p.Entry, Secret: p.Secret, Paths: ways, Status: DalanStatusFile(p.Dir, p.Name)}
+	cfg := dalan.Config{Name: p.Title, Entry: p.Entry, Secret: p.Secret, Paths: ways, Off: dalanOff(p.Transport, p.Options), Status: DalanStatusFile(p.Dir, p.Name)}
 	for _, f := range p.Forwards {
 		if !p.Entry { // the entry keeps the target, which finds the same service behind a backup tunnel
 			f.Listen = ""
@@ -409,6 +451,9 @@ func renderDalan(p Plan) (string, error) {
 		if https {
 			cfg.Domain = domain
 			cfg.Cert, cfg.Key, cfg.OwnCertificate = dalanCertificate(p, domain)
+			if slices.Contains(cfg.Off, "https") && (backup == 0 || slices.Contains(cfg.Off, "backup")) {
+				cfg.OwnCertificate = false // only a CDN sees it
+			}
 		}
 	} else {
 		if p.Host == "" {

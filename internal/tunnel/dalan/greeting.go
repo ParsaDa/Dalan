@@ -152,6 +152,7 @@ type newRoute struct {
 	h    hello
 	keys linkKeys
 	rtt  time.Duration
+	from netip.Addr // where a greeting came from
 	route
 }
 
@@ -391,7 +392,7 @@ func (u *answerer) reply(g *greeter, theirs, plain []byte, from netip.AddrPort, 
 		status = statusJoined
 		peer := from.Addr().Unmap()
 		own, told := netip.AddrFromSlice(plain[32+helloSize+open.size():])
-		r := newRoute{h: h, keys: keys, route: u.own.route(peer, open, g.hop, told && own != peer)}
+		r := newRoute{h: h, keys: keys, from: peer, route: u.own.route(peer, open, g.hop, told && own != peer)}
 		u.mu.Lock()
 		now := time.Now()
 		for len(u.pending) > 0 && (len(u.pending) >= maxPending || now.Sub(u.pending[0].at) > pendingFor) {

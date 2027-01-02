@@ -4106,7 +4106,8 @@
       "off": "Belum diatur",
       "setUp": "Atur",
       "down": "Tunnel tidak punya jalur terbuka sekarang, jadi tidak ada yang bisa diuji. Tunnel terus mencoba semua jalur sendiri.",
-      "oldPeer": "Server lain memerlukan Dalan 0.8.4 untuk uji ini."
+      "oldPeer": "Server lain memerlukan Dalan 0.8.4 untuk uji ini.",
+      "turnedOff": "Dimatikan"
     },
     "ports": {
       "https": "Port HTTPS",
@@ -4260,7 +4261,14 @@
     "tools": "Alat",
     "undo": "Urungkan",
     "unsaved": "Perubahan belum disimpan",
-    "viewFlow": "Aliran"
+    "viewFlow": "Aliran",
+    "off": {
+      "title": "Jalur yang boleh dipakai tunnel ini",
+      "hint": "Jalur yang dimatikan tidak pernah dipakai atau dicoba, juga saat menguji jalur atau ketika tidak ada jalur lain yang tembus. Matikan jalur yang dapat membuat server menarik perhatian. Kedua server memerlukan Dalan 0.8.4.",
+      "incoming": "Server lain terhubung ke server ini",
+      "outgoing": "Server ini terhubung ke server lain",
+      "none": "Semua jalur mati. Nyalakan setidaknya satu."
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",

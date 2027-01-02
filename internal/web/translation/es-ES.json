@@ -4106,7 +4106,8 @@
       "off": "Sin configurar",
       "setUp": "Configurar",
       "down": "El túnel no tiene ninguna vía abierta ahora, así que no se puede probar nada. Sigue intentándolas todas por sí solo.",
-      "oldPeer": "El otro servidor necesita Dalan 0.8.4 para esta prueba."
+      "oldPeer": "El otro servidor necesita Dalan 0.8.4 para esta prueba.",
+      "turnedOff": "Desactivada"
     },
     "ports": {
       "https": "Puerto HTTPS",
@@ -4260,7 +4261,14 @@
     "tools": "Herramientas",
     "undo": "Deshacer",
     "unsaved": "Cambios sin guardar",
-    "viewFlow": "Flujo"
+    "viewFlow": "Flujo",
+    "off": {
+      "title": "Vías que puede usar este túnel",
+      "hint": "Una vía desactivada nunca se usa ni se prueba, ni al probar las vías ni cuando no pasa ninguna otra. Desactiva la que pueda llamar la atención sobre un servidor. Ambos servidores necesitan Dalan 0.8.4.",
+      "incoming": "El otro servidor se conecta a este",
+      "outgoing": "Este servidor se conecta al otro",
+      "none": "Todas las vías están desactivadas. Activa al menos una."
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",

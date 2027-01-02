@@ -10,6 +10,8 @@ import (
 	mrand "math/rand/v2"
 	"net"
 	"os"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -132,7 +134,7 @@ func (t *tunnel) run(ctx context.Context) error {
 			t.udp = d
 			defer d.own.Close()
 		}
-		if err := t.dialPing(ctx); err != nil {
+		if err := t.dialPing(ctx, pathPing); err != nil {
 			return err
 		}
 		if t.ping != nil {
@@ -149,13 +151,14 @@ func (t *tunnel) run(ctx context.Context) error {
 				return err
 			}
 		}
-		if t.ping != nil && c.uses(pathPingBack) {
+		if c.uses(pathPingBack) && t.failure(pathPing) == "" {
 			if err := enter(t.listenPing(c.BackListen, rankPingBack)); err != nil {
-				return err
+				if err = t.without(pathPingBack, err); err != nil {
+					return err
+				}
 			}
 		}
-		defer t.background()()
-		t.dial()
+		t.serve()
 		return nil
 	}
 	if c.uses(pathUDP) {
@@ -177,7 +180,7 @@ func (t *tunnel) run(ctx context.Context) error {
 			}
 		}
 	}
-	if c.uses(pathHTTPS) {
+	if c.answersHTTPS() {
 		if err := enter(t.listenHTTPS(c.Listen, c.Domain, rankHTTPS)); err != nil {
 			return err
 		}
@@ -187,29 +190,35 @@ func (t *tunnel) run(ctx context.Context) error {
 			return err
 		}
 	}
-	if c.BackDial != "" {
-		if err := t.dialPing(ctx); err != nil {
-			return err
-		}
-		if t.ping != nil {
-			defer t.ping.own.Close()
-		}
-		defer t.background()()
-		t.dial()
-		return nil
+	if err := t.dialPing(ctx, pathPingBack); err != nil {
+		return err
 	}
-	defer t.background()()
-	<-ctx.Done()
+	if t.ping != nil {
+		defer t.ping.own.Close()
+	}
+	t.serve()
 	return nil
 }
 
-func (t *tunnel) dialPing(ctx context.Context) error {
-	if !t.cfg.uses(pathPing) {
+// serve runs the tunnel until its context ends, and dials when this end has a way of its own to open.
+func (t *tunnel) serve() {
+	defer t.background()()
+	if slices.ContainsFunc([]string{pathHTTPS, pathBackup, pathCDN, pathBack}, func(way string) bool { return t.opens(way) && t.cfg.uses(way) }) ||
+		t.udp != nil || t.raw != nil || t.ping != nil {
+		t.dial()
+		return
+	}
+	<-t.ctx.Done()
+}
+
+// dialPing opens what this end needs to send pings of its own, over the way it opens.
+func (t *tunnel) dialPing(ctx context.Context, way string) error {
+	if !t.cfg.uses(way) {
 		return nil
 	}
 	d, err := newDialler(t.cfg.Secret, 0, func(take taker) (wires, error) { return openPings(ctx, "", true, take) })
 	if err != nil {
-		return t.without(pathPing, err)
+		return t.without(way, err)
 	}
 	t.ping = d
 	return nil
@@ -311,12 +320,16 @@ func (t *tunnel) join(h hello, rank int) func(net.Conn) {
 	}
 	return func(c net.Conn) {
 		if host, _, err := net.SplitHostPort(c.RemoteAddr().String()); err == nil {
-			t.mu.Lock()
-			t.came = host
-			t.mu.Unlock()
+			t.cameFrom(host)
 		}
 		s.join(h, rank, c)
 	}
+}
+
+func (t *tunnel) cameFrom(host string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.came = host
 }
 
 func (t *tunnel) known(h hello) bool {
@@ -397,7 +410,10 @@ func (t *tunnel) listenHTTPS(addr, domain string, rank int) (leave func(), err e
 	if err != nil {
 		return nil, err
 	}
-	g := &httpsGuest{secret: t.cfg.Secret, domain: domain, conf: conf, join: func(h hello) func(net.Conn) { return t.join(h, rank) }}
+	g := &httpsGuest{secret: t.cfg.Secret, domain: domain, conf: conf}
+	if rank != rankHTTPS || t.cfg.uses(pathHTTPS) {
+		g.join = func(h hello) func(net.Conn) { return t.join(h, rank) }
+	}
 	if rank == rankHTTPS && t.cfg.uses(pathCDN) {
 		g.joinCDN = func(h hello) func(io.ReadWriteCloser) {
 			s := t.sessionOf(h)
@@ -465,7 +481,10 @@ func (t *tunnel) listenRaw() (leave func(), err error) {
 // without goes on with the other ways when a server does not allow the sockets of one.
 func (t *tunnel) without(way string, err error) error {
 	t.refuse(way, err)
-	for _, other := range []string{pathHTTPS, pathUDP, pathRaw, pathPing} {
+	for _, other := range wayNames {
+		if strings.HasPrefix(other, pathPing) && strings.HasPrefix(way, pathPing) {
+			continue // a server allows both directions of ping or neither
+		}
 		if other != way && t.cfg.uses(other) && t.failure(other) == "" {
 			t.say(way + " cannot be used: " + err.Error())
 			return nil
@@ -477,6 +496,7 @@ func (t *tunnel) without(way string, err error) error {
 func (t *tunnel) answer(rank int, key string, open func(context.Context, taker) (wires, error)) (leave func(), err error) {
 	joined := func(links *linkSet, r *newRoute, packet []byte) {
 		if s := t.sessionOf(r.h); s != nil {
+			t.cameFrom(r.from.String())
 			t.attachLink(s, rank, r, links).link.Receive(packet)
 		}
 	}
@@ -540,17 +560,17 @@ func (c *connections) dialAhead(slots *sync.WaitGroup) {
 		for i := range t.cfg.Connections { // one goes on trying a blocked port, for more would only draw attention
 			slots.Go(func() { c.keepWhile(i, &c.first, func() bool { return i == 0 || !c.distrusted(rankHTTPS) }) })
 		}
-		if t.cfg.uses(pathBackup) {
-			c.keepReady(slots, &c.backup, rankHTTPS+1)
-		}
-		if t.cfg.uses(pathCDN) {
-			c.keepReady(slots, &c.cdn, rankCDN)
-		}
 		if t.cfg.Smart {
 			for i := t.cfg.Connections; i < min(t.cfg.Connections*moreTimes, maxConnections); i++ {
 				slots.Go(func() { c.keepWhile(i, &c.first, c.crowded) })
 			}
 		}
+	}
+	if t.cfg.uses(pathBackup) {
+		c.keepReady(slots, &c.backup, rankHTTPS+1)
+	}
+	if t.cfg.uses(pathCDN) {
+		c.keepReady(slots, &c.cdn, rankCDN)
 	}
 	if t.udp != nil {
 		first, count, _ := t.cfg.udpRange()
