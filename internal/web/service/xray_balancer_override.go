@@ -84,10 +84,11 @@ func resolveOverrideTarget(cfg *xray.Config, target string) (string, error) {
 			return "", err
 		}
 	}
-	if loopback := balancerLoopbackTag(routing, target); loopback != "" && outboundTagExists(cfg.OutboundConfigs, loopback) {
+	outbounds := ruleTargets(cfg)
+	if loopback := balancerLoopbackTag(routing, target); outbounds[loopback] {
 		return loopback, nil
 	}
-	if outboundTagExists(cfg.OutboundConfigs, target) {
+	if outbounds[target] {
 		return target, nil
 	}
 	return "", fmt.Errorf("%w: %q", errOverrideTargetUnknown, target)

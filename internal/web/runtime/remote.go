@@ -195,11 +195,11 @@ type Remote struct {
 	// nodeCaps is nil until the first response, even if that response advertises no capabilities.
 	nodeCaps []string
 
-	// Per-node client honoring the TLS verify mode, built once and reused; a
+	// Per-node client honoring the TLS verify mode, reused while clientProxy stays the way out; a
 	// node config change drops the cached Remote so the next one rebuilds it.
-	clientOnce sync.Once
-	client     *http.Client
-	clientErr  error
+	clientMu    sync.Mutex
+	client      *http.Client
+	clientProxy string
 
 	egressResolver NodeEgressResolver
 }
@@ -395,17 +395,36 @@ func (r *Remote) requirePreserveClientTraffic(ctx context.Context) error {
 	return nil
 }
 
-// httpClient lazily builds and caches the per-node client honoring the TLS
-// verify mode, so Remote ops don't fall back to system CA on skip/pin (#5264).
+// httpClient caches the per-node client honoring the TLS verify mode (#5264). The way out is asked for every
+// time: a node first called before Xray opened its bridge would otherwise be reached directly from then on.
 func (r *Remote) httpClient() (*http.Client, error) {
-	r.clientOnce.Do(func() {
-		proxyURL := ""
-		if r.node.OutboundTag != "" && r.egressResolver != nil {
-			proxyURL = r.egressResolver.NodeEgressProxyURL(r.node.Id)
+	proxyURL := ""
+	if r.node.OutboundTag != "" && r.egressResolver != nil {
+		proxyURL = r.egressResolver.NodeEgressProxyURL(r.node.Id)
+	}
+	r.clientMu.Lock()
+	defer r.clientMu.Unlock()
+	if r.client != nil && r.clientProxy == proxyURL {
+		return r.client, nil
+	}
+	client, err := HTTPClientForNode(r.node, proxyURL)
+	if err != nil {
+		return nil, err
+	}
+	r.client, r.clientProxy = client, proxyURL
+	return client, nil
+}
+
+// NodeHost is the host part of a node's address. The port a scheme implies is left out, since a proxy in
+// front of a node may not know the host name with ":443" behind it.
+func NodeHost(scheme, addr string, port int) string {
+	if (scheme == "https" && port == 443) || (scheme == "http" && port == 80) {
+		if strings.Contains(addr, ":") {
+			return "[" + addr + "]"
 		}
-		r.client, r.clientErr = HTTPClientForNode(r.node, proxyURL)
-	})
-	return r.client, r.clientErr
+		return addr
+	}
+	return net.JoinHostPort(addr, strconv.Itoa(port))
 }
 
 func (r *Remote) baseURL() (string, error) {
@@ -426,10 +445,16 @@ func (r *Remote) baseURL() (string, error) {
 	}
 	u := &url.URL{
 		Scheme: scheme,
-		Host:   net.JoinHostPort(addr, strconv.Itoa(r.node.Port)),
+		Host:   NodeHost(scheme, addr, r.node.Port),
 		Path:   bp,
 	}
 	return u.String(), nil
+}
+
+// isWebPage tells an HTML error page, which only a proxy or CDN sends, from an answer of the panel.
+func isWebPage(contentType string, body []byte) bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(contentType)), "text/html") ||
+		bytes.HasPrefix(bytes.TrimSpace(body), []byte("<"))
 }
 
 func (r *Remote) do(ctx context.Context, method, path string, body any) (*envelope, error) {
@@ -687,6 +712,10 @@ func (r *Remote) doScopedRequestWithLimit(ctx context.Context, method, path stri
 			Code string `json:"code"`
 		}
 		_ = json.Unmarshal(snippet, &errEnv)
+		if isWebPage(respContentType, snippet) {
+			return nil, &remoteHTTPError{code: resp.StatusCode, err: fmt.Errorf("the node's panel did not answer: a web server in front of it sent HTTP %d %s (%s %s)",
+				resp.StatusCode, http.StatusText(resp.StatusCode), method, path)}
+		}
 		if msg := bytes.TrimSpace(snippet); len(msg) > 0 {
 			// %q quotes/escapes the untrusted node body so control characters or
 			// newlines in it can't garble or inject into the error/log output.

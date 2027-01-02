@@ -691,6 +691,109 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ]
   },
+  "CDNAddress": {
+    "address": "185.143.233.7",
+    "asked": 3,
+    "latencyMs": 240,
+    "passed": 3
+  },
+  "CDNCheck": {
+    "address": "185.143.233.7",
+    "error": "",
+    "latencyMs": 240,
+    "loaded": true,
+    "state": "works"
+  },
+  "CDNProvider": {
+    "addresses": 2300,
+    "id": "arvan",
+    "list": "https://www.arvancloud.ir/en/ips.txt",
+    "name": "ArvanCloud"
+  },
+  "CDNRange": {
+    "asked": 256,
+    "range": "185.143.233.0/24",
+    "works": 41
+  },
+  "CDNScanState": {
+    "addresses": 2300,
+    "answers": 500,
+    "best": [
+      {
+        "address": "185.143.233.7",
+        "asked": 3,
+        "latencyMs": 240,
+        "passed": 3
+      }
+    ],
+    "builtIn": false,
+    "cells": "0012300",
+    "closer": 0,
+    "domain": "cdn.example.com",
+    "done": 640,
+    "error": "",
+    "example": "",
+    "finishedAt": 1763600300,
+    "finishing": false,
+    "light": false,
+    "passed": 0,
+    "paused": false,
+    "percent": 27.4,
+    "provider": "arvan",
+    "providers": [
+      {
+        "addresses": 2300,
+        "id": "arvan",
+        "list": "https://www.arvancloud.ir/en/ips.txt",
+        "name": "ArvanCloud"
+      }
+    ],
+    "ranges": [
+      {
+        "asked": 256,
+        "range": "185.143.233.0/24",
+        "works": 41
+      }
+    ],
+    "rate": 18,
+    "retested": 0,
+    "running": false,
+    "secondsLeft": 95,
+    "silent": 99,
+    "step": "search",
+    "stopped": false,
+    "target": "tunnel:3",
+    "targets": [
+      {
+        "domain": "cdn.example.com",
+        "elsewhere": false,
+        "inUse": [
+          ""
+        ],
+        "key": "tunnel:3",
+        "kind": "tunnel",
+        "name": "netherlands",
+        "node": "",
+        "tunnelId": 3
+      }
+    ],
+    "toClose": 0,
+    "total": 2300,
+    "whole": true,
+    "works": 41
+  },
+  "CDNTarget": {
+    "domain": "cdn.example.com",
+    "elsewhere": false,
+    "inUse": [
+      ""
+    ],
+    "key": "tunnel:3",
+    "kind": "tunnel",
+    "name": "netherlands",
+    "node": "",
+    "tunnelId": 3
+  },
   "CertificateInfo": {
     "certFile": "/etc/x-ui/certs/example.com-k3x9/fullchain.pem",
     "domains": [
@@ -1138,13 +1241,37 @@ export const EXAMPLES: Record<string, unknown> = {
     "state": "main"
   },
   "DNSScanState": {
+    "alive": 140,
+    "best": [
+      {
+        "addr": "178.22.122.100:53",
+        "answer": 1000,
+        "delayMs": 42,
+        "lossPct": 0,
+        "own": false,
+        "record": "txt",
+        "state": "main"
+      }
+    ],
+    "cells": "32110000",
     "chosen": 0,
     "done": 1200,
     "error": "",
     "finishing": false,
     "found": 37,
+    "measured": 0,
+    "pace": "normal",
+    "paceRate": 1000,
+    "paused": false,
+    "percent": 19.2,
+    "rate": 980,
+    "repeats": 12,
     "running": true,
+    "secondsLeft": 21,
+    "stopped": false,
+    "toMeasure": 0,
     "total": 5000,
+    "tried": 131,
     "tunnelId": 7
   },
   "DNSServer": {
@@ -1313,9 +1440,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "sending": "https",
     "smart": true,
     "switch": null,
+    "test": null,
     "ways": [
       {
         "connections": 8,
+        "error": "",
         "latencyMs": 92,
         "state": "inUse",
         "way": "https"
@@ -1328,11 +1457,33 @@ export const EXAMPLES: Record<string, unknown> = {
     "sending": true,
     "to": "udp"
   },
+  "DalanTest": {
+    "at": 1766966400,
+    "problem": "",
+    "running": false,
+    "ways": [
+      {
+        "error": "",
+        "kb": 300,
+        "latencyMs": 82,
+        "state": "works",
+        "way": "cdn"
+      }
+    ]
+  },
   "DalanWay": {
     "connections": 8,
+    "error": "",
     "latencyMs": 92,
     "state": "inUse",
     "way": "https"
+  },
+  "DalanWayTest": {
+    "error": "",
+    "kb": 300,
+    "latencyMs": 82,
+    "state": "works",
+    "way": "cdn"
   },
   "DetachCandidate": {
     "comment": "",

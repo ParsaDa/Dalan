@@ -39,16 +39,35 @@ _openapi:
         exitLoc, and for a failure reason (noAnswer or noInternet) and error.
         down turns true after two failures in a row. It is absent until the
         first one ran. For a Dalan tunnel, dalan holds its ways (https, back for
-        HTTPS opened by the other server, backup, cdn, udp, ping, pingBack), the
-        one in use for each direction, the last change, and in problem what is
-        wrong with its ports. standIn names the backup tunnel that carries its
-        users while it is down.'
-      url: '#send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-ping-pingback-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down'
+        HTTPS opened by the other server, backup, cdn, udp, raw for raw TCP
+        packets, ping, pingBack) with the reason in error for one that is
+        closed, the one in use for each direction, the last change, and in
+        problem what is wrong with its ports. standIn names the backup tunnel
+        that carries its users while it is down.'
+      url: '#send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-raw-for-raw-tcp-packets-ping-pingback-with-the-reason-in-error-for-one-that-is-closed-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down'
     - depth: 2
       title: Open a web address through an enabled entry tunnel now, instead of
         waiting for the scheduled check, and return the result (the same shape
         as real in GET /panel/api/tunnels/status/:id).
       url: '#open-a-web-address-through-an-enabled-entry-tunnel-now-instead-of-waiting-for-the-scheduled-check-and-return-the-result-the-same-shape-as-real-in-get-panelapitunnelsstatusid'
+    - depth: 2
+      title: The last test of the ways of a Dalan tunnel, or null when there was none
+        since the tunnel started. state of a way is testing, works, stops (it
+        connects but data stops after kb), closed (it does not connect, error
+        says why) or silent (the other server, which opens it, did not report).
+        problem is down when the tunnel has no way through, so that nothing
+        could be tested, and oldPeer when the other server is older than 0.8.4.
+      url: '#the-last-test-of-the-ways-of-a-dalan-tunnel-or-null-when-there-was-none-since-the-tunnel-started-state-of-a-way-is-testing-works-stops-it-connects-but-data-stops-after-kb-closed-it-does-not-connect-error-says-why-or-silent-the-other-server-which-opens-it-did-not-report-problem-is-down-when-the-tunnel-has-no-way-through-so-that-nothing-could-be-tested-and-oldpeer-when-the-other-server-is-older-than-084'
+    - depth: 2
+      title: 'Test every way of a running Dalan tunnel again, from either end: HTTPS,
+        HTTPS opened by the other server, the backup port, the CDN, UDP and
+        ping, as far as they are set up. Each server opens one more connection
+        over each way that it dials, and about 300 KB go over it in both
+        directions. Users stay on the way they have; a way that passes is
+        trusted again at once, so the tunnel moves to it when it is the better
+        one. The call returns when the test began; read its progress with GET on
+        the same path. Both servers need Dalan 0.8.4.'
+      url: '#test-every-way-of-a-running-dalan-tunnel-again-from-either-end-https-https-opened-by-the-other-server-the-backup-port-the-cdn-udp-and-ping-as-far-as-they-are-set-up-each-server-opens-one-more-connection-over-each-way-that-it-dials-and-about-300-kb-go-over-it-in-both-directions-users-stay-on-the-way-they-have-a-way-that-passes-is-trusted-again-at-once-so-the-tunnel-moves-to-it-when-it-is-the-better-one-the-call-returns-when-the-test-began-read-its-progress-with-get-on-the-same-path-both-servers-need-dalan-084'
     - depth: 2
       title: 'Start a speed test of an entry tunnel: ping, download, upload and the
         ping under load are measured through the tunnel to the exit server,
@@ -112,9 +131,9 @@ _openapi:
         server's public IPv4 address. port (7711 when left out) is the TCP port
         the exit server connects to; the test tunnels use the two ports after
         it, over TCP and UDP, and the UDP methods of the Dalan Tunnel also use
-        UDP ports 19456-20479. The link works for 30 minutes and any number of
-        tests."
-      url: '#entry-server-make-a-link-for-a-connection-test-of-one-engine-dalan-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-and-the-udp-methods-of-the-dalan-tunnel-also-use-udp-ports-19456-20479-the-link-works-for-30-minutes-and-any-number-of-tests'
+        UDP ports 19456-20479 and its raw method TCP ports 19440-19455. The link
+        works for 30 minutes and any number of tests."
+      url: '#entry-server-make-a-link-for-a-connection-test-of-one-engine-dalan-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-and-the-udp-methods-of-the-dalan-tunnel-also-use-udp-ports-19456-20479-and-its-raw-method-tcp-ports-19440-19455-the-link-works-for-30-minutes-and-any-number-of-tests'
     - depth: 2
       title: 'Entry server: take the link back and end a test that runs against it.'
       url: '#entry-server-take-the-link-back-and-end-a-test-that-runs-against-it'
@@ -185,20 +204,27 @@ _openapi:
         stays.
       url: '#stop-waiting-for-resolvers-in-a-running-master-dns-setup-what-was-made-stays'
     - depth: 2
-      title: How far the scan of a list of resolvers is, or how the last one ended.
-        found counts those that reach the server abroad; chosen is how many the
-        tunnel took, error why it took none.
-      url: '#how-far-the-scan-of-a-list-of-resolvers-is-or-how-the-last-one-ended-found-counts-those-that-reach-the-server-abroad-chosen-is-how-many-the-tunnel-took-error-why-it-took-none'
+      title: 'How far the scan of a list of resolvers is, or how the last one ended:
+        percent, seconds left, addresses tested and found, the best so far and a
+        map of the list (cells). chosen is how many the tunnel took, error why
+        it took none.'
+      url: '#how-far-the-scan-of-a-list-of-resolvers-is-or-how-the-last-one-ended-percent-seconds-left-addresses-tested-and-found-the-best-so-far-and-a-map-of-the-list-cells-chosen-is-how-many-the-tunnel-took-error-why-it-took-none'
     - depth: 2
       title: Test every resolver of a list from this server in the background and give
         the tunnel the best 64 in settings.scanned, in place of those of the
-        last scan. list is the text of a file in any form (lines, CSV, JSON,
-        networks such as 10.0.0.0/24), up to 100000 addresses.
-      url: '#test-every-resolver-of-a-list-from-this-server-in-the-background-and-give-the-tunnel-the-best-64-in-settingsscanned-in-place-of-those-of-the-last-scan-list-is-the-text-of-a-file-in-any-form-lines-csv-json-networks-such-as-1000024-up-to-100000-addresses'
+        last scan. The body is the file itself, in any form (lines, CSV, JSON,
+        networks such as 10.0.0.0/24) and of any length.
+      url: '#test-every-resolver-of-a-list-from-this-server-in-the-background-and-give-the-tunnel-the-best-64-in-settingsscanned-in-place-of-those-of-the-last-scan-the-body-is-the-file-itself-in-any-form-lines-csv-json-networks-such-as-1000024-and-of-any-length'
+    - depth: 2
+      title: Hold the running scan where it is, or let it go on.
+      url: '#hold-the-running-scan-where-it-is-or-let-it-go-on'
     - depth: 2
       title: End the search of a running scan now and choose from the resolvers found
         so far.
       url: '#end-the-search-of-a-running-scan-now-and-choose-from-the-resolvers-found-so-far'
+    - depth: 2
+      title: Give the running scan up. The tunnel keeps the resolvers it had.
+      url: '#give-the-running-scan-up-the-tunnel-keeps-the-resolvers-it-had'
     - depth: 2
       title: Whether a Cloudflare token is stored and which domains it can change. The
         token itself is never returned.
@@ -407,14 +433,32 @@ _openapi:
           noInternet) and error. down turns true after two failures in a row. It
           is absent until the first one ran. For a Dalan tunnel, dalan holds its
           ways (https, back for HTTPS opened by the other server, backup, cdn,
-          udp, ping, pingBack), the one in use for each direction, the last
+          udp, raw for raw TCP packets, ping, pingBack) with the reason in error
+          for one that is closed, the one in use for each direction, the last
           change, and in problem what is wrong with its ports. standIn names the
           backup tunnel that carries its users while it is down.'
-        id: send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-ping-pingback-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down
+        id: send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-raw-for-raw-tcp-packets-ping-pingback-with-the-reason-in-error-for-one-that-is-closed-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down
       - content: Open a web address through an enabled entry tunnel now, instead of
           waiting for the scheduled check, and return the result (the same shape
           as real in GET /panel/api/tunnels/status/:id).
         id: open-a-web-address-through-an-enabled-entry-tunnel-now-instead-of-waiting-for-the-scheduled-check-and-return-the-result-the-same-shape-as-real-in-get-panelapitunnelsstatusid
+      - content: The last test of the ways of a Dalan tunnel, or null when there was
+          none since the tunnel started. state of a way is testing, works, stops
+          (it connects but data stops after kb), closed (it does not connect,
+          error says why) or silent (the other server, which opens it, did not
+          report). problem is down when the tunnel has no way through, so that
+          nothing could be tested, and oldPeer when the other server is older
+          than 0.8.4.
+        id: the-last-test-of-the-ways-of-a-dalan-tunnel-or-null-when-there-was-none-since-the-tunnel-started-state-of-a-way-is-testing-works-stops-it-connects-but-data-stops-after-kb-closed-it-does-not-connect-error-says-why-or-silent-the-other-server-which-opens-it-did-not-report-problem-is-down-when-the-tunnel-has-no-way-through-so-that-nothing-could-be-tested-and-oldpeer-when-the-other-server-is-older-than-084
+      - content: 'Test every way of a running Dalan tunnel again, from either end:
+          HTTPS, HTTPS opened by the other server, the backup port, the CDN, UDP
+          and ping, as far as they are set up. Each server opens one more
+          connection over each way that it dials, and about 300 KB go over it in
+          both directions. Users stay on the way they have; a way that passes is
+          trusted again at once, so the tunnel moves to it when it is the better
+          one. The call returns when the test began; read its progress with GET
+          on the same path. Both servers need Dalan 0.8.4.'
+        id: test-every-way-of-a-running-dalan-tunnel-again-from-either-end-https-https-opened-by-the-other-server-the-backup-port-the-cdn-udp-and-ping-as-far-as-they-are-set-up-each-server-opens-one-more-connection-over-each-way-that-it-dials-and-about-300-kb-go-over-it-in-both-directions-users-stay-on-the-way-they-have-a-way-that-passes-is-trusted-again-at-once-so-the-tunnel-moves-to-it-when-it-is-the-better-one-the-call-returns-when-the-test-began-read-its-progress-with-get-on-the-same-path-both-servers-need-dalan-084
       - content: 'Start a speed test of an entry tunnel: ping, download, upload and the
           ping under load are measured through the tunnel to the exit server,
           which answers on a loopback port next to the relay port, so
@@ -467,9 +511,9 @@ _openapi:
           this server's public IPv4 address. port (7711 when left out) is the
           TCP port the exit server connects to; the test tunnels use the two
           ports after it, over TCP and UDP, and the UDP methods of the Dalan
-          Tunnel also use UDP ports 19456-20479. The link works for 30 minutes
-          and any number of tests."
-        id: entry-server-make-a-link-for-a-connection-test-of-one-engine-dalan-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-and-the-udp-methods-of-the-dalan-tunnel-also-use-udp-ports-19456-20479-the-link-works-for-30-minutes-and-any-number-of-tests
+          Tunnel also use UDP ports 19456-20479 and its raw method TCP ports
+          19440-19455. The link works for 30 minutes and any number of tests."
+        id: entry-server-make-a-link-for-a-connection-test-of-one-engine-dalan-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-and-the-udp-methods-of-the-dalan-tunnel-also-use-udp-ports-19456-20479-and-its-raw-method-tcp-ports-19440-19455-the-link-works-for-30-minutes-and-any-number-of-tests
       - content: 'Entry server: take the link back and end a test that runs against it.'
         id: entry-server-take-the-link-back-and-end-a-test-that-runs-against-it
       - content: "Exit server: bring up a short-lived tunnel to the entry server of a
@@ -532,18 +576,23 @@ _openapi:
       - content: Stop waiting for resolvers in a running Master DNS setup. What was made
           stays.
         id: stop-waiting-for-resolvers-in-a-running-master-dns-setup-what-was-made-stays
-      - content: How far the scan of a list of resolvers is, or how the last one ended.
-          found counts those that reach the server abroad; chosen is how many
-          the tunnel took, error why it took none.
-        id: how-far-the-scan-of-a-list-of-resolvers-is-or-how-the-last-one-ended-found-counts-those-that-reach-the-server-abroad-chosen-is-how-many-the-tunnel-took-error-why-it-took-none
+      - content: 'How far the scan of a list of resolvers is, or how the last one ended:
+          percent, seconds left, addresses tested and found, the best so far and
+          a map of the list (cells). chosen is how many the tunnel took, error
+          why it took none.'
+        id: how-far-the-scan-of-a-list-of-resolvers-is-or-how-the-last-one-ended-percent-seconds-left-addresses-tested-and-found-the-best-so-far-and-a-map-of-the-list-cells-chosen-is-how-many-the-tunnel-took-error-why-it-took-none
       - content: Test every resolver of a list from this server in the background and
           give the tunnel the best 64 in settings.scanned, in place of those of
-          the last scan. list is the text of a file in any form (lines, CSV,
-          JSON, networks such as 10.0.0.0/24), up to 100000 addresses.
-        id: test-every-resolver-of-a-list-from-this-server-in-the-background-and-give-the-tunnel-the-best-64-in-settingsscanned-in-place-of-those-of-the-last-scan-list-is-the-text-of-a-file-in-any-form-lines-csv-json-networks-such-as-1000024-up-to-100000-addresses
+          the last scan. The body is the file itself, in any form (lines, CSV,
+          JSON, networks such as 10.0.0.0/24) and of any length.
+        id: test-every-resolver-of-a-list-from-this-server-in-the-background-and-give-the-tunnel-the-best-64-in-settingsscanned-in-place-of-those-of-the-last-scan-the-body-is-the-file-itself-in-any-form-lines-csv-json-networks-such-as-1000024-and-of-any-length
+      - content: Hold the running scan where it is, or let it go on.
+        id: hold-the-running-scan-where-it-is-or-let-it-go-on
       - content: End the search of a running scan now and choose from the resolvers
           found so far.
         id: end-the-search-of-a-running-scan-now-and-choose-from-the-resolvers-found-so-far
+      - content: Give the running scan up. The tunnel keeps the resolvers it had.
+        id: give-the-running-scan-up-the-tunnel-keeps-the-resolvers-it-had
       - content: Whether a Cloudflare token is stored and which domains it can change.
           The token itself is never returned.
         id: whether-a-cloudflare-token-is-stored-and-which-domains-it-can-change-the-token-itself-is-never-returned
@@ -714,7 +763,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/reverse","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/check/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/stop/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/overview","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/start","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/stop","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/status","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/history","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/dalan/ports","method":"get"},{"path":"/panel/api/tunnels/dns","method":"get"},{"path":"/panel/api/tunnels/dns/setup","method":"get"},{"path":"/panel/api/tunnels/dns/setup","method":"post"},{"path":"/panel/api/tunnels/dns/setup/stop","method":"post"},{"path":"/panel/api/tunnels/dns/scan","method":"get"},{"path":"/panel/api/tunnels/dns/scan/{id}","method":"post"},{"path":"/panel/api/tunnels/dns/scan/finish","method":"post"},{"path":"/panel/api/tunnels/dns/cloudflare","method":"get"},{"path":"/panel/api/tunnels/dns/cloudflare","method":"post"},{"path":"/panel/api/tunnels/dns/cloudflare/forget","method":"post"},{"path":"/panel/api/tunnels/dns/update/{id}","method":"post"},{"path":"/panel/api/tunnels/dns/del/{id}","method":"post"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/direct/{id}","method":"get"},{"path":"/panel/api/tunnels/direct/{id}","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/check","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/off","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/reverse","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/check/{id}","method":"post"},{"path":"/panel/api/tunnels/dalan/test/{id}","method":"get"},{"path":"/panel/api/tunnels/dalan/test/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/stop/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/overview","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/start","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/stop","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/status","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/history","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/dalan/ports","method":"get"},{"path":"/panel/api/tunnels/dns","method":"get"},{"path":"/panel/api/tunnels/dns/setup","method":"get"},{"path":"/panel/api/tunnels/dns/setup","method":"post"},{"path":"/panel/api/tunnels/dns/setup/stop","method":"post"},{"path":"/panel/api/tunnels/dns/scan","method":"get"},{"path":"/panel/api/tunnels/dns/scan","method":"post"},{"path":"/panel/api/tunnels/dns/scan/pause","method":"post"},{"path":"/panel/api/tunnels/dns/scan/finish","method":"post"},{"path":"/panel/api/tunnels/dns/scan/stop","method":"post"},{"path":"/panel/api/tunnels/dns/cloudflare","method":"get"},{"path":"/panel/api/tunnels/dns/cloudflare","method":"post"},{"path":"/panel/api/tunnels/dns/cloudflare/forget","method":"post"},{"path":"/panel/api/tunnels/dns/update/{id}","method":"post"},{"path":"/panel/api/tunnels/dns/del/{id}","method":"post"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/direct/{id}","method":"get"},{"path":"/panel/api/tunnels/direct/{id}","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/check","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/off","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
     </>
   );
 }

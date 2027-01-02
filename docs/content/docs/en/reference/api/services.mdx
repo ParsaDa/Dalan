@@ -63,6 +63,47 @@ _openapi:
         addresses that answers, at most 200 times, 100 to 1000 ms apart. target
         is empty when none answered. Needs an admin or node-admin token.'
       url: '#node-side-of-the-game-test-ping-the-first-of-up-to-16-public-ipv4-addresses-that-answers-at-most-200-times-100-to-1000-ms-apart-target-is-empty-when-none-answered-needs-an-admin-or-node-admin-token'
+    - depth: 2
+      title: The scan of a CDN that runs, or the last one since the panel started,
+        with the CDNs and targets a new one can use. best are the addresses that
+        work, the ones that failed least first and then the quickest, and ranges
+        the blocks of 256 addresses with the most of them. For a tunnel an
+        address works when it leads to the other end of the tunnel. elsewhere
+        marks a tunnel that has to be scanned in the panel of the other server,
+        which connects it. inUse are the addresses a tunnel tries first now.
+      url: '#the-scan-of-a-cdn-that-runs-or-the-last-one-since-the-panel-started-with-the-cdns-and-targets-a-new-one-can-use-best-are-the-addresses-that-work-the-ones-that-failed-least-first-and-then-the-quickest-and-ranges-the-blocks-of-256-addresses-with-the-most-of-them-for-a-tunnel-an-address-works-when-it-leads-to-the-other-end-of-the-tunnel-elsewhere-marks-a-tunnel-that-has-to-be-scanned-in-the-panel-of-the-other-server-which-connects-it-inuse-are-the-addresses-a-tunnel-tries-first-now'
+    - depth: 2
+      title: 'Look for the servers of a CDN that work. provider is arvan or
+        cloudflare. target is a key from targets: a tunnel, direct for this
+        server, or a node. domain is used without a tunnel only; empty counts
+        every address that answers. ranges replaces the published list of the
+        CDN. Lists of up to 4096 addresses are tried whole, longer ones by one
+        address out of 256 and more where that one works. The best are tried
+        twice more with 64 KB of data, because a filter can freeze a connection
+        after its first KB; light says that the other end was too old for that,
+        or that there was no domain to send it to. One scan runs at a time.
+        Returns the state; poll GET /panel/api/sites/cdn.'
+      url: '#look-for-the-servers-of-a-cdn-that-work-provider-is-arvan-or-cloudflare-target-is-a-key-from-targets-a-tunnel-direct-for-this-server-or-a-node-domain-is-used-without-a-tunnel-only-empty-counts-every-address-that-answers-ranges-replaces-the-published-list-of-the-cdn-lists-of-up-to-4096-addresses-are-tried-whole-longer-ones-by-one-address-out-of-256-and-more-where-that-one-works-the-best-are-tried-twice-more-with-64-kb-of-data-because-a-filter-can-freeze-a-connection-after-its-first-kb-light-says-that-the-other-end-was-too-old-for-that-or-that-there-was-no-domain-to-send-it-to-one-scan-runs-at-a-time-returns-the-state-poll-get-panelapisitescdn'
+    - depth: 2
+      title: Hold the running scan of a CDN where it is, or let it go on.
+      url: '#hold-the-running-scan-of-a-cdn-where-it-is-or-let-it-go-on'
+    - depth: 2
+      title: End the search of the running scan now and go on to test the addresses it
+        has found with data.
+      url: '#end-the-search-of-the-running-scan-now-and-go-on-to-test-the-addresses-it-has-found-with-data'
+    - depth: 2
+      title: Stop the running scan of a CDN and keep what it found so far.
+      url: '#stop-the-running-scan-of-a-cdn-and-keep-what-it-found-so-far'
+    - depth: 2
+      title: Have a Dalan Tunnel try up to 16 servers of its CDN before those its
+        domain names. An empty list goes back to the domain alone. When a node
+        connects the tunnel, it gets the change first. The tunnel connects anew.
+      url: '#have-a-dalan-tunnel-try-up-to-16-servers-of-its-cdn-before-those-its-domain-names-an-empty-list-goes-back-to-the-domain-alone-when-a-node-connects-the-tunnel-it-gets-the-change-first-the-tunnel-connects-anew'
+    - depth: 2
+      title: 'Node side of the scan: try up to 16 public IPv4 addresses, for the Dalan
+        Tunnel of that name on this server, for the site of a domain, or only
+        for an answer. Needs an admin or node-admin token.'
+      url: '#node-side-of-the-scan-try-up-to-16-public-ipv4-addresses-for-the-dalan-tunnel-of-that-name-on-this-server-for-the-site-of-a-domain-or-only-for-an-answer-needs-an-admin-or-node-admin-token'
   structuredData:
     headings:
       - content: 'The last opening test, live while running is true, with the services
@@ -114,6 +155,42 @@ _openapi:
           target is empty when none answered. Needs an admin or node-admin
           token.'
         id: node-side-of-the-game-test-ping-the-first-of-up-to-16-public-ipv4-addresses-that-answers-at-most-200-times-100-to-1000-ms-apart-target-is-empty-when-none-answered-needs-an-admin-or-node-admin-token
+      - content: The scan of a CDN that runs, or the last one since the panel started,
+          with the CDNs and targets a new one can use. best are the addresses
+          that work, the ones that failed least first and then the quickest, and
+          ranges the blocks of 256 addresses with the most of them. For a tunnel
+          an address works when it leads to the other end of the tunnel.
+          elsewhere marks a tunnel that has to be scanned in the panel of the
+          other server, which connects it. inUse are the addresses a tunnel
+          tries first now.
+        id: the-scan-of-a-cdn-that-runs-or-the-last-one-since-the-panel-started-with-the-cdns-and-targets-a-new-one-can-use-best-are-the-addresses-that-work-the-ones-that-failed-least-first-and-then-the-quickest-and-ranges-the-blocks-of-256-addresses-with-the-most-of-them-for-a-tunnel-an-address-works-when-it-leads-to-the-other-end-of-the-tunnel-elsewhere-marks-a-tunnel-that-has-to-be-scanned-in-the-panel-of-the-other-server-which-connects-it-inuse-are-the-addresses-a-tunnel-tries-first-now
+      - content: 'Look for the servers of a CDN that work. provider is arvan or
+          cloudflare. target is a key from targets: a tunnel, direct for this
+          server, or a node. domain is used without a tunnel only; empty counts
+          every address that answers. ranges replaces the published list of the
+          CDN. Lists of up to 4096 addresses are tried whole, longer ones by one
+          address out of 256 and more where that one works. The best are tried
+          twice more with 64 KB of data, because a filter can freeze a
+          connection after its first KB; light says that the other end was too
+          old for that, or that there was no domain to send it to. One scan runs
+          at a time. Returns the state; poll GET /panel/api/sites/cdn.'
+        id: look-for-the-servers-of-a-cdn-that-work-provider-is-arvan-or-cloudflare-target-is-a-key-from-targets-a-tunnel-direct-for-this-server-or-a-node-domain-is-used-without-a-tunnel-only-empty-counts-every-address-that-answers-ranges-replaces-the-published-list-of-the-cdn-lists-of-up-to-4096-addresses-are-tried-whole-longer-ones-by-one-address-out-of-256-and-more-where-that-one-works-the-best-are-tried-twice-more-with-64-kb-of-data-because-a-filter-can-freeze-a-connection-after-its-first-kb-light-says-that-the-other-end-was-too-old-for-that-or-that-there-was-no-domain-to-send-it-to-one-scan-runs-at-a-time-returns-the-state-poll-get-panelapisitescdn
+      - content: Hold the running scan of a CDN where it is, or let it go on.
+        id: hold-the-running-scan-of-a-cdn-where-it-is-or-let-it-go-on
+      - content: End the search of the running scan now and go on to test the addresses
+          it has found with data.
+        id: end-the-search-of-the-running-scan-now-and-go-on-to-test-the-addresses-it-has-found-with-data
+      - content: Stop the running scan of a CDN and keep what it found so far.
+        id: stop-the-running-scan-of-a-cdn-and-keep-what-it-found-so-far
+      - content: Have a Dalan Tunnel try up to 16 servers of its CDN before those its
+          domain names. An empty list goes back to the domain alone. When a node
+          connects the tunnel, it gets the change first. The tunnel connects
+          anew.
+        id: have-a-dalan-tunnel-try-up-to-16-servers-of-its-cdn-before-those-its-domain-names-an-empty-list-goes-back-to-the-domain-alone-when-a-node-connects-the-tunnel-it-gets-the-change-first-the-tunnel-connects-anew
+      - content: 'Node side of the scan: try up to 16 public IPv4 addresses, for the
+          Dalan Tunnel of that name on this server, for the site of a domain, or
+          only for an answer. Needs an admin or node-admin token.'
+        id: node-side-of-the-scan-try-up-to-16-public-ipv4-addresses-for-the-dalan-tunnel-of-that-name-on-this-server-for-the-site-of-a-domain-or-only-for-an-answer-needs-an-admin-or-node-admin-token
     contents: []
 ---
 
@@ -124,7 +201,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/sites/check","method":"get"},{"path":"/panel/api/sites/check/start","method":"post"},{"path":"/panel/api/sites/check/stop","method":"post"},{"path":"/panel/api/sites/check/custom","method":"post"},{"path":"/panel/api/sites/check/run","method":"post"},{"path":"/panel/api/sites/game","method":"get"},{"path":"/panel/api/sites/game/start","method":"post"},{"path":"/panel/api/sites/game/stop","method":"post"},{"path":"/panel/api/sites/game/run","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/sites/check","method":"get"},{"path":"/panel/api/sites/check/start","method":"post"},{"path":"/panel/api/sites/check/stop","method":"post"},{"path":"/panel/api/sites/check/custom","method":"post"},{"path":"/panel/api/sites/check/run","method":"post"},{"path":"/panel/api/sites/game","method":"get"},{"path":"/panel/api/sites/game/start","method":"post"},{"path":"/panel/api/sites/game/stop","method":"post"},{"path":"/panel/api/sites/game/run","method":"post"},{"path":"/panel/api/sites/cdn","method":"get"},{"path":"/panel/api/sites/cdn/start","method":"post"},{"path":"/panel/api/sites/cdn/pause","method":"post"},{"path":"/panel/api/sites/cdn/finish","method":"post"},{"path":"/panel/api/sites/cdn/stop","method":"post"},{"path":"/panel/api/sites/cdn/use","method":"post"},{"path":"/panel/api/sites/cdn/run","method":"post"}]} showTitle />
     </>
   );
 }

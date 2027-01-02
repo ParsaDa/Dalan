@@ -9,6 +9,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/backpack"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/dalan"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/linktest"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/rakhsh"
@@ -48,6 +49,7 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.GET("/options", a.options)
 	g.GET("/engines", a.engines)
 	g.GET("/dalan/ports", a.dalanPorts)
+	g.GET("/dalan/test/:id", a.dalanTest)
 	g.GET("/speedtest/status/:id", a.speedtestStatus)
 	g.GET("/speedtest/history/:id", a.speedtestHistory)
 	g.GET("/speedtest/overview", a.speedtestOverview)
@@ -71,6 +73,7 @@ func (a *TunnelController) initRouter(g *gin.RouterGroup) {
 	g.POST("/update/:id", a.update)
 	g.POST("/setEnable/:id", a.setEnable)
 	g.POST("/check/:id", a.check)
+	g.POST("/dalan/test/:id", a.dalanTestStart)
 	g.POST("/del/:id", a.del)
 	g.POST("/dial", a.dial)
 	g.POST("/routetest", a.routeTest)
@@ -308,6 +311,26 @@ func (a *TunnelController) check(c *gin.Context) {
 		return
 	}
 	jsonObj(c, check, nil)
+}
+
+func (a *TunnelController) dalanTest(c *gin.Context) { dalanTestOf(c, a.tunnelService.DalanTest) }
+
+func (a *TunnelController) dalanTestStart(c *gin.Context) {
+	dalanTestOf(c, a.tunnelService.StartDalanTest)
+}
+
+func dalanTestOf(c *gin.Context, get func(id int) (*dalan.DalanTest, error)) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.status"), err)
+		return
+	}
+	test, err := get(id)
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.tunnels.toasts.status"), err)
+		return
+	}
+	jsonObj(c, test, nil)
 }
 
 func (a *TunnelController) status(c *gin.Context) {

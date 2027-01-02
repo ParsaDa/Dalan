@@ -10,6 +10,7 @@ const WAY_LABELS: Record<string, string> = {
   back: 'HTTPS (dialled from here)',
   backup: 'Backup HTTPS',
   cdn: 'CDN',
+  raw: 'Raw TCP',
   udp: 'UDP',
   ping: 'Ping',
   pingBack: 'Ping (sent from here)',
@@ -55,9 +56,11 @@ export function DalanWays({ status, brief }: { status?: DalanStatus | null; brie
       {!brief && (
         <div className="row wrap" style={{ gap: 4, marginTop: 4 }}>
           {status.ways.map((w) => (
-            <Badge key={w.way} acc={w.state === 'inUse'}>
-              {`${wayLabel(w.way)} · ${STATE_KEYS[w.state] ? t(STATE_KEYS[w.state]) : w.state}`}
-            </Badge>
+            <span key={w.way} title={w.error || undefined}>
+              <Badge acc={w.state === 'inUse'}>
+                {`${wayLabel(w.way)} · ${STATE_KEYS[w.state] ? t(STATE_KEYS[w.state]) : w.state}`}
+              </Badge>
+            </span>
           ))}
         </div>
       )}

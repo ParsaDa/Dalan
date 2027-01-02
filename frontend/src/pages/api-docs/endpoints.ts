@@ -3153,7 +3153,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/status/:id',
         summary:
-          'Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart. real is the last scheduled request that opened a web address through the tunnel (every 30 seconds): ok, checkedAt, latencyMs, exitIp, exitLoc, and for a failure reason (noAnswer or noInternet) and error. down turns true after two failures in a row. It is absent until the first one ran. For a Dalan tunnel, dalan holds its ways (https, back for HTTPS opened by the other server, backup, cdn, udp, ping, pingBack), the one in use for each direction, the last change, and in problem what is wrong with its ports. standIn names the backup tunnel that carries its users while it is down.',
+          'Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart. real is the last scheduled request that opened a web address through the tunnel (every 30 seconds): ok, checkedAt, latencyMs, exitIp, exitLoc, and for a failure reason (noAnswer or noInternet) and error. down turns true after two failures in a row. It is absent until the first one ran. For a Dalan tunnel, dalan holds its ways (https, back for HTTPS opened by the other server, backup, cdn, udp, raw for raw TCP packets, ping, pingBack) with the reason in error for one that is closed, the one in use for each direction, the last change, and in problem what is wrong with its ports. standIn names the backup tunnel that carries its users while it is down.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
         response:
           '{\n  "success": true,\n  "obj": {\n    "connected": true,\n    "latencyMs": 182,\n    "exitIp": "203.0.113.77",\n    "exitLoc": "DE",\n    "error": "",\n    "history": [180, 0, 182],\n    "real": {\n      "ok": true,\n      "checkedAt": 1763600000,\n      "latencyMs": 214,\n      "exitIp": "203.0.113.77",\n      "exitLoc": "DE"\n    }\n  }\n}',
@@ -3166,6 +3166,22 @@ export const sections: readonly Section[] = [
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
         response:
           '{\n  "success": true,\n  "obj": {\n    "ok": false,\n    "checkedAt": 1763600000,\n    "reason": "noInternet",\n    "error": "the exit server answered, but no web address opened from it",\n    "down": true,\n    "downSince": 1763599970\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dalan/test/:id',
+        summary:
+          'Test every way of a running Dalan tunnel again, from either end: HTTPS, HTTPS opened by the other server, the backup port, the CDN, UDP and ping, as far as they are set up. Each server opens one more connection over each way that it dials, and about 300 KB go over it in both directions. Users stay on the way they have; a way that passes is trusted again at once, so the tunnel moves to it when it is the better one. The call returns when the test began; read its progress with GET on the same path. Both servers need Dalan 0.8.4.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        responseSchema: 'DalanTest',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/tunnels/dalan/test/:id',
+        summary:
+          'The last test of the ways of a Dalan tunnel, or null when there was none since the tunnel started. state of a way is testing, works, stops (it connects but data stops after kb), closed (it does not connect, error says why) or silent (the other server, which opens it, did not report). problem is down when the tunnel has no way through, so that nothing could be tested, and oldPeer when the other server is older than 0.8.4.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
+        responseSchema: 'DalanTest',
       },
       {
         method: 'POST',
@@ -3250,7 +3266,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/tunnels/linktest/responder/start',
         summary:
-          "Entry server: make a link for a connection test of one engine (dalan, backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP, and the UDP methods of the Dalan Tunnel also use UDP ports 19456-20479. The link works for 30 minutes and any number of tests.",
+          "Entry server: make a link for a connection test of one engine (dalan, backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP, and the UDP methods of the Dalan Tunnel also use UDP ports 19456-20479 and its raw method TCP ports 19440-19455. The link works for 30 minutes and any number of tests.",
         body: '{\n  "engine": "backpack",\n  "host": "203.0.113.10",\n  "port": 7711\n}',
         responseSchema: 'LinkTestState',
       },
@@ -3363,22 +3379,44 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/dns/scan',
         summary:
-          'How far the scan of a list of resolvers is, or how the last one ended. found counts those that reach the server abroad; chosen is how many the tunnel took, error why it took none.',
+          'How far the scan of a list of resolvers is, or how the last one ended: percent, seconds left, addresses tested and found, the best so far and a map of the list (cells). chosen is how many the tunnel took, error why it took none.',
         responseSchema: 'DNSScanState',
       },
       {
         method: 'POST',
-        path: '/panel/api/tunnels/dns/scan/:id',
+        path: '/panel/api/tunnels/dns/scan',
         summary:
-          'Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. list is the text of a file in any form (lines, CSV, JSON, networks such as 10.0.0.0/24), up to 100000 addresses.',
-        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
-        body: '{\n  "list": "178.22.122.100\\n185.51.200.2"\n}',
+          'Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. The body is the file itself, in any form (lines, CSV, JSON, networks such as 10.0.0.0/24) and of any length.',
+        params: [
+          { name: 'id', in: 'query', type: 'number', desc: 'Tunnel ID.' },
+          {
+            name: 'pace',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            desc: 'careful (200 addresses a second), normal (1000, the default) or fast (3000). A small firewall table of the server lowers it.',
+          },
+        ],
+        body: '178.22.122.100\n185.51.200.2\n10.0.0.0/24',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/scan/pause',
+        summary: 'Hold the running scan where it is, or let it go on.',
+        body: '{\n  "paused": true\n}',
         responseSchema: 'DNSScanState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/dns/scan/finish',
         summary: 'End the search of a running scan now and choose from the resolvers found so far.',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/scan/stop',
+        summary: 'Give the running scan up. The tunnel keeps the resolvers it had.',
         responseSchema: 'DNSScanState',
       },
       {
@@ -3917,6 +3955,58 @@ export const sections: readonly Section[] = [
           'Node side of the game test: ping the first of up to 16 public IPv4 addresses that answers, at most 200 times, 100 to 1000 ms apart. target is empty when none answered. Needs an admin or node-admin token.',
         body: '{\n  "addrs": ["162.62.62.152"],\n  "count": 200,\n  "gapMs": 100\n}',
         responseSchema: 'GamePingAnswer',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/sites/cdn',
+        summary:
+          'The scan of a CDN that runs, or the last one since the panel started, with the CDNs and targets a new one can use. best are the addresses that work, the ones that failed least first and then the quickest, and ranges the blocks of 256 addresses with the most of them. For a tunnel an address works when it leads to the other end of the tunnel. elsewhere marks a tunnel that has to be scanned in the panel of the other server, which connects it. inUse are the addresses a tunnel tries first now.',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/start',
+        summary:
+          'Look for the servers of a CDN that work. provider is arvan or cloudflare. target is a key from targets: a tunnel, direct for this server, or a node. domain is used without a tunnel only; empty counts every address that answers. ranges replaces the published list of the CDN. Lists of up to 4096 addresses are tried whole, longer ones by one address out of 256 and more where that one works. The best are tried twice more with 64 KB of data, because a filter can freeze a connection after its first KB; light says that the other end was too old for that, or that there was no domain to send it to. One scan runs at a time. Returns the state; poll GET /panel/api/sites/cdn.',
+        body: '{\n  "provider": "arvan",\n  "target": "tunnel:3",\n  "domain": "",\n  "ranges": []\n}',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/pause',
+        summary: 'Hold the running scan of a CDN where it is, or let it go on.',
+        body: '{\n  "paused": true\n}',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/finish',
+        summary:
+          'End the search of the running scan now and go on to test the addresses it has found with data.',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/stop',
+        summary: 'Stop the running scan of a CDN and keep what it found so far.',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/use',
+        summary:
+          'Have a Dalan Tunnel try up to 16 servers of its CDN before those its domain names. An empty list goes back to the domain alone. When a node connects the tunnel, it gets the change first. The tunnel connects anew.',
+        body: '{\n  "tunnelId": 3,\n  "addresses": ["185.143.233.7", "94.101.182.3"]\n}',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/run',
+        summary:
+          'Node side of the scan: try up to 16 public IPv4 addresses, for the Dalan Tunnel of that name on this server, for the site of a domain, or only for an answer. Needs an admin or node-admin token.',
+        body: '{\n  "addrs": ["185.143.233.7"],\n  "tunnel": "netherlands",\n  "domain": "",\n  "load": true\n}',
+        responseSchema: 'CDNCheck',
+        responseSchemaArray: true,
       },
     ],
   },
@@ -4483,9 +4573,9 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/xray/',
         summary:
-          'Return the Xray config template (JSON string), available inbound tags, client reverse tags, and the configured outbound test URL in one response.',
+          'Return the Xray config template (JSON string), available inbound tags, client reverse tags, and the configured outbound test URL in one response. reverseOutboundTags, present when there are any, lists the reverse tunnels this server can send traffic through.',
         response:
-          '{\n  "success": true,\n  "obj": {\n    "xraySetting": "{...raw xray config...}",\n    "inboundTags": "[\\"in-443-tcp\\"]",\n    "clientReverseTags": "[]",\n    "outboundTestUrl": "https://www.google.com/generate_204"\n  }\n}',
+          '{\n  "success": true,\n  "obj": {\n    "xraySetting": "{...raw xray config...}",\n    "inboundTags": "[\\"in-443-tcp\\"]",\n    "clientReverseTags": ["grday0"],\n    "reverseOutboundTags": ["grday0"],\n    "outboundTestUrl": "https://www.google.com/generate_204"\n  }\n}',
       },
       {
         method: 'GET',

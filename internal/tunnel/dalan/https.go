@@ -34,17 +34,25 @@ var (
 	errNotDalan    = errors.New("the address answers, but not as the other end of this tunnel: check the port and that both ends share one setup")
 )
 
-// hello says which session a new connection joins. First is set until the session had a path.
+// hello says which session a new connection joins. First is set until the session had a path, and Probe for a
+// connection that only tests its way.
 type hello struct {
 	Session [16]byte
 	Path    uint32
 	First   bool
+	Probe   bool
+	Load    bool // asks for no session, only to have data sent there and back; known since 0.8.4
 }
 
 func (h hello) bytes() []byte {
 	b := binary.BigEndian.AppendUint32(h.Session[:], h.Path)
-	if h.First {
+	switch {
+	case h.First:
 		return append(b, 1)
+	case h.Probe:
+		return append(b, 2)
+	case h.Load:
+		return append(b, 3)
 	}
 	return append(b, 0)
 }
@@ -52,7 +60,7 @@ func (h hello) bytes() []byte {
 const helloSize = 16 + 4 + 1
 
 func readHelloBytes(b []byte) hello {
-	return hello{Session: [16]byte(b), Path: binary.BigEndian.Uint32(b[16:]), First: b[20] == 1}
+	return hello{Session: [16]byte(b), Path: binary.BigEndian.Uint32(b[16:]), First: b[20] == 1, Probe: b[20] == 2, Load: b[20] == 3}
 }
 
 // proof binds a message to the shared secret and to this one TLS connection, so nobody can use it on another.

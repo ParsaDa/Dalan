@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -163,11 +164,28 @@ var defaultNodeHTTPClient = &http.Client{Transport: newNodeTransport(nil), Check
 // downgrades: the master presents credentials to nodes, so redirects must not leak them.
 func NoCrossHostRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 ||
-		!strings.EqualFold(req.URL.Host, via[0].URL.Host) ||
+		!sameHost(req.URL, via[0].URL) ||
 		(strings.EqualFold(via[len(via)-1].URL.Scheme, "https") && !strings.EqualFold(req.URL.Scheme, "https")) {
 		return http.ErrUseLastResponse
 	}
 	return nil
+}
+
+// sameHost takes "host" and "host:443" of an https address for the same place.
+func sameHost(a, b *url.URL) bool {
+	if strings.EqualFold(a.Host, b.Host) {
+		return true
+	}
+	port := func(u *url.URL) string {
+		if p := u.Port(); p != "" {
+			return p
+		}
+		if strings.EqualFold(u.Scheme, "https") {
+			return "443"
+		}
+		return "80"
+	}
+	return strings.EqualFold(a.Hostname(), b.Hostname()) && port(a) == port(b)
 }
 
 // nodeClients caches one client per node: heartbeat and traffic sync reach it

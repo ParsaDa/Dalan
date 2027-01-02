@@ -2608,6 +2608,359 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "CDNAddress": {
+    "description": "CDNAddress is a server of the CDN that works; Passed of Asked tries got through.",
+    "properties": {
+      "address": {
+        "example": "185.143.233.7",
+        "type": "string"
+      },
+      "asked": {
+        "example": 3,
+        "type": "integer"
+      },
+      "latencyMs": {
+        "example": 240,
+        "format": "int64",
+        "type": "integer"
+      },
+      "passed": {
+        "example": 3,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "address",
+      "asked",
+      "latencyMs",
+      "passed"
+    ],
+    "type": "object"
+  },
+  "CDNCheck": {
+    "description": "CDNCheck is what one server of a CDN did when it was asked for a domain.",
+    "properties": {
+      "address": {
+        "example": "185.143.233.7",
+        "type": "string"
+      },
+      "error": {
+        "type": "string"
+      },
+      "latencyMs": {
+        "description": "LatencyMs is how long the whole way to the server behind the CDN took to open.",
+        "example": 240,
+        "format": "int64",
+        "type": "integer"
+      },
+      "loaded": {
+        "description": "Loaded says that data got through too, where that was asked for and the other end can tell.",
+        "example": true,
+        "type": "boolean"
+      },
+      "state": {
+        "example": "works",
+        "type": "string"
+      }
+    },
+    "required": [
+      "address",
+      "error",
+      "latencyMs",
+      "loaded",
+      "state"
+    ],
+    "type": "object"
+  },
+  "CDNProvider": {
+    "description": "CDNProvider is a CDN whose ranges can be scanned.",
+    "properties": {
+      "addresses": {
+        "example": 2300,
+        "type": "integer"
+      },
+      "id": {
+        "example": "arvan",
+        "type": "string"
+      },
+      "list": {
+        "description": "List is where the CDN publishes its ranges, and Addresses how many the built-in copy holds.",
+        "example": "https://www.arvancloud.ir/en/ips.txt",
+        "type": "string"
+      },
+      "name": {
+        "example": "ArvanCloud",
+        "type": "string"
+      }
+    },
+    "required": [
+      "addresses",
+      "id",
+      "list",
+      "name"
+    ],
+    "type": "object"
+  },
+  "CDNRange": {
+    "description": "CDNRange is how the servers of one block of 256 addresses did.",
+    "properties": {
+      "asked": {
+        "example": 256,
+        "type": "integer"
+      },
+      "range": {
+        "example": "185.143.233.0/24",
+        "type": "string"
+      },
+      "works": {
+        "example": 41,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "asked",
+      "range",
+      "works"
+    ],
+    "type": "object"
+  },
+  "CDNScanState": {
+    "description": "CDNScanState is the scan that runs, or the last one since the panel started, with what a new one can use.",
+    "properties": {
+      "addresses": {
+        "description": "Addresses is how many the scanned ranges hold. BuiltIn says that the list of the CDN could not be opened.",
+        "example": 2300,
+        "type": "integer"
+      },
+      "answers": {
+        "example": 500,
+        "type": "integer"
+      },
+      "best": {
+        "items": {
+          "$ref": "#/components/schemas/CDNAddress"
+        },
+        "type": "array"
+      },
+      "builtIn": {
+        "example": false,
+        "type": "boolean"
+      },
+      "cells": {
+        "description": "Cells is a map of the list in up to 1400 parts, each a digit: 0 waits, 1 silent, 2 answers, 3 works, 4 worked every time.",
+        "example": "0012300",
+        "type": "string"
+      },
+      "closer": {
+        "example": 0,
+        "type": "integer"
+      },
+      "domain": {
+        "example": "cdn.example.com",
+        "type": "string"
+      },
+      "done": {
+        "description": "Done of Total addresses were tried, Closer of ToClose of them beside one that works. Whole lists need no closer look.",
+        "example": 640,
+        "type": "integer"
+      },
+      "error": {
+        "type": "string"
+      },
+      "example": {
+        "description": "Example is what one of the servers that answer but lead nowhere said.",
+        "type": "string"
+      },
+      "finishedAt": {
+        "example": 1763600300,
+        "format": "int64",
+        "type": "integer"
+      },
+      "finishing": {
+        "description": "Finishing says that the search was ended early to test what it had found.",
+        "example": false,
+        "type": "boolean"
+      },
+      "light": {
+        "description": "Light says that some of Best were tested without data, which a filter can still stop.",
+        "example": false,
+        "type": "boolean"
+      },
+      "passed": {
+        "example": 0,
+        "type": "integer"
+      },
+      "paused": {
+        "example": false,
+        "type": "boolean"
+      },
+      "percent": {
+        "example": 27.4,
+        "type": "number"
+      },
+      "provider": {
+        "example": "arvan",
+        "type": "string"
+      },
+      "providers": {
+        "items": {
+          "$ref": "#/components/schemas/CDNProvider"
+        },
+        "type": "array"
+      },
+      "ranges": {
+        "items": {
+          "$ref": "#/components/schemas/CDNRange"
+        },
+        "type": "array"
+      },
+      "rate": {
+        "example": 18,
+        "type": "integer"
+      },
+      "retested": {
+        "description": "Retested counts the tries with data, Passed the addresses that got through one.",
+        "example": 0,
+        "type": "integer"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "secondsLeft": {
+        "example": 95,
+        "type": "integer"
+      },
+      "silent": {
+        "example": 99,
+        "type": "integer"
+      },
+      "step": {
+        "description": "Step is search, deepen, confirm or done.",
+        "example": "search",
+        "type": "string"
+      },
+      "stopped": {
+        "example": false,
+        "type": "boolean"
+      },
+      "target": {
+        "example": "tunnel:3",
+        "type": "string"
+      },
+      "targets": {
+        "items": {
+          "$ref": "#/components/schemas/CDNTarget"
+        },
+        "type": "array"
+      },
+      "toClose": {
+        "example": 0,
+        "type": "integer"
+      },
+      "total": {
+        "example": 2300,
+        "type": "integer"
+      },
+      "whole": {
+        "example": true,
+        "type": "boolean"
+      },
+      "works": {
+        "description": "Works lead where the scan looks, Answers speak but do not lead there, Silent do not answer.",
+        "example": 41,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "addresses",
+      "answers",
+      "best",
+      "builtIn",
+      "cells",
+      "closer",
+      "domain",
+      "done",
+      "error",
+      "example",
+      "finishedAt",
+      "finishing",
+      "light",
+      "passed",
+      "paused",
+      "percent",
+      "provider",
+      "providers",
+      "ranges",
+      "rate",
+      "retested",
+      "running",
+      "secondsLeft",
+      "silent",
+      "step",
+      "stopped",
+      "target",
+      "targets",
+      "toClose",
+      "total",
+      "whole",
+      "works"
+    ],
+    "type": "object"
+  },
+  "CDNTarget": {
+    "description": "CDNTarget is what a scan looks for: a way to the other end of a tunnel, or any answer from one server.",
+    "properties": {
+      "domain": {
+        "example": "cdn.example.com",
+        "type": "string"
+      },
+      "elsewhere": {
+        "description": "Elsewhere marks a tunnel another server connects that this panel does not manage, so it is scanned there.",
+        "example": false,
+        "type": "boolean"
+      },
+      "inUse": {
+        "description": "InUse are the addresses the tunnel tries first now.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "key": {
+        "example": "tunnel:3",
+        "type": "string"
+      },
+      "kind": {
+        "example": "tunnel",
+        "type": "string"
+      },
+      "name": {
+        "example": "netherlands",
+        "type": "string"
+      },
+      "node": {
+        "description": "Node is the server the scan runs on, empty for this one.",
+        "type": "string"
+      },
+      "tunnelId": {
+        "description": "TunnelId and Domain are set for a tunnel, whose settings name the domain.",
+        "example": 3,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "domain",
+      "elsewhere",
+      "inUse",
+      "key",
+      "kind",
+      "name",
+      "node",
+      "tunnelId"
+    ],
+    "type": "object"
+  },
   "CertificateInfo": {
     "description": "CertificateInfo is a stored certificate as the API shows it: everything but the key.",
     "properties": {
@@ -4149,8 +4502,25 @@ export const SCHEMAS: Record<string, unknown> = {
     "type": "object"
   },
   "DNSScanState": {
-    "description": "DNSScanState is how far the scan of a list of resolvers is.",
+    "description": "DNSScanState is how far the scan of a list of resolvers is, or how the last one ended.",
     "properties": {
+      "alive": {
+        "description": "Alive answered anything, Tried of them were asked for the exit in every way, Found reached it.",
+        "example": 140,
+        "format": "int64",
+        "type": "integer"
+      },
+      "best": {
+        "items": {
+          "$ref": "#/components/schemas/DNSResolver"
+        },
+        "type": "array"
+      },
+      "cells": {
+        "description": "Cells is a map of the list, a digit for each part: 0 waits, 1 silent, 2 answers, 3 reaches the exit, 4 chosen.",
+        "example": "32110000",
+        "type": "string"
+      },
       "chosen": {
         "description": "Chosen is how many of them the tunnel took at the end.",
         "example": 0,
@@ -4158,6 +4528,7 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "done": {
         "example": 1200,
+        "format": "int64",
         "type": "integer"
       },
       "error": {
@@ -4170,14 +4541,63 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "found": {
         "example": 37,
+        "format": "int64",
+        "type": "integer"
+      },
+      "measured": {
+        "example": 0,
+        "type": "integer"
+      },
+      "pace": {
+        "example": "normal",
+        "type": "string"
+      },
+      "paceRate": {
+        "description": "PaceRate is the addresses a second it may ask, less than the choice when the firewall table is small.",
+        "example": 1000,
+        "type": "integer"
+      },
+      "paused": {
+        "example": false,
+        "type": "boolean"
+      },
+      "percent": {
+        "example": 19.2,
+        "type": "number"
+      },
+      "rate": {
+        "example": 980,
+        "type": "integer"
+      },
+      "repeats": {
+        "example": 12,
+        "format": "int64",
         "type": "integer"
       },
       "running": {
         "example": true,
         "type": "boolean"
       },
+      "secondsLeft": {
+        "example": 21,
+        "type": "integer"
+      },
+      "stopped": {
+        "example": false,
+        "type": "boolean"
+      },
+      "toMeasure": {
+        "example": 0,
+        "type": "integer"
+      },
       "total": {
         "example": 5000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "tried": {
+        "example": 131,
+        "format": "int64",
         "type": "integer"
       },
       "tunnelId": {
@@ -4186,13 +4606,27 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "alive",
+      "best",
+      "cells",
       "chosen",
       "done",
       "error",
       "finishing",
       "found",
+      "measured",
+      "pace",
+      "paceRate",
+      "paused",
+      "percent",
+      "rate",
+      "repeats",
       "running",
+      "secondsLeft",
+      "stopped",
+      "toMeasure",
       "total",
+      "tried",
       "tunnelId"
     ],
     "type": "object"
@@ -4637,6 +5071,21 @@ export const SCHEMAS: Record<string, unknown> = {
           }
         ]
       },
+      "test": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DalanTest"
+          },
+          {
+            "enum": [
+              null
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        ],
+        "description": "Test is the last test of every way that somebody asked for, absent before the first one."
+      },
       "ways": {
         "items": {
           "$ref": "#/components/schemas/DalanWay"
@@ -4686,12 +5135,47 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "DalanTest": {
+    "description": "DalanTest is a test of every way of a tunnel, made while users stay on the way they have.",
+    "properties": {
+      "at": {
+        "example": 1766966400,
+        "format": "int64",
+        "type": "integer"
+      },
+      "problem": {
+        "type": "string"
+      },
+      "running": {
+        "example": false,
+        "type": "boolean"
+      },
+      "ways": {
+        "description": "Ways holds the ways that are set up; the others were not tested.",
+        "items": {
+          "$ref": "#/components/schemas/DalanWayTest"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "at",
+      "problem",
+      "running",
+      "ways"
+    ],
+    "type": "object"
+  },
   "DalanWay": {
     "description": "DalanWay is one way through and how it is doing.",
     "properties": {
       "connections": {
         "example": 8,
         "type": "integer"
+      },
+      "error": {
+        "description": "Error is why a closed way does not open, as far as this server can tell.",
+        "type": "string"
       },
       "latencyMs": {
         "example": 92,
@@ -4709,6 +5193,42 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "connections",
+      "error",
+      "latencyMs",
+      "state",
+      "way"
+    ],
+    "type": "object"
+  },
+  "DalanWayTest": {
+    "description": "DalanWayTest is how one way did when it was tested.",
+    "properties": {
+      "error": {
+        "type": "string"
+      },
+      "kb": {
+        "description": "KB is how much passed in the weaker direction.",
+        "example": 300,
+        "format": "int64",
+        "type": "integer"
+      },
+      "latencyMs": {
+        "example": 82,
+        "format": "int64",
+        "type": "integer"
+      },
+      "state": {
+        "example": "works",
+        "type": "string"
+      },
+      "way": {
+        "example": "cdn",
+        "type": "string"
+      }
+    },
+    "required": [
+      "error",
+      "kb",
       "latencyMs",
       "state",
       "way"

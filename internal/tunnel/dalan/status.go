@@ -1,6 +1,7 @@
 package dalan
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,6 +29,8 @@ type DalanWay struct {
 	State       string `json:"state" example:"inUse"`
 	Connections int    `json:"connections" example:"8"`
 	LatencyMs   int64  `json:"latencyMs" example:"92"`
+	// Error is why a closed way does not open, as far as this server can tell.
+	Error string `json:"error" example:""`
 }
 
 // DalanSwitch is the last time one direction changed its way.
@@ -54,9 +57,11 @@ type DalanStatus struct {
 	OwnCertificate bool `json:"ownCertificate" example:"false"`
 	// Problem is why the tunnel cannot start here, such as a port another program holds; it is tried again.
 	Problem string `json:"problem" example:""`
+	// Test is the last test of every way that somebody asked for, absent before the first one.
+	Test *DalanTest `json:"test,omitempty"`
 }
 
-var wayNames = [ranks]string{pathHTTPS, pathBack, pathBackup, pathCDN, pathUDP, pathPing, pathPingBack}
+var wayNames = [ranks]string{pathHTTPS, pathBack, pathBackup, pathCDN, pathUDP, pathRaw, pathPing, pathPingBack}
 
 func wayName(rank int) string {
 	if rank < 0 || rank >= ranks {
@@ -96,7 +101,7 @@ func (s *Session) Ways(uses func(string) bool) DalanStatus {
 		w := DalanWay{Way: name, State: WayClosed}
 		passing, proven := false, false
 		for _, p := range s.paths {
-			if p.rank != rank || p.retired {
+			if p.rank != rank || p.retired || p.probe {
 				continue
 			}
 			w.Connections++
@@ -124,16 +129,37 @@ func (s *Session) Ways(uses func(string) bool) DalanStatus {
 }
 
 func (t *tunnel) report(ctx context.Context) {
-	tick := time.NewTicker(statusEvery)
+	tick := time.NewTicker(askedEvery)
 	defer tick.Stop()
 	defer os.Remove(t.cfg.Status)
-	for {
+	_ = os.Remove(askFile(t.cfg.Status))
+	for n := 0; ; n++ {
+		asked := os.Remove(askFile(t.cfg.Status)) == nil
+		if asked {
+			t.startTest()
+		}
+		if test := t.tests.now(); !asked && n%int(statusEvery/askedEvery) != 0 && (test == nil || !test.Running) {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+			}
+			continue
+		}
 		s := t.session(0)
 		if s == nil { // not connected yet, or no longer
 			s = &Session{level: ranks, peerLevel: ranks, smart: t.cfg.Smart}
 		}
 		st := s.Ways(t.cfg.uses)
-		st.At, st.OwnCertificate = time.Now().Unix(), t.cfg.OwnCertificate
+		st.At, st.OwnCertificate, st.Test = time.Now().Unix(), t.cfg.OwnCertificate, t.tests.now()
+		for i, w := range st.Ways {
+			if w.State == WayClosed {
+				st.Ways[i].Error = t.failure(w.Way)
+				if w.Way == pathHTTPS && !t.cfg.uses(pathCDN) || w.Way == pathCDN {
+					st.Ways[i].Error = cmp.Or(st.Ways[i].Error, t.unanswered())
+				}
+			}
+		}
 		writeStatus(t.cfg.Status, st)
 		select {
 		case <-ctx.Done():

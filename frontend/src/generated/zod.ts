@@ -6,6 +6,9 @@ export type BlockerCode = z.infer<typeof BlockerCodeSchema>;
 export const CategorySchema = z.string();
 export type Category = z.infer<typeof CategorySchema>;
 
+export const CheckerSchema = z.unknown();
+export type Checker = z.infer<typeof CheckerSchema>;
+
 export const CountsSchema = z.lazy(() => InboundSummaryCountsSchema);
 export type Counts = z.infer<typeof CountsSchema>;
 
@@ -694,6 +697,86 @@ export const BulkSetEnableResultSchema = z.object({
 });
 export type BulkSetEnableResult = z.infer<typeof BulkSetEnableResultSchema>;
 
+export const CDNAddressSchema = z.object({
+  address: z.string(),
+  asked: z.number().int(),
+  latencyMs: z.number().int(),
+  passed: z.number().int(),
+});
+export type CDNAddress = z.infer<typeof CDNAddressSchema>;
+
+export const CDNCheckSchema = z.object({
+  address: z.string(),
+  error: z.string(),
+  latencyMs: z.number().int(),
+  loaded: z.boolean(),
+  state: z.string(),
+});
+export type CDNCheck = z.infer<typeof CDNCheckSchema>;
+
+export const CDNProviderSchema = z.object({
+  addresses: z.number().int(),
+  id: z.string(),
+  list: z.string(),
+  name: z.string(),
+});
+export type CDNProvider = z.infer<typeof CDNProviderSchema>;
+
+export const CDNRangeSchema = z.object({
+  asked: z.number().int(),
+  range: z.string(),
+  works: z.number().int(),
+});
+export type CDNRange = z.infer<typeof CDNRangeSchema>;
+
+export const CDNScanStateSchema = z.object({
+  addresses: z.number().int(),
+  answers: z.number().int(),
+  best: z.array(z.lazy(() => CDNAddressSchema)),
+  builtIn: z.boolean(),
+  cells: z.string(),
+  closer: z.number().int(),
+  domain: z.string(),
+  done: z.number().int(),
+  error: z.string(),
+  example: z.string(),
+  finishedAt: z.number().int(),
+  finishing: z.boolean(),
+  light: z.boolean(),
+  passed: z.number().int(),
+  paused: z.boolean(),
+  percent: z.number(),
+  provider: z.string(),
+  providers: z.array(z.lazy(() => CDNProviderSchema)),
+  ranges: z.array(z.lazy(() => CDNRangeSchema)),
+  rate: z.number().int(),
+  retested: z.number().int(),
+  running: z.boolean(),
+  secondsLeft: z.number().int(),
+  silent: z.number().int(),
+  step: z.string(),
+  stopped: z.boolean(),
+  target: z.string(),
+  targets: z.array(z.lazy(() => CDNTargetSchema)),
+  toClose: z.number().int(),
+  total: z.number().int(),
+  whole: z.boolean(),
+  works: z.number().int(),
+});
+export type CDNScanState = z.infer<typeof CDNScanStateSchema>;
+
+export const CDNTargetSchema = z.object({
+  domain: z.string(),
+  elsewhere: z.boolean(),
+  inUse: z.array(z.string()),
+  key: z.string(),
+  kind: z.string(),
+  name: z.string(),
+  node: z.string(),
+  tunnelId: z.number().int(),
+});
+export type CDNTarget = z.infer<typeof CDNTargetSchema>;
+
 export const CertificateInfoSchema = z.object({
   certFile: z.string(),
   domains: z.array(z.string()),
@@ -1056,13 +1139,27 @@ export const DNSResolverSchema = z.object({
 export type DNSResolver = z.infer<typeof DNSResolverSchema>;
 
 export const DNSScanStateSchema = z.object({
+  alive: z.number().int(),
+  best: z.array(z.lazy(() => DNSResolverSchema)),
+  cells: z.string(),
   chosen: z.number().int(),
   done: z.number().int(),
   error: z.string(),
   finishing: z.boolean(),
   found: z.number().int(),
+  measured: z.number().int(),
+  pace: z.string(),
+  paceRate: z.number().int(),
+  paused: z.boolean(),
+  percent: z.number(),
+  rate: z.number().int(),
+  repeats: z.number().int(),
   running: z.boolean(),
+  secondsLeft: z.number().int(),
+  stopped: z.boolean(),
+  toMeasure: z.number().int(),
   total: z.number().int(),
+  tried: z.number().int(),
   tunnelId: z.number().int(),
 });
 export type DNSScanState = z.infer<typeof DNSScanStateSchema>;
@@ -1163,6 +1260,7 @@ export const DalanStatusSchema = z.object({
   sending: z.string(),
   smart: z.boolean(),
   switch: z.lazy(() => DalanSwitchSchema).nullable().optional(),
+  test: z.lazy(() => DalanTestSchema).nullable().optional(),
   ways: z.array(z.lazy(() => DalanWaySchema)),
 });
 export type DalanStatus = z.infer<typeof DalanStatusSchema>;
@@ -1175,13 +1273,31 @@ export const DalanSwitchSchema = z.object({
 });
 export type DalanSwitch = z.infer<typeof DalanSwitchSchema>;
 
+export const DalanTestSchema = z.object({
+  at: z.number().int(),
+  problem: z.string(),
+  running: z.boolean(),
+  ways: z.array(z.lazy(() => DalanWayTestSchema)),
+});
+export type DalanTest = z.infer<typeof DalanTestSchema>;
+
 export const DalanWaySchema = z.object({
   connections: z.number().int(),
+  error: z.string(),
   latencyMs: z.number().int(),
   state: z.string(),
   way: z.string(),
 });
 export type DalanWay = z.infer<typeof DalanWaySchema>;
+
+export const DalanWayTestSchema = z.object({
+  error: z.string(),
+  kb: z.number().int(),
+  latencyMs: z.number().int(),
+  state: z.string(),
+  way: z.string(),
+});
+export type DalanWayTest = z.infer<typeof DalanWayTestSchema>;
 
 export const DetachCandidateSchema = z.object({
   comment: z.string(),

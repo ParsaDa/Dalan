@@ -2634,6 +2634,359 @@
         ],
         "type": "object"
       },
+      "CDNAddress": {
+        "description": "CDNAddress is a server of the CDN that works; Passed of Asked tries got through.",
+        "properties": {
+          "address": {
+            "example": "185.143.233.7",
+            "type": "string"
+          },
+          "asked": {
+            "example": 3,
+            "type": "integer"
+          },
+          "latencyMs": {
+            "example": 240,
+            "format": "int64",
+            "type": "integer"
+          },
+          "passed": {
+            "example": 3,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address",
+          "asked",
+          "latencyMs",
+          "passed"
+        ],
+        "type": "object"
+      },
+      "CDNCheck": {
+        "description": "CDNCheck is what one server of a CDN did when it was asked for a domain.",
+        "properties": {
+          "address": {
+            "example": "185.143.233.7",
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "latencyMs": {
+            "description": "LatencyMs is how long the whole way to the server behind the CDN took to open.",
+            "example": 240,
+            "format": "int64",
+            "type": "integer"
+          },
+          "loaded": {
+            "description": "Loaded says that data got through too, where that was asked for and the other end can tell.",
+            "example": true,
+            "type": "boolean"
+          },
+          "state": {
+            "example": "works",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "error",
+          "latencyMs",
+          "loaded",
+          "state"
+        ],
+        "type": "object"
+      },
+      "CDNProvider": {
+        "description": "CDNProvider is a CDN whose ranges can be scanned.",
+        "properties": {
+          "addresses": {
+            "example": 2300,
+            "type": "integer"
+          },
+          "id": {
+            "example": "arvan",
+            "type": "string"
+          },
+          "list": {
+            "description": "List is where the CDN publishes its ranges, and Addresses how many the built-in copy holds.",
+            "example": "https://www.arvancloud.ir/en/ips.txt",
+            "type": "string"
+          },
+          "name": {
+            "example": "ArvanCloud",
+            "type": "string"
+          }
+        },
+        "required": [
+          "addresses",
+          "id",
+          "list",
+          "name"
+        ],
+        "type": "object"
+      },
+      "CDNRange": {
+        "description": "CDNRange is how the servers of one block of 256 addresses did.",
+        "properties": {
+          "asked": {
+            "example": 256,
+            "type": "integer"
+          },
+          "range": {
+            "example": "185.143.233.0/24",
+            "type": "string"
+          },
+          "works": {
+            "example": 41,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asked",
+          "range",
+          "works"
+        ],
+        "type": "object"
+      },
+      "CDNScanState": {
+        "description": "CDNScanState is the scan that runs, or the last one since the panel started, with what a new one can use.",
+        "properties": {
+          "addresses": {
+            "description": "Addresses is how many the scanned ranges hold. BuiltIn says that the list of the CDN could not be opened.",
+            "example": 2300,
+            "type": "integer"
+          },
+          "answers": {
+            "example": 500,
+            "type": "integer"
+          },
+          "best": {
+            "items": {
+              "$ref": "#/components/schemas/CDNAddress"
+            },
+            "type": "array"
+          },
+          "builtIn": {
+            "example": false,
+            "type": "boolean"
+          },
+          "cells": {
+            "description": "Cells is a map of the list in up to 1400 parts, each a digit: 0 waits, 1 silent, 2 answers, 3 works, 4 worked every time.",
+            "example": "0012300",
+            "type": "string"
+          },
+          "closer": {
+            "example": 0,
+            "type": "integer"
+          },
+          "domain": {
+            "example": "cdn.example.com",
+            "type": "string"
+          },
+          "done": {
+            "description": "Done of Total addresses were tried, Closer of ToClose of them beside one that works. Whole lists need no closer look.",
+            "example": 640,
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "example": {
+            "description": "Example is what one of the servers that answer but lead nowhere said.",
+            "type": "string"
+          },
+          "finishedAt": {
+            "example": 1763600300,
+            "format": "int64",
+            "type": "integer"
+          },
+          "finishing": {
+            "description": "Finishing says that the search was ended early to test what it had found.",
+            "example": false,
+            "type": "boolean"
+          },
+          "light": {
+            "description": "Light says that some of Best were tested without data, which a filter can still stop.",
+            "example": false,
+            "type": "boolean"
+          },
+          "passed": {
+            "example": 0,
+            "type": "integer"
+          },
+          "paused": {
+            "example": false,
+            "type": "boolean"
+          },
+          "percent": {
+            "example": 27.4,
+            "type": "number"
+          },
+          "provider": {
+            "example": "arvan",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/CDNProvider"
+            },
+            "type": "array"
+          },
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/CDNRange"
+            },
+            "type": "array"
+          },
+          "rate": {
+            "example": 18,
+            "type": "integer"
+          },
+          "retested": {
+            "description": "Retested counts the tries with data, Passed the addresses that got through one.",
+            "example": 0,
+            "type": "integer"
+          },
+          "running": {
+            "example": false,
+            "type": "boolean"
+          },
+          "secondsLeft": {
+            "example": 95,
+            "type": "integer"
+          },
+          "silent": {
+            "example": 99,
+            "type": "integer"
+          },
+          "step": {
+            "description": "Step is search, deepen, confirm or done.",
+            "example": "search",
+            "type": "string"
+          },
+          "stopped": {
+            "example": false,
+            "type": "boolean"
+          },
+          "target": {
+            "example": "tunnel:3",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/CDNTarget"
+            },
+            "type": "array"
+          },
+          "toClose": {
+            "example": 0,
+            "type": "integer"
+          },
+          "total": {
+            "example": 2300,
+            "type": "integer"
+          },
+          "whole": {
+            "example": true,
+            "type": "boolean"
+          },
+          "works": {
+            "description": "Works lead where the scan looks, Answers speak but do not lead there, Silent do not answer.",
+            "example": 41,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "addresses",
+          "answers",
+          "best",
+          "builtIn",
+          "cells",
+          "closer",
+          "domain",
+          "done",
+          "error",
+          "example",
+          "finishedAt",
+          "finishing",
+          "light",
+          "passed",
+          "paused",
+          "percent",
+          "provider",
+          "providers",
+          "ranges",
+          "rate",
+          "retested",
+          "running",
+          "secondsLeft",
+          "silent",
+          "step",
+          "stopped",
+          "target",
+          "targets",
+          "toClose",
+          "total",
+          "whole",
+          "works"
+        ],
+        "type": "object"
+      },
+      "CDNTarget": {
+        "description": "CDNTarget is what a scan looks for: a way to the other end of a tunnel, or any answer from one server.",
+        "properties": {
+          "domain": {
+            "example": "cdn.example.com",
+            "type": "string"
+          },
+          "elsewhere": {
+            "description": "Elsewhere marks a tunnel another server connects that this panel does not manage, so it is scanned there.",
+            "example": false,
+            "type": "boolean"
+          },
+          "inUse": {
+            "description": "InUse are the addresses the tunnel tries first now.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "key": {
+            "example": "tunnel:3",
+            "type": "string"
+          },
+          "kind": {
+            "example": "tunnel",
+            "type": "string"
+          },
+          "name": {
+            "example": "netherlands",
+            "type": "string"
+          },
+          "node": {
+            "description": "Node is the server the scan runs on, empty for this one.",
+            "type": "string"
+          },
+          "tunnelId": {
+            "description": "TunnelId and Domain are set for a tunnel, whose settings name the domain.",
+            "example": 3,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "domain",
+          "elsewhere",
+          "inUse",
+          "key",
+          "kind",
+          "name",
+          "node",
+          "tunnelId"
+        ],
+        "type": "object"
+      },
       "CertificateInfo": {
         "description": "CertificateInfo is a stored certificate as the API shows it: everything but the key.",
         "properties": {
@@ -4175,8 +4528,25 @@
         "type": "object"
       },
       "DNSScanState": {
-        "description": "DNSScanState is how far the scan of a list of resolvers is.",
+        "description": "DNSScanState is how far the scan of a list of resolvers is, or how the last one ended.",
         "properties": {
+          "alive": {
+            "description": "Alive answered anything, Tried of them were asked for the exit in every way, Found reached it.",
+            "example": 140,
+            "format": "int64",
+            "type": "integer"
+          },
+          "best": {
+            "items": {
+              "$ref": "#/components/schemas/DNSResolver"
+            },
+            "type": "array"
+          },
+          "cells": {
+            "description": "Cells is a map of the list, a digit for each part: 0 waits, 1 silent, 2 answers, 3 reaches the exit, 4 chosen.",
+            "example": "32110000",
+            "type": "string"
+          },
           "chosen": {
             "description": "Chosen is how many of them the tunnel took at the end.",
             "example": 0,
@@ -4184,6 +4554,7 @@
           },
           "done": {
             "example": 1200,
+            "format": "int64",
             "type": "integer"
           },
           "error": {
@@ -4196,14 +4567,63 @@
           },
           "found": {
             "example": 37,
+            "format": "int64",
+            "type": "integer"
+          },
+          "measured": {
+            "example": 0,
+            "type": "integer"
+          },
+          "pace": {
+            "example": "normal",
+            "type": "string"
+          },
+          "paceRate": {
+            "description": "PaceRate is the addresses a second it may ask, less than the choice when the firewall table is small.",
+            "example": 1000,
+            "type": "integer"
+          },
+          "paused": {
+            "example": false,
+            "type": "boolean"
+          },
+          "percent": {
+            "example": 19.2,
+            "type": "number"
+          },
+          "rate": {
+            "example": 980,
+            "type": "integer"
+          },
+          "repeats": {
+            "example": 12,
+            "format": "int64",
             "type": "integer"
           },
           "running": {
             "example": true,
             "type": "boolean"
           },
+          "secondsLeft": {
+            "example": 21,
+            "type": "integer"
+          },
+          "stopped": {
+            "example": false,
+            "type": "boolean"
+          },
+          "toMeasure": {
+            "example": 0,
+            "type": "integer"
+          },
           "total": {
             "example": 5000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "tried": {
+            "example": 131,
+            "format": "int64",
             "type": "integer"
           },
           "tunnelId": {
@@ -4212,13 +4632,27 @@
           }
         },
         "required": [
+          "alive",
+          "best",
+          "cells",
           "chosen",
           "done",
           "error",
           "finishing",
           "found",
+          "measured",
+          "pace",
+          "paceRate",
+          "paused",
+          "percent",
+          "rate",
+          "repeats",
           "running",
+          "secondsLeft",
+          "stopped",
+          "toMeasure",
           "total",
+          "tried",
           "tunnelId"
         ],
         "type": "object"
@@ -4663,6 +5097,21 @@
               }
             ]
           },
+          "test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DalanTest"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "type": "object"
+              }
+            ],
+            "description": "Test is the last test of every way that somebody asked for, absent before the first one."
+          },
           "ways": {
             "items": {
               "$ref": "#/components/schemas/DalanWay"
@@ -4712,12 +5161,47 @@
         ],
         "type": "object"
       },
+      "DalanTest": {
+        "description": "DalanTest is a test of every way of a tunnel, made while users stay on the way they have.",
+        "properties": {
+          "at": {
+            "example": 1766966400,
+            "format": "int64",
+            "type": "integer"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "running": {
+            "example": false,
+            "type": "boolean"
+          },
+          "ways": {
+            "description": "Ways holds the ways that are set up; the others were not tested.",
+            "items": {
+              "$ref": "#/components/schemas/DalanWayTest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "at",
+          "problem",
+          "running",
+          "ways"
+        ],
+        "type": "object"
+      },
       "DalanWay": {
         "description": "DalanWay is one way through and how it is doing.",
         "properties": {
           "connections": {
             "example": 8,
             "type": "integer"
+          },
+          "error": {
+            "description": "Error is why a closed way does not open, as far as this server can tell.",
+            "type": "string"
           },
           "latencyMs": {
             "example": 92,
@@ -4735,6 +5219,42 @@
         },
         "required": [
           "connections",
+          "error",
+          "latencyMs",
+          "state",
+          "way"
+        ],
+        "type": "object"
+      },
+      "DalanWayTest": {
+        "description": "DalanWayTest is how one way did when it was tested.",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "kb": {
+            "description": "KB is how much passed in the weaker direction.",
+            "example": 300,
+            "format": "int64",
+            "type": "integer"
+          },
+          "latencyMs": {
+            "example": 82,
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "example": "works",
+            "type": "string"
+          },
+          "way": {
+            "example": "cdn",
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "kb",
           "latencyMs",
           "state",
           "way"
@@ -24872,7 +25392,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart. real is the last scheduled request that opened a web address through the tunnel (every 30 seconds): ok, checkedAt, latencyMs, exitIp, exitLoc, and for a failure reason (noAnswer or noInternet) and error. down turns true after two failures in a row. It is absent until the first one ran. For a Dalan tunnel, dalan holds its ways (https, back for HTTPS opened by the other server, backup, cdn, udp, ping, pingBack), the one in use for each direction, the last change, and in problem what is wrong with its ports. standIn names the backup tunnel that carries its users while it is down.",
+        "summary": "Send one request through an entry tunnel and report whether it came back, the round-trip time and the address and country it left from. A tunnel that is down is a normal answer with connected=false and the reason in error. A Rakhsh tunnel is judged by its lanes instead: connected while at least one lane is up, with lanesUp, targetLanes, latencyMs and lossPct from the engine. Only the entry end can be tested. history lists the latency of every probe in the last hour, oldest first, with 0 for a failed probe; it lives in memory and starts empty after a restart. real is the last scheduled request that opened a web address through the tunnel (every 30 seconds): ok, checkedAt, latencyMs, exitIp, exitLoc, and for a failure reason (noAnswer or noInternet) and error. down turns true after two failures in a row. It is absent until the first one ran. For a Dalan tunnel, dalan holds its ways (https, back for HTTPS opened by the other server, backup, cdn, udp, raw for raw TCP packets, ping, pingBack) with the reason in error for one that is closed, the one in use for each direction, the last change, and in problem what is wrong with its ports. standIn names the backup tunnel that carries its users while it is down.",
         "operationId": "get_panel_api_tunnels_status_id",
         "parameters": [
           {
@@ -24974,6 +25494,124 @@
                     "error": "the exit server answered, but no web address opened from it",
                     "down": true,
                     "downSince": 1763599970
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/dalan/test/{id}": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Test every way of a running Dalan tunnel again, from either end: HTTPS, HTTPS opened by the other server, the backup port, the CDN, UDP and ping, as far as they are set up. Each server opens one more connection over each way that it dials, and about 300 KB go over it in both directions. Users stay on the way they have; a way that passes is trusted again at once, so the tunnel moves to it when it is the better one. The call returns when the test began; read its progress with GET on the same path. Both servers need Dalan 0.8.4.",
+        "operationId": "post_panel_api_tunnels_dalan_test_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Tunnel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DalanTest"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "at": 1766966400,
+                    "problem": "",
+                    "running": false,
+                    "ways": [
+                      {
+                        "error": "",
+                        "kb": 300,
+                        "latencyMs": 82,
+                        "state": "works",
+                        "way": "cdn"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "The last test of the ways of a Dalan tunnel, or null when there was none since the tunnel started. state of a way is testing, works, stops (it connects but data stops after kb), closed (it does not connect, error says why) or silent (the other server, which opens it, did not report). problem is down when the tunnel has no way through, so that nothing could be tested, and oldPeer when the other server is older than 0.8.4.",
+        "operationId": "get_panel_api_tunnels_dalan_test_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Tunnel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DalanTest"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "at": 1766966400,
+                    "problem": "",
+                    "running": false,
+                    "ways": [
+                      {
+                        "error": "",
+                        "kb": 300,
+                        "latencyMs": 82,
+                        "state": "works",
+                        "way": "cdn"
+                      }
+                    ]
                   }
                 }
               }
@@ -25610,7 +26248,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "Entry server: make a link for a connection test of one engine (dalan, backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP, and the UDP methods of the Dalan Tunnel also use UDP ports 19456-20479. The link works for 30 minutes and any number of tests.",
+        "summary": "Entry server: make a link for a connection test of one engine (dalan, backpack, rakhsh or ctunnel) and return the state with it. host is this server's public IPv4 address. port (7711 when left out) is the TCP port the exit server connects to; the test tunnels use the two ports after it, over TCP and UDP, and the UDP methods of the Dalan Tunnel also use UDP ports 19456-20479 and its raw method TCP ports 19440-19455. The link works for 30 minutes and any number of tests.",
         "operationId": "post_panel_api_tunnels_linktest_responder_start",
         "requestBody": {
           "required": true,
@@ -26581,7 +27219,7 @@
         "tags": [
           "Tunnels"
         ],
-        "summary": "How far the scan of a list of resolvers is, or how the last one ended. found counts those that reach the server abroad; chosen is how many the tunnel took, error why it took none.",
+        "summary": "How far the scan of a list of resolvers is, or how the last one ended: percent, seconds left, addresses tested and found, the best so far and a map of the list (cells). chosen is how many the tunnel took, error why it took none.",
         "operationId": "get_panel_api_tunnels_dns_scan",
         "responses": {
           "200": {
@@ -26605,13 +27243,37 @@
                 "example": {
                   "success": true,
                   "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
                     "chosen": 0,
                     "done": 1200,
                     "error": "",
                     "finishing": false,
                     "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
                     "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
                     "total": 5000,
+                    "tried": 131,
                     "tunnelId": 7
                   }
                 }
@@ -26619,23 +27281,30 @@
             }
           }
         }
-      }
-    },
-    "/panel/api/tunnels/dns/scan/{id}": {
+      },
       "post": {
         "tags": [
           "Tunnels"
         ],
-        "summary": "Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. list is the text of a file in any form (lines, CSV, JSON, networks such as 10.0.0.0/24), up to 100000 addresses.",
-        "operationId": "post_panel_api_tunnels_dns_scan_id",
+        "summary": "Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. The body is the file itself, in any form (lines, CSV, JSON, networks such as 10.0.0.0/24) and of any length.",
+        "operationId": "post_panel_api_tunnels_dns_scan",
         "parameters": [
           {
             "name": "id",
-            "in": "path",
+            "in": "query",
             "required": true,
             "description": "Tunnel ID.",
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "name": "pace",
+            "in": "query",
+            "required": false,
+            "description": "careful (200 addresses a second), normal (1000, the default) or fast (3000). A small firewall table of the server lowers it.",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -26645,9 +27314,6 @@
             "application/json": {
               "schema": {
                 "type": "object"
-              },
-              "example": {
-                "list": "178.22.122.100\n185.51.200.2"
               }
             }
           }
@@ -26674,13 +27340,119 @@
                 "example": {
                   "success": true,
                   "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
                     "chosen": 0,
                     "done": 1200,
                     "error": "",
                     "finishing": false,
                     "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
                     "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
                     "total": 5000,
+                    "tried": 131,
+                    "tunnelId": 7
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/dns/scan/pause": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Hold the running scan where it is, or let it go on.",
+        "operationId": "post_panel_api_tunnels_dns_scan_pause",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "paused": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DNSScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
+                    "chosen": 0,
+                    "done": 1200,
+                    "error": "",
+                    "finishing": false,
+                    "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
+                    "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
+                    "total": 5000,
+                    "tried": 131,
                     "tunnelId": 7
                   }
                 }
@@ -26719,13 +27491,106 @@
                 "example": {
                   "success": true,
                   "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
                     "chosen": 0,
                     "done": 1200,
                     "error": "",
                     "finishing": false,
                     "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
                     "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
                     "total": 5000,
+                    "tried": 131,
+                    "tunnelId": 7
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/tunnels/dns/scan/stop": {
+      "post": {
+        "tags": [
+          "Tunnels"
+        ],
+        "summary": "Give the running scan up. The tunnel keeps the resolvers it had.",
+        "operationId": "post_panel_api_tunnels_dns_scan_stop",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/DNSScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "alive": 140,
+                    "best": [
+                      {
+                        "addr": "178.22.122.100:53",
+                        "answer": 1000,
+                        "delayMs": 42,
+                        "lossPct": 0,
+                        "own": false,
+                        "record": "txt",
+                        "state": "main"
+                      }
+                    ],
+                    "cells": "32110000",
+                    "chosen": 0,
+                    "done": 1200,
+                    "error": "",
+                    "finishing": false,
+                    "found": 37,
+                    "measured": 0,
+                    "pace": "normal",
+                    "paceRate": 1000,
+                    "paused": false,
+                    "percent": 19.2,
+                    "rate": 980,
+                    "repeats": 12,
+                    "running": true,
+                    "secondsLeft": 21,
+                    "stopped": false,
+                    "toMeasure": 0,
+                    "total": 5000,
+                    "tried": 131,
                     "tunnelId": 7
                   }
                 }
@@ -30401,6 +31266,729 @@
         }
       }
     },
+    "/panel/api/sites/cdn": {
+      "get": {
+        "tags": [
+          "Services"
+        ],
+        "summary": "The scan of a CDN that runs, or the last one since the panel started, with the CDNs and targets a new one can use. best are the addresses that work, the ones that failed least first and then the quickest, and ranges the blocks of 256 addresses with the most of them. For a tunnel an address works when it leads to the other end of the tunnel. elsewhere marks a tunnel that has to be scanned in the panel of the other server, which connects it. inUse are the addresses a tunnel tries first now.",
+        "operationId": "get_panel_api_sites_cdn",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CDNScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "addresses": 2300,
+                    "answers": 500,
+                    "best": [
+                      {
+                        "address": "185.143.233.7",
+                        "asked": 3,
+                        "latencyMs": 240,
+                        "passed": 3
+                      }
+                    ],
+                    "builtIn": false,
+                    "cells": "0012300",
+                    "closer": 0,
+                    "domain": "cdn.example.com",
+                    "done": 640,
+                    "error": "",
+                    "example": "",
+                    "finishedAt": 1763600300,
+                    "finishing": false,
+                    "light": false,
+                    "passed": 0,
+                    "paused": false,
+                    "percent": 27.4,
+                    "provider": "arvan",
+                    "providers": [
+                      {
+                        "addresses": 2300,
+                        "id": "arvan",
+                        "list": "https://www.arvancloud.ir/en/ips.txt",
+                        "name": "ArvanCloud"
+                      }
+                    ],
+                    "ranges": [
+                      {
+                        "asked": 256,
+                        "range": "185.143.233.0/24",
+                        "works": 41
+                      }
+                    ],
+                    "rate": 18,
+                    "retested": 0,
+                    "running": false,
+                    "secondsLeft": 95,
+                    "silent": 99,
+                    "step": "search",
+                    "stopped": false,
+                    "target": "tunnel:3",
+                    "targets": [
+                      {
+                        "domain": "cdn.example.com",
+                        "elsewhere": false,
+                        "inUse": [
+                          ""
+                        ],
+                        "key": "tunnel:3",
+                        "kind": "tunnel",
+                        "name": "netherlands",
+                        "node": "",
+                        "tunnelId": 3
+                      }
+                    ],
+                    "toClose": 0,
+                    "total": 2300,
+                    "whole": true,
+                    "works": 41
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/sites/cdn/start": {
+      "post": {
+        "tags": [
+          "Services"
+        ],
+        "summary": "Look for the servers of a CDN that work. provider is arvan or cloudflare. target is a key from targets: a tunnel, direct for this server, or a node. domain is used without a tunnel only; empty counts every address that answers. ranges replaces the published list of the CDN. Lists of up to 4096 addresses are tried whole, longer ones by one address out of 256 and more where that one works. The best are tried twice more with 64 KB of data, because a filter can freeze a connection after its first KB; light says that the other end was too old for that, or that there was no domain to send it to. One scan runs at a time. Returns the state; poll GET /panel/api/sites/cdn.",
+        "operationId": "post_panel_api_sites_cdn_start",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "provider": "arvan",
+                "target": "tunnel:3",
+                "domain": "",
+                "ranges": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CDNScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "addresses": 2300,
+                    "answers": 500,
+                    "best": [
+                      {
+                        "address": "185.143.233.7",
+                        "asked": 3,
+                        "latencyMs": 240,
+                        "passed": 3
+                      }
+                    ],
+                    "builtIn": false,
+                    "cells": "0012300",
+                    "closer": 0,
+                    "domain": "cdn.example.com",
+                    "done": 640,
+                    "error": "",
+                    "example": "",
+                    "finishedAt": 1763600300,
+                    "finishing": false,
+                    "light": false,
+                    "passed": 0,
+                    "paused": false,
+                    "percent": 27.4,
+                    "provider": "arvan",
+                    "providers": [
+                      {
+                        "addresses": 2300,
+                        "id": "arvan",
+                        "list": "https://www.arvancloud.ir/en/ips.txt",
+                        "name": "ArvanCloud"
+                      }
+                    ],
+                    "ranges": [
+                      {
+                        "asked": 256,
+                        "range": "185.143.233.0/24",
+                        "works": 41
+                      }
+                    ],
+                    "rate": 18,
+                    "retested": 0,
+                    "running": false,
+                    "secondsLeft": 95,
+                    "silent": 99,
+                    "step": "search",
+                    "stopped": false,
+                    "target": "tunnel:3",
+                    "targets": [
+                      {
+                        "domain": "cdn.example.com",
+                        "elsewhere": false,
+                        "inUse": [
+                          ""
+                        ],
+                        "key": "tunnel:3",
+                        "kind": "tunnel",
+                        "name": "netherlands",
+                        "node": "",
+                        "tunnelId": 3
+                      }
+                    ],
+                    "toClose": 0,
+                    "total": 2300,
+                    "whole": true,
+                    "works": 41
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/sites/cdn/pause": {
+      "post": {
+        "tags": [
+          "Services"
+        ],
+        "summary": "Hold the running scan of a CDN where it is, or let it go on.",
+        "operationId": "post_panel_api_sites_cdn_pause",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "paused": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CDNScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "addresses": 2300,
+                    "answers": 500,
+                    "best": [
+                      {
+                        "address": "185.143.233.7",
+                        "asked": 3,
+                        "latencyMs": 240,
+                        "passed": 3
+                      }
+                    ],
+                    "builtIn": false,
+                    "cells": "0012300",
+                    "closer": 0,
+                    "domain": "cdn.example.com",
+                    "done": 640,
+                    "error": "",
+                    "example": "",
+                    "finishedAt": 1763600300,
+                    "finishing": false,
+                    "light": false,
+                    "passed": 0,
+                    "paused": false,
+                    "percent": 27.4,
+                    "provider": "arvan",
+                    "providers": [
+                      {
+                        "addresses": 2300,
+                        "id": "arvan",
+                        "list": "https://www.arvancloud.ir/en/ips.txt",
+                        "name": "ArvanCloud"
+                      }
+                    ],
+                    "ranges": [
+                      {
+                        "asked": 256,
+                        "range": "185.143.233.0/24",
+                        "works": 41
+                      }
+                    ],
+                    "rate": 18,
+                    "retested": 0,
+                    "running": false,
+                    "secondsLeft": 95,
+                    "silent": 99,
+                    "step": "search",
+                    "stopped": false,
+                    "target": "tunnel:3",
+                    "targets": [
+                      {
+                        "domain": "cdn.example.com",
+                        "elsewhere": false,
+                        "inUse": [
+                          ""
+                        ],
+                        "key": "tunnel:3",
+                        "kind": "tunnel",
+                        "name": "netherlands",
+                        "node": "",
+                        "tunnelId": 3
+                      }
+                    ],
+                    "toClose": 0,
+                    "total": 2300,
+                    "whole": true,
+                    "works": 41
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/sites/cdn/finish": {
+      "post": {
+        "tags": [
+          "Services"
+        ],
+        "summary": "End the search of the running scan now and go on to test the addresses it has found with data.",
+        "operationId": "post_panel_api_sites_cdn_finish",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CDNScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "addresses": 2300,
+                    "answers": 500,
+                    "best": [
+                      {
+                        "address": "185.143.233.7",
+                        "asked": 3,
+                        "latencyMs": 240,
+                        "passed": 3
+                      }
+                    ],
+                    "builtIn": false,
+                    "cells": "0012300",
+                    "closer": 0,
+                    "domain": "cdn.example.com",
+                    "done": 640,
+                    "error": "",
+                    "example": "",
+                    "finishedAt": 1763600300,
+                    "finishing": false,
+                    "light": false,
+                    "passed": 0,
+                    "paused": false,
+                    "percent": 27.4,
+                    "provider": "arvan",
+                    "providers": [
+                      {
+                        "addresses": 2300,
+                        "id": "arvan",
+                        "list": "https://www.arvancloud.ir/en/ips.txt",
+                        "name": "ArvanCloud"
+                      }
+                    ],
+                    "ranges": [
+                      {
+                        "asked": 256,
+                        "range": "185.143.233.0/24",
+                        "works": 41
+                      }
+                    ],
+                    "rate": 18,
+                    "retested": 0,
+                    "running": false,
+                    "secondsLeft": 95,
+                    "silent": 99,
+                    "step": "search",
+                    "stopped": false,
+                    "target": "tunnel:3",
+                    "targets": [
+                      {
+                        "domain": "cdn.example.com",
+                        "elsewhere": false,
+                        "inUse": [
+                          ""
+                        ],
+                        "key": "tunnel:3",
+                        "kind": "tunnel",
+                        "name": "netherlands",
+                        "node": "",
+                        "tunnelId": 3
+                      }
+                    ],
+                    "toClose": 0,
+                    "total": 2300,
+                    "whole": true,
+                    "works": 41
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/sites/cdn/stop": {
+      "post": {
+        "tags": [
+          "Services"
+        ],
+        "summary": "Stop the running scan of a CDN and keep what it found so far.",
+        "operationId": "post_panel_api_sites_cdn_stop",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CDNScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "addresses": 2300,
+                    "answers": 500,
+                    "best": [
+                      {
+                        "address": "185.143.233.7",
+                        "asked": 3,
+                        "latencyMs": 240,
+                        "passed": 3
+                      }
+                    ],
+                    "builtIn": false,
+                    "cells": "0012300",
+                    "closer": 0,
+                    "domain": "cdn.example.com",
+                    "done": 640,
+                    "error": "",
+                    "example": "",
+                    "finishedAt": 1763600300,
+                    "finishing": false,
+                    "light": false,
+                    "passed": 0,
+                    "paused": false,
+                    "percent": 27.4,
+                    "provider": "arvan",
+                    "providers": [
+                      {
+                        "addresses": 2300,
+                        "id": "arvan",
+                        "list": "https://www.arvancloud.ir/en/ips.txt",
+                        "name": "ArvanCloud"
+                      }
+                    ],
+                    "ranges": [
+                      {
+                        "asked": 256,
+                        "range": "185.143.233.0/24",
+                        "works": 41
+                      }
+                    ],
+                    "rate": 18,
+                    "retested": 0,
+                    "running": false,
+                    "secondsLeft": 95,
+                    "silent": 99,
+                    "step": "search",
+                    "stopped": false,
+                    "target": "tunnel:3",
+                    "targets": [
+                      {
+                        "domain": "cdn.example.com",
+                        "elsewhere": false,
+                        "inUse": [
+                          ""
+                        ],
+                        "key": "tunnel:3",
+                        "kind": "tunnel",
+                        "name": "netherlands",
+                        "node": "",
+                        "tunnelId": 3
+                      }
+                    ],
+                    "toClose": 0,
+                    "total": 2300,
+                    "whole": true,
+                    "works": 41
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/sites/cdn/use": {
+      "post": {
+        "tags": [
+          "Services"
+        ],
+        "summary": "Have a Dalan Tunnel try up to 16 servers of its CDN before those its domain names. An empty list goes back to the domain alone. When a node connects the tunnel, it gets the change first. The tunnel connects anew.",
+        "operationId": "post_panel_api_sites_cdn_use",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "tunnelId": 3,
+                "addresses": [
+                  "185.143.233.7",
+                  "94.101.182.3"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/CDNScanState"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "addresses": 2300,
+                    "answers": 500,
+                    "best": [
+                      {
+                        "address": "185.143.233.7",
+                        "asked": 3,
+                        "latencyMs": 240,
+                        "passed": 3
+                      }
+                    ],
+                    "builtIn": false,
+                    "cells": "0012300",
+                    "closer": 0,
+                    "domain": "cdn.example.com",
+                    "done": 640,
+                    "error": "",
+                    "example": "",
+                    "finishedAt": 1763600300,
+                    "finishing": false,
+                    "light": false,
+                    "passed": 0,
+                    "paused": false,
+                    "percent": 27.4,
+                    "provider": "arvan",
+                    "providers": [
+                      {
+                        "addresses": 2300,
+                        "id": "arvan",
+                        "list": "https://www.arvancloud.ir/en/ips.txt",
+                        "name": "ArvanCloud"
+                      }
+                    ],
+                    "ranges": [
+                      {
+                        "asked": 256,
+                        "range": "185.143.233.0/24",
+                        "works": 41
+                      }
+                    ],
+                    "rate": 18,
+                    "retested": 0,
+                    "running": false,
+                    "secondsLeft": 95,
+                    "silent": 99,
+                    "step": "search",
+                    "stopped": false,
+                    "target": "tunnel:3",
+                    "targets": [
+                      {
+                        "domain": "cdn.example.com",
+                        "elsewhere": false,
+                        "inUse": [
+                          ""
+                        ],
+                        "key": "tunnel:3",
+                        "kind": "tunnel",
+                        "name": "netherlands",
+                        "node": "",
+                        "tunnelId": 3
+                      }
+                    ],
+                    "toClose": 0,
+                    "total": 2300,
+                    "whole": true,
+                    "works": 41
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/sites/cdn/run": {
+      "post": {
+        "tags": [
+          "Services"
+        ],
+        "summary": "Node side of the scan: try up to 16 public IPv4 addresses, for the Dalan Tunnel of that name on this server, for the site of a domain, or only for an answer. Needs an admin or node-admin token.",
+        "operationId": "post_panel_api_sites_cdn_run",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "addrs": [
+                  "185.143.233.7"
+                ],
+                "tunnel": "netherlands",
+                "domain": "",
+                "load": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CDNCheck"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "address": "185.143.233.7",
+                      "error": "",
+                      "latencyMs": 240,
+                      "loaded": true,
+                      "state": "works"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/certificates/list": {
       "get": {
         "tags": [
@@ -32882,7 +34470,7 @@
         "tags": [
           "Xray Settings"
         ],
-        "summary": "Return the Xray config template (JSON string), available inbound tags, client reverse tags, and the configured outbound test URL in one response.",
+        "summary": "Return the Xray config template (JSON string), available inbound tags, client reverse tags, and the configured outbound test URL in one response. reverseOutboundTags, present when there are any, lists the reverse tunnels this server can send traffic through.",
         "operationId": "post_panel_api_xray",
         "responses": {
           "200": {
@@ -32906,7 +34494,12 @@
                   "obj": {
                     "xraySetting": "{...raw xray config...}",
                     "inboundTags": "[\"in-443-tcp\"]",
-                    "clientReverseTags": "[]",
+                    "clientReverseTags": [
+                      "grday0"
+                    ],
+                    "reverseOutboundTags": [
+                      "grday0"
+                    ],
                     "outboundTestUrl": "https://www.google.com/generate_204"
                   }
                 }

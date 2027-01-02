@@ -42,32 +42,6 @@ export function routeThrough(
   return { ...config, routing: { ...config.routing, rules: next } };
 }
 
-// Follows a renamed tag, or its rules and balancers would point at nothing.
-export function renameTag(config: XraySettingsValue, from: string, to: string): XraySettingsValue {
-  const { routing } = config;
-  if (!routing || from === to) return config;
-  return {
-    ...config,
-    routing: {
-      ...routing,
-      ...(routing.rules && {
-        rules: routing.rules.map((rule) =>
-          rule.outboundTag === from ? { ...rule, outboundTag: to } : rule,
-        ),
-      }),
-      ...(routing.balancers && {
-        balancers: routing.balancers.map((balancer) => ({
-          ...balancer,
-          ...(balancer.selector && {
-            selector: balancer.selector.map((tag) => (tag === from ? to : tag)),
-          }),
-          ...(balancer.fallbackTag === from && { fallbackTag: to }),
-        })),
-      }),
-    },
-  };
-}
-
 // What the other server adds under Outbound so that it dials this one and takes its users.
 export function otherServerConfig(outbound: Record<string, unknown>, tag: string) {
   const settings = (outbound.settings ?? {}) as Record<string, unknown>;

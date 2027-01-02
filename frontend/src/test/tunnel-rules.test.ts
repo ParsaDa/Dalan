@@ -3,13 +3,8 @@ import { describe, expect, test } from 'vitest';
 import type { ServerTunnel, TunnelOption } from '@/api/queries/useTunnels';
 import { lostPorts, moveBackup } from '@/pages/tunnels/backups';
 import { NAME_PATTERN, nameFor } from '@/pages/tunnels/names';
-import {
-  inboundsThrough,
-  otherServerConfig,
-  renameTag,
-  routeThrough,
-} from '@/pages/tunnels/reverseRouting';
-import { sharedValues, withShared } from '@/pages/tunnels/sharedDoor';
+import { inboundsThrough, otherServerConfig, routeThrough } from '@/pages/tunnels/reverseRouting';
+import { doorOfFirst, sharedValues, withShared } from '@/pages/tunnels/sharedDoor';
 import type { XraySettingsValue } from '@/schemas/xray';
 
 const tunnel = (over: Partial<ServerTunnel>) =>
@@ -76,6 +71,18 @@ describe('settings shared by the Dalan tunnels', () => {
     expect(differs).toEqual(['domain']);
   });
 
+  test('a new tunnel gets the CDN domain of any tunnel on its port', () => {
+    const door = (options: Record<string, unknown>, port: number) =>
+      doorOfFirst([
+        tunnel({ name: 'Turkey', options: { domain: 'a.example', smart: 'on' } }),
+        tunnel({ options, port }),
+      ])?.options;
+    const cdn = { cdn: 'cdn.example', cdnAddresses: '192.0.2.1' };
+    const own = { domain: 'a.example', bothWays: 'off', smart: 'on' };
+    expect(door({ ...cdn, domain: 'b.example' }, 2083)).toEqual({ ...own, ...cdn });
+    expect(door(cdn, 8443)).toEqual(own);
+  });
+
   test('a changed port leaves every other setting of the tunnel as it was', () => {
     const catalog = ['domain', 'backupPort'].map(
       (key) => ({ key, kind: 'text', role: 'both', mode: 'both', methods: [] }) as unknown,
@@ -115,19 +122,6 @@ describe('inbounds that leave through a reverse tag', () => {
       { type: 'field', inboundTag: ['in-1'], outboundTag: 'r-de' },
       all,
     ]);
-  });
-
-  test('a new name reaches the rules and the balancers', () => {
-    const before = {
-      routing: {
-        rules: [some, block],
-        balancers: [{ tag: 'b', selector: ['r-de', 'direct'], fallbackTag: 'r-de' }],
-      },
-    } as XraySettingsValue;
-    expect(renameTag(before, 'r-de', 'r-tr').routing).toEqual({
-      rules: [{ ...some, outboundTag: 'r-tr' }, block],
-      balancers: [{ tag: 'b', selector: ['r-tr', 'direct'], fallbackTag: 'r-tr' }],
-    });
   });
 
   test('the other server gets the outbound of the link with the tag in its settings', () => {

@@ -172,3 +172,24 @@
 .dl .gt-place {
   white-space: nowrap;
 }
+
+/* The CDN scanner: how many answered, and the addresses beside their ranges. */
+.dl .cdn-note {
+  align-items: flex-start;
+  font-size: 14px;
+}
+.dl .mdns-drop.cdn-setup {
+  border: 1px solid var(--line-soft);
+}
+.dl .cdn-setup :is(details, .cdn-field) {
+  width: min(460px, 100%);
+}
+.dl .cdn-field {
+  display: grid;
+  gap: 6px;
+  text-align: start;
+}
+.dl .cdn-setup .cdn-note {
+  max-width: 64ch;
+  text-align: start;
+}

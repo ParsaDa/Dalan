@@ -2912,7 +2912,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
-          "dalan": "HTTPS、轮换端口的 UDP 和 ping。测试 UDP 时，还需在监听服务器上开放 UDP 端口 19456-20479。",
+          "dalan": "HTTPS、轮换端口的 UDP 和 ping。测试 UDP 时，还需在监听服务器上开放 UDP 端口 19456-20479。 (raw TCP: TCP 19440-19455)",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"
@@ -3177,7 +3177,8 @@
     "services": {
       "toasts": {
         "check": "Service test",
-        "game": "Game test"
+        "game": "Game test",
+        "cdn": "CDN scanner"
       }
     }
   },
@@ -4093,6 +4094,22 @@
         "closed": "已关闭"
       }
     },
+    "waytest": {
+      "open": "测试线路",
+      "title": "{name} 的线路",
+      "hint": "两台服务器会重新测试所有线路。用户保持连接，隧道会切换到通过测试的最佳线路。",
+      "again": "再次测试",
+      "testing": "测试中…",
+      "works": "可用，{ms} 毫秒",
+      "stops": "可以连接，但传输 {kb} KB 后数据停止",
+      "closed": "无法连接",
+      "silent": "另一台服务器没有返回结果",
+      "off": "未设置",
+      "setUp": "设置",
+      "down": "隧道目前没有可用线路，因此无法测试。它会自动继续尝试所有线路。",
+      "oldPeer": "此测试需要另一台服务器使用 Dalan 0.8.4。",
+      "turnedOff": "已关闭"
+    },
     "ports": {
       "https": "HTTPS 端口",
       "httpsHint": "443 是最佳选择，因为普通网站都使用它。如果被占用，请用 8443。其余是 Cloudflare 的 HTTPS 端口，看起来同样正常。",
@@ -4245,7 +4262,14 @@
     "tools": "工具",
     "undo": "撤销",
     "unsaved": "有未保存的更改",
-    "viewFlow": "流向"
+    "viewFlow": "流向",
+    "off": {
+      "title": "此隧道可以使用的通路",
+      "hint": "关闭的通路永远不会被使用或尝试，即使在测试通路时或其他通路都不通时也一样。请关闭可能让服务器引起注意的通路。两台服务器都需要 Dalan 0.8.4。",
+      "incoming": "另一台服务器连接到本服务器",
+      "outgoing": "本服务器连接到另一台服务器",
+      "none": "所有通路都已关闭。请至少打开一条。"
+    }
   },
   "outbounds": {
     "title": "Outbounds and routing",
@@ -4734,7 +4758,8 @@
     "matchPingNote": "These are servers that real matches ran on. A ping through a tunnel is the way to its exit server plus the ping from there to the match server. The game can use another address next time; you can add it under My addresses.",
     "tab": {
       "opening": "Opening test",
-      "game": "Game test"
+      "game": "Game test",
+      "cdn": "CDN scanner"
     },
     "game": {
       "sub": "How a match feels over each path: ping, lost packets and jumps.",
@@ -4765,6 +4790,66 @@
         "playable": "Playable",
         "bad": "Not for matches"
       }
+    },
+    "cdn": {
+      "sub": "Find the servers of a CDN that still get through, and bring a broken tunnel back over them.",
+      "title": "CDN scanner",
+      "hint": "Tries all {n} addresses {name} publishes.",
+      "which": "CDN",
+      "target": "Scan for",
+      "toTunnel": "Tunnel {name}",
+      "fromServer": "Any use, from {name}",
+      "noTunnel": "To revive a tunnel, give a Dalan Tunnel its CDN domain in its settings first. It then shows here.",
+      "runsOn": "The scan runs on {name}, which connects this tunnel to {domain}. An address counts only when it leads to the other end of the tunnel. Pick the CDN that domain is on.",
+      "elsewhere": "The other server connects this tunnel, so its own addresses matter. Open the panel of that server and scan there.",
+      "domain": "Your domain on this CDN",
+      "domainHint": "With a domain, an address counts only when it leads to your site. Without one, every address that answers counts.",
+      "own": "Scan other ranges",
+      "ownHint": "One range or address per line. They are scanned in place of the published list.",
+      "start": "Start scan",
+      "search": "Try the addresses",
+      "deepen": "Look closer where it works",
+      "confirm": "Test the best with data",
+      "reading": "Opening the list the CDN publishes",
+      "addresses": "Addresses that work",
+      "ranges": "Ranges that work",
+      "tries": "{n} of {total} tries",
+      "worksOf": "{n} of {total}",
+      "use": "Use the best {n} for {name}",
+      "used": "Tunnel {name} now tries these addresses first.",
+      "inUse": "Tunnel {name} tries these {n} addresses first: {list}",
+      "forget": "Stop using them",
+      "none": "No address works from this server now",
+      "noneBody": "Try again later, or try the other CDN.",
+      "said": "One that answers says: {reason}",
+      "stopped": "Stopped before the end: {n} tried, {works} get through.",
+      "builtIn": "The published list could not be opened from here, so the copy inside Dalan was used.",
+      "emptyBody": "Pick what to scan for and start. It takes a few minutes, longer for Cloudflare.",
+      "note": "An address that works now can stop working later; then scan again. Cloudflare's terms do not allow proxy traffic, so a domain there can be closed.",
+      "hintMany": "{name} publishes {n} addresses. One out of every 256 is tried, and more where that one works.",
+      "light": "These addresses connected, but were not tested with data. That needs Dalan 0.8.4 at both ends of the tunnel, or your domain when you scan without a tunnel.",
+      "again": "Scan again",
+      "finish": "Test what it found",
+      "wasStopped": "Stopped",
+      "ready": "{n} found",
+      "read": "Read the list",
+      "readDetail": "{n} addresses",
+      "searchDetail": "{n} of {total} tried, {answers} answer",
+      "deepenDetail": "{n} of {total} neighbours tried",
+      "deepenWhole": "Not needed for a list this short",
+      "deepenNone": "Nothing to look at closer",
+      "confirmDetail": "{n} tests, {passed} addresses passed",
+      "pick": "Put the best on top",
+      "pickDetail": "{n} ready to use",
+      "pickLater": "The quickest that never failed come first",
+      "keySilent": "No answer",
+      "keyAnswers": "Answers, leads nowhere",
+      "keyWorks": "Gets through",
+      "keyProven": "Passed every test",
+      "finished": "Scan finished: {n} tried, {works} get through.",
+      "bestNow": "Best so far",
+      "bestNowHint": "{n} found. They are tested with data when the search ends.",
+      "bestHint": "The best {n} of {total}, the quickest first."
     }
   },
   "dns": {
@@ -5039,12 +5124,8 @@
     "sub": "A way out through DNS, for days when everything else is closed.",
     "tunnel": "DNS tunnel",
     "power": "{name} on",
-    "inboundCount": "Inbounds: {n}",
-    "onThis": "on this tunnel",
     "iran": "Entry server",
     "asks": "asks by DNS",
-    "resolverCount": "Resolvers: {n}",
-    "ordinaryDns": "ordinary DNS",
     "port53": "port 53",
     "download": "Download",
     "upload": "Upload",
@@ -5081,8 +5162,8 @@
       "carrying": "Connected and carrying your inbounds now."
     },
     "inbounds": {
-      "title": "Inbounds that leave here",
-      "hint": "Switch one on and its users go out through DNS.",
+      "title": "Who goes through",
+      "hint": "Switch an inbound on and its users leave by DNS.",
       "none": "This server has no active inbound yet.",
       "port": "port {port}",
       "active": "over DNS now",
@@ -5090,14 +5171,14 @@
       "direct": "usually direct"
     },
     "when": {
-      "label": "When to use it",
+      "label": "When",
       "always": "Always",
-      "down": "Only when the inbound's usual way is down",
+      "down": "Only when its usual way is down",
       "alone": "These have no usual tunnel, so they never switch over: {names}"
     },
     "output": {
-      "title": "Output",
-      "hint": "Ready to use anywhere in the panel, or in another program.",
+      "title": "Plug it in",
+      "hint": "Use it anywhere in the panel, or in another program.",
       "outbound": "Outbound",
       "outboundHint": "For Routing and balancers",
       "copyOutbound": "Copy the outbound tag",
@@ -5113,7 +5194,11 @@
       "bothHint": "Each connection takes the engine that does better now.",
       "masterHint": "Fastest while resolvers are open. Connects in up to a minute.",
       "vayHint": "Better on slow or limited resolvers, and connects at once.",
-      "streams": "{n} open"
+      "streams": "{n} open",
+      "title": "Engines",
+      "none": "Their speed shows here once the tunnel runs.",
+      "use": "Use",
+      "pair": "Both"
     },
     "resolvers": {
       "title": "Resolvers",
@@ -5131,30 +5216,83 @@
       "add": "Add",
       "removeOwn": "Remove {address}",
       "onlyOwn": "Use only my own",
-      "onlyOwnHint": "Leaves the built-in list out."
+      "onlyOwnHint": "Leaves the built-in list out.",
+      "filter": "Show resolvers",
+      "every": "All"
     },
     "scan": {
-      "title": "Scan a list",
-      "hint": "Upload a .txt file of resolvers. All of them are tested and the good ones are chosen for you.",
-      "choose": "Upload a file",
-      "finish": "Finish now",
-      "progress": "{n} of {total} tested, {found} reach the server abroad",
-      "measuring": "Comparing the {found} that answered…",
-      "done": "Scan finished: {n} tested, {found} answered, the best {chosen} chosen.",
+      "title": "Scanner",
+      "hint": "Any text file, any number of addresses. Networks such as 10.0.0.0/24 count too. The good ones are chosen for you.",
+      "choose": "Choose a file",
+      "finish": "Use what it found",
+      "progress": "{done}% done, {left}% left",
+      "done": "Scan finished: {n} tested, {found} reached the server abroad, the best {chosen} chosen.",
       "inUse": "From your last scan: {n}",
       "clear": "Remove them",
-      "tooBig": "The file is larger than 8 MB."
+      "drop": "Drop a list of resolvers here",
+      "taken": "A scan for another tunnel is running. This one can start after it.",
+      "pace": "Pace",
+      "careful": "Careful",
+      "normal": "Normal",
+      "fast": "Fast",
+      "carefulHint": "Draws little attention. 1 million addresses take about 83 minutes.",
+      "normalHint": "1 million addresses take about 17 minutes.",
+      "fastHint": "1 million addresses take about 6 minutes, but the server sends much more.",
+      "status": {
+        "ready": "Ready",
+        "running": "Scanning",
+        "paused": "Paused",
+        "finished": "Finished",
+        "failed": "Failed"
+      },
+      "pause": "Pause",
+      "resume": "Go on",
+      "stop": "Stop",
+      "again": "Scan another file",
+      "save": "Save the good ones",
+      "tested": "addresses tested",
+      "toGo": "still to go",
+      "timeLeft": "time left",
+      "rate": "addresses a second",
+      "hours": "{h} h {m} min",
+      "minutes": "{m} min {s} s",
+      "seconds": "{s} s",
+      "map": "One dot for each part of the list, lit as it is tested",
+      "percent": "{n}%",
+      "percentDone": "done",
+      "chosen": "{n} chosen",
+      "key": {
+        "silent": "No answer",
+        "alive": "Answers DNS",
+        "reaches": "Reaches {name}",
+        "taken": "Chosen"
+      },
+      "background": "Runs on the server. You can close this page.",
+      "read": "Read the file",
+      "readDetail": "{n} addresses, {repeats} repeats left out",
+      "life": "Look for a sign of life",
+      "lifeDetail": "{n} of {total} asked, {alive} answer",
+      "reach": "Try to reach {name}",
+      "reachDetail": "{n} tried, {found} get there",
+      "measure": "Measure the best closely",
+      "measureDetail": "{n} of {total} measured",
+      "measureLater": "Starts when the search ends",
+      "pick": "Choose the best",
+      "chooseLater": "The best 64 go to the tunnel",
+      "best": "Best so far",
+      "bestHint": "{n} found. New ones take their place by speed; the best 64 go to the tunnel at the end.",
+      "bestTaken": "Chosen for the tunnel",
+      "bestTakenHint": "The best {n} of {total}. All of them are under Resolvers."
     },
     "domain": {
-      "title": "Domain",
-      "hint": "These records lead the domain to the server abroad.",
+      "hint": "With a token, Dalan makes and repairs the records itself.",
       "repair": "Repair in Cloudflare",
-      "check": "Check",
-      "stop": "Stop checking"
+      "check": "Check again",
+      "stop": "Stop checking",
+      "notIn": "The domain of this tunnel is not in this Cloudflare account.",
+      "title": "Domain"
     },
     "record": {
-      "a": "Address record (proxy off)",
-      "ns": "Name server record",
       "copyName": "Copy the name {name}",
       "copyContent": "Copy the value {name}"
     },
@@ -5200,6 +5338,25 @@
       "tokenSaved": "Token saved",
       "scan": "Scan resolvers",
       "tokenForgotten": "Token forgotten"
+    },
+    "scene": "Traffic from {from} through DNS resolvers to {to}",
+    "more": "More for {name}",
+    "tabs": "Parts of Master DNS",
+    "tab": {
+      "overview": "Overview",
+      "scanner": "Scanner",
+      "resolvers": "Resolvers",
+      "domain": "Domain"
+    },
+    "chain": {
+      "title": "The road to {name}",
+      "hint": "Every link must hold for DNS to find the server.",
+      "name": "Name of the server",
+      "road": "Road for {engine}",
+      "port": "Port 53 on {name}",
+      "portHint": "Free, and held by Dalan",
+      "answer": "Resolvers arrive there",
+      "answerHint": "{n} of {total} get through now"
     }
   }
 }

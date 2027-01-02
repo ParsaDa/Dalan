@@ -150,14 +150,14 @@ func programName(l portcheck.Listener) string {
 	return fmt.Sprintf("%s (process %d)", l.Process, l.Pid)
 }
 
-// udpRangeOver names the tunnel whose range of UDP ports on this server includes port.
-func udpRangeOver(db *gorm.DB, port int) (string, error) {
+// rangeOver names the tunnel whose range of ports on this server includes port: of UDP ports, or of raw ones.
+func rangeOver(db *gorm.DB, port int, ports func(model.ServerTunnel) (first, last int, ok bool)) (string, error) {
 	tunnels, err := listeningTunnels(db, 0)
 	if err != nil {
 		return "", err
 	}
 	for _, t := range tunnels {
-		if first, last, ok := forwarder.DalanUDPRange(t); ok && port >= first && port <= last {
+		if first, last, ok := ports(t); ok && port >= first && port <= last {
 			return t.Name, nil
 		}
 	}

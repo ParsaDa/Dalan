@@ -309,9 +309,12 @@ func TestLossIsTheShareOfProbesThatNeverCameBack(t *testing.T) {
 func TestEveryMethodOffersATunnelThatBothEndsAccept(t *testing.T) {
 	probe := forwarder.CTunnelProbe
 	forwarder.CTunnelProbe = func(bool) error { return nil }
-	ping := forwarder.DalanPingProbe
-	forwarder.DalanPingProbe = func() error { return nil }
-	t.Cleanup(func() { forwarder.CTunnelProbe, forwarder.DalanPingProbe = probe, ping })
+	ping, raw := forwarder.DalanPingProbe, forwarder.DalanRawProbe
+	allowed := func() error { return nil } // these need root, which a build server does not give
+	forwarder.DalanPingProbe, forwarder.DalanRawProbe = allowed, allowed
+	t.Cleanup(func() {
+		forwarder.CTunnelProbe, forwarder.DalanPingProbe, forwarder.DalanRawProbe = probe, ping, raw
+	})
 	for _, e := range []Engine{Dalan(""), BackPack(""), Rakhsh(""), CTunnel("")} {
 		for _, m := range e.Methods {
 			if m.Method == needsIPv6 {

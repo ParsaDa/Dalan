@@ -111,15 +111,16 @@ func (u *linkSet) remove(l *link) {
 	maps.DeleteFunc(u.near, func(_ netip.Addr, x *link) bool { return x == l })
 }
 
-func (u *linkSet) receive(b []byte, from netip.Addr) bool {
+func (u *linkSet) receive(b []byte, at netip.AddrPort, via int) bool {
+	from := at.Addr()
 	u.mu.RLock()
 	links, near := u.links, u.near[from]
 	u.mu.RUnlock()
-	if near != nil && near.Receive(b) {
+	if near != nil && near.takes(b, at, via) {
 		return true
 	}
 	for _, l := range links {
-		if l == near || !l.Receive(b) {
+		if l == near || !l.takes(b, at, via) {
 			continue
 		}
 		u.mu.Lock()
@@ -135,12 +136,24 @@ func (u *linkSet) receive(b []byte, from netip.Addr) bool {
 	return false
 }
 
+// takes is Receive for a packet that came from at to the port via of this server.
+func (l *link) takes(b []byte, at netip.AddrPort, via int) bool {
+	if !l.Receive(b) {
+		return false
+	}
+	if l.hear != nil {
+		l.hear(at, via)
+	}
+	return true
+}
+
 // newRoute is what a greeting agreed on; the caller makes a link of it.
 type newRoute struct {
 	h    hello
 	keys linkKeys
 	rtt  time.Duration
-	send func([]byte)
+	from netip.Addr // where a greeting came from
+	route
 }
 
 type try struct {
@@ -156,21 +169,21 @@ type dialler struct {
 	own     wires
 	links   linkSet
 	mu      sync.Mutex
-	waiting chan []byte
+	waiting map[chan []byte]struct{}
 }
 
 func newDialler(secret string, hop int, open func(taker) (wires, error)) (*dialler, error) {
-	d := &dialler{secret: secret, hop: hop}
+	d := &dialler{secret: secret, hop: hop, waiting: map[chan []byte]struct{}{}}
 	var err error
-	d.own, err = open(func(b []byte, from netip.AddrPort) bool {
-		if d.links.receive(b, from.Addr()) {
+	d.own, err = open(func(b []byte, from netip.AddrPort, via int) bool {
+		if d.links.receive(b, from, via) {
 			return true
 		}
 		d.mu.Lock()
 		defer d.mu.Unlock()
-		if d.waiting != nil {
+		for answers := range d.waiting {
 			select {
-			case d.waiting <- bytes.Clone(b):
+			case answers <- bytes.Clone(b):
 			default:
 			}
 		}
@@ -187,9 +200,13 @@ func (d *dialler) greet(ctx context.Context, host string, first, count int, h he
 	peer := addrs[0].Unmap()
 	answers := make(chan []byte, 16)
 	d.mu.Lock()
-	d.waiting = answers
+	d.waiting[answers] = struct{}{}
 	d.mu.Unlock()
-	defer func() { d.mu.Lock(); d.waiting = nil; d.mu.Unlock() }()
+	defer func() { d.mu.Lock(); delete(d.waiting, answers); d.mu.Unlock() }()
+	var own []byte // tells the other end whether a NAT stands in between
+	if a, ok := localFor(peer); ok {
+		own = a.AsSlice()
+	}
 	ctx, cancel := context.WithTimeout(ctx, greetWait)
 	defer cancel()
 	again := time.NewTicker(greetAgain)
@@ -203,7 +220,8 @@ func (d *dialler) greet(ctx context.Context, host string, first, count int, h he
 		t := try{newSalt(), key, time.Now()}
 		tries = append(tries, t)
 		plain := append(append(key.PublicKey().Bytes(), h.bytes()...), d.own.open().bytes()...)
-		d.own.sendAny(sealGreeting(d.secret, t.salt, nil, "dalan hello", plain), netip.AddrPortFrom(peer, uint16(first+mrand.IntN(count))))
+		plain = append(plain, own...)
+		d.own.sendAny(sealGreeting(d.secret, t.salt, nil, "dalan hello", plain), netip.AddrPortFrom(peer, uint16(first+mrand.IntN(count))), anyPort)
 	wait:
 		for {
 			select {
@@ -235,7 +253,7 @@ func (d *dialler) answer(b []byte, tries []try, peer netip.Addr) (*newRoute, err
 		open, ok := readPortSet(plain[33:])
 		keys, good := sessionKeys(d.secret, t.key, plain[:32], append(bytes.Clone(t.salt), salt...), true)
 		if ok && good {
-			return &newRoute{keys: keys, rtt: time.Since(t.at), send: d.own.route(peer, open, d.hop)}, nil
+			return &newRoute{keys: keys, rtt: time.Since(t.at), route: d.own.route(peer, open, d.hop, false)}, nil
 		}
 	}
 	return nil, nil
@@ -271,9 +289,9 @@ func newAnswerer(open func(taker) (wires, error)) (*answerer, error) {
 	u := &answerer{}
 	ready := make(chan struct{})
 	var err error
-	u.own, err = open(func(b []byte, from netip.AddrPort) bool {
+	u.own, err = open(func(b []byte, from netip.AddrPort, via int) bool {
 		<-ready
-		return u.take(b, from)
+		return u.take(b, from, via)
 	})
 	close(ready)
 	return u, err
@@ -292,11 +310,14 @@ func (u *answerer) leave(g *greeter) {
 	u.pending = slices.DeleteFunc(u.pending, func(p pendingRoute) bool { return p.by == g })
 }
 
-func (u *answerer) take(b []byte, from netip.AddrPort) bool {
-	if u.links.receive(b, from.Addr()) {
+func (u *answerer) take(b []byte, from netip.AddrPort, via int) bool {
+	if u.links.receive(b, from, via) {
 		return true
 	}
 	if p := u.promote(b); p != nil {
+		if p.hear != nil {
+			p.hear(from, via)
+		}
 		p.by.joined(&u.links, &p.newRoute, b)
 		return true
 	}
@@ -311,7 +332,7 @@ func (u *answerer) take(b []byte, from netip.AddrPort) bool {
 		if !u.salts.fresh(salt) {
 			return false
 		}
-		u.reply(g, salt, plain, from)
+		u.reply(g, salt, plain, from, via)
 		return true
 	}
 	return false
@@ -351,7 +372,7 @@ func (u *seenSalts) fresh(salt []byte) bool {
 	return true
 }
 
-func (u *answerer) reply(g *greeter, theirs, plain []byte, from netip.AddrPort) {
+func (u *answerer) reply(g *greeter, theirs, plain []byte, from netip.AddrPort, via int) {
 	if len(plain) < 32+helloSize {
 		return
 	}
@@ -369,7 +390,9 @@ func (u *answerer) reply(g *greeter, theirs, plain []byte, from netip.AddrPort) 
 	status := byte(statusGone)
 	if g.known(h) {
 		status = statusJoined
-		r := newRoute{h: h, keys: keys, send: u.own.route(from.Addr().Unmap(), open, g.hop)}
+		peer := from.Addr().Unmap()
+		own, told := netip.AddrFromSlice(plain[32+helloSize+open.size():])
+		r := newRoute{h: h, keys: keys, from: peer, route: u.own.route(peer, open, g.hop, told && own != peer)}
 		u.mu.Lock()
 		now := time.Now()
 		for len(u.pending) > 0 && (len(u.pending) >= maxPending || now.Sub(u.pending[0].at) > pendingFor) {
@@ -379,5 +402,5 @@ func (u *answerer) reply(g *greeter, theirs, plain []byte, from netip.AddrPort) 
 		u.mu.Unlock()
 	}
 	answer := append(append(key.PublicKey().Bytes(), status), u.own.open().bytes()...)
-	u.own.sendAny(sealGreeting(g.secret, salt, theirs, "dalan answer", answer), from)
+	u.own.sendAny(sealGreeting(g.secret, salt, theirs, "dalan answer", answer), from, via)
 }

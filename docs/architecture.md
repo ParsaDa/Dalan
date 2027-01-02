@@ -535,6 +535,9 @@ server pings the target and each answer is added to an echo over the link sent a
 over every path at once. A node is asked for one 20-second stretch after another. One test runs at a time and only
 its last result is kept, in the settings.
 
+`service/cdn_scan.go` + `internal/cdnscan/` are the CDN scanner. It tries addresses on the server that connects, here or on
+a node; for a Dalan Tunnel `dalan.ProbeCDN` has the other end prove itself. `service/tunnel_cdn.go` gives the result to it.
+
 ### 5.7.2 DNS of a server
 
 `service/server_dns.go` + `internal/dnspick/` keep one choice per server in its own `serverDns` setting; the main panel

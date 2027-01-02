@@ -12,6 +12,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tuic"
+	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/forwarder"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 
 	"gorm.io/gorm"
@@ -398,13 +399,20 @@ func checkPortConflictTx(db *gorm.DB, inbound *model.Inbound, ignoreId int) (*po
 		}
 	}
 
-	if inbound.NodeID == nil && newBits&transportUDP != 0 {
-		owner, err := udpRangeOver(db, inbound.Port)
+	for _, r := range []struct {
+		bits  transportBits
+		kind  string
+		ports func(model.ServerTunnel) (first, last int, ok bool)
+	}{{transportUDP, "UDP", forwarder.DalanUDPRange}, {transportTCP, "raw TCP", forwarder.DalanRawRange}} {
+		if inbound.NodeID != nil || newBits&r.bits == 0 {
+			continue
+		}
+		owner, err := rangeOver(db, inbound.Port, r.ports)
 		if err != nil {
 			return nil, err
 		}
 		if owner != "" {
-			return nil, common.NewErrorf("port %d is one of the UDP ports of the tunnel %q", inbound.Port, owner)
+			return nil, common.NewErrorf("port %d is one of the %s ports of the tunnel %q", inbound.Port, r.kind, owner)
 		}
 	}
 

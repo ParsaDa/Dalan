@@ -10,6 +10,8 @@ import (
 	mrand "math/rand/v2"
 	"net"
 	"os"
+	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -44,6 +46,7 @@ type tunnel struct {
 	flows *flows
 	udp   *dialler
 	ping  *dialler
+	raw   *dialler
 
 	mu      sync.Mutex
 	current *Session
@@ -56,7 +59,13 @@ type tunnel struct {
 	// upAt is when the tunnel last carried data, in Unix nanoseconds.
 	upAt atomic.Int64
 	// backups can change while the tunnel runs.
-	backups atomic.Pointer[[]string]
+	backups  atomic.Pointer[[]string]
+	tests    tests
+	failures failures
+	edges    edges
+	// looked and halfOpen belong to the reporter.
+	looked   time.Time
+	halfOpen string
 }
 
 func newTunnel(name string, c Config, d *doors, peer func(string) *tunnel) *tunnel {
@@ -125,24 +134,31 @@ func (t *tunnel) run(ctx context.Context) error {
 			t.udp = d
 			defer d.own.Close()
 		}
-		if err := t.dialPing(ctx); err != nil {
+		if err := t.dialPing(ctx, pathPing); err != nil {
 			return err
 		}
 		if t.ping != nil {
 			defer t.ping.own.Close()
+		}
+		if err := t.dialRaw(ctx); err != nil {
+			return err
+		}
+		if t.raw != nil {
+			defer t.raw.own.Close()
 		}
 		if c.uses(pathBack) {
 			if err := enter(t.listenHTTPS(c.BackListen, c.BackDomain, rankBack)); err != nil {
 				return err
 			}
 		}
-		if t.ping != nil && c.uses(pathPingBack) {
+		if c.uses(pathPingBack) && t.failure(pathPing) == "" {
 			if err := enter(t.listenPing(c.BackListen, rankPingBack)); err != nil {
-				return err
+				if err = t.without(pathPingBack, err); err != nil {
+					return err
+				}
 			}
 		}
-		defer t.background()()
-		t.dial()
+		t.serve()
 		return nil
 	}
 	if c.uses(pathUDP) {
@@ -150,14 +166,21 @@ func (t *tunnel) run(ctx context.Context) error {
 			return err
 		}
 	}
-	if c.uses(pathPing) {
-		if err := enter(t.listenPing(c.Listen, rankPing)); err != nil {
-			if err = t.withoutPing(err); err != nil {
+	if c.uses(pathRaw) {
+		if err := enter(t.listenRaw()); err != nil {
+			if err = t.without(pathRaw, err); err != nil {
 				return err
 			}
 		}
 	}
-	if c.uses(pathHTTPS) {
+	if c.uses(pathPing) {
+		if err := enter(t.listenPing(c.Listen, rankPing)); err != nil {
+			if err = t.without(pathPing, err); err != nil {
+				return err
+			}
+		}
+	}
+	if c.answersHTTPS() {
 		if err := enter(t.listenHTTPS(c.Listen, c.Domain, rankHTTPS)); err != nil {
 			return err
 		}
@@ -167,29 +190,35 @@ func (t *tunnel) run(ctx context.Context) error {
 			return err
 		}
 	}
-	if c.BackDial != "" {
-		if err := t.dialPing(ctx); err != nil {
-			return err
-		}
-		if t.ping != nil {
-			defer t.ping.own.Close()
-		}
-		defer t.background()()
-		t.dial()
-		return nil
+	if err := t.dialPing(ctx, pathPingBack); err != nil {
+		return err
 	}
-	defer t.background()()
-	<-ctx.Done()
+	if t.ping != nil {
+		defer t.ping.own.Close()
+	}
+	t.serve()
 	return nil
 }
 
-func (t *tunnel) dialPing(ctx context.Context) error {
-	if !t.cfg.uses(pathPing) {
+// serve runs the tunnel until its context ends, and dials when this end has a way of its own to open.
+func (t *tunnel) serve() {
+	defer t.background()()
+	if slices.ContainsFunc([]string{pathHTTPS, pathBackup, pathCDN, pathBack}, func(way string) bool { return t.opens(way) && t.cfg.uses(way) }) ||
+		t.udp != nil || t.raw != nil || t.ping != nil {
+		t.dial()
+		return
+	}
+	<-t.ctx.Done()
+}
+
+// dialPing opens what this end needs to send pings of its own, over the way it opens.
+func (t *tunnel) dialPing(ctx context.Context, way string) error {
+	if !t.cfg.uses(way) {
 		return nil
 	}
 	d, err := newDialler(t.cfg.Secret, 0, func(take taker) (wires, error) { return openPings(ctx, "", true, take) })
 	if err != nil {
-		return t.withoutPing(err)
+		return t.without(way, err)
 	}
 	t.ping = d
 	return nil
@@ -227,6 +256,7 @@ func (t *tunnel) taught(s *Session) *Session {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.smart, s.dials = t.cfg.Smart, t.cfg.Dial != ""
+	s.onTest = func(m testMessage) { t.testSaid(s, m) }
 	return s
 }
 
@@ -290,12 +320,16 @@ func (t *tunnel) join(h hello, rank int) func(net.Conn) {
 	}
 	return func(c net.Conn) {
 		if host, _, err := net.SplitHostPort(c.RemoteAddr().String()); err == nil {
-			t.mu.Lock()
-			t.came = host
-			t.mu.Unlock()
+			t.cameFrom(host)
 		}
-		s.Attach(h.Path, rank, c)
+		s.join(h, rank, c)
 	}
+}
+
+func (t *tunnel) cameFrom(host string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.came = host
 }
 
 func (t *tunnel) known(h hello) bool {
@@ -376,14 +410,20 @@ func (t *tunnel) listenHTTPS(addr, domain string, rank int) (leave func(), err e
 	if err != nil {
 		return nil, err
 	}
-	g := &httpsGuest{secret: t.cfg.Secret, domain: domain, conf: conf, join: func(h hello) func(net.Conn) { return t.join(h, rank) }}
+	g := &httpsGuest{secret: t.cfg.Secret, domain: domain, conf: conf}
+	if rank != rankHTTPS || t.cfg.uses(pathHTTPS) {
+		g.join = func(h hello) func(net.Conn) { return t.join(h, rank) }
+	}
 	if rank == rankHTTPS && t.cfg.uses(pathCDN) {
 		g.joinCDN = func(h hello) func(io.ReadWriteCloser) {
+			if h.Load {
+				return answerLoad
+			}
 			s := t.sessionOf(h)
 			if s == nil {
 				return nil
 			}
-			return func(c io.ReadWriteCloser) { s.Attach(h.Path, rankCDN, c) }
+			return func(c io.ReadWriteCloser) { s.join(h, rankCDN, c) }
 		}
 	}
 	return t.doors.enterHTTPS(addr, g)
@@ -413,18 +453,53 @@ func (t *tunnel) listenPing(addr string, rank int) (leave func(), err error) {
 	})
 }
 
-// withoutPing goes on with the other ways when a server does not allow raw sockets.
-func (t *tunnel) withoutPing(err error) error {
-	if !t.cfg.uses(pathHTTPS) && !t.cfg.uses(pathUDP) {
-		return fmt.Errorf("ping cannot be used: %w", err)
+func (t *tunnel) dialRaw(ctx context.Context) error {
+	if !t.cfg.uses(pathRaw) {
+		return nil
 	}
-	t.say("ping cannot be used: " + err.Error())
+	d, err := newDialler(t.cfg.Secret, rawHop, func(take taker) (wires, error) {
+		return openRaws(ctx, "", 30000+mrand.IntN(30000), rawDialPorts, rawAcks[t.cfg.RawFlags], true, take)
+	})
+	if err != nil {
+		return t.without(pathRaw, err)
+	}
+	t.raw = d
 	return nil
+}
+
+func (t *tunnel) listenRaw() (leave func(), err error) {
+	first, last, err := ParsePorts(t.cfg.RawPorts)
+	if err != nil {
+		return nil, err
+	}
+	host, _, err := net.SplitHostPort(t.cfg.Listen)
+	if err != nil {
+		return nil, err
+	}
+	return t.answer(rankRaw, "raw "+host+" "+t.cfg.RawPorts, func(ctx context.Context, take taker) (wires, error) {
+		return openRaws(ctx, host, first, last-first+1, 0, false, take)
+	})
+}
+
+// without goes on with the other ways when a server does not allow the sockets of one.
+func (t *tunnel) without(way string, err error) error {
+	t.refuse(way, err)
+	for _, other := range wayNames {
+		if strings.HasPrefix(other, pathPing) && strings.HasPrefix(way, pathPing) {
+			continue // a server allows both directions of ping or neither
+		}
+		if other != way && t.cfg.uses(other) && t.failure(other) == "" {
+			t.say(way + " cannot be used: " + err.Error())
+			return nil
+		}
+	}
+	return fmt.Errorf("%s cannot be used: %w", way, err)
 }
 
 func (t *tunnel) answer(rank int, key string, open func(context.Context, taker) (wires, error)) (leave func(), err error) {
 	joined := func(links *linkSet, r *newRoute, packet []byte) {
 		if s := t.sessionOf(r.h); s != nil {
+			t.cameFrom(r.from.String())
 			t.attachLink(s, rank, r, links).link.Receive(packet)
 		}
 	}
@@ -432,8 +507,10 @@ func (t *tunnel) answer(rank int, key string, open func(context.Context, taker) 
 }
 
 func (t *tunnel) attachLink(s *Session, rank int, r *newRoute, links *linkSet) *path {
-	p := s.AttachLink(r.h.Path, rank, func(deliver func(byte, []byte), acked func([]*frame)) *link {
-		return newLink(r.keys, r.rtt, r.send, deliver, acked)
+	p := s.joinLink(r.h, rank, func(deliver func(byte, []byte), acked func([]*frame)) *link {
+		l := newLink(r.keys, r.rtt, r.send, deliver, acked)
+		l.hear = r.hear
+		return l
 	})
 	if rank == rankPing || rank == rankPingBack {
 		p.link.atMost(float64(t.cfg.PingMbit) * 1e6 / 8)
@@ -481,23 +558,10 @@ func (t *tunnel) pause(d time.Duration) {
 // dialAhead opens every way of the end that dials.
 func (c *connections) dialAhead(slots *sync.WaitGroup) {
 	t := c.t
-	fixed := func(addr string) func() (string, string) {
-		return func() (string, string) { return addr, t.cfg.Domain }
-	}
-	c.first = port{way: "HTTPS", rank: rankHTTPS, addr: fixed(t.cfg.Dial)}
-	c.backup = port{way: "HTTPS on the backup port", rank: rankBackup, addr: fixed(t.cfg.BackupDial)}
+	c.first, c.backup, c.cdn = t.port(rankHTTPS), t.port(rankBackup), t.port(rankCDN)
 	if t.cfg.uses(pathHTTPS) {
 		for i := range t.cfg.Connections { // one goes on trying a blocked port, for more would only draw attention
 			slots.Go(func() { c.keepWhile(i, &c.first, func() bool { return i == 0 || !c.distrusted(rankHTTPS) }) })
-		}
-		if t.cfg.uses(pathBackup) {
-			c.keepReady(slots, &c.backup, rankHTTPS+1)
-		}
-		if t.cfg.uses(pathCDN) {
-			c.cdn = port{way: "CDN", rank: rankCDN, addr: fixed(t.cfg.CDN), dial: func(addr, _ string, h hello) (io.ReadWriteCloser, error) {
-				return dialCDN(t.ctx, addr, t.cfg.Secret, h)
-			}}
-			c.keepReady(slots, &c.cdn, rankCDN)
 		}
 		if t.cfg.Smart {
 			for i := t.cfg.Connections; i < min(t.cfg.Connections*moreTimes, maxConnections); i++ {
@@ -505,12 +569,22 @@ func (c *connections) dialAhead(slots *sync.WaitGroup) {
 			}
 		}
 	}
+	if t.cfg.uses(pathBackup) {
+		c.keepReady(slots, &c.backup, rankHTTPS+1)
+	}
+	if t.cfg.uses(pathCDN) {
+		c.keepReady(slots, &c.cdn, rankCDN)
+	}
 	if t.udp != nil {
 		first, count, _ := t.cfg.udpRange()
-		slots.Go(func() { c.keepLink("UDP", rankUDP, t.udp, c.first.addr, first, count) })
+		slots.Go(func() { c.keepLink("UDP", rankUDP, t.udp, first, count) })
+	}
+	if t.raw != nil {
+		first, last, _ := ParsePorts(t.cfg.RawPorts)
+		slots.Go(func() { c.keepLink("Raw TCP", rankRaw, t.raw, first, last-first+1) })
 	}
 	if t.ping != nil {
-		slots.Go(func() { c.keepLink("Ping", rankPing, t.ping, c.first.addr, 1, 1) })
+		slots.Go(func() { c.keepLink("Ping", rankPing, t.ping, 1, 1) })
 	}
 }
 
@@ -518,12 +592,12 @@ func (c *connections) dialAhead(slots *sync.WaitGroup) {
 func (c *connections) dialBack(slots *sync.WaitGroup) {
 	t := c.t
 	c.next.Store(backPaths)
-	c.first = port{way: "HTTPS from this end", rank: rankBack, addr: t.backAddr}
+	c.first = t.port(rankBack)
 	if t.cfg.uses(pathBack) {
 		c.keepReady(slots, &c.first, rankHTTPS+1)
 	}
 	if t.ping != nil {
-		slots.Go(func() { c.keepLink("Ping from this end", rankPingBack, t.ping, t.backAddr, 1, 1) })
+		slots.Go(func() { c.keepLink("Ping from this end", rankPingBack, t.ping, 1, 1) })
 	}
 }
 
@@ -591,39 +665,74 @@ func (c *connections) sleep(d time.Duration) {
 
 // open dials until it has a path; nil means that the session is over.
 func (c *connections) open(to *port) *path {
-	return c.retry(to.way, &to.failed, func(h hello) (*path, error) {
-		addr, domain := to.addr()
-		if addr == "" {
-			return nil, errNoAddress
-		}
-		var conn io.ReadWriteCloser
-		var err error
-		if to.dial != nil {
-			conn, err = to.dial(addr, domain, h)
-		} else {
-			conn, err = dialHTTPS(c.t.ctx, addr, domain, c.t.cfg.Secret, h)
-		}
-		if err != nil {
-			return nil, err
-		}
-		return c.s.Attach(h.Path, to.rank, conn), nil
+	return c.retry(to.rank, to.way, &to.failed, func(h hello) (*path, error) {
+		return c.t.joinPort(c.s, to, h)
 	})
 }
 
-func (c *connections) keepLink(way string, rank int, d *dialler, at func() (string, string), first, count int) {
+// port is the HTTPS port that a way leads to.
+func (t *tunnel) port(rank int) port {
+	fixed := func(addr string) func() (string, string) {
+		return func() (string, string) { return addr, t.cfg.Domain }
+	}
+	switch rank {
+	case rankBack:
+		return port{way: "HTTPS from this end", rank: rank, addr: t.backAddr}
+	case rankBackup:
+		return port{way: "HTTPS on the backup port", rank: rank, addr: fixed(t.cfg.BackupDial)}
+	case rankCDN:
+		return port{way: "CDN", rank: rank, addr: fixed(t.cfg.CDN), dial: func(addr, _ string, h hello) (io.ReadWriteCloser, error) {
+			at, _ := cdnAddr(addr)
+			edge := t.edges.pick(t.ctx, at, t.cfg.CDNAddresses)
+			c, err := dialCDN(t.ctx, edge, addr, t.cfg.Secret, h)
+			t.edges.learn(edge, err)
+			return c, err
+		}}
+	}
+	return port{way: "HTTPS", rank: rankHTTPS, addr: fixed(t.cfg.Dial)}
+}
+
+// joinPort opens one connection to a port for a session.
+func (t *tunnel) joinPort(s *Session, to *port, h hello) (*path, error) {
+	addr, domain := to.addr()
+	if addr == "" {
+		return nil, errNoAddress
+	}
+	var conn io.ReadWriteCloser
+	var err error
+	if to.dial != nil {
+		conn, err = to.dial(addr, domain, h)
+	} else {
+		conn, err = dialHTTPS(t.ctx, addr, domain, t.cfg.Secret, h)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return s.join(h, to.rank, conn), nil
+}
+
+// joinPackets opens one link over UDP or ping for a session.
+func (t *tunnel) joinPackets(s *Session, rank int, d *dialler, first, count int, h hello) (*path, error) {
+	addr := t.cfg.Dial
+	if rank == rankPingBack {
+		addr, _ = t.backAddr()
+	}
+	if addr == "" {
+		return nil, errNoAddress
+	}
+	host, _, _ := net.SplitHostPort(addr)
+	r, err := d.greet(t.ctx, host, first, count, h)
+	if err != nil {
+		return nil, err
+	}
+	return t.attachLink(s, rank, r, &d.links), nil
+}
+
+func (c *connections) keepLink(way string, rank int, d *dialler, first, count int) {
 	var failed atomic.Pointer[string]
 	for {
-		p := c.retry(way, &failed, func(h hello) (*path, error) {
-			addr, _ := at()
-			if addr == "" {
-				return nil, errNoAddress
-			}
-			host, _, _ := net.SplitHostPort(addr)
-			r, err := d.greet(c.t.ctx, host, first, count, h)
-			if err != nil {
-				return nil, err
-			}
-			return c.t.attachLink(c.s, rank, r, &d.links), nil
+		p := c.retry(rank, way, &failed, func(h hello) (*path, error) {
+			return c.t.joinPackets(c.s, rank, d, first, count, h)
 		})
 		if p == nil {
 			return
@@ -632,7 +741,7 @@ func (c *connections) keepLink(way string, rank int, d *dialler, at func() (stri
 	}
 }
 
-func (c *connections) retry(way string, failed *atomic.Pointer[string], connect func(hello) (*path, error)) *path {
+func (c *connections) retry(rank int, way string, failed *atomic.Pointer[string], connect func(hello) (*path, error)) *path {
 	retry := firstRetry
 	for !c.over() {
 		h := hello{Session: c.s.id, Path: c.next.Add(1), First: !c.joined.Load()}
@@ -642,12 +751,14 @@ func (c *connections) retry(way string, failed *atomic.Pointer[string], connect 
 			c.usable.Do(func() { c.t.accepted(c.s) })
 			c.t.say(way + " connected")
 			failed.Store(nil)
+			c.t.refuse(wayName(rank), nil)
 			return p
 		}
 		if errors.Is(err, errSessionGone) {
 			c.s.Close()
 			return nil
 		}
+		c.t.refuse(wayName(rank), err)
 		if msg, old := err.Error(), failed.Load(); c.t.ctx.Err() == nil && (old == nil || *old != msg) {
 			failed.Store(&msg)
 			c.t.say(way + " cannot connect: " + msg)

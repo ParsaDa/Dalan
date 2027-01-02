@@ -258,8 +258,9 @@ func (s *MasterRoutingService) resolveTargets(rules []map[string]any) ([]string,
 		}
 	}
 	var balancers []string
+	outbounds := ruleTargets(cfg)
 	for _, rule := range rules {
-		if kind, tag := missingRoutingTarget(rule, routing, cfg.OutboundConfigs); kind != "" {
+		if kind, tag := missingRoutingTarget(rule, routing, outbounds); kind != "" {
 			return nil, fmt.Errorf("%s %q does not exist on this node", kind, tag)
 		}
 		if outbound, _ := rule["outboundTag"].(string); outbound == "" {
@@ -272,9 +273,9 @@ func (s *MasterRoutingService) resolveTargets(rules []map[string]any) ([]string,
 
 // missingRoutingTarget names the outbound or balancer a rule routes to when this panel
 // does not have it. The core reads outboundTag first, so a balancerTag beside it is unused.
-func missingRoutingTarget(rule, routing map[string]any, outbounds json_util.RawMessage) (kind, tag string) {
+func missingRoutingTarget(rule, routing map[string]any, outbounds map[string]bool) (kind, tag string) {
 	if tag, _ := rule["outboundTag"].(string); tag != "" {
-		if outboundTagExists(outbounds, tag) {
+		if outbounds[tag] {
 			return "", ""
 		}
 		return "outbound", tag
@@ -322,7 +323,7 @@ func routingRulesCoreTest(rules []map[string]any, balancers []string) error {
 
 // mergeMasterRouting places the masters' rules right after the stats rule and ahead of
 // this panel's own rules; with no master rule the section is returned byte for byte.
-func mergeMasterRouting(routerCfg, outbounds json_util.RawMessage, rows []model.MasterRouting) (json_util.RawMessage, error) {
+func mergeMasterRouting(routerCfg json_util.RawMessage, outbounds map[string]bool, rows []model.MasterRouting) (json_util.RawMessage, error) {
 	if len(rows) == 0 {
 		return routerCfg, nil
 	}

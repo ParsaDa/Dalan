@@ -136,7 +136,7 @@ func TestIssueSaysWhyItFailed(t *testing.T) {
 		t.Fatal(err)
 	}
 	listen := certtest.FreeAddr(t)
-	ca := certtest.NewACME(t, certtest.FreeAddr(t)) // the domain points at another address
+	ca := certtest.NewACME(t, "127.0.0.1:1") // the domain points at another address; a free port could go to the CA itself
 	authority := certstore.Authority{Directory: ca.URL + "/dir", Listen: listen}
 	_, _, err = authority.Issue(t.Context(), key, "", []string{"a.example.com"})
 	if err == nil || err.Error() != "a.example.com: Timeout during connect (likely firewall problem)" {

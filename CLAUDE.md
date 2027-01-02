@@ -55,6 +55,7 @@ file locations when it can answer in one hop.
   resolvers, and the scan of uploaded lists; its panel side is `internal/web/service/tunnel_dns*.go` and `cloudflare.go`.
 - `third_party/` — the two DNS engines as nested modules with small changes of ours; see its README.
 - `internal/gameping/` + `internal/gametest/` — echoes to a game's match servers, and the five-minute game test on top.
+- `internal/cdnscan/` — the CDN scanner of Services: published ranges, which addresses to try, and which of them work.
 - `internal/dnspick/` — the DNS chosen for a server: known resolvers, their speed from here, and their place in the Xray config.
 - `internal/files/` — the file manager of one server: what may be read, changed and shared, resumable uploads, zips, trash,
   and the `files-helper` command that changes system folders outside the service's sandbox.

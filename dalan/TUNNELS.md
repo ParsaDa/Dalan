@@ -135,14 +135,36 @@ Dalan's own engine; it is part of the panel, so nothing has to be installed. One
 2. **HTTPS dialled from here**, with **Connect from both servers** on: the listening server dials the other one, for a filter that stops only what comes from outside.
 3. **Backup HTTPS**, on the **Backup port**.
 4. **CDN**, over the **CDN address**.
-5. **UDP** on ports that keep changing.
-6. **Ping**. It needs root on both servers and is capped at the speed you set.
+5. **UDP** on ports that keep changing. It also reaches a server behind a NAT, such as a container, when both servers have 0.8.4.
+6. **Raw TCP packets**, as paqet sends them: see below.
+7. **Ping**. It needs root on both servers and is capped at the speed you set.
 
 - **One port for every node.** Dalan tunnels that listen on one server can share its HTTPS port, backup port and UDP range; the secret of each tells them apart. The form suggests the shared port, shows which others are free and what holds the busy ones. **Shared by all Dalan tunnels** in the Dalan tab changes the port, domain and switches of all of them.
-- **Firewall**: open the HTTPS port, the backup port and the UDP range on the server that listens. **Connect from both servers** needs the same HTTPS port open on the other server.
+- **Firewall**: open the HTTPS port, the backup port, the UDP range and the TCP ports of the raw packets on the server that listens. The raw packets are read before the server's own firewall, so only a firewall of the provider can stop them. **Connect from both servers** needs the same HTTPS port open on the other server.
 - **Smart** is off by default. Switch it on for a line that slows each connection down after a few megabytes: the tunnel learns the limit and changes connections before reaching it. The tunnel shows the limit it found.
 - **If a tunnel goes down**, its users can move to others: put them in order in its settings. It has to be down for 10 seconds, and its users come back 30 seconds after it recovers. A backup carries a forwarded port only when it leads to the same place itself.
 - **Several nodes at once**: choose them in **Add nodes**. Each gets its own tunnel, named after the node.
+
+### Turn a way off
+
+**Ways this tunnel may take**, in the settings of a Dalan Tunnel, has a switch for each way that is set up. HTTPS and ping have one for each direction when **Connect from both servers** is on. A way that is off is never used or tried, not when every other way is blocked and not by **Test the ways**, and the server that listens does not answer it.
+
+- To hide a direct connection from the exit server to an Iran server, turn off **HTTPS** with "The other server connects to this one" and keep the CDN. UDP, raw TCP and ping also go straight between the two addresses, so turn them off too if nothing direct may be seen.
+- The HTTPS port stays open while a CDN domain is set, because the CDN connects to it. A visitor who is not the CDN way gets an ordinary page.
+- At least one way has to stay on. Both servers need Dalan 0.8.4.
+- **Find the best method** and **Test ports** still make connections of their own when you press them.
+
+### Test the ways
+
+The tunnel tries every way by itself all the time and goes back to a better one after it has proven itself, which takes up to a minute. **Test the ways** asks for it now, from either server. Each way gets one more connection, and about 300 KB go over it in both directions, since a filter often lets the first few KB pass. A way that passes carries the users at once if it is the best one; one whose data stops is left for another. **Not set up** means the tunnel has no such way: a CDN address, a backup port and dialling from both servers are settings of the tunnel. When the tunnel has no way through at all nothing can be tested, because the other server cannot be asked. Both servers need Dalan 0.8.4.
+
+### Raw TCP packets
+
+[paqet](https://github.com/hanselime/paqet) gets through some filters because it sends TCP packets that belong to no connection: a filter that waits for a connection to open never sees one. The Dalan Tunnel has the same way built in, so paqet does not have to be installed. It carries reverse and direct tunnels, works from behind a NAT, needs no firewall rules and hands over to the other ways by itself. Both servers need Dalan 0.8.4, Linux and root; a container without the right to raw sockets leaves this way out and uses the others.
+
+- The ports are the first 16 numbers of the tunnel's UDP range, over TCP. **rawPorts** sets others.
+- **rawFlags** are the TCP flags: `PA` looks like data, `A` like plain answers, `mixed` is half of each. Try another when one gets through badly.
+- It cannot help when no packet at all crosses the border. Then only a CDN that still reaches both servers can.
 
 ### Through a CDN
 
@@ -152,7 +174,29 @@ The CDN way looks like a WebSocket of an ordinary site, with the tunnel's own en
 2. Let the CDN reach the server over HTTPS on the tunnel's HTTPS port, and turn WebSocket on.
 3. Write the subdomain in **CDN address**. Add a port (`t.example.ir:8443`) only when visitors use another one than 443; the CDN decides which ports it answers on.
 
+A CDN has many servers, and while the internet is cut some of them may not reach yours. The tunnel tries all addresses the domain leads to, one after the other, and stays with one that works. **cdnAddresses** adds IP addresses of the CDN to try first.
+
+**Services → CDN scanner** finds such addresses. Open it on the panel of the server that connects the tunnel (the one abroad for a reverse tunnel; a main panel can also scan from its nodes), pick the CDN the domain is on and the tunnel, and start. An address counts only when it leads to the other end of the tunnel, and the best have to carry 64 KB each way too. **Use the best** then writes up to eight of them, from different ranges, to that server. They stay there when the other server changes its settings, unless it names addresses itself. All of ArvanCloud's addresses are tried; of Cloudflare's 1.5 million one out of every 256, and more where that one works. On Cloudflare every address leads to the same place, so another one helps only when the first is blocked.
+
 The CDN sees that a lot of traffic goes to this domain and bills it, so the tunnel uses this way only while no direct HTTPS way works. Whether the terms of a CDN allow it is for you to check.
+
+### What a filter of January 2027 was seen to do
+
+An outside report ([filternet](https://github.com/v7lthronyx1/filternet), one Iranian data centre, not checked by us) found that connections over IPv4 open and freeze after about 1.2 KB, most UDP is lost, and IPv6 and ping pass. What that means here:
+
+- A connection that opens proves nothing. **Test the ways** and the CDN scanner send real data.
+- When both servers have IPv6, give the tunnel the IPv6 address of the server that listens, or a domain with an AAAA record. HTTPS then goes over IPv6; UDP, raw TCP and ping use IPv4 only.
+- Ping is a way of the tunnel. When it is slow or draws attention, lower **pingMbit**.
+- On Cloudflare the same report saw the filter judge the domain, not the address: then no scan helps, and another domain or ArvanCloud may.
+- With `net.ipv4.tcp_mtu_probing = 1`, which some tuning scripts set, Linux shrinks the packets of a frozen connection to 48 bytes. `sysctl net.ipv4.tcp_mtu_probing` shows it; 0 turns it off. Dalan does not set it.
+
+### When a tunnel does not connect
+
+Open the tunnel: under its name stands why each way is closed, as far as that server knows. The server that dials knows most, so look there too.
+
+- **Connections to port … began but never finished**: a CDN or the other server knocks, but what this server answers does not get back. The way to that place is cut; try other **cdnAddresses**.
+- **The CDN answers, but it gets no answer from the server behind it**: the same seen from the other side, or the domain leads to another address or port.
+- **This tunnel has no CDN domain**: during a cut of the international internet that is often the only way left. Set it, copy the setup link again and import it on the other server. An edit is refused while a node cannot be reached, because both ends have to change together.
 
 ## Master DNS
 
@@ -170,9 +214,12 @@ enough for messages and light pages, and carries no UDP: calls and games do not 
    outbound (`tunnel-<name>`) for Routing and balancers, and can open a SOCKS door with a password on this server's loopback.
    Xray takes such a change within half a minute.
 
-**Resolvers.** Dalan tests a built-in list of about 1,260 from the entry server and uses the best 32. Under **Scan a list** you
-can upload your own file (lines, CSV, JSON or networks such as `10.0.0.0/24`, up to 100,000 addresses, about 50 a second).
-Every address has to prove that it reaches your server abroad; the best 64 are then kept, in place of those of the last scan.
+**Resolvers.** Dalan tests a built-in list of about 1,260 from the entry server and uses the best 32. On the tab
+**Scanner** you can drop your own file (lines, CSV, JSON or networks such as `10.0.0.0/24`, any number of addresses) and pick a
+pace: careful, normal or fast, 200, 1,000 or 3,000 addresses a second. The page shows the percent done and left, the time left,
+each step and the best so far; the scan runs on the server, so the page can be closed. **Pause** holds it, **Use what it found**
+ends the search early and **Stop** drops it. Every address has to prove that it reaches your server abroad; the best 64 are
+then kept, in place of those of the last scan. The tab **Resolvers** shows all that are in use.
 **Use only my own** leaves the built-in list out.
 
 Make the tunnel before you need it: new records and the setup of the server abroad need a working connection. Everything on
@@ -286,7 +333,9 @@ Tunnel pools were removed in 0.8.0. A balancer does the same job for any outboun
 
 A reverse tunnel you build yourself from a VLESS config is found by its *reverse tag* and listed with the other tunnels, in **Outbounds** and in the tab **Reverse tags**. The panel asks the running Xray whether the other server is connected.
 
-In its tab you can rename the tag (the routing rules and balancers that use it follow), pause it, choose the inbounds that leave through it and copy the config for the other server, which goes under Outbound there as JSON. **New reverse tag** makes a VLESS client with the tag on an inbound you choose. Everything else is changed in the config itself, and it is deleted there.
+In its tab you can rename the tag (everything on this server that uses it follows: rules, balancers, the connection of the panel and of nodes), pause it, choose the inbounds that leave through it and copy the config for the other server, which goes under Outbound there as JSON. **New reverse tag** makes a VLESS client with the tag on an inbound you choose. Everything else is changed in the config itself, and it is deleted there.
+
+A reverse tag is a way out like any tunnel. From 0.8.4 it stands in the group **Tunnels** in every list that asks for one: **Settings > General > Panel Traffic Outbound**, the connection outbound of a node, MTProto, engine and geodata downloads, the proxy of another outbound and the exit outbound of a tunnel. Only tags whose client is on an inbound of this server and is switched on are offered. While the other server is not connected, this traffic waits instead of going out directly.
 
 ## Certificates of a tunnel
 
@@ -357,6 +406,10 @@ Update **both** servers. Version 0.8.0 removes tunnel pools and the dashboard's 
 ## Upgrading to 0.8.3
 
 Update **both** servers. No tunnel has to be made again, and a server with 0.8.2 still connects. The backup port, connecting from both servers and the CDN address need 0.8.3 on both; an older node refuses a tunnel that uses them.
+
+## Upgrading to 0.8.4
+
+Update **both** servers. No tunnel has to be made again, and a server with 0.8.3 still connects. Raw TCP packets, UDP to a server behind a NAT and **Test the ways** need 0.8.4 on both. A node with 0.8.3 refuses a tunnel whose `raw`, `rawPorts`, `rawFlags` or `cdnAddresses` was changed, or that has a way turned off which 0.8.3 cannot turn off.
 
 ## Upgrading to 0.8.1
 

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
@@ -232,19 +232,18 @@ test('a backup is chosen with a warning about the port it does not carry', async
   );
 });
 
-test('a reverse tag is renamed in its client and in the routing rules', async () => {
+test('a reverse tag is renamed in its client, and the server takes care of what uses it', async () => {
   open('?tab=reverse');
   const settings = within(await screen.findByRole('region', { name: 'r-de settings' }));
   fireEvent.change(settings.getByLabelText('Reverse tag'), { target: { value: 'r-new' } });
   fireEvent.click(settings.getByRole('button', { name: 'Save' }));
 
-  await waitFor(() => expect(sent('/panel/api/xray/update')).toHaveLength(1));
-  expect(sent('/panel/api/clients/update/')).toEqual([['rev-de', { reverse: { tag: 'r-new' } }]]);
-  const [[, body]] = sent('/panel/api/xray/update');
-  expect(JSON.parse((body as { xraySetting: string }).xraySetting)).toEqual({
-    ...template,
-    routing: { rules: [{ type: 'field', domain: ['x.com'], outboundTag: 'r-new' }] },
-  });
+  await waitFor(() =>
+    expect(sent('/panel/api/clients/update/')).toEqual([['rev-de', { reverse: { tag: 'r-new' } }]]),
+  );
+  await act(async () => {});
+  // A second save from here would put back the config as it was before the server renamed the tag.
+  expect(sent('/panel/api/xray/update')).toEqual([]);
 });
 
 test('a new reverse tag is a VLESS client, and its config for the other server can be copied', async () => {
@@ -272,4 +271,95 @@ test('a new reverse tag is a VLESS client, and its config for the other server c
       ['', { client: { email: 'r-tr', enable: true, reverse: { tag: 'r-tr' } }, inboundIds: [7] }],
     ]),
   );
+});
+
+test('a way that is switched off is saved as off, and one switched on again leaves nothing behind', async () => {
+  const before = { bothWays: 'on', cdn: 'cdn.example.com', raw: 'off' };
+  listed = [{ ...germany, options: before }];
+  open('?tab=dalan');
+  const settings = within(await screen.findByRole('region', { name: 'Germany settings' }));
+  const names = (await settings.findAllByRole('switch', { name: /connects to/ })).map((s) => [
+    s.getAttribute('aria-label'),
+    s.getAttribute('aria-checked'),
+  ]);
+  const here = 'The other server connects to this one';
+  const there = 'This server connects to the other one';
+  expect(names).toEqual([
+    [`HTTPS: ${here}`, 'true'],
+    [`HTTPS: ${there}`, 'true'],
+    [`CDN: ${here}`, 'true'],
+    [`UDP: ${here}`, 'true'],
+    [`Raw TCP: ${here}`, 'false'],
+    [`Ping: ${here}`, 'true'],
+    [`Ping: ${there}`, 'true'],
+  ]);
+  const press = (name: string) => fireEvent.click(settings.getByRole('switch', { name }));
+  press(`HTTPS: ${here}`);
+  press(`Raw TCP: ${here}`);
+  await waitFor(() =>
+    expect(
+      settings.getByRole('switch', { name: `Raw TCP: ${here}` }).getAttribute('aria-checked'),
+    ).toBe('true'),
+  );
+  press(`Ping: ${here}`);
+  fireEvent.click(settings.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(sent('/panel/api/tunnels/update/')).toHaveLength(1));
+  const [, body] = sent('/panel/api/tunnels/update/')[0];
+  expect((body as { options: object }).options).toEqual({
+    bothWays: 'on',
+    cdn: 'cdn.example.com',
+    https: 'off',
+    ping: 'off',
+    pingBack: 'on',
+  });
+});
+
+test('the ways of a Dalan tunnel are tested on demand, and a way that is missing leads to the settings', async () => {
+  const way = (name: string, state: string, more = {}) => ({
+    way: name,
+    state,
+    latencyMs: 0,
+    kb: 0,
+    error: '',
+    ...more,
+  });
+  const test = { at: 1, running: true, problem: '', ways: [way('https', 'testing')] };
+  const done = {
+    ...test,
+    running: false,
+    ways: [
+      way('https', 'stops', { kb: 8 }),
+      way('back', 'works', { latencyMs: 92 }),
+      way('udp', 'closed', { error: 'no answer' }),
+      way('ping', 'silent'),
+    ],
+  };
+  listed = [{ ...germany, options: { raw: 'off' } }, turkey];
+  const path = '/panel/api/tunnels/dalan/test/1';
+  const get = vi.mocked(HttpUtil.get).getMockImplementation()!;
+  vi.mocked(HttpUtil.get).mockImplementation(async (url, ...rest) =>
+    url === path ? new Msg(true, '', done) : get(url, ...rest),
+  );
+  const post = vi.mocked(HttpUtil.post).getMockImplementation()!;
+  vi.mocked(HttpUtil.post).mockImplementation(async (url, ...rest) =>
+    url === path ? new Msg(true, '', test) : post(url, ...rest),
+  );
+  open('?tab=dalan');
+  fireEvent.click(await screen.findByRole('button', { name: 'Test the ways' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(await dialog.findAllByText('Testing…')).toHaveLength(2);
+  expect(
+    await dialog.findByText('Connects, but data stops after 8 KB', {}, { timeout: 3000 }),
+  ).toBeTruthy();
+  expect(dialog.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'HTTPSConnects, but data stops after 8 KB',
+    'HTTPS (dialled from here)Works, 92 ms',
+    'Backup HTTPSNot set upSet up',
+    'CDNNot set upSet up',
+    'UDPDoes not connectno answer',
+    'Raw TCPTurned offSet up',
+    'PingThe other server sent no result',
+  ]);
+  fireEvent.click(dialog.getByRole('button', { name: 'Test again' }));
+  await waitFor(() => expect(sent(path)).toHaveLength(2));
 });

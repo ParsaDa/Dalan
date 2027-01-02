@@ -61,6 +61,7 @@ export default function XrayPage() {
     clientReverseTags,
     subscriptionOutbounds,
     subscriptionOutboundTags,
+    reverseOutboundTags,
     tunnelOutbounds,
     torOutbounds,
     outboundsTraffic,
@@ -75,8 +76,14 @@ export default function XrayPage() {
   } = xs;
 
   const injectedTags = useMemo(
-    () => injectedOutboundTags({ subscriptionOutboundTags, tunnelOutbounds, torOutbounds }),
-    [subscriptionOutboundTags, tunnelOutbounds, torOutbounds],
+    () =>
+      injectedOutboundTags({
+        subscriptionOutboundTags,
+        tunnelOutbounds,
+        reverseOutboundTags,
+        torOutbounds,
+      }),
+    [subscriptionOutboundTags, tunnelOutbounds, reverseOutboundTags, torOutbounds],
   );
   const { exits: torExits } = useTorExits();
   const torStatus = useMemo(

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"slices"
 )
@@ -18,6 +19,7 @@ const (
 	pathBackup  = "backup"
 	pathUDP     = "udp"
 	pathPing    = "ping"
+	pathRaw     = "raw"
 	maxPingMbit = 1000
 	// Through a site that stands before the listening end, and two ways opened by the end that otherwise listens.
 	pathCDN      = "cdn"
@@ -53,6 +55,8 @@ type Config struct {
 	BackDomain string `json:"backDomain,omitempty"`
 	// CDN is a domain, with a port or for 443, whose CDN passes visitors on to the HTTPS port of the listening end.
 	CDN string `json:"cdn,omitempty"`
+	// CDNAddresses are servers of the CDN to try before those the domain names, as IP addresses.
+	CDNAddresses []string `json:"cdnAddresses,omitempty"`
 	// Connections is how many HTTPS connections the dialling end keeps; RotateMB replaces each after so much data.
 	Connections int `json:"connections,omitempty"`
 	RotateMB    int `json:"rotateMB,omitempty"`
@@ -61,9 +65,15 @@ type Config struct {
 	Forwards []Forward `json:"forwards"`
 	// Paths are the ways through, best first; empty means every one that is set up.
 	Paths []string `json:"paths,omitempty"`
+	// Off are single ways that this end neither opens nor answers, by the names the status gives them.
+	Off []string `json:"off,omitempty"`
 	// UDPPorts is the range the listening end opens, "20000-21023"; UDPHop is how many packets one pair carries.
 	UDPPorts string `json:"udpPorts,omitempty"`
 	UDPHop   int    `json:"udpHop,omitempty"`
+	// RawPorts is the range of TCP ports for packets that belong to no connection, "20480-20495", and RawFlags
+	// the flags they carry: "PA", "A" or "mixed". Both ends need the same range.
+	RawPorts string `json:"rawPorts,omitempty"`
+	RawFlags string `json:"rawFlags,omitempty"`
 	// PingMbit is how fast ping may send, since a flood of it draws attention; 0 leaves ping out.
 	PingMbit int `json:"pingMbit,omitempty"`
 	// Backups name the tunnels of the same process that take the users of this entry while it is down, best first.
@@ -103,16 +113,37 @@ func (c Config) Validate() error {
 		return errors.New("one end listens and the other dials: set listen or dial")
 	}
 	for _, p := range c.Paths {
-		if p != pathHTTPS && p != pathUDP && p != pathPing {
+		if p != pathHTTPS && p != pathUDP && p != pathPing && p != pathRaw {
 			return fmt.Errorf("unknown path %q", p)
 		}
 	}
-	if !c.uses(pathHTTPS) && !c.uses(pathUDP) && !c.uses(pathPing) {
-		return errors.New("the tunnel has no path")
+	for _, way := range c.Off {
+		if !slices.Contains(wayNames[:], way) {
+			return fmt.Errorf("unknown way %q", way)
+		}
+	}
+	if !slices.ContainsFunc(wayNames[:], c.uses) {
+		return errors.New("the tunnel has no path: every way is off or not set up")
+	}
+	if host, _, _ := net.SplitHostPort(c.BackDial); c.BackDial != "" && host == "" && !slices.ContainsFunc(aheadWays, c.uses) {
+		return errors.New("only this server connects, so it needs the address of the other server")
 	}
 	if c.UDPPorts != "" {
 		if _, _, err := c.udpRange(); err != nil {
 			return err
+		}
+	}
+	if c.RawPorts != "" {
+		if first, last, err := ParsePorts(c.RawPorts); err != nil || last-first >= maxRawPorts {
+			return fmt.Errorf("rawPorts %q has to be a range of 1 to %d ports such as 20480-20495", c.RawPorts, maxRawPorts)
+		}
+	}
+	if _, ok := rawAcks[c.RawFlags]; !ok {
+		return fmt.Errorf("rawFlags %q is not PA, A or mixed", c.RawFlags)
+	}
+	for _, a := range c.CDNAddresses {
+		if _, err := netip.ParseAddr(a); err != nil {
+			return fmt.Errorf("the address %q of the CDN is not an IP address", a)
 		}
 	}
 	if c.PingMbit < 0 || c.PingMbit > maxPingMbit {
@@ -121,10 +152,10 @@ func (c Config) Validate() error {
 	if c.UDPHop < 0 {
 		return errors.New("udpHop cannot be negative")
 	}
-	if c.Listen != "" && c.uses(pathHTTPS) && (c.Cert == "" || c.Key == "") {
+	if c.Listen != "" && (c.answersHTTPS() || c.uses(pathBackup)) && (c.Cert == "" || c.Key == "") {
 		return errors.New("the end that listens needs a certificate and its key")
 	}
-	if c.Dial != "" && c.uses(pathHTTPS) {
+	if c.Dial != "" && (c.uses(pathHTTPS) || c.uses(pathBackup)) {
 		if c.Domain == "" {
 			return errors.New("the end that dials needs the domain of the other")
 		}
@@ -141,7 +172,7 @@ func (c Config) Validate() error {
 	if c.BackListen != "" && c.Dial == "" || c.BackDial != "" && c.Listen == "" {
 		return errors.New("backListen belongs to the end that dials and backDial to the end that listens")
 	}
-	if c.BackListen != "" && c.uses(pathHTTPS) && (c.Cert == "" || c.Key == "") {
+	if c.BackListen != "" && c.uses(pathBack) && (c.Cert == "" || c.Key == "") {
 		return errors.New("the end that is dialled in turn needs a certificate and its key")
 	}
 	if len(c.Forwards) == 0 {
@@ -161,22 +192,31 @@ func (c Config) Validate() error {
 
 func (c Config) bothWays() bool { return c.BackListen+c.BackDial != "" }
 
-func (c Config) uses(path string) bool {
-	switch path {
+// answersHTTPS says whether the first port has to be open, which a CDN needs as well.
+func (c Config) answersHTTPS() bool { return c.uses(pathHTTPS) || c.uses(pathCDN) }
+
+// aheadWays are opened by the end that dials, and the two others by the end that otherwise listens.
+var aheadWays = []string{pathHTTPS, pathBackup, pathCDN, pathUDP, pathRaw, pathPing}
+
+func (c Config) uses(way string) bool {
+	path, ready := way, true
+	switch way {
 	case pathCDN:
-		return c.CDN != "" && c.uses(pathHTTPS)
+		path, ready = pathHTTPS, c.CDN != ""
 	case pathBack:
-		return c.bothWays() && c.uses(pathHTTPS)
+		path, ready = pathHTTPS, c.bothWays()
+	case pathBackup:
+		path, ready = pathHTTPS, c.BackupListen+c.BackupDial != ""
 	case pathPingBack:
-		return c.bothWays() && c.uses(pathPing)
+		path, ready = pathPing, c.bothWays() && c.PingMbit > 0
+	case pathUDP:
+		ready = c.UDPPorts != ""
+	case pathPing:
+		ready = c.PingMbit > 0
+	case pathRaw:
+		ready = c.RawPorts != ""
 	}
-	if path == pathBackup {
-		return c.BackupListen+c.BackupDial != "" && c.uses(pathHTTPS)
-	}
-	if path == pathUDP && c.UDPPorts == "" || path == pathPing && c.PingMbit == 0 {
-		return false
-	}
-	return len(c.Paths) == 0 || slices.Contains(c.Paths, path)
+	return ready && !slices.Contains(c.Off, way) && (len(c.Paths) == 0 || slices.Contains(c.Paths, path))
 }
 
 func (c Config) udpRange() (first, count int, err error) {
@@ -186,11 +226,19 @@ func (c Config) udpRange() (first, count int, err error) {
 
 // ParseUDPPorts reads a range of UDP ports that a tunnel may open.
 func ParseUDPPorts(s string) (first, last int, err error) {
+	if first, last, err = ParsePorts(s); err != nil {
+		return 0, 0, fmt.Errorf("udpPorts: %w", err)
+	}
+	return first, last, nil
+}
+
+// ParsePorts reads a range of ports such as 20000-21023, 1024 at most.
+func ParsePorts(s string) (first, last int, err error) {
 	if n, err := fmt.Sscanf(s, "%d-%d", &first, &last); n != 2 || err != nil {
-		return 0, 0, fmt.Errorf("udpPorts %q is not a range such as 20000-21023", s)
+		return 0, 0, fmt.Errorf("%q is not a range such as 20000-21023", s)
 	}
 	if first < 1 || last > 65535 || last < first || last-first >= maxPorts {
-		return 0, 0, fmt.Errorf("udpPorts must be 1 to %d ports", maxPorts)
+		return 0, 0, fmt.Errorf("%q has to be 1 to %d ports", s, maxPorts)
 	}
 	return first, last, nil
 }

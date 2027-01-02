@@ -5,6 +5,7 @@ import (
 	"crypto/cipher"
 	"encoding/binary"
 	"math/rand/v2"
+	"net/netip"
 	"slices"
 	"sync"
 	"time"
@@ -120,6 +121,8 @@ type link struct {
 	deliver func(kind byte, body []byte)
 	acked   func([]*frame)
 	wake    chan struct{}
+	// hear learns where the packets of this link come from; nil when nobody asks.
+	hear func(netip.AddrPort, int)
 
 	mu     sync.Mutex
 	room   *sync.Cond

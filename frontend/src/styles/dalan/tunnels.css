@@ -267,7 +267,7 @@
   background: #111115;
   color: #f6f1e7;
 }
-.dl .arches {
+.dl .hall-arches {
   display: flex;
   align-items: flex-end;
   gap: 18px;
@@ -418,7 +418,7 @@
   letter-spacing: -0.03em;
 }
 @media (max-width: 700px) {
-  .dl .arches {
+  .dl .hall-arches {
     gap: 12px;
     padding: 18px 14px 0;
   }
@@ -525,4 +525,49 @@
   color: var(--warn-t);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* The test of a Dalan tunnel's ways: one line for each, its dot the colour of the outcome. */
+.dl .waytest {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dl .waytest li {
+  --dot: var(--track-hi);
+  display: grid;
+  grid-template-columns: 10px minmax(110px, 2fr) 3fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.dl .waytest li:last-child {
+  border-bottom: 0;
+}
+.dl .waytest i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.dl .waytest li.ok {
+  --dot: var(--ok);
+}
+.dl .waytest li.warn {
+  --dot: var(--warn);
+}
+.dl .waytest li.bad {
+  --dot: var(--bad);
+}
+.dl .waytest li.off > :is(b, span) {
+  opacity: 0.6;
+}
+.dl .waytest small {
+  display: block;
+  overflow-wrap: anywhere;
+  opacity: 0.7;
 }

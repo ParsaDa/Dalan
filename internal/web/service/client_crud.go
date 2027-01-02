@@ -1315,6 +1315,20 @@ func (s *ClientService) Update(inboundSvc *InboundService, id int, updated model
 // keepInboundFlows: the caller sent no flow, so every inbound keeps its own and an
 // unlinked record keeps its stored one.
 func (s *ClientService) update(inboundSvc *InboundService, id int, updated model.Client, limitHwid int, keepInboundFlows bool, inboundFilter []int) (bool, error) {
+	before, err := s.GetByID(id)
+	if err != nil {
+		return false, err
+	}
+	oldTag, newTag := clientReverseTag(before.ToClient().Reverse), clientReverseTag(updated.Reverse)
+	needRestart, err := s.updateStored(inboundSvc, id, updated, limitHwid, keepInboundFlows, inboundFilter)
+	if err != nil {
+		return needRestart, err
+	}
+	followed, err := followReverseTag(oldTag, newTag)
+	return needRestart || followed, err
+}
+
+func (s *ClientService) updateStored(inboundSvc *InboundService, id int, updated model.Client, limitHwid int, keepInboundFlows bool, inboundFilter []int) (bool, error) {
 	existing, err := s.GetByID(id)
 	if err != nil {
 		return false, err

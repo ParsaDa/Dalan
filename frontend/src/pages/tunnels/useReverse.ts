@@ -5,7 +5,7 @@ import { keys } from '@/api/queryKeys';
 import { fetchXrayConfig } from '@/hooks/useXraySetting';
 import { HttpUtil, type Msg } from '@/utils';
 
-import { otherServerConfig, renameTag, routeThrough } from './reverseRouting';
+import { otherServerConfig, routeThrough } from './reverseRouting';
 
 const JSON_BODY = { headers: { 'Content-Type': 'application/json' } };
 
@@ -17,11 +17,10 @@ export interface ReverseChange {
   inbounds: string[] | null;
 }
 
-async function saveRouting({ tag, nextTag, inbounds }: ReverseChange): Promise<Msg> {
-  // Read again right before the save, so a change made on another page is not undone.
+async function saveRouting(tag: string, inbounds: string[]): Promise<Msg> {
+  // Read again right before the save: the server has just renamed the tag in it.
   const config = await fetchXrayConfig();
-  let next = renameTag(config.xraySetting, tag, nextTag);
-  if (inbounds) next = routeThrough(next, nextTag, inbounds);
+  const next = routeThrough(config.xraySetting, tag, inbounds);
   return HttpUtil.post('/panel/api/xray/update', {
     xraySetting: JSON.stringify(next, null, 2),
     outboundTestUrl: config.outboundTestUrl ?? '',
@@ -47,8 +46,9 @@ export function useReverseMutations() {
           JSON_BODY,
         );
         if (!msg?.success) return msg;
-      } else if (!change.inbounds) return { success: true, msg: '', obj: null };
-      return saveRouting(change);
+      }
+      if (!change.inbounds) return { success: true, msg: '', obj: null };
+      return saveRouting(change.nextTag, change.inbounds);
     },
     onSettled: refresh,
   });

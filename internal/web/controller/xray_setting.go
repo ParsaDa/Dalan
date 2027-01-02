@@ -154,6 +154,10 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 	if tunnels, err := a.TunnelService.RoutableOutbounds(); err == nil && len(tunnels) > 0 {
 		xrayResponse["tunnelOutbounds"] = tunnels
 	}
+	// The core itself adds the outbound of a reverse tunnel, once the other server connects.
+	if tags, err := a.TunnelService.ReverseOutboundTags(); err == nil && len(tags) > 0 {
+		xrayResponse["reverseOutboundTags"] = tags
+	}
 	// Tor exits are injected like tunnels, so rules and balancers may name them.
 	if exits, err := a.TorService.Outbounds(); err == nil && len(exits) > 0 {
 		xrayResponse["torOutbounds"] = exits

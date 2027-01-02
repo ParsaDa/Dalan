@@ -86,6 +86,8 @@ type ServerTunnel struct {
 	Down int64 `json:"down" gorm:"-" example:"5242880"`
 	// ManageTarget is the node panel port a BackPack parent delivers its management forward to.
 	ManageTarget int `json:"-" gorm:"column:manage_target;default:0"`
+	// CDNFoundHere (bridge) says that a scan on this server found the cdnAddresses option, not the entry end.
+	CDNFoundHere bool `json:"-" gorm:"column:cdn_found_here;default:false"`
 	// Direct (portal) is the inbound abroad whose downloads skip this server; nil when it is off.
 	Direct *DirectDownload `json:"direct" gorm:"serializer:json;column:direct"`
 }

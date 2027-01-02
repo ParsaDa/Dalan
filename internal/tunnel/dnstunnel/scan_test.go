@@ -2,6 +2,10 @@ package dnstunnel
 
 import (
 	"context"
+	"encoding/binary"
+	"fmt"
+	"net/netip"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,27 +16,58 @@ import (
 	"github.com/miekg/dns"
 )
 
-func TestReadResolversTakesAnyKindOfList(t *testing.T) {
-	text := "\ufeff# my list\r\n178.22.122.100\r\n10.202.10.10:5353, 9.9.9.9 # quad\n" +
-		"ip,country,ms\n185.51.200.2,IR,41\n[\"185.55.226.26\",\"[2620:fe::fe]:53\"]\n" +
-		"10.0.0.0/30\n127.0.0.1\n178.22.122.100:53\nnot a resolver 1.2.3\n"
-	got, err := ReadResolvers(text)
+func readList(t *testing.T, text string) *Addresses {
+	t.Helper()
+	got, err := ReadAddresses(strings.NewReader(text))
 	if err != nil {
 		t.Fatal(err)
 	}
+	return got
+}
+
+func TestReadAddressesTakesAnyKindOfList(t *testing.T) {
+	got := readList(t, "\ufeff# my list\r\n178.22.122.100\r\n10.202.10.10:5353, 9.9.9.9 # quad 1.1.1.1\n"+
+		"ip,country,ms\n185.51.200.2,IR,41\n[\"185.55.226.26\",\"[2620:fe::fe]:53\"]\n"+
+		"10.0.0.0/30\n10.0.0.2/31\n127.0.0.1\n178.22.122.100:53\nnot a resolver 1.2.3 "+strings.Repeat("x", 300)+"\n10.0.0.4")
+	var all []string
+	for i := range got.Total() {
+		all = append(all, got.At(i).String())
+	}
 	want := []string{
-		"178.22.122.100:53", "10.202.10.10:5353", "9.9.9.9:53", "185.51.200.2:53", "185.55.226.26:53", "[2620:fe::fe]:53",
-		"10.0.0.0:53", "10.0.0.1:53", "10.0.0.2:53", "10.0.0.3:53",
+		"9.9.9.9:53", "10.0.0.0:53", "10.0.0.1:53", "10.0.0.2:53", "10.0.0.3:53", "10.0.0.4:53", "178.22.122.100:53",
+		"185.51.200.2:53", "185.55.226.26:53", "[2620:fe::fe]:53", "10.202.10.10:5353",
 	}
-	if !slices.Equal(got, want) {
-		t.Fatalf("read %q\nwant %q", got, want)
+	if !slices.Equal(all, want) || got.Repeats != 3 {
+		t.Fatalf("read %q with %d repeats\nwant %q with 3", all, got.Repeats, want)
 	}
-	if _, err := ReadResolvers("hello, world"); err == nil || !strings.Contains(err.Error(), "no address") {
+	if _, err := ReadAddresses(strings.NewReader("hello, world")); err == nil || !strings.Contains(err.Error(), "no address") {
 		t.Fatalf("a list without addresses gave %v", err)
 	}
-	if _, err := ReadResolvers("10.0.0.0/8"); err == nil || !strings.Contains(err.Error(), "100000") {
-		t.Fatalf("a list that is too long gave %v", err)
+	if _, err := ReadAddresses(strings.NewReader("2001:db8::/64")); err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Fatalf("a network without an end gave %v", err)
 	}
+}
+
+func TestReadAddressesHasNoLimit(t *testing.T) {
+	got := readList(t, "9.9.9.9\n11.0.0.0/8\n11.255.255.255\n12.0.0.0/8")
+	if got.Total() != 1+2<<24 || got.Repeats != 1 || len(got.spans) != 2 {
+		t.Fatalf("%d addresses, %d repeats in %d spans", got.Total(), got.Repeats, len(got.spans))
+	}
+	if first, last := got.At(1).String(), got.At(got.Total()-1).String(); first != "11.0.0.0:53" || last != "12.255.255.255:53" {
+		t.Fatalf("from %s to %s", first, last)
+	}
+}
+
+// loopback makes a list of test resolvers, which a file may not hold.
+func loopback(addrs ...string) *Addresses {
+	out := &Addresses{}
+	for _, a := range addrs {
+		ap := netip.MustParseAddrPort(a)
+		ip := ap.Addr().As16()
+		out.spans = append(out.spans, span{hi: binary.BigEndian.Uint64(ip[:]), lo: binary.BigEndian.Uint64(ip[8:]), n: 1, port: ap.Port()})
+	}
+	out.settle()
+	return out
 }
 
 func scanExit(t *testing.T) string {
@@ -55,12 +90,11 @@ func TestScanKeepsTheGoodOnesBestFirst(t *testing.T) {
 	silent := newResolver(t, exit, func(*dns.Msg) bool { return false })
 	noTXT := newResolver(t, exit, func(m *dns.Msg) bool { return m.Question[0].Qtype != dns.TypeTXT })
 	var asked atomic.Int32
-	dies := newResolver(t, exit, func(*dns.Msg) bool { return asked.Add(1) <= 4 })
+	dies := newResolver(t, exit, func(*dns.Msg) bool { return asked.Add(1) <= 2 })
 	wrong := newResolver(t, newResolver(t, exit, func(*dns.Msg) bool { return false }).addr, everything)
 
-	var last ScanProgress
-	got := Scan(context.Background(), []string{slow.addr, silent.addr, good.addr, dies.addr, noTXT.addr, wrong.addr},
-		testSecret, "v.example.com", nil, func(p ScanProgress) { last = p })
+	scan := NewScan(loopback(slow.addr, silent.addr, good.addr, dies.addr, noTXT.addr, wrong.addr), testSecret, "v.example.com", 100)
+	got := scan.Run(context.Background())
 	var addrs []string
 	records := map[string]string{}
 	for _, r := range got {
@@ -72,26 +106,69 @@ func TestScanKeepsTheGoodOnesBestFirst(t *testing.T) {
 	if records[noTXT.addr] != "https" || records[good.addr] != "txt" {
 		t.Fatalf("records = %v", records)
 	}
-	if want := (ScanProgress{Done: 6, Total: 6, Found: 4}); last != want {
-		t.Fatalf("progress ended at %+v, want %+v", last, want)
+	p := scan.Progress()
+	if p.Done != 6 || p.Total != 6 || p.Alive != 4 || p.Tried != 4 || p.Found != 4 || p.Percent != 100 || p.SecondsLeft != 0 {
+		t.Fatalf("progress ended at %+v", p)
+	}
+	cells := strings.Split(p.Cells, "")
+	slices.Sort(cells)
+	if got := strings.Join(cells, ""); got != "113444" { // two silent, one that died, three chosen
+		t.Fatalf("the map ended as %q", got)
 	}
 }
 
-func TestScanCanFinishEarlyWithWhatItFound(t *testing.T) {
+func TestScanPausesAndFinishesEarlyWithWhatItFound(t *testing.T) {
 	good := newResolver(t, scanExit(t), everything)
 	addrs := []string{good.addr}
-	for range 5000 { // 100 seconds of silent ones
-		addrs = append(addrs, "127.0.0.1:9")
+	for i := range 250 { // 20 a second would take 12 seconds
+		addrs = append(addrs, fmt.Sprintf("127.0.0.%d:9", i+1))
 	}
-	enough := make(chan struct{})
-	var once atomic.Bool
-	begin := time.Now()
-	got := Scan(context.Background(), addrs, testSecret, "v.example.com", enough, func(p ScanProgress) {
-		if p.Found == 1 && once.CompareAndSwap(false, true) {
-			close(enough)
+	scan := NewScan(loopback(addrs...), testSecret, "v.example.com", 20)
+	done := make(chan []DNSResolver, 1)
+	go func() { done <- scan.Run(context.Background()) }()
+	waitFor(t, 20*time.Second, "the good one", func() bool { return scan.Progress().Found == 1 })
+	p := scan.Progress()
+	if len(p.Best) != 1 || p.Best[0].Addr != good.addr || p.Measuring || p.Percent >= 90 && p.Done < p.Total/2 {
+		t.Fatalf("while it runs: %+v", p)
+	}
+
+	scan.Pause(true)
+	time.Sleep(probeTimeout + 500*time.Millisecond) // the questions on their way may still end
+	before := scan.Progress().Done
+	time.Sleep(time.Second)
+	if after := scan.Progress().Done; after != before {
+		t.Fatalf("a paused scan went on from %d to %d", before, after)
+	}
+
+	scan.Finish()
+	select {
+	case got := <-done:
+		if len(got) != 1 || got[0].Addr != good.addr {
+			t.Fatalf("finished with %v", got)
 		}
-	})
-	if len(got) != 1 || got[0].Addr != good.addr || time.Since(begin) > 30*time.Second {
-		t.Fatalf("after %v: %v", time.Since(begin), got)
+	case <-time.After(20 * time.Second):
+		t.Fatal("the scan did not finish")
+	}
+}
+
+func TestSafePaceLeavesRoomInTheFirewallTable(t *testing.T) {
+	dir := t.TempDir()
+	if got := safePace(dir, 3000); got != 3000 {
+		t.Fatalf("without a table the pace is %d", got)
+	}
+	table := func(limit, used string) int {
+		t.Helper()
+		for name, v := range map[string]string{"nf_conntrack_max": limit, "nf_conntrack_count": used} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(v+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return safePace(dir, 3000)
+	}
+	if got := table("65536", "5536"); got != 1000 {
+		t.Fatalf("a table with 60000 free gives %d a second, want 1000", got)
+	}
+	if got := table("65536", "65536"); got != 20 {
+		t.Fatalf("a full table gives %d a second, want 20", got)
 	}
 }

@@ -155,6 +155,22 @@ func reversePortals() ([]ConfigReverseTunnel, error) {
 	return out, nil
 }
 
+// ReverseOutboundTags are the reverse tunnels that traffic of this server can leave through: switched on, and
+// with their client on an inbound of this server. One on a node's inbound is an outbound of that node only.
+func (s *TunnelService) ReverseOutboundTags() ([]string, error) {
+	portals, err := reversePortals()
+	if err != nil {
+		return nil, err
+	}
+	var tags []string
+	for _, p := range portals {
+		if p.Enable && p.NodeId == 0 && !slices.Contains(tags, p.Tag) {
+			tags = append(tags, p.Tag)
+		}
+	}
+	return tags, nil
+}
+
 // reverseBridges reads the outbounds of the Xray template, whose server is written flat or under vnext.
 func reverseBridges(template string) []ConfigReverseTunnel {
 	type endpoint struct {

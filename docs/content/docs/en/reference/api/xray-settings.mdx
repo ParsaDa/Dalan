@@ -10,8 +10,9 @@ _openapi:
     - depth: 2
       title: Return the Xray config template (JSON string), available inbound tags,
         client reverse tags, and the configured outbound test URL in one
-        response.
-      url: '#return-the-xray-config-template-json-string-available-inbound-tags-client-reverse-tags-and-the-configured-outbound-test-url-in-one-response'
+        response. reverseOutboundTags, present when there are any, lists the
+        reverse tunnels this server can send traffic through.
+      url: '#return-the-xray-config-template-json-string-available-inbound-tags-client-reverse-tags-and-the-configured-outbound-test-url-in-one-response-reverseoutboundtags-present-when-there-are-any-lists-the-reverse-tunnels-this-server-can-send-traffic-through'
     - depth: 2
       title: Return the built-in default Xray config shipped with the panel (identical
         to /panel/api/setting/getDefaultJsonConfig).
@@ -153,8 +154,9 @@ _openapi:
     headings:
       - content: Return the Xray config template (JSON string), available inbound tags,
           client reverse tags, and the configured outbound test URL in one
-          response.
-        id: return-the-xray-config-template-json-string-available-inbound-tags-client-reverse-tags-and-the-configured-outbound-test-url-in-one-response
+          response. reverseOutboundTags, present when there are any, lists the
+          reverse tunnels this server can send traffic through.
+        id: return-the-xray-config-template-json-string-available-inbound-tags-client-reverse-tags-and-the-configured-outbound-test-url-in-one-response-reverseoutboundtags-present-when-there-are-any-lists-the-reverse-tunnels-this-server-can-send-traffic-through
       - content: Return the built-in default Xray config shipped with the panel
           (identical to /panel/api/setting/getDefaultJsonConfig).
         id: return-the-built-in-default-xray-config-shipped-with-the-panel-identical-to-panelapisettinggetdefaultjsonconfig

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   keepPreviousData,
   useMutation,
@@ -19,6 +19,7 @@ import {
   type ServerTunnel,
   DalanPortChoicesSchema,
   DalanStatusSchema,
+  DalanTestSchema,
   type PortChoice,
 } from '@/generated/zod';
 import type { ForwarderEngine } from '@/pages/tunnels/forwardingEngines';
@@ -300,6 +301,43 @@ export function useRealCheck() {
     onSettled: (_result, _error, id) =>
       qc.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status', id] }),
   });
+}
+
+// The test of every way of a Dalan tunnel: start begins one, and the result is read until it ended.
+export function useWaysTest(id: number) {
+  const qc = useQueryClient();
+  const key = [...TUNNELS_KEY, 'ways', id];
+  const path = `/panel/api/tunnels/dalan/test/${id}`;
+  const begin = useMutation({
+    mutationFn: async () => {
+      const msg = await HttpUtil.post(path, undefined, { silent: true });
+      if (!msg?.success) throw new Error(msg?.msg || 'Failed to test the ways');
+      return parseMsg(msg, DalanTestSchema, 'tunnels/dalan/test').obj;
+    },
+    onSuccess: (test) => qc.setQueryData([...TUNNELS_KEY, 'ways', id], test),
+  });
+  const { data: test } = useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      const msg = await HttpUtil.get(path, undefined, { silent: true });
+      if (!msg?.success) throw new Error(msg?.msg || 'Failed to read the test');
+      return parseMsg(msg, DalanTestSchema, 'tunnels/dalan/test').obj;
+    },
+    enabled: !!begin.data,
+    staleTime: Infinity,
+    refetchInterval: (q) => (q.state.data?.running ? 1000 : false),
+  });
+  const ended = begin.isSuccess && test?.running === false;
+  useEffect(() => {
+    if (ended) void qc.invalidateQueries({ queryKey: [...TUNNELS_KEY, 'status', id] });
+  }, [ended, id, qc]);
+  const { mutate } = begin;
+  return {
+    test: begin.isSuccess ? test : undefined,
+    error: begin.error?.message ?? '',
+    running: begin.isPending || !!test?.running,
+    start: useCallback(() => mutate(), [mutate]),
+  };
 }
 
 // Each test sends a real request through the tunnel, so it runs once a minute, not on every render.

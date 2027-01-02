@@ -240,6 +240,7 @@ func run(root, outDir string) error {
 				"OnlinePeak", "OnlinePeaks",
 				"SiteCheckPath", "SiteCheckColumn", "SiteCheckState",
 				"GamePlace", "GameTestColumn", "GameTestState",
+				"CDNProvider", "CDNTarget", "CDNScanState",
 				"DNSServer", "DNSPage", "DNSState",
 				"FileShareView",
 			),
@@ -273,7 +274,7 @@ func run(root, outDir string) error {
 		},
 		{
 			Path:        resolveRel(root, "internal/tunnel/dalan"),
-			StructAllow: setOf("DalanStatus", "DalanWay", "DalanSwitch"),
+			StructAllow: setOf("DalanStatus", "DalanWay", "DalanSwitch", "DalanTest", "DalanWayTest"),
 			AliasAllow:  setOf(),
 		},
 		{
@@ -295,6 +296,10 @@ func run(root, outDir string) error {
 			Path:        resolveRel(root, "internal/tunnel/linktest"),
 			StructAllow: setOf("LinkTestState", "LinkTestEngine", "LinkTestMethod", "LinkTestRow", "LinkTestResponder", "LinkTestRun"),
 			AliasAllow:  setOf(),
+		},
+		{
+			Path:        resolveRel(root, "internal/cdnscan"),
+			StructAllow: setOf("CDNCheck", "CDNAddress", "CDNRange"),
 		},
 		{
 			Path:        resolveRel(root, "internal/sitecheck"),

@@ -732,6 +732,12 @@ func TestNoCrossHostRedirect(t *testing.T) {
 			wantErr: nil,
 		},
 		{
+			name:    "same host with its default port spelled out allowed",
+			via:     []*http.Request{mkReq("https://node.example/a")},
+			next:    mkReq("https://node.example:443/b"),
+			wantErr: nil,
+		},
+		{
 			name:    "same-host https to http downgrade blocked",
 			via:     []*http.Request{mkReq("https://node.example:2053/a")},
 			next:    mkReq("http://node.example:2053/b"),

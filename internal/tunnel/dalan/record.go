@@ -20,6 +20,7 @@ const (
 	recDatagram // number uint64, flow uint32, forward uint16, bytes
 	recRetire   // the path gets no new data
 	recWorn     // path uint32, bytes it carried until the line slowed it uint64
+	recTest     // a test of the ways, as JSON; only for an end whose pings say that it knows it
 )
 
 const (

@@ -3,7 +3,8 @@ import { Input, InputNumber, Select, Switch } from 'antd';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { FormField } from '@/components/form/rhf';
-import { useOutboundTags } from '@/api/queries/useOutboundTags';
+import { useExitTags } from '@/api/queries/useOutboundTags';
+import { exitOptions } from '@/lib/xray/exit-tags';
 
 export default function MtprotoFields() {
   const { t } = useTranslation();
@@ -11,7 +12,7 @@ export default function MtprotoFields() {
   const routeThroughXray = useWatch({ control, name: 'settings.routeThroughXray' }) as
     | boolean
     | undefined;
-  const { data: outboundTags } = useOutboundTags({ excludeBlackhole: true });
+  const { data: exits } = useExitTags({ excludeBlackhole: true });
   return (
     <>
       <FormField
@@ -100,7 +101,7 @@ export default function MtprotoFields() {
             allowClear
             showSearch
             placeholder={t('pages.inbounds.form.mtgRouteOutboundPlaceholder')}
-            options={(outboundTags ?? []).map((tag) => ({ value: tag, label: tag }))}
+            options={exitOptions(exits, t)}
           />
         </FormField>
       )}

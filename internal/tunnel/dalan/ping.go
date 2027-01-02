@@ -83,14 +83,14 @@ func (p *pings) read(ctx context.Context, take taker) {
 		}
 		addr = addr.Unmap()
 		if p.dials {
-			take(b[echoHead:n], netip.AddrPortFrom(addr, 1))
+			take(b[echoHead:n], netip.AddrPortFrom(addr, 1), 0)
 			continue
 		}
 		e := echoed{binary.BigEndian.Uint16(b[4:]), binary.BigEndian.Uint16(b[6:]), time.Now()}
 		p.mu.Lock()
 		p.asking[addr] = e
 		p.mu.Unlock()
-		ours := take(b[echoHead:n], netip.AddrPortFrom(addr, 1))
+		ours := take(b[echoHead:n], netip.AddrPortFrom(addr, 1), 0)
 		p.mu.Lock()
 		delete(p.asking, addr)
 		if ours {
@@ -135,11 +135,13 @@ func (p *pings) open() portSet { return portSet{first: 1, open: []bool{true}} }
 
 func (p *pings) Close() { _ = p.conn.Close() }
 
-func (p *pings) sendAny(b []byte, to netip.AddrPort) { p.sendTo(b, to.Addr(), p.address(to.Addr())) }
+func (p *pings) sendAny(b []byte, to netip.AddrPort, _ int) {
+	p.sendTo(b, to.Addr(), p.address(to.Addr()))
+}
 
-func (p *pings) route(peer netip.Addr, _ portSet, _ int) func([]byte) {
+func (p *pings) route(peer netip.Addr, _ portSet, _ int, _ bool) route {
 	at := p.address(peer)
-	return func(b []byte) { p.sendTo(b, peer, at) }
+	return route{send: func(b []byte) { p.sendTo(b, peer, at) }}
 }
 
 func (*pings) address(a netip.Addr) *net.IPAddr { return &net.IPAddr{IP: a.AsSlice()} }

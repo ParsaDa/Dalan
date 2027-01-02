@@ -6,6 +6,7 @@ import { useTunnelMutations, type ServerTunnel } from '@/api/queries/useTunnels'
 import Icon from '@/components/dl/Icon';
 import { FormModal, Modal as DlModal } from '@/components/dl/overlays';
 import { Btn } from '@/components/dl/primitives';
+import ExitOutboundInput from './ExitOutboundInput';
 
 export type Report = (msg: { success?: boolean; msg?: string } | null | undefined) => boolean;
 
@@ -156,7 +157,7 @@ export function ImportTunnel({
           label={t('pages.tunnels.exitOutbound')}
           extra={t('pages.tunnels.exitOutboundHint')}
         >
-          <Input placeholder="direct" autoComplete="off" />
+          <ExitOutboundInput />
         </Form.Item>
       </Form>
     </FormModal>

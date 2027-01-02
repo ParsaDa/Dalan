@@ -313,6 +313,7 @@ export default function NodesPage() {
   const eligible = direct.filter((n) => n.enable && n.status === 'online').map((n) => n.id);
 
   const linkFor = (n: NodeRecord) => {
+    if (n.outboundTag) return n.outboundTag;
     const tu = tunnels.find((x) => x.nodeId === n.id);
     return tu
       ? `${engineLabel(tu.engine)} · ${t(tu.mode === 'direct' ? 'dashboard.tunnels.direct' : 'dashboard.tunnels.reverse')}`

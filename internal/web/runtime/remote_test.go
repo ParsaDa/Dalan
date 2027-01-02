@@ -255,7 +255,7 @@ func TestRemoteBaseURL(t *testing.T) {
 		want    string
 		wantErr bool
 	}{
-		{"https default path", "https", 443, "", "https://example.com:443/", false},
+		{"https default path", "https", 443, "", "https://example.com/", false},
 		{"http custom path gets trailing slash", "http", 8080, "/panel", "http://example.com:8080/panel/", false},
 		{"empty scheme defaults to https", "", 2096, "/", "https://example.com:2096/", false},
 		{"invalid scheme defaults to https", "ftp", 2096, "/", "https://example.com:2096/", false},

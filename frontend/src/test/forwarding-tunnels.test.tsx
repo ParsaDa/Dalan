@@ -310,7 +310,7 @@ test('a Dalan tunnel asks for its domain up front and has nothing to install', a
   openTunnels();
   await startTunnel('ir1', 'Dalan Tunnel', 'All ways');
   // Not behind the advanced list, which starts closed.
-  fireEvent.change(screen.getByLabelText('Domain'), {
+  fireEvent.change(await screen.findByLabelText('Domain'), {
     target: { value: 'tunnel.example.com' },
   });
   expect(screen.queryByRole('button', { name: 'Dalan Tunnel options' })).toBeNull();

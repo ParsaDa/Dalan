@@ -22,6 +22,7 @@ import { LaneBeam } from '@/pages/tunnels/LaneBeam';
 import { tunnelRow, type NodeRef } from '@/pages/index/dashboard/tunnelRow';
 import { DirectDownload, DirectRoute } from '@/pages/tunnels/DirectDownload';
 import { DalanWays } from '@/pages/tunnels/DalanWays';
+import WaysTestModal from '@/pages/tunnels/WaysTestModal';
 import { FORWARDER_LABELS, isForwarder } from '@/pages/tunnels/forwardingEngines';
 import Icon from '@/components/dl/Icon';
 import { DropChip } from '@/components/dl/DropChip';
@@ -360,6 +361,7 @@ export function useTunnelMenu(p: RowProps): { menu: MenuAction[]; dialog: ReactN
   const { row } = p;
   const probeAgain = useProbeAgain(row);
   const [speedtest, setSpeedtest] = useState(false);
+  const [ways, setWays] = useState(false);
   const own = !row.managePort;
   const menu: MenuAction[] = [
     ...(own ? [{ key: 'edit', label: t('edit'), icon: 'edit' as const, onSelect: p.onEdit }] : []),
@@ -370,6 +372,16 @@ export function useTunnelMenu(p: RowProps): { menu: MenuAction[]; dialog: ReactN
             label: t('tunnels.test'),
             icon: 'refresh' as const,
             onSelect: probeAgain,
+          },
+        ]
+      : []),
+    ...(own && row.enable && row.engine === 'dalan'
+      ? [
+          {
+            key: 'ways',
+            label: t('tunnels.waytest.open'),
+            icon: 'routing' as const,
+            onSelect: () => setWays(true),
           },
         ]
       : []),
@@ -386,11 +398,14 @@ export function useTunnelMenu(p: RowProps): { menu: MenuAction[]; dialog: ReactN
     ...baseMenu(t, p),
   ];
   const dialog = (
-    <SpeedtestModal
-      target={speedtest ? { kind: 'tunnel', id: row.id, name: row.name } : null}
-      block={tunnelBlock(row)}
-      onClose={() => setSpeedtest(false)}
-    />
+    <>
+      <SpeedtestModal
+        target={speedtest ? { kind: 'tunnel', id: row.id, name: row.name } : null}
+        block={tunnelBlock(row)}
+        onClose={() => setSpeedtest(false)}
+      />
+      {ways && <WaysTestModal row={row} onClose={() => setWays(false)} onEdit={p.onEdit} />}
+    </>
   );
   return { menu, dialog };
 }

@@ -4,8 +4,7 @@ import { Alert, Button, Form, Input, Modal, Select, Space, Spin, Typography, mes
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 
 import { XrayConfigPayloadSchema } from '@/schemas/xray';
-import { injectedOutboundTags } from '@/lib/xray/injected-outbound-tags';
-import { isOutboundProtocol } from '@/schemas/primitives';
+import { exitOptions, exitTags, type ExitTags } from '@/lib/xray/exit-tags';
 import { HttpUtil } from '@/utils';
 
 interface GeodataAssetRow {
@@ -42,7 +41,7 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
   const [outbound, setOutbound] = useState<string | undefined>(undefined);
   const [rows, setRows] = useState<GeodataAssetRow[]>([]);
   const [standardSources, setStandardSources] = useState<GeodataAssetRow[]>([]);
-  const [outboundTags, setOutboundTags] = useState<string[]>([]);
+  const [exits, setExits] = useState<Partial<ExitTags>>();
   const [template, setTemplate] = useState<Record<string, unknown> | null>(null);
   const outboundTestUrlRef = useRef('');
 
@@ -80,19 +79,11 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
         );
         setStandardSources(payload.geodataSources ?? []);
 
-        // Download outbound candidates: template outbounds + subscription outbounds.
-        // Skip blackhole outbounds — routing a download through one just drops it.
-        const tags = new Set<string>();
-        const outbounds = Array.isArray(next.outbounds) ? next.outbounds : [];
-        for (const o of outbounds) {
-          if (!o || typeof o !== 'object') continue;
-          const rec = o as Record<string, unknown>;
-          if (isOutboundProtocol(rec, 'blackhole')) continue;
-          const tag = rec.tag;
-          if (typeof tag === 'string' && tag) tags.add(tag);
-        }
-        for (const tag of injectedOutboundTags(payload)) tags.add(tag);
-        setOutboundTags([...tags]);
+        // A download dials one forced tag, so a balancer cannot be offered.
+        const { tunnels, outbounds } = exitTags(payload, {
+          excludeBlackhole: true,
+        });
+        setExits({ tunnels, outbounds });
       } finally {
         if (!left) setLoading(false);
       }
@@ -203,7 +194,7 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
               allowClear
               value={outbound}
               onChange={(v) => setOutbound(v)}
-              options={outboundTags.map((tag) => ({ label: tag, value: tag }))}
+              options={exitOptions(exits, t)}
             />
           </Form.Item>
         </Form>
