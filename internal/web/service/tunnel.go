@@ -535,6 +535,10 @@ func (s *TunnelService) Status(id int) (tunnel.Status, error) {
 	}
 	st.History = probeHistory.Add(id, st, time.Now())
 	st.Real = tunnelWatch.Get(id)
+	if st.Connected && st.Real != nil && st.Real.Down && st.Real.Reason == tunnel.RealNoAnswer {
+		// An engine that reconnects again and again calls itself connected whenever it is asked.
+		st.Connected, st.Error = false, "the engine says it is connected, but nothing came back through the tunnel in the last checks: "+st.Real.Error
+	}
 	if tunnels, err := s.GetAll(); err == nil {
 		st.StandIn = standInName(tunnels, id)
 	}
@@ -750,6 +754,7 @@ func (s *TunnelService) backpackStatus(t *model.ServerTunnel) tunnel.Status {
 		if err := backpack.HelperInstaller.Ensure(*t); err != nil {
 			return tunnel.Status{Error: err.Error()}
 		}
+		return tunnel.Status{Error: "BackPack is not running this tunnel"} // the last report of its engine is old
 	}
 	snap, err := backpack.ReadSnapshot(tunnelEngines.Dir, t.FileName())
 	if err != nil {

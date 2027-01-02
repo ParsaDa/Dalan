@@ -106,9 +106,7 @@ export default function TunnelDetail(p: RowProps) {
           )}
         </Fact>
       </dl>
-      {p.state === 'bad' && !status?.real?.down && status?.error && (
-        <div className="warnline">{status.error}</div>
-      )}
+      {p.state === 'bad' && status?.error && <div className="warnline">{status.error}</div>}
       <StandIn status={status} />
       <DalanWays status={status?.dalan} />
       {own && row.role === 'portal' && <DirectDownload row={row} city={x.info.to} />}

@@ -162,11 +162,33 @@ func TestABackpackTunnelRunsItsEngineAndReportsTheEnginesStatus(t *testing.T) {
 		t.Fatalf("status = %+v, want the connected peer 198.51.100.7 as the exit address", status)
 	}
 
+	t.Cleanup(func() { tunnelWatch.Keep(map[int]bool{}) })
+	for range 2 {
+		tunnelWatch.Record(portal.Id, tunnel.RealCheck{Reason: tunnel.RealNoAnswer, Error: "timeout"}, time.Now())
+	}
+	if status, _ := svc.Status(portal.Id); status.Connected || !strings.Contains(status.Error, "timeout") {
+		t.Fatalf("nothing comes back through the tunnel, yet its status is %+v", status)
+	}
+
 	if err := svc.SetEnable(portal.Id, false); err != nil {
 		t.Fatalf("SetEnable: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(sup.Dir, "bp1.toml")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("disabling the tunnel left its engine config, and so its engine, in place")
+	}
+}
+
+func TestTheLastReportOfAStoppedEngineIsNoStatus(t *testing.T) {
+	svc := newTunnelDB(t)
+	sup := fakeBackpack(t)
+	portal, err := svc.CreatePortal(backpackPortalSpec(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitForStatus(t, svc, portal.Id, true)
+	sup.StopAll()
+	if status, _ := svc.Status(portal.Id); status.Connected || !strings.Contains(status.Error, "not running") {
+		t.Fatalf("an engine that stopped left the status %+v", status)
 	}
 }
 
