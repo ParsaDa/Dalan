@@ -135,11 +135,12 @@ Dalan's own engine; it is part of the panel, so nothing has to be installed. One
 2. **HTTPS dialled from here**, with **Connect from both servers** on: the listening server dials the other one, for a filter that stops only what comes from outside.
 3. **Backup HTTPS**, on the **Backup port**.
 4. **CDN**, over the **CDN address**.
-5. **UDP** on ports that keep changing.
-6. **Ping**. It needs root on both servers and is capped at the speed you set.
+5. **UDP** on ports that keep changing. It also reaches a server behind a NAT, such as a container, when both servers have 0.8.4.
+6. **Raw TCP packets**, as paqet sends them: see below.
+7. **Ping**. It needs root on both servers and is capped at the speed you set.
 
 - **One port for every node.** Dalan tunnels that listen on one server can share its HTTPS port, backup port and UDP range; the secret of each tells them apart. The form suggests the shared port, shows which others are free and what holds the busy ones. **Shared by all Dalan tunnels** in the Dalan tab changes the port, domain and switches of all of them.
-- **Firewall**: open the HTTPS port, the backup port and the UDP range on the server that listens. **Connect from both servers** needs the same HTTPS port open on the other server.
+- **Firewall**: open the HTTPS port, the backup port, the UDP range and the TCP ports of the raw packets on the server that listens. The raw packets are read before the server's own firewall, so only a firewall of the provider can stop them. **Connect from both servers** needs the same HTTPS port open on the other server.
 - **Smart** is off by default. Switch it on for a line that slows each connection down after a few megabytes: the tunnel learns the limit and changes connections before reaching it. The tunnel shows the limit it found.
 - **If a tunnel goes down**, its users can move to others: put them in order in its settings. It has to be down for 10 seconds, and its users come back 30 seconds after it recovers. A backup carries a forwarded port only when it leads to the same place itself.
 - **Several nodes at once**: choose them in **Add nodes**. Each gets its own tunnel, named after the node.
@@ -147,6 +148,14 @@ Dalan's own engine; it is part of the panel, so nothing has to be installed. One
 ### Test the ways
 
 The tunnel tries every way by itself all the time and goes back to a better one after it has proven itself, which takes up to a minute. **Test the ways** asks for it now, from either server. Each way gets one more connection, and about 300 KB go over it in both directions, since a filter often lets the first few KB pass. A way that passes carries the users at once if it is the best one; one whose data stops is left for another. **Not set up** means the tunnel has no such way: a CDN address, a backup port and dialling from both servers are settings of the tunnel. When the tunnel has no way through at all nothing can be tested, because the other server cannot be asked. Both servers need Dalan 0.8.4.
+
+### Raw TCP packets
+
+[paqet](https://github.com/hanselime/paqet) gets through some filters because it sends TCP packets that belong to no connection: a filter that waits for a connection to open never sees one. The Dalan Tunnel has the same way built in, so paqet does not have to be installed. It carries reverse and direct tunnels, works from behind a NAT, needs no firewall rules and hands over to the other ways by itself. Both servers need Dalan 0.8.4, Linux and root; a container without the right to raw sockets leaves this way out and uses the others.
+
+- The ports are the first 16 numbers of the tunnel's UDP range, over TCP. **rawPorts** sets others.
+- **rawFlags** are the TCP flags: `PA` looks like data, `A` like plain answers, `mixed` is half of each. Try another when one gets through badly.
+- It cannot help when no packet at all crosses the border. Then only a CDN that still reaches both servers can.
 
 ### Through a CDN
 
@@ -156,7 +165,17 @@ The CDN way looks like a WebSocket of an ordinary site, with the tunnel's own en
 2. Let the CDN reach the server over HTTPS on the tunnel's HTTPS port, and turn WebSocket on.
 3. Write the subdomain in **CDN address**. Add a port (`t.example.ir:8443`) only when visitors use another one than 443; the CDN decides which ports it answers on.
 
+A CDN has many servers, and while the internet is cut some of them may not reach yours. The tunnel tries all addresses the domain leads to, one after the other, and stays with one that works. **cdnAddresses** adds IP addresses of the CDN to try first.
+
 The CDN sees that a lot of traffic goes to this domain and bills it, so the tunnel uses this way only while no direct HTTPS way works. Whether the terms of a CDN allow it is for you to check.
+
+### When a tunnel does not connect
+
+Open the tunnel: under its name stands why each way is closed, as far as that server knows. The server that dials knows most, so look there too.
+
+- **Connections to port … began but never finished**: a CDN or the other server knocks, but what this server answers does not get back. The way to that place is cut; try other **cdnAddresses**.
+- **The CDN answers, but it gets no answer from the server behind it**: the same seen from the other side, or the domain leads to another address or port.
+- **This tunnel has no CDN domain**: during a cut of the international internet that is often the only way left. Set it, copy the setup link again and import it on the other server. An edit is refused while a node cannot be reached, because both ends have to change together.
 
 ## Master DNS
 
@@ -366,6 +385,10 @@ Update **both** servers. Version 0.8.0 removes tunnel pools and the dashboard's 
 ## Upgrading to 0.8.3
 
 Update **both** servers. No tunnel has to be made again, and a server with 0.8.2 still connects. The backup port, connecting from both servers and the CDN address need 0.8.3 on both; an older node refuses a tunnel that uses them.
+
+## Upgrading to 0.8.4
+
+Update **both** servers. No tunnel has to be made again, and a server with 0.8.3 still connects. Raw TCP packets, UDP to a server behind a NAT and **Test the ways** need 0.8.4 on both. A node with 0.8.3 refuses a tunnel whose `raw`, `rawPorts`, `rawFlags` or `cdnAddresses` was changed.
 
 ## Upgrading to 0.8.1
 
