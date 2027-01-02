@@ -49,7 +49,9 @@ export function delayOf(tunnel: DNSTunnel): number {
 // How good a resolver is beside the others, from 0 to 1: big answers that come soon and seldom get lost.
 export function strength(resolver: DNSResolver, all: readonly DNSResolver[]): number {
   if (resolver.state === RESTING) return 0;
-  const worth = (r: DNSResolver) => (r.answer * (100 - r.lossPct)) / Math.max(r.delayMs, 1);
+  // A running scan has not measured the size of the answers yet.
+  const worth = (r: DNSResolver) =>
+    (Math.max(r.answer, 1) * (100 - r.lossPct)) / Math.max(r.delayMs, 1);
   const best = Math.max(...all.filter((r) => r.state !== RESTING).map(worth));
   return best > 0 ? Math.sqrt(worth(resolver) / best) : 0;
 }

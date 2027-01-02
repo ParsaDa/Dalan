@@ -74,6 +74,31 @@ const tunnel = (over: Partial<DNSTunnel> = {}): DNSTunnel => ({
   ...over,
 });
 
+const running: DNSScanState = {
+  tunnelId: 7,
+  running: true,
+  paused: false,
+  pace: 'normal',
+  paceRate: 1000,
+  finishing: false,
+  done: 750_000,
+  total: 2_000_000,
+  repeats: 12,
+  alive: 90_000,
+  tried: 80_000,
+  found: 40,
+  measured: 0,
+  toMeasure: 0,
+  rate: 980,
+  percent: 37.5,
+  secondsLeft: 3725,
+  cells: '1230',
+  best: [resolver('192.0.2.9:53', 'main')],
+  stopped: false,
+  chosen: 0,
+  error: '',
+};
+
 let tunnels: DNSTunnel[];
 let scan: DNSScanState;
 let setup: DNSSetupState;
@@ -82,16 +107,7 @@ let posts: { url: string; data: unknown }[];
 
 beforeEach(() => {
   tunnels = [tunnel()];
-  scan = {
-    tunnelId: 0,
-    running: false,
-    finishing: false,
-    done: 0,
-    total: 0,
-    found: 0,
-    chosen: 0,
-    error: '',
-  };
+  scan = { ...running, tunnelId: 0, running: false, done: 0, total: 0, percent: 0, best: [] };
   setup = { running: false, steps: [], tunnelId: 0, records: [], link: '' };
   cloudflare = { hasToken: false, zones: [], error: '' };
   posts = [];
@@ -106,8 +122,18 @@ beforeEach(() => {
   });
   vi.spyOn(HttpUtil, 'post').mockImplementation(async (url, data) => {
     if (url.startsWith(DNS)) posts.push({ url, data });
-    if (url === `${DNS}/scan/7`) {
-      scan = { ...scan, tunnelId: 7, running: true, done: 1, total: 3, found: 1 };
+    const scanStep: Record<string, Partial<DNSScanState>> = {
+      pause: { paused: (data as { paused: boolean }).paused },
+      finish: { finishing: true },
+      stop: { running: false, stopped: true },
+    };
+    const step = url.startsWith(`${DNS}/scan/`) && scanStep[url.slice(DNS.length + 6)];
+    if (step) {
+      scan = { ...scan, ...step };
+      return new Msg(true, '', scan);
+    }
+    if (url.startsWith(`${DNS}/scan?`)) {
+      scan = running;
       return new Msg(true, '', scan);
     }
     if (url === `${DNS}/cloudflare`) {
@@ -123,9 +149,9 @@ beforeEach(() => {
   });
 });
 
-const open = () =>
+const open = (search = '') =>
   renderWithProviders(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[`/master-dns${search}`]}>
       <ToastProvider>
         <MasterDnsPage />
       </ToastProvider>
@@ -133,34 +159,120 @@ const open = () =>
   );
 
 describe('Master DNS page', () => {
-  it('scans the resolvers of an uploaded file and says which the tunnel took', async () => {
-    open();
-    const list = '192.0.2.1\n192.0.2.2\n192.0.2.3\n';
-    fireEvent.change(await screen.findByLabelText('Upload a file', { selector: 'input' }), {
-      target: { files: [new File([list], 'resolvers.txt', { type: 'text/plain' })] },
+  it('scans an uploaded file at the chosen pace and shows how far it is', async () => {
+    open('?tab=scanner');
+    fireEvent.click(await screen.findByRole('button', { name: 'Careful' }));
+    const list = new File(['192.0.2.1\n'], 'resolvers.txt');
+    fireEvent.change(screen.getByLabelText('Choose a file', { selector: 'input' }), {
+      target: { files: [list] },
     });
-    expect(await screen.findByText('1 of 3 tested, 1 reach the server abroad')).toBeTruthy();
-    expect(posts).toEqual([{ url: `${DNS}/scan/7`, data: { list } }]);
+    expect(await screen.findByText('37.5% done, 62.5% left')).toBeTruthy();
+    expect(posts).toEqual([{ url: `${DNS}/scan?id=7&pace=careful`, data: list }]);
+    expect(screen.getByText('1 h 2 min')).toBeTruthy();
+    expect(
+      screen.getByText('750,000 of 2,000,000 asked, 90,000 answer').closest('li')?.className,
+    ).toBe('run');
+    expect(screen.getByRole('button', { name: 'Scanner 37%' })).toBeTruthy();
+    const best = screen.getByRole('region', { name: 'Best so far' });
+    expect(within(best).getByText('192.0.2.9')).toBeTruthy();
+  });
 
-    scan = { ...scan, running: false, done: 3, found: 2, chosen: 2 };
-    tunnels = [
-      tunnel({
-        settings: { ...tunnel().settings, scanned: ['192.0.2.1:53', '192.0.2.2:53'] },
-      }),
-    ];
+  it('pauses, goes on, ends early and stops a scan', async () => {
+    scan = running;
+    open('?tab=scanner');
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Go on' }));
+    await screen.findByRole('button', { name: 'Pause' });
+    fireEvent.click(screen.getByRole('button', { name: 'Use what it found' }));
+    await waitFor(() => expect(posts).toHaveLength(3));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(await screen.findByRole('button', { name: 'Choose a file' })).toBeTruthy();
+    expect(posts).toEqual([
+      { url: `${DNS}/scan/pause`, data: { paused: true } },
+      { url: `${DNS}/scan/pause`, data: { paused: false } },
+      { url: `${DNS}/scan/finish`, data: {} },
+      { url: `${DNS}/scan/stop`, data: {} },
+    ]);
+  });
+
+  it('says what a finished scan chose and takes another file', async () => {
+    scan = { ...running, running: false, done: 2_000_000, found: 90, chosen: 64, percent: 100 };
+    const settings = { ...tunnel().settings, scanned: ['192.0.2.1:53', '192.0.2.2:53'] };
+    tunnels = [tunnel({ settings })];
+    open('?tab=scanner');
     expect(
       await screen.findByText(
-        'Scan finished: 3 tested, 2 answered, the best 2 chosen.',
-        {},
-        { timeout: 4000 },
+        'Scan finished: 2,000,000 tested, 90 reached the server abroad, the best 64 chosen.',
       ),
     ).toBeTruthy();
-    expect(await screen.findByText('From your last scan: 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Scan another file' }));
+    expect(screen.getByText('From your last scan: 2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove them' }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0].data).toMatchObject({ settings: { ...settings, scanned: [] } });
+  });
+
+  it('shows why a scan failed', async () => {
+    scan = { ...running, running: false, error: 'the file has no address' };
+    open('?tab=scanner');
+    expect((await screen.findByRole('alert')).textContent).toBe('the file has no address');
+    expect(screen.getByText('Failed')).toBeTruthy();
+  });
+
+  it('keeps the scan of another tunnel apart', async () => {
+    scan = { ...running, tunnelId: 8 };
+    open('?tab=scanner');
+    expect(await screen.findByText(/another tunnel/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Choose a file' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Scanner' })).toBeTruthy();
+  });
+
+  it('filters the resolvers by their state', async () => {
+    const resolvers = [
+      resolver('192.0.2.1:53', 'main'),
+      resolver('192.0.2.2:53', 'weak'),
+      resolver('192.0.2.3:53', 'resting'),
+    ];
+    tunnels = [tunnel({ status: { ...status, resolvers } })];
+    open('?tab=resolvers');
+    fireEvent.click(await screen.findByRole('button', { name: 'Weak 1' }));
+    expect(screen.getByText('192.0.2.2')).toBeTruthy();
+    expect(screen.queryByText('192.0.2.1')).toBeNull();
+    expect(screen.queryByText('192.0.2.3')).toBeNull();
+  });
+
+  it('marks the link of the domain that a check found broken', async () => {
+    setup = {
+      ...setup,
+      tunnelId: 7,
+      steps: [
+        { id: 'records', state: 'done', detail: '' },
+        { id: 'exit', state: 'fail', detail: 'port 53 is busy' },
+      ],
+    };
+    tunnels = [tunnel({ status: { ...status, resolvers: [] } })];
+    open('?tab=domain');
+    const broken = (await screen.findByText('port 53 is busy')).closest('li')!;
+    expect(within(broken).getByText('Failed')).toBeTruthy();
+    const record = screen.getByText('NS v.example.com → n.example.com').closest('li')!;
+    expect(within(record).getByText('Done')).toBeTruthy();
+  });
+
+  it('opens the domain of a tunnel that a setup has just made', async () => {
+    tunnels = [];
+    setup = { ...setup, running: true };
+    open();
+    await screen.findByRole('region', { name: 'New DNS tunnel' });
+    tunnels = [tunnel()];
+    setup = { ...setup, running: false, tunnelId: 7 };
+    expect(
+      await screen.findByRole('button', { name: 'Domain', current: 'page' }, { timeout: 4000 }),
+    ).toBeTruthy();
   });
 
   it('switches an inbound on without losing the other settings', async () => {
     open();
-    const box = await screen.findByRole('region', { name: 'Inbounds that leave here' });
+    const box = await screen.findByRole('region', { name: 'Who goes through' });
     fireEvent.click(within(box).getByRole('switch', { name: 'in-8443' }));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({

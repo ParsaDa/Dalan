@@ -3379,22 +3379,44 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/tunnels/dns/scan',
         summary:
-          'How far the scan of a list of resolvers is, or how the last one ended. found counts those that reach the server abroad; chosen is how many the tunnel took, error why it took none.',
+          'How far the scan of a list of resolvers is, or how the last one ended: percent, seconds left, addresses tested and found, the best so far and a map of the list (cells). chosen is how many the tunnel took, error why it took none.',
         responseSchema: 'DNSScanState',
       },
       {
         method: 'POST',
-        path: '/panel/api/tunnels/dns/scan/:id',
+        path: '/panel/api/tunnels/dns/scan',
         summary:
-          'Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. list is the text of a file in any form (lines, CSV, JSON, networks such as 10.0.0.0/24), up to 100000 addresses.',
-        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Tunnel ID.' }],
-        body: '{\n  "list": "178.22.122.100\\n185.51.200.2"\n}',
+          'Test every resolver of a list from this server in the background and give the tunnel the best 64 in settings.scanned, in place of those of the last scan. The body is the file itself, in any form (lines, CSV, JSON, networks such as 10.0.0.0/24) and of any length.',
+        params: [
+          { name: 'id', in: 'query', type: 'number', desc: 'Tunnel ID.' },
+          {
+            name: 'pace',
+            in: 'query',
+            type: 'string',
+            optional: true,
+            desc: 'careful (200 addresses a second), normal (1000, the default) or fast (3000). A small firewall table of the server lowers it.',
+          },
+        ],
+        body: '178.22.122.100\n185.51.200.2\n10.0.0.0/24',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/scan/pause',
+        summary: 'Hold the running scan where it is, or let it go on.',
+        body: '{\n  "paused": true\n}',
         responseSchema: 'DNSScanState',
       },
       {
         method: 'POST',
         path: '/panel/api/tunnels/dns/scan/finish',
         summary: 'End the search of a running scan now and choose from the resolvers found so far.',
+        responseSchema: 'DNSScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/tunnels/dns/scan/stop',
+        summary: 'Give the running scan up. The tunnel keeps the resolvers it had.',
         responseSchema: 'DNSScanState',
       },
       {

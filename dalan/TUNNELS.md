@@ -174,9 +174,12 @@ enough for messages and light pages, and carries no UDP: calls and games do not 
    outbound (`tunnel-<name>`) for Routing and balancers, and can open a SOCKS door with a password on this server's loopback.
    Xray takes such a change within half a minute.
 
-**Resolvers.** Dalan tests a built-in list of about 1,260 from the entry server and uses the best 32. Under **Scan a list** you
-can upload your own file (lines, CSV, JSON or networks such as `10.0.0.0/24`, up to 100,000 addresses, about 50 a second).
-Every address has to prove that it reaches your server abroad; the best 64 are then kept, in place of those of the last scan.
+**Resolvers.** Dalan tests a built-in list of about 1,260 from the entry server and uses the best 32. On the tab
+**Scanner** you can drop your own file (lines, CSV, JSON or networks such as `10.0.0.0/24`, any number of addresses) and pick a
+pace: careful, normal or fast, 200, 1,000 or 3,000 addresses a second. The page shows the percent done and left, the time left,
+each step and the best so far; the scan runs on the server, so the page can be closed. **Pause** holds it, **Use what it found**
+ends the search early and **Stop** drops it. Every address has to prove that it reaches your server abroad; the best 64 are
+then kept, in place of those of the last scan. The tab **Resolvers** shows all that are in use.
 **Use only my own** leaves the built-in list out.
 
 Make the tunnel before you need it: new records and the setup of the server abroad need a working connection. Everything on

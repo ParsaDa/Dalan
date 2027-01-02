@@ -173,6 +173,7 @@ func TestPanelMaxBodyBytesExemptsMovePeerApplyAndPreflight(t *testing.T) {
 	otherExemptPaths := []string{
 		"/panel/api/server/importDB",
 		"/custom/base/panel/api/server/importDB",
+		"/custom/base/panel/api/tunnels/dns/scan",
 	}
 	cappedPaths := []string{
 		"/panel/api/inboundMovePeer/reserve",
@@ -180,6 +181,7 @@ func TestPanelMaxBodyBytesExemptsMovePeerApplyAndPreflight(t *testing.T) {
 		"/panel/api/inboundMovePeer/apply/extra",
 		"/panel/api/inboundMovePeer/preflight/extra",
 		"/panel/api/inbounds/add",
+		"/panel/api/tunnels/dns/scan/pause",
 	}
 
 	largeEnvelope := middleware.ConfigEnvelopeMiddlewareWithLimit(controller.MaxMovePeerBodyBytes)

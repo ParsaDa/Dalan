@@ -203,20 +203,27 @@ _openapi:
         stays.
       url: '#stop-waiting-for-resolvers-in-a-running-master-dns-setup-what-was-made-stays'
     - depth: 2
-      title: How far the scan of a list of resolvers is, or how the last one ended.
-        found counts those that reach the server abroad; chosen is how many the
-        tunnel took, error why it took none.
-      url: '#how-far-the-scan-of-a-list-of-resolvers-is-or-how-the-last-one-ended-found-counts-those-that-reach-the-server-abroad-chosen-is-how-many-the-tunnel-took-error-why-it-took-none'
+      title: 'How far the scan of a list of resolvers is, or how the last one ended:
+        percent, seconds left, addresses tested and found, the best so far and a
+        map of the list (cells). chosen is how many the tunnel took, error why
+        it took none.'
+      url: '#how-far-the-scan-of-a-list-of-resolvers-is-or-how-the-last-one-ended-percent-seconds-left-addresses-tested-and-found-the-best-so-far-and-a-map-of-the-list-cells-chosen-is-how-many-the-tunnel-took-error-why-it-took-none'
     - depth: 2
       title: Test every resolver of a list from this server in the background and give
         the tunnel the best 64 in settings.scanned, in place of those of the
-        last scan. list is the text of a file in any form (lines, CSV, JSON,
-        networks such as 10.0.0.0/24), up to 100000 addresses.
-      url: '#test-every-resolver-of-a-list-from-this-server-in-the-background-and-give-the-tunnel-the-best-64-in-settingsscanned-in-place-of-those-of-the-last-scan-list-is-the-text-of-a-file-in-any-form-lines-csv-json-networks-such-as-1000024-up-to-100000-addresses'
+        last scan. The body is the file itself, in any form (lines, CSV, JSON,
+        networks such as 10.0.0.0/24) and of any length.
+      url: '#test-every-resolver-of-a-list-from-this-server-in-the-background-and-give-the-tunnel-the-best-64-in-settingsscanned-in-place-of-those-of-the-last-scan-the-body-is-the-file-itself-in-any-form-lines-csv-json-networks-such-as-1000024-and-of-any-length'
+    - depth: 2
+      title: Hold the running scan where it is, or let it go on.
+      url: '#hold-the-running-scan-where-it-is-or-let-it-go-on'
     - depth: 2
       title: End the search of a running scan now and choose from the resolvers found
         so far.
       url: '#end-the-search-of-a-running-scan-now-and-choose-from-the-resolvers-found-so-far'
+    - depth: 2
+      title: Give the running scan up. The tunnel keeps the resolvers it had.
+      url: '#give-the-running-scan-up-the-tunnel-keeps-the-resolvers-it-had'
     - depth: 2
       title: Whether a Cloudflare token is stored and which domains it can change. The
         token itself is never returned.
@@ -567,18 +574,23 @@ _openapi:
       - content: Stop waiting for resolvers in a running Master DNS setup. What was made
           stays.
         id: stop-waiting-for-resolvers-in-a-running-master-dns-setup-what-was-made-stays
-      - content: How far the scan of a list of resolvers is, or how the last one ended.
-          found counts those that reach the server abroad; chosen is how many
-          the tunnel took, error why it took none.
-        id: how-far-the-scan-of-a-list-of-resolvers-is-or-how-the-last-one-ended-found-counts-those-that-reach-the-server-abroad-chosen-is-how-many-the-tunnel-took-error-why-it-took-none
+      - content: 'How far the scan of a list of resolvers is, or how the last one ended:
+          percent, seconds left, addresses tested and found, the best so far and
+          a map of the list (cells). chosen is how many the tunnel took, error
+          why it took none.'
+        id: how-far-the-scan-of-a-list-of-resolvers-is-or-how-the-last-one-ended-percent-seconds-left-addresses-tested-and-found-the-best-so-far-and-a-map-of-the-list-cells-chosen-is-how-many-the-tunnel-took-error-why-it-took-none
       - content: Test every resolver of a list from this server in the background and
           give the tunnel the best 64 in settings.scanned, in place of those of
-          the last scan. list is the text of a file in any form (lines, CSV,
-          JSON, networks such as 10.0.0.0/24), up to 100000 addresses.
-        id: test-every-resolver-of-a-list-from-this-server-in-the-background-and-give-the-tunnel-the-best-64-in-settingsscanned-in-place-of-those-of-the-last-scan-list-is-the-text-of-a-file-in-any-form-lines-csv-json-networks-such-as-1000024-up-to-100000-addresses
+          the last scan. The body is the file itself, in any form (lines, CSV,
+          JSON, networks such as 10.0.0.0/24) and of any length.
+        id: test-every-resolver-of-a-list-from-this-server-in-the-background-and-give-the-tunnel-the-best-64-in-settingsscanned-in-place-of-those-of-the-last-scan-the-body-is-the-file-itself-in-any-form-lines-csv-json-networks-such-as-1000024-and-of-any-length
+      - content: Hold the running scan where it is, or let it go on.
+        id: hold-the-running-scan-where-it-is-or-let-it-go-on
       - content: End the search of a running scan now and choose from the resolvers
           found so far.
         id: end-the-search-of-a-running-scan-now-and-choose-from-the-resolvers-found-so-far
+      - content: Give the running scan up. The tunnel keeps the resolvers it had.
+        id: give-the-running-scan-up-the-tunnel-keeps-the-resolvers-it-had
       - content: Whether a Cloudflare token is stored and which domains it can change.
           The token itself is never returned.
         id: whether-a-cloudflare-token-is-stored-and-which-domains-it-can-change-the-token-itself-is-never-returned
@@ -749,7 +761,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/reverse","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/check/{id}","method":"post"},{"path":"/panel/api/tunnels/dalan/test/{id}","method":"get"},{"path":"/panel/api/tunnels/dalan/test/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/stop/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/overview","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/start","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/stop","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/status","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/history","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/dalan/ports","method":"get"},{"path":"/panel/api/tunnels/dns","method":"get"},{"path":"/panel/api/tunnels/dns/setup","method":"get"},{"path":"/panel/api/tunnels/dns/setup","method":"post"},{"path":"/panel/api/tunnels/dns/setup/stop","method":"post"},{"path":"/panel/api/tunnels/dns/scan","method":"get"},{"path":"/panel/api/tunnels/dns/scan/{id}","method":"post"},{"path":"/panel/api/tunnels/dns/scan/finish","method":"post"},{"path":"/panel/api/tunnels/dns/cloudflare","method":"get"},{"path":"/panel/api/tunnels/dns/cloudflare","method":"post"},{"path":"/panel/api/tunnels/dns/cloudflare/forget","method":"post"},{"path":"/panel/api/tunnels/dns/update/{id}","method":"post"},{"path":"/panel/api/tunnels/dns/del/{id}","method":"post"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/direct/{id}","method":"get"},{"path":"/panel/api/tunnels/direct/{id}","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/check","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/off","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/tunnels/list","method":"get"},{"path":"/panel/api/tunnels/reverse","method":"get"},{"path":"/panel/api/tunnels/link/{id}","method":"get"},{"path":"/panel/api/tunnels/status/{id}","method":"get"},{"path":"/panel/api/tunnels/check/{id}","method":"post"},{"path":"/panel/api/tunnels/dalan/test/{id}","method":"get"},{"path":"/panel/api/tunnels/dalan/test/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/start/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/stop/{id}","method":"post"},{"path":"/panel/api/tunnels/speedtest/status/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/history/{id}","method":"get"},{"path":"/panel/api/tunnels/speedtest/overview","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/start","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/stop","method":"post"},{"path":"/panel/api/tunnels/reverse/speedtest/status","method":"get"},{"path":"/panel/api/tunnels/reverse/speedtest/history","method":"get"},{"path":"/panel/api/tunnels/linktest","method":"get"},{"path":"/panel/api/tunnels/linktest/responder/start","method":"post"},{"path":"/panel/api/tunnels/linktest/responder/stop","method":"post"},{"path":"/panel/api/tunnels/linktest/run","method":"post"},{"path":"/panel/api/tunnels/linktest/stop","method":"post"},{"path":"/panel/api/tunnels/engine","method":"get"},{"path":"/panel/api/tunnels/engine/routes","method":"get"},{"path":"/panel/api/tunnels/engines","method":"get"},{"path":"/panel/api/tunnels/dalan/ports","method":"get"},{"path":"/panel/api/tunnels/dns","method":"get"},{"path":"/panel/api/tunnels/dns/setup","method":"get"},{"path":"/panel/api/tunnels/dns/setup","method":"post"},{"path":"/panel/api/tunnels/dns/setup/stop","method":"post"},{"path":"/panel/api/tunnels/dns/scan","method":"get"},{"path":"/panel/api/tunnels/dns/scan","method":"post"},{"path":"/panel/api/tunnels/dns/scan/pause","method":"post"},{"path":"/panel/api/tunnels/dns/scan/finish","method":"post"},{"path":"/panel/api/tunnels/dns/scan/stop","method":"post"},{"path":"/panel/api/tunnels/dns/cloudflare","method":"get"},{"path":"/panel/api/tunnels/dns/cloudflare","method":"post"},{"path":"/panel/api/tunnels/dns/cloudflare/forget","method":"post"},{"path":"/panel/api/tunnels/dns/update/{id}","method":"post"},{"path":"/panel/api/tunnels/dns/del/{id}","method":"post"},{"path":"/panel/api/tunnels/options","method":"get"},{"path":"/panel/api/tunnels/engine/install","method":"post"},{"path":"/panel/api/tunnels/engine/control","method":"post"},{"path":"/panel/api/tunnels/engine/releases","method":"post"},{"path":"/panel/api/tunnels/engine/update","method":"post"},{"path":"/panel/api/tunnels/engine/release","method":"post"},{"path":"/panel/api/tunnels/add","method":"post"},{"path":"/panel/api/tunnels/update/{id}","method":"post"},{"path":"/panel/api/tunnels/import","method":"post"},{"path":"/panel/api/tunnels/direct/{id}","method":"get"},{"path":"/panel/api/tunnels/direct/{id}","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/check","method":"post"},{"path":"/panel/api/tunnels/direct/{id}/off","method":"post"},{"path":"/panel/api/tunnels/setEnable/{id}","method":"post"},{"path":"/panel/api/tunnels/routetest","method":"post"},{"path":"/panel/api/tunnels/dial","method":"post"},{"path":"/panel/api/tunnels/del/{id}","method":"post"}]} showTitle />
     </>
   );
 }

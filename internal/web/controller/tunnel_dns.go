@@ -1,7 +1,9 @@
 package controller
 
 import (
+	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -14,8 +16,10 @@ func (a *TunnelController) initDNSRouter(g *gin.RouterGroup) {
 	g.GET("/dns/cloudflare", a.dnsCloudflare)
 	g.GET("/dns/scan", a.dnsScan)
 
-	g.POST("/dns/scan/:id", a.dnsScanStart)
+	g.POST("/dns/scan", a.dnsScanStart)
+	g.POST("/dns/scan/pause", a.dnsScanPause)
 	g.POST("/dns/scan/finish", a.dnsScanFinish)
+	g.POST("/dns/scan/stop", a.dnsScanStop)
 	g.POST("/dns/setup", a.dnsSetupStart)
 	g.POST("/dns/setup/stop", a.dnsSetupStop)
 	g.POST("/dns/cloudflare", a.dnsCloudflareSave)
@@ -78,16 +82,12 @@ func (a *TunnelController) dnsCloudflareForget(c *gin.Context) {
 
 func (a *TunnelController) dnsScan(c *gin.Context) { jsonObj(c, a.tunnelService.DNSScan(), nil) }
 
+// dnsScanStart reads the list as it arrives: its length has no limit, and a slow line may need minutes for it.
 func (a *TunnelController) dnsScanStart(c *gin.Context) {
-	var req struct {
-		List string `json:"list"`
-	}
-	id, err := strconv.Atoi(c.Param("id"))
+	_ = http.NewResponseController(c.Writer).SetReadDeadline(time.Time{})
+	id, err := strconv.Atoi(c.Query("id"))
 	if err == nil {
-		err = c.ShouldBindJSON(&req)
-	}
-	if err == nil {
-		err = a.tunnelService.StartDNSScan(id, req.List)
+		err = a.tunnelService.StartDNSScan(id, c.Request.Body, c.DefaultQuery("pace", "normal"))
 	}
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "masterDns.toast.scan"), err)
@@ -96,8 +96,25 @@ func (a *TunnelController) dnsScanStart(c *gin.Context) {
 	a.dnsScan(c)
 }
 
+func (a *TunnelController) dnsScanPause(c *gin.Context) {
+	var req struct {
+		Paused bool `json:"paused"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "masterDns.toast.scan"), err)
+		return
+	}
+	a.tunnelService.PauseDNSScan(req.Paused)
+	a.dnsScan(c)
+}
+
 func (a *TunnelController) dnsScanFinish(c *gin.Context) {
 	a.tunnelService.FinishDNSScan()
+	a.dnsScan(c)
+}
+
+func (a *TunnelController) dnsScanStop(c *gin.Context) {
+	a.tunnelService.StopDNSScan()
 	a.dnsScan(c)
 }
 

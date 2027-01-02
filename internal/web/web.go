@@ -184,12 +184,13 @@ func gateDatabaseJob(next cron.Job) cron.Job {
 
 const maxRequestBodyBytes = 10 << 20 // 10 MiB
 
-// panelMaxBodyBytesMiddleware exempts streaming DB restores and 16 MiB
-// inbound-move staging routes from the 10 MiB global body cap.
+// panelMaxBodyBytesMiddleware exempts streaming DB restores, lists of resolvers and
+// 16 MiB inbound-move staging routes from the 10 MiB global body cap.
 func panelMaxBodyBytesMiddleware() gin.HandlerFunc {
 	return middleware.MaxBodyBytes(
 		maxRequestBodyBytes,
 		"/panel/api/server/importDB",
+		"/panel/api/tunnels/dns/scan",
 		runtime.InboundMovePeerPath+"/apply",
 		runtime.InboundMovePeerPath+"/preflight",
 	)

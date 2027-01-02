@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { useCloudflare, useDnsSetup, type DnsSetupRequest } from '@/api/queries/useMasterDns';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import Icon from '@/components/dl/Icon';
+import { useNum } from '@/components/dl/numbers';
 import { useToast } from '@/components/dl/overlays';
 import { Btn, IconBtn } from '@/components/dl/primitives';
 import type { DNSRecord, DNSSetupState, DNSTunnel } from '@/generated/zod';
 import { ClipboardManager } from '@/utils';
 import { isBefore083, NAME_PATTERN, nameFor } from '@/pages/tunnels/names';
 
-import { ENGINES, looksLikeIp, zoneOf } from './masterDns';
+import { ENGINES, looksLikeIp, RESTING, zoneOf } from './masterDns';
 
 const TOKEN_PAGE = 'https://dash.cloudflare.com/profile/api-tokens';
 
@@ -24,7 +25,6 @@ function useCopy() {
 
 function Steps({ setup }: { setup: DNSSetupState }) {
   const { t } = useTranslation();
-  const copy = useCopy();
   return (
     <div className="col" style={{ gap: 10 }} role="status">
       <ul className="mdns-list">
@@ -42,48 +42,112 @@ function Steps({ setup }: { setup: DNSSetupState }) {
           </li>
         ))}
       </ul>
-      {setup.link && (
-        <div className="mdns-link">
-          <p>{t('masterDns.linkHint')}</p>
-          <Btn icon="link" onClick={() => copy(setup.link)}>
-            {t('masterDns.copyLink')}
-          </Btn>
-        </div>
-      )}
+      {setup.link && <SetupLink link={setup.link} />}
     </div>
   );
 }
 
-function Records({ records }: { records: readonly DNSRecord[] }) {
+function SetupLink({ link }: { link: string }) {
   const { t } = useTranslation();
   const copy = useCopy();
   return (
-    <ul className="mdns-list">
-      {records.map((r) => (
-        <li key={r.name}>
-          <div>
-            <b>{t(`masterDns.record.${r.type === 'NS' ? 'ns' : 'a'}`)}</b>
-            <small dir="ltr" className="mdns-record">
-              {`${r.type}  ${r.name}  →  ${r.content}`}
-            </small>
-          </div>
-          <span className="row" style={{ gap: 4 }}>
-            <IconBtn
-              small
-              icon="copy"
-              label={t('masterDns.record.copyName', { name: r.name })}
-              onClick={() => copy(r.name)}
-            />
-            <IconBtn
-              small
-              icon="link"
-              label={t('masterDns.record.copyContent', { name: r.content })}
-              onClick={() => copy(r.content)}
-            />
+    <div className="mdns-link">
+      <p>{t('masterDns.linkHint')}</p>
+      <Btn icon="link" onClick={() => copy(link)}>
+        {t('masterDns.copyLink')}
+      </Btn>
+    </div>
+  );
+}
+
+// What has to hold for DNS to find the server abroad, link by link.
+function Chain({
+  tunnel,
+  abroad,
+  setup,
+}: {
+  tunnel: DNSTunnel;
+  abroad: string;
+  setup?: DNSSetupState;
+}) {
+  const { t } = useTranslation();
+  const num = useNum();
+  const copy = useCopy();
+  const resolvers = tunnel.enable ? (tunnel.status?.resolvers ?? []) : [];
+  const arriving = resolvers.filter((r) => r.state !== RESTING).length;
+  const link = (id: string, title: string, detail: string, record?: DNSRecord) => {
+    const step = setup?.steps.find((s) => s.id === id);
+    // A resolver that gets through proves every link before it.
+    const proven = arriving > 0 && !setup?.running;
+    return {
+      title,
+      record,
+      detail: (!proven && step?.detail) || detail,
+      state: proven ? 'done' : (step?.state ?? 'wait'),
+    };
+  };
+  const links = [
+    ...tunnel.records.map((r) =>
+      link(
+        'records',
+        r.type === 'NS'
+          ? t('masterDns.chain.road', {
+              engine: r.name === tunnel.vayDomain ? 'VayDNS' : 'MasterDNS',
+            })
+          : t('masterDns.chain.name'),
+        `${r.type} ${r.name} → ${r.content}`,
+        r,
+      ),
+    ),
+    link('exit', t('masterDns.chain.port', { name: abroad }), t('masterDns.chain.portHint')),
+    link(
+      'answer',
+      t('masterDns.chain.answer'),
+      t('masterDns.chain.answerHint', {
+        n: num.int(arriving),
+        total: num.int(resolvers.length),
+      }),
+    ),
+  ];
+  return (
+    <ol className="mdns-chain">
+      {links.map(({ title, detail, state, record }, i) => (
+        <li key={title} className={state}>
+          <span aria-hidden>
+            {state === 'done' ? (
+              <Icon name="check" size={16} />
+            ) : state === 'fail' ? (
+              <Icon name="x" size={16} />
+            ) : (
+              num.int(i + 1)
+            )}
           </span>
+          <div>
+            <b>{title}</b>
+            <small>{record ? <bdi dir="ltr">{detail}</bdi> : detail}</small>
+          </div>
+          <div className="row" style={{ gap: 4 }}>
+            <small>{t(`masterDns.step.${state}`)}</small>
+            {record && (
+              <>
+                <IconBtn
+                  small
+                  icon="copy"
+                  label={t('masterDns.record.copyName', { name: record.name })}
+                  onClick={() => copy(record.name)}
+                />
+                <IconBtn
+                  small
+                  icon="link"
+                  label={t('masterDns.record.copyContent', { name: record.content })}
+                  onClick={() => copy(record.content)}
+                />
+              </>
+            )}
+          </div>
         </li>
       ))}
-    </ul>
+    </ol>
   );
 }
 
@@ -166,7 +230,7 @@ function Token({ children }: { children?: ReactNode }) {
   );
 }
 
-export function Domain({ tunnel }: { tunnel: DNSTunnel }) {
+export function Domain({ tunnel, abroad }: { tunnel: DNSTunnel; abroad: string }) {
   const { t } = useTranslation();
   const toast = useToast();
   const { state: setup, start, stop } = useDnsSetup();
@@ -177,41 +241,46 @@ export function Domain({ tunnel }: { tunnel: DNSTunnel }) {
   const run = (req: DnsSetupRequest) =>
     start.mutate({ tunnelId: tunnel.id, ...req }, { onError: (e) => toast(e.message, 'bad') });
   return (
-    <section className="tile col" style={{ gap: 14 }} aria-label={t('masterDns.domain.title')}>
-      <div>
-        <h3 className="h3">{t('masterDns.domain.title')}</h3>
-        <span className="mut">{t('masterDns.domain.hint')}</span>
-      </div>
-      <div className="mdns-two">
-        <div className="col" style={{ gap: 14 }}>
-          <Records records={tunnel.records} />
-          <div className="row wrap" style={{ gap: 10 }}>
-            {zone && (
-              <Btn
-                kind="pri"
-                icon="wand"
-                disabled={running || start.isPending}
-                onClick={() => run({ zoneId: zone.id })}
-              >
-                {t('masterDns.domain.repair')}
-              </Btn>
-            )}
+    <div className="mdns-wide">
+      <section className="tile col" style={{ gap: 14 }} aria-label={t('masterDns.domain.title')}>
+        <div className="row wrap sp" style={{ gap: 12 }}>
+          <div>
+            <h3 className="h3">{t('masterDns.chain.title', { name: abroad })}</h3>
+            <span className="mut">{t('masterDns.chain.hint')}</span>
+          </div>
+          {running && mine ? (
+            <Btn onClick={() => stop.mutate()}>{t('masterDns.domain.stop')}</Btn>
+          ) : (
             <Btn icon="refresh" disabled={running || start.isPending} onClick={() => run({})}>
               {t('masterDns.domain.check')}
             </Btn>
-            {running && mine && (
-              <Btn kind="ghost" onClick={() => stop.mutate()}>
-                {t('masterDns.domain.stop')}
-              </Btn>
-            )}
-          </div>
+          )}
         </div>
-        <div className="col" style={{ gap: 14 }}>
-          {mine && setup && setup.steps.length > 0 && <Steps setup={setup} />}
-          <Token />
+        <Chain tunnel={tunnel} abroad={abroad} setup={mine ? setup : undefined} />
+        {mine && setup?.link && <SetupLink link={setup.link} />}
+      </section>
+      <section className="tile col" style={{ gap: 14 }} aria-label="Cloudflare">
+        <div>
+          <h3 className="h3">Cloudflare</h3>
+          <span className="mut">{t('masterDns.domain.hint')}</span>
         </div>
-      </div>
-    </section>
+        <Token>
+          {zone ? (
+            <Btn
+              kind="pri"
+              icon="wand"
+              style={{ alignSelf: 'flex-start' }}
+              disabled={running || start.isPending}
+              onClick={() => run({ zoneId: zone.id })}
+            >
+              {t('masterDns.domain.repair')}
+            </Btn>
+          ) : (
+            cf.state && !cf.state.error && <p className="mut">{t('masterDns.domain.notIn')}</p>
+          )}
+        </Token>
+      </section>
+    </div>
   );
 }
 
