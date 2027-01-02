@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func ranges(t *testing.T, lines ...string) []netip.Prefix {
@@ -89,6 +90,14 @@ func TestAShortListIsAskedWholeAndTheBestComeFirst(t *testing.T) {
 	if p.Step != StepDone || p.Works != 3 || p.Answers != 257 || p.Silent != 1024-260 || p.Example != "stops carrying data" || p.Light {
 		t.Fatalf("found %+v", p)
 	}
+	if !p.Whole || p.ToClose != 0 || p.Done != 1024 || p.Percent != 100 || p.Retested != 7 || p.Passed != 3 {
+		t.Errorf("counted %+v", p)
+	}
+	for cell, want := range map[string]int{"0": 0, "1": 1024 - 260, "2": 256, "3": 2, "4": 2} {
+		if got := strings.Count(p.Cells, cell); got != want {
+			t.Errorf("%d dots show %s, want %d", got, cell, want)
+		}
+	}
 	var order []string
 	for _, b := range p.Best {
 		order = append(order, b.Address)
@@ -120,6 +129,13 @@ func TestALongListIsSampledAndLookedIntoWhereItWorks(t *testing.T) {
 		t.Errorf("%d addresses were asked, want one of each block and %d more", len(n.asked), deepEach)
 	}
 	p := s.Progress()
+	if p.Whole || p.ToClose != deepEach || p.Closer != deepEach || p.Done != 256+deepEach || p.Total != p.Done {
+		t.Errorf("counted %+v", p)
+	}
+	// 13 are found, each tried twice more with data; the map has a dot for each block.
+	if p.Retested != 26 || p.Passed != 13 || len(p.Cells) != 256 || strings.Count(p.Cells, "4") != 1 || strings.Count(p.Cells, "1") != 255 {
+		t.Errorf("tried %d again, %d passed, map %s", p.Retested, p.Passed, p.Cells)
+	}
 	if len(p.Best) != 1+deepEach || len(p.Ranges) != 1 || p.Ranges[0].Range != works.String() {
 		t.Errorf("found %v in %v", p.Best, p.Ranges)
 	}
@@ -143,5 +159,37 @@ func TestAScanThatIsStoppedKeepsWhatItFound(t *testing.T) {
 	s = New(ranges(t, "185.143.232.0/22"), func(context.Context, []netip.Addr, bool) ([]CDNCheck, error) { return nil, gone })
 	if err := s.Run(t.Context()); !errors.Is(err, gone) {
 		t.Fatalf("a checker that failed gave %v", err)
+	}
+}
+
+func TestAScanCanBeHeldAndEndedEarly(t *testing.T) {
+	var s *Scan
+	var hold sync.Once
+	n := &network{asked: map[netip.Addr]int{}, does: func(netip.Addr, int) CDNCheck {
+		hold.Do(func() { s.Pause(true) })
+		return CDNCheck{State: Works, LatencyMs: 50}
+	}}
+	s = New(ranges(t, "185.143.232.0/22"), n.check)
+	over := make(chan error, 1)
+	go func() { over <- s.Run(t.Context()) }()
+	// What was on its way still counts, and nothing more starts.
+	time.Sleep(3 * holdCheck)
+	held := s.Progress()
+	if most := 2 * workers * BatchSize; held.Done == 0 || held.Done > most {
+		t.Fatalf("%d were asked while the scan was held, want at most %d", held.Done, most)
+	}
+	if held.Percent <= 0 || held.Percent >= 50 || held.SecondsLeft <= 0 || held.Rate <= 0 {
+		t.Errorf("held at %+v", held)
+	}
+	if again := s.Progress(); again.SecondsLeft != held.SecondsLeft {
+		t.Errorf("the time left went from %d to %d while held", held.SecondsLeft, again.SecondsLeft)
+	}
+	s.Finish()
+	if err := <-over; err != nil {
+		t.Fatal(err)
+	}
+	p := s.Progress()
+	if p.Step != StepDone || p.Percent != 100 || p.Done != held.Done || p.Passed == 0 || p.Best[0].Passed != 3 {
+		t.Errorf("ended with %+v", p)
 	}
 }

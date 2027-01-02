@@ -7,7 +7,8 @@ import { IlloEmpty } from '@/components/dl/Illustrations';
 import Icon from '@/components/dl/Icon';
 import { useNum } from '@/components/dl/numbers';
 import { useToast } from '@/components/dl/overlays';
-import { Bar, Btn, Empty, Seg, Sk } from '@/components/dl/primitives';
+import { Btn, Empty, Pill, Seg, Sk } from '@/components/dl/primitives';
+import { ScanBoard, ScanGoing, type ScanStep } from '@/components/scan/ScanBoard';
 import type { CDNScanState, CDNTarget } from '@/generated/zod';
 import { ClipboardManager } from '@/utils';
 
@@ -16,6 +17,9 @@ import { pathIcon } from './sites';
 
 /** Of a CDN with more addresses only a sample is tried. */
 const WHOLE_UP_TO = 4096;
+
+/** So many have to pass with data before the best are tried once more. */
+const ENOUGH = 32;
 
 type Call = ReturnType<ReturnType<typeof useCdnScanMutations>['start']>;
 
@@ -46,19 +50,123 @@ function CopyBtn({ lines }: { lines: readonly string[] }) {
   );
 }
 
-function Progress({ scan }: { scan: CDNScanState }) {
+const LOOK = {
+  ready: { status: 'ok' },
+  running: { tone: 'acc' },
+  paused: { tone: 'neutral' },
+  stopped: { tone: 'neutral' },
+  finished: { status: 'ok' },
+  failed: { status: 'bad' },
+} as const;
+
+function statusOf(scan: CDNScanState | undefined): keyof typeof LOOK {
+  if (!scan) return 'ready';
+  if (scan.running) return scan.paused ? 'paused' : 'running';
+  if (scan.error) return 'failed';
+  return scan.stopped ? 'stopped' : 'finished';
+}
+
+function useSteps(scan: CDNScanState): ScanStep[] {
   const { t } = useTranslation();
   const { int } = useNum();
-  const step = scan.step === 'deepen' || scan.step === 'confirm' ? scan.step : 'search';
+  const over = scan.step === 'done';
+  const testing = scan.step === 'confirm';
+  const closer = scan.step === 'deepen';
+  const searching = scan.total > 0 && scan.step === 'search';
+  const searched = closer || testing || over;
+  const first = scan.total - scan.toClose;
+  let deepen = t('masterDns.scan.measureLater');
+  if (scan.whole) deepen = t('services.cdn.deepenWhole');
+  else if (scan.toClose > 0)
+    deepen = t('services.cdn.deepenDetail', { n: int(scan.closer), total: int(scan.toClose) });
+  else if (testing || over) deepen = t('services.cdn.deepenNone');
+  return [
+    {
+      id: 'read',
+      title: t('services.cdn.read'),
+      detail:
+        scan.addresses > 0
+          ? t('services.cdn.readDetail', { n: int(scan.addresses) })
+          : t('services.cdn.reading'),
+      part: scan.total > 0 ? 1 : 0,
+      now: true,
+    },
+    {
+      id: 'search',
+      title: t('services.cdn.search'),
+      detail: t('services.cdn.searchDetail', {
+        n: int(scan.done - scan.closer),
+        total: int(first),
+        answers: int(scan.answers + scan.works),
+      }),
+      part: searched ? 1 : first > 0 ? (scan.done - scan.closer) / first : 0,
+      now: searching,
+    },
+    {
+      id: 'deepen',
+      title: t('services.cdn.deepen'),
+      detail: deepen,
+      part: testing || over || (scan.whole && searched) ? 1 : scan.closer / (scan.toClose || 1),
+      now: closer,
+    },
+    {
+      id: 'confirm',
+      title: t('services.cdn.confirm'),
+      detail:
+        testing || over
+          ? t('services.cdn.confirmDetail', { n: int(scan.retested), passed: int(scan.passed) })
+          : t('masterDns.scan.measureLater'),
+      part: over ? 1 : Math.min(scan.passed / ENOUGH, 0.99),
+      now: testing,
+    },
+    {
+      id: 'pick',
+      title: t('services.cdn.pick'),
+      detail: over
+        ? t('services.cdn.pickDetail', { n: int(scan.best.length) })
+        : t('services.cdn.pickLater'),
+      part: over ? 1 : 0,
+      now: false,
+    },
+  ];
+}
+
+function Board({ scan }: { scan: CDNScanState }) {
+  const { t } = useTranslation();
+  const { int } = useNum();
+  const counts = { n: int(scan.done), works: int(scan.works) };
+  const notes = [
+    scan.builtIn && t('services.cdn.builtIn'),
+    scan.light && scan.best.length > 0 && t('services.cdn.light'),
+    scan.works === 0 && scan.example && t('services.cdn.said', { reason: scan.example }),
+  ].filter(Boolean);
   return (
-    <>
-      <Bar value={scan.total > 0 ? scan.done / scan.total : 0} />
-      <div role="status" className="mut num" style={{ fontSize: 13 }}>
-        {scan.total > 0
-          ? t(`services.cdn.${step}`, { done: int(scan.done), total: int(scan.total) })
-          : t('services.cdn.reading')}
-      </div>
-    </>
+    <ScanBoard
+      scan={{ ...scan, broken: scan.stopped || !!scan.error }}
+      result={t('services.cdn.ready', { n: int(scan.works) })}
+      legend={[
+        t('services.cdn.keySilent'),
+        t('services.cdn.keyAnswers'),
+        t('services.cdn.keyWorks'),
+        t('services.cdn.keyProven'),
+      ]}
+      steps={useSteps(scan)}
+    >
+      {scan.running ? (
+        <ScanGoing percent={scan.percent} />
+      ) : scan.error ? (
+        <div className="svc bad" role="alert">
+          <span dir="auto">{scan.error}</span>
+        </div>
+      ) : (
+        <b role="status">{t(`services.cdn.${scan.stopped ? 'stopped' : 'finished'}`, counts)}</b>
+      )}
+      {notes.map((note) => (
+        <small key={String(note)} className="mut" style={{ overflowWrap: 'anywhere' }}>
+          {note}
+        </small>
+      ))}
+    </ScanBoard>
   );
 }
 
@@ -68,111 +176,67 @@ function Found({ scan, target }: { scan: CDNScanState; target: CDNTarget | undef
   const run = useRun();
   const { use, pending } = useCdnScanMutations();
   const picked = pickForTunnel(scan.best);
+  const over = !scan.running;
+  const quickest = Math.min(...scan.best.map((a) => a.latencyMs));
+  const title = t(over ? 'services.cdn.addresses' : 'services.cdn.bestNow');
   return (
-    <div className="cdn-found">
-      <section className="tile col" style={{ gap: 12 }} aria-label={t('services.cdn.addresses')}>
-        <div className="row wrap sp" style={{ gap: 8 }}>
-          <h3 className="h3">{t('services.cdn.addresses')}</h3>
-          <CopyBtn lines={scan.best.map((a) => a.address)} />
+    <>
+      <section className="tile col" style={{ gap: 14 }} aria-label={title}>
+        <div className="row wrap sp" style={{ gap: 12 }}>
+          <div>
+            <h3 className="h3">{title}</h3>
+            <span className="mut num">
+              {over
+                ? t('services.cdn.bestHint', { n: int(scan.best.length), total: int(scan.works) })
+                : t('services.cdn.bestNowHint', { n: int(scan.works) })}
+            </span>
+          </div>
+          <div className="row wrap" style={{ gap: 8 }}>
+            <CopyBtn lines={scan.best.map((a) => a.address)} />
+            {target?.kind === 'tunnel' && over && (
+              <Btn
+                kind="pri"
+                icon="bolt"
+                disabled={pending}
+                onClick={() =>
+                  run(use(target.tunnelId, picked), t('services.cdn.used', { name: target.name }))
+                }
+              >
+                {t('services.cdn.use', { n: int(picked.length), name: target.name })}
+              </Btn>
+            )}
+          </div>
         </div>
-        {target?.kind === 'tunnel' && !scan.running && (
-          <Btn
-            kind="pri"
-            icon="bolt"
-            disabled={pending}
-            onClick={() =>
-              run(use(target.tunnelId, picked), t('services.cdn.used', { name: target.name }))
-            }
-          >
-            {t('services.cdn.use', { n: int(picked.length), name: target.name })}
-          </Btn>
-        )}
-        <ul className="cdn-list">
+        <ul className="mdns-tiles num">
           {scan.best.map((a) => (
-            <li key={a.address}>
-              <bdi className="mono">{a.address}</bdi>
-              <span className="mut num">
-                {t('services.cdn.tries', { n: int(a.passed), total: int(a.asked) })}
-              </span>
-              <span className="num">{t('tunnels.ms', { n: int(a.latencyMs) })}</span>
+            <li key={a.address} className={a.asked > 2 && a.passed === a.asked ? 'taken' : ''}>
+              <bdi dir="ltr">{a.address}</bdi>
+              <b>{t('tunnels.ms', { n: int(a.latencyMs) })}</b>
+              <i aria-hidden>
+                <i style={{ width: `${Math.round(100 * Math.sqrt(quickest / a.latencyMs))}%` }} />
+              </i>
+              <small>{t('services.cdn.tries', { n: int(a.passed), total: int(a.asked) })}</small>
             </li>
           ))}
         </ul>
       </section>
-      <section className="tile col" style={{ gap: 12 }} aria-label={t('services.cdn.ranges')}>
-        <div className="row wrap sp" style={{ gap: 8 }}>
+      <section className="tile col" style={{ gap: 14 }} aria-label={t('services.cdn.ranges')}>
+        <div className="row wrap sp" style={{ gap: 12 }}>
           <h3 className="h3">{t('services.cdn.ranges')}</h3>
           <CopyBtn lines={scan.ranges.map((r) => r.range)} />
         </div>
-        <ul className="cdn-list">
+        <ul className="mdns-tiles num">
           {scan.ranges.map((r) => (
             <li key={r.range}>
-              <bdi className="mono">{r.range}</bdi>
-              <div className="cdn-share">
-                <Bar value={r.works / r.asked} />
-              </div>
-              <span className="num">
-                {t('services.cdn.worksOf', { n: int(r.works), total: int(r.asked) })}
-              </span>
+              <bdi dir="ltr">{r.range}</bdi>
+              <b>{t('services.cdn.worksOf', { n: int(r.works), total: int(r.asked) })}</b>
+              <i aria-hidden>
+                <i style={{ width: `${Math.round((100 * r.works) / r.asked)}%` }} />
+              </i>
             </li>
           ))}
         </ul>
       </section>
-    </div>
-  );
-}
-
-function Results({ scan, target }: { scan: CDNScanState; target: CDNTarget | undefined }) {
-  const { t } = useTranslation();
-  const { int } = useNum();
-  if (!scan.step)
-    return (
-      <section className="tile">
-        <Empty art={<IlloEmpty />} title={t('services.emptyTitle')}>
-          {t('services.cdn.emptyBody')}
-        </Empty>
-      </section>
-    );
-  const counts = [
-    [scan.works, 'services.cdn.works'],
-    [scan.answers, 'services.cdn.answers'],
-    [scan.silent, 'services.cdn.silent'],
-  ] as const;
-  return (
-    <>
-      <section className="tile col" style={{ gap: 12 }} aria-label={t('services.cdn.title')}>
-        <div className="cdn-counts">
-          {counts.map(([n, label]) => (
-            <div key={label}>
-              <b className="num">{int(n)}</b>
-              <span className="mut">{t(label)}</span>
-            </div>
-          ))}
-        </div>
-        {scan.error && (
-          <span role="alert" className="svc-err" style={{ display: 'block' }} dir="auto">
-            {scan.error}
-          </span>
-        )}
-        {scan.builtIn && <span className="mut">{t('services.cdn.builtIn')}</span>}
-        {scan.light && scan.best.length > 0 && (
-          <span className="mut">{t('services.cdn.light')}</span>
-        )}
-        {scan.stopped && <span className="mut">{t('services.cdn.stopped')}</span>}
-        {scan.works === 0 && scan.example && (
-          <span className="mut" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>
-            {t('services.cdn.said', { reason: scan.example })}
-          </span>
-        )}
-      </section>
-      {scan.best.length > 0 && <Found scan={scan} target={target} />}
-      {scan.step === 'done' && scan.best.length === 0 && (
-        <section className="tile">
-          <Empty art={<IlloEmpty />} title={t('services.cdn.none')}>
-            {t('services.cdn.noneBody')}
-          </Empty>
-        </section>
-      )}
     </>
   );
 }
@@ -220,8 +284,9 @@ export default function CdnScan() {
   const { t } = useTranslation();
   const { int } = useNum();
   const { data: scan, error, refetch } = useCdnScan();
-  const { start, stop, pending } = useCdnScanMutations();
+  const { start, pause, finish, stop, pending } = useCdnScanMutations();
   const run = useRun();
+  const [again, setAgain] = useState(false);
   const [cdn, setCdn] = useState('');
   const [key, setKey] = useState('');
   const [domain, setDomain] = useState('');
@@ -262,6 +327,18 @@ export default function CdnScan() {
     o.kind === 'tunnel'
       ? t('services.cdn.toTunnel', { name: o.name })
       : t('services.cdn.fromServer', { name: o.name || here });
+  const shown = scan.step && (scan.running || !again) ? scan : undefined;
+  const status = statusOf(shown);
+  const begin = async () => {
+    const msg = await start({
+      provider: provider.id,
+      target: target.key,
+      domain: target.kind === 'tunnel' ? '' : domain,
+      ranges: typed,
+    });
+    if (msg?.success) setAgain(false);
+    return msg;
+  };
   const typed = ranges
     .split(/[\s,]+/)
     .map((line) => line.trim())
@@ -269,52 +346,64 @@ export default function CdnScan() {
 
   return (
     <>
-      <section className="tile col" style={{ gap: 14 }}>
-        <div className="row wrap sp" style={{ gap: 12 }}>
+      <section className="tile mdns-stage" aria-label={t('services.cdn.title')}>
+        <div className="mdns-top">
           <div>
-            <h3 className="h3">{t('services.cdn.title')}</h3>
-            <span className="mut" style={{ fontSize: 13 }}>
-              {t(provider.addresses > WHOLE_UP_TO ? 'services.cdn.hintMany' : 'services.cdn.hint', {
-                name: provider.name,
-                n: int(provider.addresses),
-              })}
-            </span>
+            <div className="row wrap" style={{ gap: 10 }}>
+              <h3 className="h3">{t('services.cdn.title')}</h3>
+              <Pill {...LOOK[status]}>
+                {t(
+                  status === 'stopped'
+                    ? 'services.cdn.wasStopped'
+                    : `masterDns.scan.status.${status}`,
+                )}
+              </Pill>
+            </div>
+            {shown && (
+              <p className="mut">
+                {scan.providers.find((p) => p.id === scan.provider)?.name}
+                {scanned && ` · ${label(scanned)}`}
+              </p>
+            )}
           </div>
-          {scan.running ? (
-            <Btn icon="x" disabled={pending} onClick={() => run(stop())}>
-              {t('services.stop')}
-            </Btn>
-          ) : (
-            <Btn
-              kind="pri"
-              icon="play"
-              disabled={pending || target.elsewhere}
-              onClick={() =>
-                run(
-                  start({
-                    provider: provider.id,
-                    target: target.key,
-                    domain: target.kind === 'tunnel' ? '' : domain,
-                    ranges: typed,
-                  }),
-                )
-              }
-            >
-              {t('services.cdn.start')}
-            </Btn>
-          )}
+          <div className="row wrap" style={{ gap: 8 }}>
+            {shown?.running && (
+              <>
+                <Btn
+                  size="sm"
+                  icon={scan.paused ? 'play' : 'pause'}
+                  disabled={pending || scan.total === 0}
+                  onClick={() => run(pause(!scan.paused))}
+                >
+                  {t(scan.paused ? 'masterDns.scan.resume' : 'masterDns.scan.pause')}
+                </Btn>
+                <Btn
+                  size="sm"
+                  disabled={
+                    pending || scan.finishing || scan.step === 'confirm' || scan.works === 0
+                  }
+                  onClick={() => run(finish())}
+                >
+                  {t('services.cdn.finish')}
+                </Btn>
+                <Btn size="sm" kind="ghost" disabled={pending} onClick={() => run(stop())}>
+                  {t('masterDns.scan.stop')}
+                </Btn>
+              </>
+            )}
+            {shown && !shown.running && (
+              <Btn size="sm" icon="refresh" onClick={() => setAgain(true)}>
+                {t('services.cdn.again')}
+              </Btn>
+            )}
+          </div>
         </div>
-        {scan.running ? (
-          <>
-            <span>
-              {provider.name}
-              {scanned && ` · ${label(scanned)}`}
-            </span>
-            <Progress scan={scan} />
-          </>
+        {shown ? (
+          <Board scan={shown} />
         ) : (
-          <>
-            <div className="row wrap" style={{ gap: 8 }}>
+          <div className="mdns-drop cdn-setup">
+            <Icon name="globe2" size={30} />
+            <div className="row wrap" style={{ gap: 8, justifyContent: 'center' }}>
               <Seg
                 label={t('services.cdn.which')}
                 value={provider.id}
@@ -329,14 +418,19 @@ export default function CdnScan() {
                 options={scan.targets.map((o) => ({ value: o.key, label: label(o) }))}
               />
             </div>
+            <p className="mut">
+              {t(provider.addresses > WHOLE_UP_TO ? 'services.cdn.hintMany' : 'services.cdn.hint', {
+                name: provider.name,
+                n: int(provider.addresses),
+              })}{' '}
+              {t('services.cdn.emptyBody')}
+            </p>
             <TargetNote target={target} here={here} />
             {!scan.targets.some((o) => o.kind === 'tunnel') && (
-              <span className="mut" style={{ fontSize: 13 }}>
-                {t('services.cdn.noTunnel')}
-              </span>
+              <small className="mut">{t('services.cdn.noTunnel')}</small>
             )}
             {target.kind !== 'tunnel' && (
-              <label className="col" style={{ gap: 6, maxWidth: 420 }}>
+              <label className="cdn-field">
                 <span>{t('services.cdn.domain')}</span>
                 <input
                   className="inp mono"
@@ -345,17 +439,21 @@ export default function CdnScan() {
                   placeholder="cdn.example.com"
                   onChange={(e) => setDomain(e.target.value)}
                 />
-                <span className="mut" style={{ fontSize: 13 }}>
-                  {t('services.cdn.domainHint')}
-                </span>
+                <small className="mut">{t('services.cdn.domainHint')}</small>
               </label>
             )}
+            <Btn
+              kind="pri"
+              icon="play"
+              disabled={pending || target.elsewhere}
+              onClick={() => run(begin())}
+            >
+              {t('services.cdn.start')}
+            </Btn>
             <details>
               <summary>{t('services.cdn.own')}</summary>
-              <label className="col" style={{ gap: 6, marginTop: 8, maxWidth: 420 }}>
-                <span className="mut" style={{ fontSize: 13 }}>
-                  {t('services.cdn.ownHint')}
-                </span>
+              <label className="cdn-field" style={{ marginTop: 8 }}>
+                <small className="mut">{t('services.cdn.ownHint')}</small>
                 <textarea
                   className="inp mono"
                   dir="ltr"
@@ -366,10 +464,17 @@ export default function CdnScan() {
                 />
               </label>
             </details>
-          </>
+          </div>
         )}
       </section>
-      <Results scan={scan} target={scanned} />
+      {shown && shown.best.length > 0 && <Found scan={shown} target={scanned} />}
+      {shown?.step === 'done' && shown.best.length === 0 && (
+        <section className="tile">
+          <Empty art={<IlloEmpty />} title={t('services.cdn.none')}>
+            {t('services.cdn.noneBody')}
+          </Empty>
+        </section>
+      )}
       <p className="mut" style={{ margin: 0, fontSize: 13 }}>
         {t('services.cdn.note')}
       </p>

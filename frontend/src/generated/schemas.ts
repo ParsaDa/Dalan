@@ -2746,11 +2746,21 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": false,
         "type": "boolean"
       },
+      "cells": {
+        "description": "Cells is a map of the list in up to 1400 parts, each a digit: 0 waits, 1 silent, 2 answers, 3 works, 4 worked every time.",
+        "example": "0012300",
+        "type": "string"
+      },
+      "closer": {
+        "example": 0,
+        "type": "integer"
+      },
       "domain": {
         "example": "cdn.example.com",
         "type": "string"
       },
       "done": {
+        "description": "Done of Total addresses were tried, Closer of ToClose of them beside one that works. Whole lists need no closer look.",
         "example": 640,
         "type": "integer"
       },
@@ -2766,10 +2776,27 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "finishing": {
+        "description": "Finishing says that the search was ended early to test what it had found.",
+        "example": false,
+        "type": "boolean"
+      },
       "light": {
         "description": "Light says that some of Best were tested without data, which a filter can still stop.",
         "example": false,
         "type": "boolean"
+      },
+      "passed": {
+        "example": 0,
+        "type": "integer"
+      },
+      "paused": {
+        "example": false,
+        "type": "boolean"
+      },
+      "percent": {
+        "example": 27.4,
+        "type": "number"
       },
       "provider": {
         "example": "arvan",
@@ -2787,16 +2814,29 @@ export const SCHEMAS: Record<string, unknown> = {
         },
         "type": "array"
       },
+      "rate": {
+        "example": 18,
+        "type": "integer"
+      },
+      "retested": {
+        "description": "Retested counts the tries with data, Passed the addresses that got through one.",
+        "example": 0,
+        "type": "integer"
+      },
       "running": {
         "example": false,
         "type": "boolean"
+      },
+      "secondsLeft": {
+        "example": 95,
+        "type": "integer"
       },
       "silent": {
         "example": 99,
         "type": "integer"
       },
       "step": {
-        "description": "Step is search, deepen, confirm or done. Done and Total count the addresses of that step.",
+        "description": "Step is search, deepen, confirm or done.",
         "example": "search",
         "type": "string"
       },
@@ -2814,9 +2854,17 @@ export const SCHEMAS: Record<string, unknown> = {
         },
         "type": "array"
       },
+      "toClose": {
+        "example": 0,
+        "type": "integer"
+      },
       "total": {
         "example": 2300,
         "type": "integer"
+      },
+      "whole": {
+        "example": true,
+        "type": "boolean"
       },
       "works": {
         "description": "Works lead where the scan looks, Answers speak but do not lead there, Silent do not answer.",
@@ -2829,22 +2877,33 @@ export const SCHEMAS: Record<string, unknown> = {
       "answers",
       "best",
       "builtIn",
+      "cells",
+      "closer",
       "domain",
       "done",
       "error",
       "example",
       "finishedAt",
+      "finishing",
       "light",
+      "passed",
+      "paused",
+      "percent",
       "provider",
       "providers",
       "ranges",
+      "rate",
+      "retested",
       "running",
+      "secondsLeft",
       "silent",
       "step",
       "stopped",
       "target",
       "targets",
+      "toClose",
       "total",
+      "whole",
       "works"
     ],
     "type": "object"

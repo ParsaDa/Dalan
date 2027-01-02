@@ -727,12 +727,18 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ],
     "builtIn": false,
+    "cells": "0012300",
+    "closer": 0,
     "domain": "cdn.example.com",
     "done": 640,
     "error": "",
     "example": "",
     "finishedAt": 1763600300,
+    "finishing": false,
     "light": false,
+    "passed": 0,
+    "paused": false,
+    "percent": 27.4,
     "provider": "arvan",
     "providers": [
       {
@@ -749,7 +755,10 @@ export const EXAMPLES: Record<string, unknown> = {
         "works": 41
       }
     ],
+    "rate": 18,
+    "retested": 0,
     "running": false,
+    "secondsLeft": 95,
     "silent": 99,
     "step": "search",
     "stopped": false,
@@ -768,7 +777,9 @@ export const EXAMPLES: Record<string, unknown> = {
         "tunnelId": 3
       }
     ],
+    "toClose": 0,
     "total": 2300,
+    "whole": true,
     "works": 41
   },
   "CDNTarget": {

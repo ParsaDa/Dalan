@@ -30,6 +30,8 @@ const server = {
 
 const fresh: CDNScanState = {
   running: false,
+  paused: false,
+  finishing: false,
   stopped: false,
   provider: '',
   target: '',
@@ -39,6 +41,15 @@ const fresh: CDNScanState = {
   step: '',
   done: 0,
   total: 0,
+  whole: false,
+  closer: 0,
+  toClose: 0,
+  retested: 0,
+  passed: 0,
+  percent: 0,
+  secondsLeft: 0,
+  rate: 0,
+  cells: '',
   works: 0,
   answers: 0,
   silent: 0,
@@ -110,6 +121,46 @@ describe('CDN scanner', () => {
       '/panel/api/sites/cdn/use',
       { tunnelId: 3, addresses: ['185.143.233.7'] },
     ]);
+  });
+
+  it('shows how far a scan is, and holds it or ends its search', async () => {
+    const post = open({
+      ...fresh,
+      running: true,
+      provider: 'cloudflare',
+      target: 'tunnel:3',
+      addresses: 1524736,
+      step: 'search',
+      done: 1500,
+      total: 5955,
+      percent: 23.4,
+      secondsLeft: 95,
+      rate: 47,
+      cells: '0123',
+      works: 2,
+      answers: 40,
+      best: [found('104.16.7.7', 1)],
+    });
+    const stage = await screen.findByRole('region', { name: 'CDN scanner' });
+    expect(within(stage).getByRole('status').textContent).toBe('23.4% done, 76.6% left');
+    expect(within(stage).getByText('1 min 35 s')).toBeTruthy();
+    expect(within(stage).getByText('1,500 of 5,955 tried, 42 answer')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Use the best/ })).toBeNull();
+    fireEvent.click(within(stage).getByRole('button', { name: 'Pause' }));
+    await waitFor(() =>
+      expect(post.mock.calls[0]?.slice(0, 2)).toEqual([
+        '/panel/api/sites/cdn/pause',
+        { paused: true },
+      ]),
+    );
+    await waitFor(() =>
+      expect(
+        within(stage).getByRole<HTMLButtonElement>('button', { name: 'Test what it found' })
+          .disabled,
+      ).toBe(false),
+    );
+    fireEvent.click(within(stage).getByRole('button', { name: 'Test what it found' }));
+    await waitFor(() => expect(post.mock.calls[1]?.[0]).toBe('/panel/api/sites/cdn/finish'));
   });
 
   it('sends the owner to the other panel for a tunnel that server connects', async () => {

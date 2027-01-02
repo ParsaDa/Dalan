@@ -668,22 +668,33 @@ export interface CDNScanState {
   answers: number;
   best: CDNAddress[];
   builtIn: boolean;
+  cells: string;
+  closer: number;
   domain: string;
   done: number;
   error: string;
   example: string;
   finishedAt: number;
+  finishing: boolean;
   light: boolean;
+  passed: number;
+  paused: boolean;
+  percent: number;
   provider: string;
   providers: CDNProvider[];
   ranges: CDNRange[];
+  rate: number;
+  retested: number;
   running: boolean;
+  secondsLeft: number;
   silent: number;
   step: string;
   stopped: boolean;
   target: string;
   targets: CDNTarget[];
+  toClose: number;
   total: number;
+  whole: boolean;
   works: number;
 }
 

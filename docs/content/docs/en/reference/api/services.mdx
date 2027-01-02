@@ -85,6 +85,13 @@ _openapi:
         Returns the state; poll GET /panel/api/sites/cdn.'
       url: '#look-for-the-servers-of-a-cdn-that-work-provider-is-arvan-or-cloudflare-target-is-a-key-from-targets-a-tunnel-direct-for-this-server-or-a-node-domain-is-used-without-a-tunnel-only-empty-counts-every-address-that-answers-ranges-replaces-the-published-list-of-the-cdn-lists-of-up-to-4096-addresses-are-tried-whole-longer-ones-by-one-address-out-of-256-and-more-where-that-one-works-the-best-are-tried-twice-more-with-64-kb-of-data-because-a-filter-can-freeze-a-connection-after-its-first-kb-light-says-that-the-other-end-was-too-old-for-that-or-that-there-was-no-domain-to-send-it-to-one-scan-runs-at-a-time-returns-the-state-poll-get-panelapisitescdn'
     - depth: 2
+      title: Hold the running scan of a CDN where it is, or let it go on.
+      url: '#hold-the-running-scan-of-a-cdn-where-it-is-or-let-it-go-on'
+    - depth: 2
+      title: End the search of the running scan now and go on to test the addresses it
+        has found with data.
+      url: '#end-the-search-of-the-running-scan-now-and-go-on-to-test-the-addresses-it-has-found-with-data'
+    - depth: 2
       title: Stop the running scan of a CDN and keep what it found so far.
       url: '#stop-the-running-scan-of-a-cdn-and-keep-what-it-found-so-far'
     - depth: 2
@@ -168,6 +175,11 @@ _openapi:
           old for that, or that there was no domain to send it to. One scan runs
           at a time. Returns the state; poll GET /panel/api/sites/cdn.'
         id: look-for-the-servers-of-a-cdn-that-work-provider-is-arvan-or-cloudflare-target-is-a-key-from-targets-a-tunnel-direct-for-this-server-or-a-node-domain-is-used-without-a-tunnel-only-empty-counts-every-address-that-answers-ranges-replaces-the-published-list-of-the-cdn-lists-of-up-to-4096-addresses-are-tried-whole-longer-ones-by-one-address-out-of-256-and-more-where-that-one-works-the-best-are-tried-twice-more-with-64-kb-of-data-because-a-filter-can-freeze-a-connection-after-its-first-kb-light-says-that-the-other-end-was-too-old-for-that-or-that-there-was-no-domain-to-send-it-to-one-scan-runs-at-a-time-returns-the-state-poll-get-panelapisitescdn
+      - content: Hold the running scan of a CDN where it is, or let it go on.
+        id: hold-the-running-scan-of-a-cdn-where-it-is-or-let-it-go-on
+      - content: End the search of the running scan now and go on to test the addresses
+          it has found with data.
+        id: end-the-search-of-the-running-scan-now-and-go-on-to-test-the-addresses-it-has-found-with-data
       - content: Stop the running scan of a CDN and keep what it found so far.
         id: stop-the-running-scan-of-a-cdn-and-keep-what-it-found-so-far
       - content: Have a Dalan Tunnel try up to 16 servers of its CDN before those its
@@ -189,7 +201,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/sites/check","method":"get"},{"path":"/panel/api/sites/check/start","method":"post"},{"path":"/panel/api/sites/check/stop","method":"post"},{"path":"/panel/api/sites/check/custom","method":"post"},{"path":"/panel/api/sites/check/run","method":"post"},{"path":"/panel/api/sites/game","method":"get"},{"path":"/panel/api/sites/game/start","method":"post"},{"path":"/panel/api/sites/game/stop","method":"post"},{"path":"/panel/api/sites/game/run","method":"post"},{"path":"/panel/api/sites/cdn","method":"get"},{"path":"/panel/api/sites/cdn/start","method":"post"},{"path":"/panel/api/sites/cdn/stop","method":"post"},{"path":"/panel/api/sites/cdn/use","method":"post"},{"path":"/panel/api/sites/cdn/run","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/sites/check","method":"get"},{"path":"/panel/api/sites/check/start","method":"post"},{"path":"/panel/api/sites/check/stop","method":"post"},{"path":"/panel/api/sites/check/custom","method":"post"},{"path":"/panel/api/sites/check/run","method":"post"},{"path":"/panel/api/sites/game","method":"get"},{"path":"/panel/api/sites/game/start","method":"post"},{"path":"/panel/api/sites/game/stop","method":"post"},{"path":"/panel/api/sites/game/run","method":"post"},{"path":"/panel/api/sites/cdn","method":"get"},{"path":"/panel/api/sites/cdn/start","method":"post"},{"path":"/panel/api/sites/cdn/pause","method":"post"},{"path":"/panel/api/sites/cdn/finish","method":"post"},{"path":"/panel/api/sites/cdn/stop","method":"post"},{"path":"/panel/api/sites/cdn/use","method":"post"},{"path":"/panel/api/sites/cdn/run","method":"post"}]} showTitle />
     </>
   );
 }

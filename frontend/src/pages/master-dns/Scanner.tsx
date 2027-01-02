@@ -5,11 +5,11 @@ import { useDnsScan, type ScanPace } from '@/api/queries/useMasterDns';
 import Icon from '@/components/dl/Icon';
 import { useNum } from '@/components/dl/numbers';
 import { useToast } from '@/components/dl/overlays';
-import { Bar, Btn, Pill, Seg } from '@/components/dl/primitives';
+import { Btn, Pill, Seg } from '@/components/dl/primitives';
+import { ScanBoard, ScanGoing, type ScanStep } from '@/components/scan/ScanBoard';
 import type { DNSScanState, DNSTunnel } from '@/generated/zod';
 import { FileManager } from '@/utils';
 
-import { ScanMap } from './ScanMap';
 import { ResolverTiles } from './Resolvers';
 import { useEdit } from './useEdit';
 
@@ -22,17 +22,6 @@ const LOOK = {
   finished: { status: 'ok' },
   failed: { status: 'bad' },
 } as const;
-
-function useLeft() {
-  const { t } = useTranslation();
-  const num = useNum();
-  return (seconds: number) => {
-    const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
-    if (h > 0) return t('masterDns.scan.hours', { h: num.int(h), m: num.int(m) });
-    if (m > 0) return t('masterDns.scan.minutes', { m: num.int(m), s: num.int(s) });
-    return t('masterDns.scan.seconds', { s: num.int(s) });
-  };
-}
 
 // Reads a list from a file, has every resolver in it tested and shows each step until the tunnel has the best.
 export function Scanner({ tunnel, abroad }: { tunnel: DNSTunnel; abroad: string }) {
@@ -213,90 +202,42 @@ function Drop({
   );
 }
 
-const KEYS = [
-  ['silent', '--mut'],
-  ['alive', '--tx'],
-  ['reaches', '--acc'],
-  ['taken', '--mint-t'],
-] as const;
+const KEYS = ['silent', 'alive', 'reaches', 'taken'] as const;
 
 function Running({ scan, abroad }: { scan: DNSScanState; abroad: string }) {
   const { t } = useTranslation();
   const num = useNum();
-  const left = useLeft();
   const over = !scan.running;
-  const gone = scan.percent < 100 ? num.dec(scan.percent) : num.int(100);
-  const facts = [
-    [num.int(scan.done), t('masterDns.scan.tested')],
-    [num.int(scan.total - scan.done), t('masterDns.scan.toGo')],
-    [over ? '–' : left(scan.secondsLeft), t('masterDns.scan.timeLeft')],
-    [over ? '–' : num.int(scan.rate), t('masterDns.scan.rate')],
-  ];
+  const [silent, alive, reaches, taken] = KEYS.map((id) =>
+    t(`masterDns.scan.key.${id}`, { name: abroad }),
+  );
   return (
-    <>
-      <div className="mdns-run">
-        <dl className="mdns-big num">
-          {facts.map(([value, name]) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div>
-          <div className="mdns-disc">
-            <ScanMap
-              cells={scan.cells}
-              percent={scan.percent}
-              over={over && !scan.error}
-              label={t('masterDns.scan.map')}
-            />
-            <div className="mdns-pc num">
-              <b>{t('masterDns.scan.percent', { n: gone })}</b>
-              <small>
-                {over
-                  ? t('masterDns.scan.chosen', { n: num.int(scan.chosen) })
-                  : t(scan.paused ? 'masterDns.scan.status.paused' : 'masterDns.scan.percentDone')}
-              </small>
-            </div>
-          </div>
-          <ul className="mdns-key">
-            {KEYS.map(([id, color]) => (
-              <li key={id}>
-                <i style={{ background: `var(${color})`, opacity: id === 'silent' ? 0.5 : 1 }} />
-                {t(`masterDns.scan.key.${id}`, { name: abroad })}
-              </li>
-            ))}
-          </ul>
+    <ScanBoard
+      scan={{ ...scan, broken: !!scan.error }}
+      result={t('masterDns.scan.chosen', { n: num.int(scan.chosen) })}
+      legend={[silent, alive, reaches, taken]}
+      steps={useSteps(scan, abroad)}
+    >
+      {scan.error ? (
+        <div className="svc bad" role="alert">
+          <span>{scan.error}</span>
         </div>
-        <ScanSteps scan={scan} abroad={abroad} />
-      </div>
-      <div className={`mdns-total num${over && !scan.error ? ' over' : ''}`}>
-        <Bar value={scan.percent / 100} large />
-        {scan.error ? (
-          <div className="svc bad" role="alert">
-            <span>{scan.error}</span>
-          </div>
-        ) : (
-          <div className="row wrap sp" style={{ gap: 10 }}>
-            <b role="status">
-              {over
-                ? t('masterDns.scan.done', {
-                    n: num.int(scan.done),
-                    found: num.int(scan.found),
-                    chosen: num.int(scan.chosen),
-                  })
-                : t('masterDns.scan.progress', { done: gone, left: num.dec(100 - scan.percent) })}
-            </b>
-            {!over && <small className="mut">{t('masterDns.scan.background')}</small>}
-          </div>
-        )}
-      </div>
-    </>
+      ) : over ? (
+        <b role="status">
+          {t('masterDns.scan.done', {
+            n: num.int(scan.done),
+            found: num.int(scan.found),
+            chosen: num.int(scan.chosen),
+          })}
+        </b>
+      ) : (
+        <ScanGoing percent={scan.percent} />
+      )}
+    </ScanBoard>
   );
 }
 
-function ScanSteps({ scan, abroad }: { scan: DNSScanState; abroad: string }) {
+function useSteps(scan: DNSScanState, abroad: string): ScanStep[] {
   const { t } = useTranslation();
   const num = useNum();
   const over = !scan.running;
@@ -341,26 +282,11 @@ function ScanSteps({ scan, abroad }: { scan: DNSScanState; abroad: string }) {
         : t('masterDns.scan.chooseLater'),
     },
   ];
-  return (
-    <ol className="mdns-steps num">
-      {steps.map(({ id, part, now = !scan.finishing, detail }, i) => {
-        const done = part >= 1;
-        const runs = !done && now && !over;
-        return (
-          <li key={id} className={done ? 'done' : runs ? `run${scan.paused ? ' held' : ''}` : ''}>
-            <span aria-hidden>
-              {done ? <Icon name="check" size={15} /> : runs ? '' : num.int(i + 1)}
-            </span>
-            <div>
-              <b>{t(`masterDns.scan.${id}`, { name: abroad })}</b>
-              <small>{detail}</small>
-              {runs && <Bar value={part} />}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
+  return steps.map(({ now = !scan.finishing, ...step }) => ({
+    ...step,
+    now,
+    title: t(`masterDns.scan.${step.id}`, { name: abroad }),
+  }));
 }
 
 function Best({ scan }: { scan: DNSScanState }) {

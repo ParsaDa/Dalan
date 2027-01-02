@@ -31,6 +31,8 @@ func NewSitesController(g *gin.RouterGroup) *SitesController {
 	g.POST("/game/run", a.runGame)
 	g.GET("/cdn", a.cdnState)
 	g.POST("/cdn/start", a.startCDN)
+	g.POST("/cdn/pause", a.pauseCDN)
+	g.POST("/cdn/finish", a.finishCDN)
 	g.POST("/cdn/stop", a.stopCDN)
 	g.POST("/cdn/use", a.useCDN)
 	g.POST("/cdn/run", a.runCDN)
@@ -138,6 +140,23 @@ func (a *SitesController) startCDN(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, cdnScanToast), err)
 		return
 	}
+	a.cdnState(c)
+}
+
+func (a *SitesController) pauseCDN(c *gin.Context) {
+	var req struct {
+		Paused bool `json:"paused"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, cdnScanToast), err)
+		return
+	}
+	a.checks.PauseCDNScan(req.Paused)
+	a.cdnState(c)
+}
+
+func (a *SitesController) finishCDN(c *gin.Context) {
+	a.checks.FinishCDNScan()
 	a.cdnState(c)
 }
 

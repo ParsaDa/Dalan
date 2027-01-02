@@ -107,6 +107,8 @@ export function useCdnScanMutations() {
   return {
     pending: isPending,
     start: (scan: CdnScanStart) => mutateAsync({ path: 'start', body: scan }),
+    pause: (paused: boolean) => mutateAsync({ path: 'pause', body: { paused } }),
+    finish: () => mutateAsync({ path: 'finish', body: {} }),
     stop: () => mutateAsync({ path: 'stop', body: {} }),
     use: (tunnelId: number, addresses: string[]) =>
       mutateAsync({ path: 'use', body: { tunnelId, addresses } }),

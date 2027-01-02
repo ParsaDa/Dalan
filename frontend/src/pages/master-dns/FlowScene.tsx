@@ -5,7 +5,7 @@ import { useNum } from '@/components/dl/numbers';
 import type { DNSEngine, DNSResolver } from '@/generated/zod';
 
 import { MAIN, RESTING } from './masterDns';
-import { dot, glow, useScene, type Paint } from './useScene';
+import { dot, glow, useScene, type Paint } from '@/components/scan/useScene';
 
 const SHOWN = 21;
 const NARROW = 600;

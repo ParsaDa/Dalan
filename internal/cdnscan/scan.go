@@ -1,12 +1,15 @@
 package cdnscan
 
 import (
+	"bytes"
 	"cmp"
 	"context"
+	"math"
 	"math/rand/v2"
 	"net/netip"
 	"slices"
 	"sync"
+	"time"
 )
 
 // What one server of a CDN did.
@@ -36,6 +39,18 @@ const (
 	maxConfirm = 320
 	// Keep is how many of the best addresses and ranges a scan shows.
 	Keep = 32
+	// mapCells is how many parts the map of a scan has at most, holdCheck how often a held scan looks whether to go on.
+	mapCells  = 1400
+	holdCheck = 200 * time.Millisecond
+)
+
+// The cells of the map of a scan, from the worst to the best that was seen in one.
+const (
+	cellWaiting = '0'
+	cellSilent  = '1'
+	cellAnswers = '2'
+	cellWorks   = '3'
+	cellProven  = '4' // got through every time, with data too
 )
 
 // CDNCheck is what one server of a CDN did when it was asked for a domain.
@@ -66,8 +81,18 @@ type CDNRange struct {
 
 // Progress is how far a scan is and what it found up to now.
 type Progress struct {
-	Step        string
-	Done, Total int
+	Step string
+	// Done of Total addresses were asked for the first time, Closer of ToClose of them beside one that works.
+	Done, Total     int
+	Closer, ToClose int
+	// Retested counts the tries with data, and Passed the addresses that got through one.
+	Retested, Passed int
+	// Whole says that every address of the ranges is asked, so there is no closer look.
+	Whole       bool
+	Percent     float64
+	SecondsLeft int
+	Rate        int    // addresses a second
+	Cells       string // a digit for each part of the list, 0 (waiting) to 4 (got through every time)
 	Works       int
 	Answers     int
 	Silent      int
@@ -91,6 +116,17 @@ type Scan struct {
 	now    Progress
 	good   map[netip.Addr]*CDNAddress
 	blocks map[netip.Prefix]*CDNRange
+	cells  []byte
+	places map[netip.Prefix]int // the cell of a block in a list that is only sampled
+	spots  map[netip.Addr]int   // the cell of each address of the first round
+
+	asked int           // tries that are over
+	left  int           // tries of this round that are not
+	later int           // tries of the second test with data, while the first one runs
+	spent time.Duration // at work, up to since
+	since time.Time     // zero while the scan is held or over
+
+	paused, enough bool
 }
 
 // New prepares a scan of ranges.
@@ -98,6 +134,68 @@ func New(ranges []netip.Prefix, check Checker) *Scan {
 	return &Scan{
 		ranges: ranges, check: check, now: Progress{Step: StepSearch},
 		good: map[netip.Addr]*CDNAddress{}, blocks: map[netip.Prefix]*CDNRange{},
+		places: map[netip.Prefix]int{}, spots: map[netip.Addr]int{},
+	}
+}
+
+// Pause holds the scan after the addresses it is asking now, or lets it go on.
+func (s *Scan) Pause(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if on != s.paused && s.now.Step != StepDone {
+		s.paused = on
+		s.clock(!on)
+	}
+}
+
+// Finish ends the search and goes on to test what it has found with data.
+func (s *Scan) Finish() {
+	s.Pause(false)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.enough = true
+}
+
+// clock needs s.mu: it counts the time the scan is at work.
+func (s *Scan) clock(run bool) {
+	if !s.since.IsZero() {
+		s.spent += time.Since(s.since)
+	}
+	s.since = time.Time{}
+	if run {
+		s.since = time.Now()
+	}
+}
+
+// ahead needs s.mu: about how many tries are still to come.
+func (s *Scan) ahead() int {
+	n := s.left + s.later
+	if s.now.Step == StepSearch && !s.now.Whole && !s.enough {
+		n += deepEach * min(len(s.bestBlocks(deepBlocks)), deepBlocks)
+	}
+	if s.now.Step == StepSearch || s.now.Step == StepDeepen {
+		n += min(len(s.good), BatchSize*workers) + min(len(s.good), confirmed)
+	}
+	return n
+}
+
+// measure needs s.mu. The share never goes back when more turns up to be tried.
+func (s *Scan) measure() {
+	if s.now.Step == StepDone {
+		s.now.Percent, s.now.SecondsLeft = 100, 0
+		return
+	}
+	ahead := s.ahead()
+	if s.asked > 0 {
+		s.now.Percent = max(s.now.Percent, 100*float64(s.asked)/float64(s.asked+ahead))
+	}
+	spent := s.spent
+	if !s.since.IsZero() {
+		spent += time.Since(s.since)
+	}
+	if s.asked > 0 && spent > 0 {
+		rate := float64(s.asked) / spent.Seconds()
+		s.now.Rate, s.now.SecondsLeft = int(math.Ceil(rate)), int(math.Ceil(float64(ahead)/rate))
 	}
 }
 
@@ -105,7 +203,9 @@ func New(ranges []netip.Prefix, check Checker) *Scan {
 func (s *Scan) Progress() Progress {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.measure()
 	p := s.now
+	p.Cells = string(s.cells)
 	p.Best = make([]CDNAddress, 0, Keep)
 	for _, a := range s.best(Keep) {
 		p.Best = append(p.Best, *s.good[a])
@@ -147,11 +247,30 @@ func (s *Scan) bestBlocks(n int) []netip.Prefix {
 // Run does the scan. What was found stays in Progress when ctx ends it early or the checker fails.
 func (s *Scan) Run(ctx context.Context) error {
 	first, whole := firstRound(s.ranges)
+	s.mu.Lock()
+	s.now.Whole, s.now.Total = whole, len(first)
+	s.cells = bytes.Repeat([]byte{cellWaiting}, min(len(first), mapCells))
+	for i, a := range first {
+		s.spots[a] = i * len(s.cells) / len(first)
+		s.places[blockOf(a)] = s.spots[a]
+	}
+	s.clock(!s.paused)
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.clock(false)
+	}()
 	if err := s.round(ctx, StepSearch, first); err != nil {
 		return err
 	}
-	if !whole {
-		if err := s.round(ctx, StepDeepen, s.beside(first)); err != nil {
+	if !whole && !s.hasEnough() {
+		more := s.beside(first)
+		s.mu.Lock()
+		s.now.Total += len(more)
+		s.now.ToClose = len(more)
+		s.mu.Unlock()
+		if err := s.round(ctx, StepDeepen, more); err != nil {
 			return err
 		}
 	}
@@ -164,10 +283,17 @@ func (s *Scan) Run(ctx context.Context) error {
 	return nil
 }
 
+func (s *Scan) hasEnough() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.enough
+}
+
 // confirm tries the quickest with data until enough pass, and those once more. A filter may freeze whole ranges.
 func (s *Scan) confirm(ctx context.Context) error {
 	s.mu.Lock()
 	left := s.best(maxConfirm)
+	s.later = min(len(left), confirmed)
 	s.mu.Unlock()
 	var passed []netip.Addr
 	for len(left) > 0 && len(passed) < confirmed {
@@ -184,6 +310,9 @@ func (s *Scan) confirm(ctx context.Context) error {
 		s.mu.Unlock()
 		left = left[n:]
 	}
+	s.mu.Lock()
+	s.later = 0
+	s.mu.Unlock()
 	return s.round(ctx, StepConfirm, passed[:min(len(passed), confirmed)])
 }
 
@@ -216,7 +345,7 @@ func (s *Scan) beside(asked []netip.Addr) []netip.Addr {
 // round asks all of addrs once.
 func (s *Scan) round(ctx context.Context, step string, addrs []netip.Addr) error {
 	s.mu.Lock()
-	s.now.Step, s.now.Done, s.now.Total = step, 0, len(addrs)
+	s.now.Step, s.left = step, len(addrs)
 	s.mu.Unlock()
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
@@ -235,7 +364,7 @@ func (s *Scan) round(ctx context.Context, step string, addrs []netip.Addr) error
 		})
 	}
 	for batch := range slices.Chunk(addrs, BatchSize) {
-		if ctx.Err() != nil {
+		if !s.goesOn(ctx, step) {
 			break
 		}
 		batches <- batch
@@ -245,44 +374,88 @@ func (s *Scan) round(ctx context.Context, step string, addrs []netip.Addr) error
 	return context.Cause(ctx)
 }
 
+// goesOn waits while the scan is held, and says whether the round should ask more.
+func (s *Scan) goesOn(ctx context.Context, step string) bool {
+	for ctx.Err() == nil {
+		s.mu.Lock()
+		paused, over := s.paused, s.enough && step != StepConfirm
+		s.mu.Unlock()
+		if over {
+			return false
+		}
+		if !paused {
+			return true
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(holdCheck):
+		}
+	}
+	return false
+}
+
 func (s *Scan) take(step string, batch []netip.Addr, got []CDNCheck) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i, a := range batch[:min(len(batch), len(got))] {
-		s.now.Done++
+		s.asked++
+		s.left--
 		r := got[i]
 		if step == StepConfirm {
 			s.again(a, r)
 			continue
+		}
+		s.now.Done++
+		if step == StepDeepen {
+			s.now.Closer++
 		}
 		b := blockOf(a)
 		if s.blocks[b] == nil {
 			s.blocks[b] = &CDNRange{Range: b.String()}
 		}
 		s.blocks[b].Asked++
+		mark := byte(cellSilent)
 		switch r.State {
 		case Works:
 			s.now.Works++
 			s.blocks[b].Works++
 			s.good[a] = &CDNAddress{Address: a.String(), LatencyMs: r.LatencyMs, Passed: 1, Asked: 1}
+			mark = cellWorks
 		case Answers:
 			s.now.Answers++
 			s.now.Example = cmp.Or(s.now.Example, r.Error)
+			mark = cellAnswers
 		default:
 			s.now.Silent++
 		}
+		s.mark(a, mark)
 	}
+}
+
+// mark needs s.mu: a cell shows the best that was seen in its part of the list.
+func (s *Scan) mark(a netip.Addr, as byte) {
+	at, ok := s.spots[a]
+	if !ok {
+		at = s.places[blockOf(a)]
+	}
+	s.cells[at] = max(s.cells[at], as)
 }
 
 // again needs s.mu. An address that fails the first time it gets data does not count as working any more.
 func (s *Scan) again(a netip.Addr, r CDNCheck) {
 	g := s.good[a]
 	g.Asked++
+	s.now.Retested++
 	switch {
 	case r.State == Works:
 		g.Passed++
 		g.LatencyMs = (g.LatencyMs*int64(g.Passed-1) + r.LatencyMs) / int64(g.Passed)
 		s.now.Light = s.now.Light || !r.Loaded
+		if g.Asked == 2 {
+			s.now.Passed++
+		} else if g.Passed == g.Asked {
+			s.mark(a, cellProven)
+		}
 	case g.Asked == 2:
 		delete(s.good, a)
 		s.blocks[blockOf(a)].Works--

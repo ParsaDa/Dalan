@@ -3973,6 +3973,20 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/sites/cdn/pause',
+        summary: 'Hold the running scan of a CDN where it is, or let it go on.',
+        body: '{\n  "paused": true\n}',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/sites/cdn/finish',
+        summary:
+          'End the search of the running scan now and go on to test the addresses it has found with data.',
+        responseSchema: 'CDNScanState',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/sites/cdn/stop',
         summary: 'Stop the running scan of a CDN and keep what it found so far.',
         responseSchema: 'CDNScanState',

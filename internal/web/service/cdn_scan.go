@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	cdnScanLimit   = time.Hour
+	cdnScanLimit   = 24 * time.Hour // a scan can be held, and then be forgotten
 	cdnNodeTries   = 3
 	maxTypedRanges = 200
 )
@@ -54,18 +54,33 @@ type CDNTarget struct {
 
 // CDNScanState is the scan that runs, or the last one since the panel started, with what a new one can use.
 type CDNScanState struct {
-	Running  bool   `json:"running" example:"false"`
-	Stopped  bool   `json:"stopped" example:"false"`
-	Provider string `json:"provider" example:"arvan"`
-	Target   string `json:"target" example:"tunnel:3"`
-	Domain   string `json:"domain" example:"cdn.example.com"`
+	Running bool `json:"running" example:"false"`
+	Paused  bool `json:"paused" example:"false"`
+	// Finishing says that the search was ended early to test what it had found.
+	Finishing bool   `json:"finishing" example:"false"`
+	Stopped   bool   `json:"stopped" example:"false"`
+	Provider  string `json:"provider" example:"arvan"`
+	Target    string `json:"target" example:"tunnel:3"`
+	Domain    string `json:"domain" example:"cdn.example.com"`
 	// Addresses is how many the scanned ranges hold. BuiltIn says that the list of the CDN could not be opened.
 	Addresses int  `json:"addresses" example:"2300"`
 	BuiltIn   bool `json:"builtIn" example:"false"`
-	// Step is search, deepen, confirm or done. Done and Total count the addresses of that step.
-	Step  string `json:"step" example:"search"`
-	Done  int    `json:"done" example:"640"`
-	Total int    `json:"total" example:"2300"`
+	// Step is search, deepen, confirm or done.
+	Step string `json:"step" example:"search"`
+	// Done of Total addresses were tried, Closer of ToClose of them beside one that works. Whole lists need no closer look.
+	Done    int  `json:"done" example:"640"`
+	Total   int  `json:"total" example:"2300"`
+	Whole   bool `json:"whole" example:"true"`
+	Closer  int  `json:"closer" example:"0"`
+	ToClose int  `json:"toClose" example:"0"`
+	// Retested counts the tries with data, Passed the addresses that got through one.
+	Retested    int     `json:"retested" example:"0"`
+	Passed      int     `json:"passed" example:"0"`
+	Percent     float64 `json:"percent" example:"27.4"`
+	SecondsLeft int     `json:"secondsLeft" example:"95"`
+	Rate        int     `json:"rate" example:"18"`
+	// Cells is a map of the list in up to 1400 parts, each a digit: 0 waits, 1 silent, 2 answers, 3 works, 4 worked every time.
+	Cells string `json:"cells" example:"0012300"`
 	// Works lead where the scan looks, Answers speak but do not lead there, Silent do not answer.
 	Works   int `json:"works" example:"41"`
 	Answers int `json:"answers" example:"500"`
@@ -154,6 +169,8 @@ func (s *SiteCheckService) CDNScan() (CDNScanState, error) {
 	if cdnScans.scan != nil {
 		p := cdnScans.scan.Progress()
 		st.Step, st.Done, st.Total, st.Works, st.Answers, st.Silent = p.Step, p.Done, p.Total, p.Works, p.Answers, p.Silent
+		st.Whole, st.Closer, st.ToClose, st.Retested, st.Passed = p.Whole, p.Closer, p.ToClose, p.Retested, p.Passed
+		st.Percent, st.SecondsLeft, st.Rate, st.Cells = p.Percent, p.SecondsLeft, p.Rate, p.Cells
 		st.Light, st.Example, st.Best, st.Ranges = p.Light, p.Example, p.Best, p.Ranges
 	}
 	st.Providers, st.Targets = cdnProviders(), targets
@@ -276,14 +293,34 @@ func runCDNScan(ctx context.Context, cancel context.CancelFunc, provider cdnscan
 	cdnScans.mu.Lock()
 	defer cdnScans.mu.Unlock()
 	st := &cdnScans.state
-	st.Running, st.FinishedAt = false, time.Now().Unix()
+	st.Running, st.Paused, st.Finishing, st.FinishedAt = false, false, false, time.Now().Unix()
 	switch {
 	case errors.Is(err, context.Canceled):
 		st.Stopped = true
 	case errors.Is(err, context.DeadlineExceeded):
-		st.Error = "the scan took longer than an hour and was ended; what it found is kept"
+		st.Error = "the scan took longer than a day and was ended; what it found is kept"
 	case err != nil:
 		st.Error = err.Error()
+	}
+}
+
+// PauseCDNScan holds the running scan where it is, or lets it go on.
+func (s *SiteCheckService) PauseCDNScan(on bool) {
+	cdnScans.mu.Lock()
+	defer cdnScans.mu.Unlock()
+	if cdnScans.state.Running && cdnScans.scan != nil {
+		cdnScans.scan.Pause(on)
+		cdnScans.state.Paused = on
+	}
+}
+
+// FinishCDNScan ends the search of the running scan and tests what it has found.
+func (s *SiteCheckService) FinishCDNScan() {
+	cdnScans.mu.Lock()
+	defer cdnScans.mu.Unlock()
+	if cdnScans.state.Running && cdnScans.scan != nil {
+		cdnScans.scan.Finish()
+		cdnScans.state.Paused, cdnScans.state.Finishing = false, true
 	}
 }
 
