@@ -34,6 +34,8 @@ export interface DnsSetupRequest {
   inbounds?: string[];
 }
 
+export type ScanPace = 'careful' | 'normal' | 'fast';
+
 export interface DnsEdit {
   engine: string;
   inbounds: string[];
@@ -85,7 +87,7 @@ export function useDnsSetup() {
   return { state: state.data, start, stop };
 }
 
-export function useDnsScan(id: number) {
+export function useDnsScan(id = 0) {
   const qc = useQueryClient();
   const state = useQuery({
     queryKey: SCAN,
@@ -101,14 +103,23 @@ export function useDnsScan(id: number) {
     if (msg.obj) qc.setQueryData(SCAN, msg.obj);
   };
   const start = useMutation({
-    mutationFn: (list: File) => send<DNSScanState>(`${BASE}/scan?id=${id}`, list),
+    mutationFn: ({ list, pace }: { list: File; pace: ScanPace }) =>
+      send<DNSScanState>(`${BASE}/scan?id=${id}&pace=${pace}`, list),
     onSuccess: keep,
   });
   const finish = useMutation({
     mutationFn: () => send<DNSScanState>(`${BASE}/scan/finish`),
     onSuccess: keep,
   });
-  return { state: state.data, start, finish };
+  const pause = useMutation({
+    mutationFn: (paused: boolean) => send<DNSScanState>(`${BASE}/scan/pause`, { paused }),
+    onSuccess: keep,
+  });
+  const stop = useMutation({
+    mutationFn: () => send<DNSScanState>(`${BASE}/scan/stop`),
+    onSuccess: keep,
+  });
+  return { state: state.data, start, pause, finish, stop };
 }
 
 export function useCloudflare() {
