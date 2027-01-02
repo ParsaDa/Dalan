@@ -2912,7 +2912,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
-          "dalan": "HTTPS, UDP đổi cổng liên tục và ping. Để thử UDP, hãy mở thêm các cổng UDP 19456-20479 trên máy chủ lắng nghe.",
+          "dalan": "HTTPS, UDP đổi cổng liên tục và ping. Để thử UDP, hãy mở thêm các cổng UDP 19456-20479 trên máy chủ lắng nghe. (raw TCP: TCP 19440-19455)",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"

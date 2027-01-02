@@ -29,7 +29,10 @@ const (
 	defaultPort = "443"
 )
 
-var errCDNRefused = errors.New("the CDN did not pass the connection on: check that the domain leads to the port of this tunnel over HTTPS and that WebSocket is on")
+var (
+	errCDNRefused = errors.New("the CDN did not pass the connection on: check that the domain leads to the port of this tunnel over HTTPS and that WebSocket is on")
+	errCDNCut     = errors.New("the CDN answers, but it gets no answer from the server behind it: the way between that server of the CDN and the tunnel is cut, or the domain leads to another address or port")
+)
 
 // sealedMessages turns a WebSocket into a stream of bytes only the two ends can read.
 type sealedMessages struct {
@@ -82,10 +85,12 @@ func cdnAddr(s string) (addr, domain string) {
 	return net.JoinHostPort(host, port), host
 }
 
-func dialCDN(ctx context.Context, cdn, secret string, h hello) (io.ReadWriteCloser, error) {
+// dialCDN opens a connection through the server of the CDN at edge.
+func dialCDN(ctx context.Context, edge, cdn, secret string, h hello) (io.ReadWriteCloser, error) {
 	ctx, cancel := context.WithTimeout(ctx, handshakeWait)
 	defer cancel()
 	addr, domain := cdnAddr(cdn)
+	answers := false
 	key, err := ecdh.X25519().GenerateKey(rand.Reader)
 	if err != nil {
 		return nil, err
@@ -95,7 +100,7 @@ func dialCDN(ctx context.Context, cdn, secret string, h hello) (io.ReadWriteClos
 	dialer := websocket.Dialer{
 		ReadBufferSize: batchBytes, WriteBufferSize: batchBytes,
 		NetDialTLSContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			raw, err := (&net.Dialer{Control: tuneSocket}).DialContext(ctx, "tcp", addr)
+			raw, err := (&net.Dialer{Control: tuneSocket}).DialContext(ctx, "tcp", edge)
 			if err != nil {
 				return nil, err
 			}
@@ -104,6 +109,7 @@ func dialCDN(ctx context.Context, cdn, secret string, h hello) (io.ReadWriteClos
 				_ = raw.Close()
 				return nil, fmt.Errorf("TLS with %s: %w", domain, err)
 			}
+			answers = true
 			return c, nil
 		},
 	}
@@ -115,7 +121,13 @@ func dialCDN(ctx context.Context, cdn, secret string, h hello) (io.ReadWriteClos
 		_ = res.Body.Close()
 	}
 	if err != nil {
+		if answers && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return nil, errCDNCut
+		}
 		if errors.Is(err, websocket.ErrBadHandshake) {
+			if res.StatusCode >= http.StatusInternalServerError {
+				return nil, fmt.Errorf("%w (it answered %s)", errCDNCut, res.Status)
+			}
 			return nil, fmt.Errorf("%w (it answered %s)", errCDNRefused, res.Status)
 		}
 		return nil, err

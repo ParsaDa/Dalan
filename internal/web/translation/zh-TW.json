@@ -2912,7 +2912,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
-          "dalan": "HTTPS、輪換連接埠的 UDP 和 ping。測試 UDP 時，還需在監聽伺服器上開放 UDP 連接埠 19456-20479。",
+          "dalan": "HTTPS、輪換連接埠的 UDP 和 ping。測試 UDP 時，還需在監聽伺服器上開放 UDP 連接埠 19456-20479。 (raw TCP: TCP 19440-19455)",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"

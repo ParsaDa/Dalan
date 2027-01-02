@@ -46,7 +46,7 @@ import MethodSelect from './MethodSelect';
 import { isBefore083, NAME_PATTERN, nameFor, needs083 } from './names';
 import PortTest from './PortTest';
 import { RAKHSH_CARRIERS, carriesRelay, isRawCarrier, needsPeerIp } from './rakhshCarriers';
-import { sharedValues } from './sharedDoor';
+import { doorOfFirst } from './sharedDoor';
 import { DALAN_TAB, sharesDoor } from './tabs';
 import TunnelOptionFields, { submittedOptions } from './TunnelOptionFields';
 
@@ -119,8 +119,7 @@ function NewTunnelForm({
   const { allSetting } = useAllSettings();
   // Only the first Dalan tunnel decides the door; the next ones start on the same one.
   const door = useMemo(() => {
-    const first = tunnels.find(sharesDoor);
-    return first && { address: first.address, ...sharedValues([first]).values };
+    return doorOfFirst(tunnels.filter(sharesDoor));
   }, [tunnels]);
 
   const chosenLinks = chosenOptions?.links as { carrier?: string }[] | undefined;

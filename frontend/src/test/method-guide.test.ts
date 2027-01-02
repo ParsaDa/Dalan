@@ -26,7 +26,7 @@ describe('the method guide', () => {
         (m) => m[1],
       ),
       carrier: ['gre', 'ipip', 'vxlan'],
-      dalan: ['auto', 'https', 'udp', 'ping'],
+      dalan: ['auto', 'https', 'udp', 'ping', 'raw'],
     };
     expect(offered.ctunnel).toHaveLength(21);
     const missing = Object.entries(offered).flatMap(([engine, methods]) =>

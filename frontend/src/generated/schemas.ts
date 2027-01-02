@@ -4820,6 +4820,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 8,
         "type": "integer"
       },
+      "error": {
+        "description": "Error is why a closed way does not open, as far as this server can tell.",
+        "type": "string"
+      },
       "latencyMs": {
         "example": 92,
         "format": "int64",
@@ -4836,6 +4840,7 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "connections",
+      "error",
       "latencyMs",
       "state",
       "way"

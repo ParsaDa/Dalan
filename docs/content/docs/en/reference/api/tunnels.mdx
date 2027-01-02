@@ -39,11 +39,12 @@ _openapi:
         exitLoc, and for a failure reason (noAnswer or noInternet) and error.
         down turns true after two failures in a row. It is absent until the
         first one ran. For a Dalan tunnel, dalan holds its ways (https, back for
-        HTTPS opened by the other server, backup, cdn, udp, ping, pingBack), the
-        one in use for each direction, the last change, and in problem what is
-        wrong with its ports. standIn names the backup tunnel that carries its
-        users while it is down.'
-      url: '#send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-ping-pingback-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down'
+        HTTPS opened by the other server, backup, cdn, udp, raw for raw TCP
+        packets, ping, pingBack) with the reason in error for one that is
+        closed, the one in use for each direction, the last change, and in
+        problem what is wrong with its ports. standIn names the backup tunnel
+        that carries its users while it is down.'
+      url: '#send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-raw-for-raw-tcp-packets-ping-pingback-with-the-reason-in-error-for-one-that-is-closed-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down'
     - depth: 2
       title: Open a web address through an enabled entry tunnel now, instead of
         waiting for the scheduled check, and return the result (the same shape
@@ -130,9 +131,9 @@ _openapi:
         server's public IPv4 address. port (7711 when left out) is the TCP port
         the exit server connects to; the test tunnels use the two ports after
         it, over TCP and UDP, and the UDP methods of the Dalan Tunnel also use
-        UDP ports 19456-20479. The link works for 30 minutes and any number of
-        tests."
-      url: '#entry-server-make-a-link-for-a-connection-test-of-one-engine-dalan-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-and-the-udp-methods-of-the-dalan-tunnel-also-use-udp-ports-19456-20479-the-link-works-for-30-minutes-and-any-number-of-tests'
+        UDP ports 19456-20479 and its raw method TCP ports 19440-19455. The link
+        works for 30 minutes and any number of tests."
+      url: '#entry-server-make-a-link-for-a-connection-test-of-one-engine-dalan-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-and-the-udp-methods-of-the-dalan-tunnel-also-use-udp-ports-19456-20479-and-its-raw-method-tcp-ports-19440-19455-the-link-works-for-30-minutes-and-any-number-of-tests'
     - depth: 2
       title: 'Entry server: take the link back and end a test that runs against it.'
       url: '#entry-server-take-the-link-back-and-end-a-test-that-runs-against-it'
@@ -432,10 +433,11 @@ _openapi:
           noInternet) and error. down turns true after two failures in a row. It
           is absent until the first one ran. For a Dalan tunnel, dalan holds its
           ways (https, back for HTTPS opened by the other server, backup, cdn,
-          udp, ping, pingBack), the one in use for each direction, the last
+          udp, raw for raw TCP packets, ping, pingBack) with the reason in error
+          for one that is closed, the one in use for each direction, the last
           change, and in problem what is wrong with its ports. standIn names the
           backup tunnel that carries its users while it is down.'
-        id: send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-ping-pingback-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down
+        id: send-one-request-through-an-entry-tunnel-and-report-whether-it-came-back-the-round-trip-time-and-the-address-and-country-it-left-from-a-tunnel-that-is-down-is-a-normal-answer-with-connectedfalse-and-the-reason-in-error-a-rakhsh-tunnel-is-judged-by-its-lanes-instead-connected-while-at-least-one-lane-is-up-with-lanesup-targetlanes-latencyms-and-losspct-from-the-engine-only-the-entry-end-can-be-tested-history-lists-the-latency-of-every-probe-in-the-last-hour-oldest-first-with-0-for-a-failed-probe-it-lives-in-memory-and-starts-empty-after-a-restart-real-is-the-last-scheduled-request-that-opened-a-web-address-through-the-tunnel-every-30-seconds-ok-checkedat-latencyms-exitip-exitloc-and-for-a-failure-reason-noanswer-or-nointernet-and-error-down-turns-true-after-two-failures-in-a-row-it-is-absent-until-the-first-one-ran-for-a-dalan-tunnel-dalan-holds-its-ways-https-back-for-https-opened-by-the-other-server-backup-cdn-udp-raw-for-raw-tcp-packets-ping-pingback-with-the-reason-in-error-for-one-that-is-closed-the-one-in-use-for-each-direction-the-last-change-and-in-problem-what-is-wrong-with-its-ports-standin-names-the-backup-tunnel-that-carries-its-users-while-it-is-down
       - content: Open a web address through an enabled entry tunnel now, instead of
           waiting for the scheduled check, and return the result (the same shape
           as real in GET /panel/api/tunnels/status/:id).
@@ -509,9 +511,9 @@ _openapi:
           this server's public IPv4 address. port (7711 when left out) is the
           TCP port the exit server connects to; the test tunnels use the two
           ports after it, over TCP and UDP, and the UDP methods of the Dalan
-          Tunnel also use UDP ports 19456-20479. The link works for 30 minutes
-          and any number of tests."
-        id: entry-server-make-a-link-for-a-connection-test-of-one-engine-dalan-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-and-the-udp-methods-of-the-dalan-tunnel-also-use-udp-ports-19456-20479-the-link-works-for-30-minutes-and-any-number-of-tests
+          Tunnel also use UDP ports 19456-20479 and its raw method TCP ports
+          19440-19455. The link works for 30 minutes and any number of tests."
+        id: entry-server-make-a-link-for-a-connection-test-of-one-engine-dalan-backpack-rakhsh-or-ctunnel-and-return-the-state-with-it-host-is-this-servers-public-ipv4-address-port-7711-when-left-out-is-the-tcp-port-the-exit-server-connects-to-the-test-tunnels-use-the-two-ports-after-it-over-tcp-and-udp-and-the-udp-methods-of-the-dalan-tunnel-also-use-udp-ports-19456-20479-and-its-raw-method-tcp-ports-19440-19455-the-link-works-for-30-minutes-and-any-number-of-tests
       - content: 'Entry server: take the link back and end a test that runs against it.'
         id: entry-server-take-the-link-back-and-end-a-test-that-runs-against-it
       - content: "Exit server: bring up a short-lived tunnel to the entry server of a

@@ -98,6 +98,7 @@ const (
 	carrierMasque = "masque"
 	// testUDPPorts are below the ranges that the user's Dalan tunnels get.
 	testUDPPorts = "19456-20479"
+	testRawPorts = "19440-19455"
 )
 
 // failure is why a method could not be measured, with the word the panel translates.
@@ -153,6 +154,9 @@ func newTunnel(engineID string, m LinkTestMethod, entryIP, exitIP string, port, 
 	case model.TunnelEngineDalan:
 		if m.Method == "auto" || m.Method == "udp" {
 			spec.Options["udpPorts"] = testUDPPorts
+		}
+		if m.Method == "raw" {
+			spec.Options["rawPorts"] = testRawPorts
 		}
 	}
 	t, err := tunnel.NewPortal(spec)

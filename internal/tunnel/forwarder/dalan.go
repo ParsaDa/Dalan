@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnel/dalan"
@@ -21,6 +22,7 @@ const (
 	dalanHTTPS = "https"
 	dalanUDP   = "udp"
 	dalanPing  = "ping"
+	dalanRaw   = "raw"
 
 	dalanOwnCert = ".own.crt"
 	dalanOwnKey  = ".own.key"
@@ -30,17 +32,20 @@ const (
 	dalanUDPFirst  = 20480
 	dalanUDPCount  = 1024
 	dalanUDPRanges = 12
+	// Raw packets go to the first ports of the same numbers, over TCP.
+	dalanRawCount = 16
 )
 
 // The Dalan tunnel is the panel's own engine, run as `x-ui dalan <file>`: HTTPS first, then UDP over many
-// ports, then ping, and users' connections live through a change of way.
+// ports, raw TCP packets and ping, and users' connections live through a change of way.
 var dalanEngine = Engine{
 	ID: model.TunnelEngineDalan, Label: "Dalan Tunnel", Pinned: "built in", Self: true,
 	Transports: []ForwardingTransport{
-		{ID: dalanAuto, Label: "All ways (HTTPS, CDN, UDP, then ping)", Reverse: true, Direct: true},
+		{ID: dalanAuto, Label: "All ways (HTTPS, CDN, UDP, raw TCP, then ping)", Reverse: true, Direct: true},
 		{ID: dalanHTTPS, Label: "HTTPS only", Reverse: true, Direct: true},
 		{ID: dalanUDP, Label: "UDP on rotating ports only", Reverse: true, Direct: true},
 		{ID: dalanPing, Label: "Ping (ICMP) only", Reverse: true, Direct: true},
+		{ID: dalanRaw, Label: "Raw TCP packets only, like paqet", Reverse: true, Direct: true},
 	},
 	Options:   dalanOptions,
 	Ext:       ".json",
@@ -84,6 +89,11 @@ var dalanOptions = []ForwardingSetting{
 		LabelFa: "دامنه\u200cای پشت یک CDN مثل آروان، برای وقتی که هیچ راه مستقیم HTTPS کار نمی\u200cکند. CDN باید آن را با HTTPS به پورت تانل برساند و وب\u200cسوکتش روشن باشد. ترافیک آن را CDN حساب می\u200cکند. هر دو سرور دالان 0.8.3 لازم دارند",
 	},
 	{
+		Key: "cdnAddresses", Choices: []string{}, Kind: settingKindText, Optional: true, Methods: []string{dalanAuto, dalanHTTPS},
+		Label:   "IP addresses of the CDN to try first, with commas between them. Some servers of a CDN may not reach your server while the internet is cut, and another one may. Empty tries those the domain leads to, one after the other",
+		LabelFa: "آی\u200cپی\u200cهایی از CDN که اول امتحان شوند، با ویرگول بینشان. وقتی اینترنت قطع است شاید بعضی سرورهای CDN به سرور شما نرسند و یکی دیگر برسد. خالی یعنی آن\u200cهایی که دامنه نشان می\u200cدهد یکی\u200cیکی امتحان شوند",
+	},
+	{
 		Key: "smart", Choices: []string{"off", "on"}, Default: "off", Methods: []string{dalanAuto, dalanHTTPS},
 		Label:   "Smart: learn after how much data the filter cuts or slows a connection, and change each connection before that. Turn it on at both ends",
 		LabelFa: "اسمارت: یاد می\u200cگیرد فیلترینگ بعد از چه حجمی اتصال را قطع یا کند می\u200cکند و هر اتصال را قبل از آن عوض می\u200cکند. روی هر دو سرور روشنش کنید",
@@ -104,14 +114,29 @@ var dalanOptions = []ForwardingSetting{
 		LabelFa: "ادامه روی UDP وقتی HTTPS بسته می\u200cشود",
 	},
 	{
+		Key: "raw", Choices: []string{"on", "off"}, Default: "on", Methods: []string{dalanAuto},
+		Label:   "Go on over raw TCP packets, as paqet does, when HTTPS and UDP are blocked: they belong to no connection, so a filter that watches connections sees none. Both servers need Dalan 0.8.4 running as root",
+		LabelFa: "ادامه با بسته\u200cهای خام TCP، مثل paqet، وقتی HTTPS و UDP بسته می\u200cشوند: این بسته\u200cها مال هیچ اتصالی نیستند، پس فیلتری که اتصال\u200cها را می\u200cپاید چیزی نمی\u200cبیند. هر دو سرور دالان 0.8.4 با دسترسی root لازم دارند",
+	},
+	{
 		Key: "ping", Choices: []string{"on", "off"}, Default: "on", Methods: []string{dalanAuto},
-		Label:   "Go on over ping when HTTPS and UDP are both blocked",
-		LabelFa: "ادامه روی پینگ وقتی HTTPS و UDP هر دو بسته می\u200cشوند",
+		Label:   "Go on over ping when nothing else gets through",
+		LabelFa: "ادامه روی پینگ وقتی هیچ راه دیگری رد نمی\u200cشود",
 	},
 	{
 		Key: "udpPorts", Choices: []string{}, Kind: settingKindText, Optional: true, Methods: []string{dalanAuto, dalanUDP},
 		Label:   "UDP ports that the listening server opens, such as 20480-21503 (1024 at most). Empty lets Dalan pick a free range. A firewall on that server has to let them in",
 		LabelFa: "پورت\u200cهای UDP که سرور گوش\u200cدهنده باز می\u200cکند، مثل 20480-21503 (حداکثر ۱۰۲۴ تا). خالی یعنی دالان یک بازهٔ آزاد انتخاب کند. فایروال آن سرور باید این پورت\u200cها را باز بگذارد",
+	},
+	{
+		Key: "rawPorts", Choices: []string{}, Kind: settingKindText, Optional: true, Methods: []string{dalanAuto, dalanRaw},
+		Label:   "TCP ports for the raw packets, such as 20480-20495 (64 at most). Empty takes the first 16 numbers of the UDP ports",
+		LabelFa: "پورت\u200cهای TCP برای بسته\u200cهای خام، مثل 20480-20495 (حداکثر ۶۴ تا). خالی یعنی ۱۶ شمارهٔ اول پورت\u200cهای UDP",
+	},
+	{
+		Key: "rawFlags", Choices: []string{"PA", "A", "mixed"}, Default: "PA", Methods: []string{dalanAuto, dalanRaw},
+		Label:   "TCP flags of the raw packets: PA looks like data, A like plain answers, mixed is half of each. Try another when one gets through badly",
+		LabelFa: "پرچم\u200cهای TCP بسته\u200cهای خام: PA شبیه داده است، A شبیه تأیید ساده و mixed نصف\u200cنصف. اگر یکی بد رد شد دیگری را امتحان کنید",
 	},
 	{
 		Key: "pingMbit", Choices: []string{"20", "50", "100", "200", "500"}, Default: "100", Methods: []string{dalanAuto, dalanPing},
@@ -126,12 +151,19 @@ var DalanCertificate = func(string) (certFile, keyFile string, ok bool) { return
 // DalanPingProbe is replaced by tests; it asks this server whether it may send pings of its own.
 var DalanPingProbe = dalan.PingProbe
 
+// DalanRawProbe is replaced by tests; it asks this server whether it may send raw packets.
+var DalanRawProbe = dalan.RawProbe
+
 func dalanPreflight(transport string, _ map[string]any) error {
-	if transport != dalanPing {
-		return nil
-	}
-	if err := DalanPingProbe(); err != nil {
-		return fmt.Errorf("the ping way needs the panel to run as root: %w", err)
+	switch transport {
+	case dalanPing:
+		if err := DalanPingProbe(); err != nil {
+			return fmt.Errorf("the ping way needs the panel to run as root: %w", err)
+		}
+	case dalanRaw:
+		if err := DalanRawProbe(); err != nil {
+			return fmt.Errorf("raw TCP packets need the panel to run as root on Linux: %w", err)
+		}
 	}
 	return nil
 }
@@ -150,7 +182,7 @@ func dalanWays(transport string, options map[string]any) []string {
 		return []string{transport}
 	}
 	ways := []string{dalanHTTPS}
-	for _, way := range []string{dalanUDP, dalanPing} {
+	for _, way := range []string{dalanUDP, dalanRaw, dalanPing} {
 		if dalanOption(transport, options, way) == "on" {
 			ways = append(ways, way)
 		}
@@ -184,6 +216,26 @@ func dalanUDPPorts(transport string, options map[string]any, relayPort int) stri
 	return DalanUDPRanges(relayPort)[0]
 }
 
+// DalanRawRange is the range of TCP ports that the listening end of a tunnel keeps for raw packets.
+func DalanRawRange(t model.ServerTunnel) (first, last int, ok bool) {
+	if t.Engine != model.TunnelEngineDalan || !slices.Contains(dalanWays(t.Transport, t.Options), dalanRaw) {
+		return 0, 0, false
+	}
+	first, last, err := dalan.ParsePorts(dalanRawPorts(t.Transport, t.Options, t.RelayPort))
+	return first, last, err == nil
+}
+
+func dalanRawPorts(transport string, options map[string]any, relayPort int) string {
+	if v := dalanOption(transport, options, "rawPorts"); v != "" {
+		return v
+	}
+	first, last, err := dalan.ParsePorts(dalanUDPPorts(transport, options, relayPort))
+	if err != nil { // the UDP ports are refused with a message of their own
+		return ""
+	}
+	return fmt.Sprintf("%d-%d", first, min(last, first+dalanRawCount-1))
+}
+
 // DalanBackupPort is the second HTTPS port of a tunnel, 0 when it has none.
 func DalanBackupPort(t model.ServerTunnel) int {
 	if t.Engine != model.TunnelEngineDalan {
@@ -210,7 +262,7 @@ func dalanBackupPort(transport string, options map[string]any, first int) (int, 
 
 // DalanBackPort is the port that the dialling end of a tunnel opens for the other one, 0 when it opens none.
 func DalanBackPort(t model.ServerTunnel) int {
-	if t.Engine != model.TunnelEngineDalan || t.Transport == dalanUDP || t.Transport == dalanPing || dalanOption(t.Transport, t.Options, "bothWays") != "on" {
+	if t.Engine != model.TunnelEngineDalan || t.Transport == dalanPing || dalanOption(t.Transport, t.Options, "bothWays") != "on" {
 		return 0
 	}
 	port, _ := dalanBackPort(t.Transport, t.Options, t.Port)
@@ -246,7 +298,7 @@ func dalanHost(what, v string, withPort bool) (string, error) {
 
 // dalanBothWays adds what the ends need to dial each other.
 func dalanBothWays(cfg *dalan.Config, p Plan) error {
-	if p.Transport == dalanUDP || dalanOption(p.Transport, p.Options, "bothWays") != "on" {
+	if dalanOption(p.Transport, p.Options, "bothWays") != "on" {
 		return nil
 	}
 	back, err := dalanBackPort(p.Transport, p.Options, p.Port)
@@ -331,6 +383,10 @@ func renderDalan(p Plan) (string, error) {
 	if slices.Contains(ways, dalanUDP) {
 		cfg.UDPPorts = dalanUDPPorts(p.Transport, p.Options, p.RelayPort)
 	}
+	if slices.Contains(ways, dalanRaw) {
+		cfg.RawPorts = dalanRawPorts(p.Transport, p.Options, p.RelayPort)
+		cfg.RawFlags = dalanOption(p.Transport, p.Options, "rawFlags")
+	}
 	if slices.Contains(ways, dalanPing) {
 		cfg.PingMbit, _ = strconv.Atoi(dalanOption(p.Transport, p.Options, "pingMbit"))
 	}
@@ -373,6 +429,11 @@ func renderDalan(p Plan) (string, error) {
 	}
 	if cfg.CDN, err = dalanHost("the CDN domain", dalanOption(p.Transport, p.Options, "cdn"), true); err != nil {
 		return "", err
+	}
+	if cfg.CDN != "" {
+		cfg.CDNAddresses = strings.FieldsFunc(dalanOption(p.Transport, p.Options, "cdnAddresses"), func(r rune) bool {
+			return r == ',' || r == '،' || unicode.IsSpace(r)
+		})
 	}
 	if err := cfg.Validate(); err != nil {
 		return "", err

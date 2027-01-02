@@ -2912,7 +2912,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
-          "dalan": "HTTPS、ポートを切り替える UDP、ping。UDP のテストには、待ち受けるサーバーの UDP ポート 19456-20479 も開けてください。",
+          "dalan": "HTTPS、ポートを切り替える UDP、ping。UDP のテストには、待ち受けるサーバーの UDP ポート 19456-20479 も開けてください。 (raw TCP: TCP 19440-19455)",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"

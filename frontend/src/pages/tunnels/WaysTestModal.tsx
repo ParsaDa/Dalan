@@ -10,7 +10,7 @@ import type { DalanWayTest } from '@/generated/zod';
 
 import { wayLabel } from './DalanWays';
 
-const WAYS = ['https', 'back', 'backup', 'cdn', 'udp', 'ping'];
+const WAYS = ['https', 'back', 'backup', 'cdn', 'udp', 'raw', 'ping'];
 const TONES: Record<string, string> = { works: 'ok', stops: 'warn', closed: 'bad', silent: 'warn' };
 
 function said(t: TFunction, num: ReturnType<typeof useNum>, way: DalanWayTest): string {

@@ -9,13 +9,14 @@ const (
 	rankBackup // HTTPS on the backup port
 	rankCDN    // WebSocket through a CDN, which costs money and time
 	rankUDP
+	rankRaw // TCP packets of no connection, which nothing in between keeps track of
 	rankPing
 	rankPingBack
 	ranks
 )
 
 // wireRanks are the ranks as pings name them: the numbers of 0.8.2, and new ones.
-var wireRanks = [ranks + 1]byte{rankHTTPS: 0, rankBack: 5, rankBackup: 4, rankCDN: 7, rankUDP: 1, rankPing: 2, rankPingBack: 6, ranks: 3}
+var wireRanks = [ranks + 1]byte{rankHTTPS: 0, rankBack: 5, rankBackup: 4, rankCDN: 7, rankUDP: 1, rankPing: 2, rankPingBack: 6, rankRaw: 8, ranks: 3}
 
 const (
 	testSize     = 1200

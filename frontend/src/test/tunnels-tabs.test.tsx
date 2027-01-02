@@ -315,6 +315,7 @@ test('the ways of a Dalan tunnel are tested on demand, and a way that is missing
     'Backup HTTPSNot set upSet up',
     'CDNNot set upSet up',
     'UDPDoes not connectno answer',
+    'Raw TCPNot set upSet up',
     'PingThe other server sent no result',
   ]);
   fireEvent.click(dialog.getByRole('button', { name: 'Test again' }));

@@ -276,7 +276,10 @@ func (t *tunnel) probe(s *Session, rank int) DalanWayTest {
 
 var errNotTesting = errors.New("the tunnel did not start the test")
 
-var errNoPing = errors.New("this server does not allow the panel to send pings")
+var (
+	errNoPing = errors.New("this server does not allow the panel to send pings")
+	errNoRaw  = errors.New("this server does not allow the panel to send raw packets")
+)
 
 func (t *tunnel) openWay(s *Session, rank int, h hello) (*path, error) {
 	switch rank {
@@ -286,6 +289,12 @@ func (t *tunnel) openWay(s *Session, rank int, h hello) (*path, error) {
 			return nil, err
 		}
 		return t.joinPackets(s, rank, t.udp, first, count, h)
+	case rankRaw:
+		if t.raw == nil {
+			return nil, errNoRaw
+		}
+		first, last, _ := ParsePorts(t.cfg.RawPorts)
+		return t.joinPackets(s, rank, t.raw, first, last-first+1, h)
 	case rankPing, rankPingBack:
 		if t.ping == nil {
 			return nil, errNoPing

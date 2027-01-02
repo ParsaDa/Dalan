@@ -36,7 +36,7 @@ func TestStrangersPingChangesNothing(t *testing.T) {
 	needPing(t)
 	peer, stranger := netip.MustParseAddr("127.0.0.2"), netip.MustParseAddr("127.0.0.3")
 	seen := make(chan netip.Addr, 16)
-	p, err := openPings(context.Background(), "", false, func(b []byte, from netip.AddrPort) bool {
+	p, err := openPings(context.Background(), "", false, func(b []byte, from netip.AddrPort, _ int) bool {
 		if from.Addr() == peer || from.Addr() == stranger {
 			seen <- from.Addr()
 		}

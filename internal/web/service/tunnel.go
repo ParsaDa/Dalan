@@ -796,7 +796,7 @@ func (s *TunnelService) forwarderStatus(t *model.ServerTunnel) tunnel.Status {
 			return tunnel.Status{Error: ways.Problem, Dalan: ways}
 		}
 		if ways.Sending == "" && ways.Receiving == "" {
-			return tunnel.Status{Error: "no way to the other server is open: HTTPS, UDP and ping all wait for an answer", Dalan: ways}
+			return tunnel.Status{Error: noWayOpen(ways.Ways), Dalan: ways}
 		}
 	}
 	rtt, ok := forwarder.Check(*t, sup.Running, forwarderStatusTimeout)

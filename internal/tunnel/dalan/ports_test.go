@@ -33,7 +33,7 @@ func TestPairsAreNotReused(t *testing.T) {
 func freeRange(t *testing.T, count int) int {
 	t.Helper()
 	for first := 24000; first < 60000; first += count {
-		p, err := openPorts(context.Background(), "127.0.0.1", first, count, func([]byte, netip.AddrPort) bool { return true })
+		p, err := openPorts(context.Background(), "127.0.0.1", first, count, func([]byte, netip.AddrPort, int) bool { return true })
 		if err != nil {
 			continue
 		}
@@ -53,7 +53,7 @@ func TestBusyPortIsSkipped(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer busy.Close()
-	p, err := openPorts(context.Background(), "127.0.0.1", first, 8, func([]byte, netip.AddrPort) bool { return true })
+	p, err := openPorts(context.Background(), "127.0.0.1", first, 8, func([]byte, netip.AddrPort, int) bool { return true })
 	if err != nil {
 		t.Fatal(err)
 	}

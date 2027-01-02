@@ -89,7 +89,7 @@ func startHub(t *testing.T, configs map[string]Config) *Hub {
 }
 
 func TestTunnelsShareOnePort(t *testing.T) {
-	for _, way := range []string{pathHTTPS, pathUDP, pathPing} {
+	for _, way := range []string{pathHTTPS, pathUDP, pathRaw, pathPing} {
 		t.Run(way, func(t *testing.T) {
 			e := nodes(t, 3)
 			first := freeRange(t, 32)
@@ -100,6 +100,10 @@ func TestTunnelsShareOnePort(t *testing.T) {
 					switch way {
 					case pathUDP:
 						c.UDPPorts = strconv.Itoa(first) + "-" + strconv.Itoa(first+31)
+					case pathRaw:
+						needRaw(t)
+						c.RawPorts = strconv.Itoa(first) + "-" + strconv.Itoa(first+15)
+						c.RawFlags = []string{"PA", "A", "mixed"}[i]
 					case pathPing:
 						needPing(t)
 						c.PingMbit = 100

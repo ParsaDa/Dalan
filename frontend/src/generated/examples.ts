@@ -1341,6 +1341,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "ways": [
       {
         "connections": 8,
+        "error": "",
         "latencyMs": 92,
         "state": "inUse",
         "way": "https"
@@ -1369,6 +1370,7 @@ export const EXAMPLES: Record<string, unknown> = {
   },
   "DalanWay": {
     "connections": 8,
+    "error": "",
     "latencyMs": 92,
     "state": "inUse",
     "way": "https"

@@ -373,8 +373,8 @@ const CARRIER: EngineGuide = {
 const DALAN: EngineGuide = {
   auto: g(
     'filtered',
-    'The one to start with: full speed over HTTPS, UDP when that is blocked, ping as the last way. Users keep their connections through the change.',
-    'با این شروع کنید: سرعت کامل روی HTTPS، اگر بسته شد UDP و در آخر پینگ. موقع عوض شدن راه، اتصال کاربرها قطع نمی‌شود.',
+    'The one to start with: full speed over HTTPS, then a CDN, UDP and raw TCP packets when that is blocked, ping as the last way. Users keep their connections through the change.',
+    'با این شروع کنید: سرعت کامل روی HTTPS، اگر بسته شد CDN، UDP و بسته‌های خام TCP و در آخر پینگ. موقع عوض شدن راه، اتصال کاربرها قطع نمی‌شود.',
   ),
   https: g(
     'web',
@@ -390,6 +390,11 @@ const DALAN: EngineGuide = {
     'raw',
     'Hidden inside ping, for when only ping gets through. Slower, and capped on purpose.',
     'پنهان در پینگ، برای وقتی که فقط پینگ رد می‌شود. کندتر است و عمداً سقف سرعت دارد.',
+  ),
+  raw: g(
+    'raw',
+    'Like paqet: TCP packets that belong to no connection, so a filter that watches connections sees none open. Needs root on both servers.',
+    'مثل paqet: بسته‌های TCP که مال هیچ اتصالی نیستند، پس فیلتری که اتصال‌ها را می‌پاید باز شدن هیچ اتصالی را نمی‌بیند. روی هر دو سرور دسترسی root لازم دارد.',
   ),
 };
 

@@ -42,6 +42,22 @@ export function sharedValues(tunnels: readonly ServerTunnel[]): {
   return { values, differs };
 }
 
+// The door a new tunnel starts on. A CDN leads to the port and not to one tunnel, so the domain of any tunnel on
+// that port serves the new one too.
+export function doorOfFirst(
+  tunnels: readonly ServerTunnel[],
+): (SharedValues & { address: string }) | undefined {
+  const [first] = tunnels;
+  if (!first) return undefined;
+  const { port, options } = sharedValues([first]).values;
+  const behindCDN = tunnels.find((t) => t.port === first.port && t.options?.cdn);
+  for (const key of ['cdn', 'cdnAddresses']) {
+    const value = behindCDN?.options?.[key];
+    if (value) options[key] = value;
+  }
+  return { address: first.address, port, options };
+}
+
 // The whole edit of one tunnel with only the changed fields replaced, because an update sends every setting.
 export function withShared(
   tunnel: ServerTunnel,

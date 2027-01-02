@@ -35,6 +35,9 @@ func (s portSet) list() []uint16 {
 	return out
 }
 
+// size is how many bytes a set of ports takes on the wire.
+func (s portSet) size() int { return 4 + (len(s.open)+7)/8 }
+
 func (s portSet) bytes() []byte {
 	b := binary.BigEndian.AppendUint16(nil, s.first)
 	b = binary.BigEndian.AppendUint16(b, uint16(len(s.open)))
@@ -68,13 +71,23 @@ func readPortSet(b []byte) (s portSet, ok bool) {
 // wires carry packets to the other end: many UDP ports, or ping.
 type wires interface {
 	open() portSet
-	sendAny(b []byte, to netip.AddrPort)
-	route(peer netip.Addr, open portSet, hop int) func([]byte)
+	// sendAny sends from the port via, or from any when that is anyPort.
+	sendAny(b []byte, to netip.AddrPort, via int)
+	// route sends to a peer that has these ports open; nat says that only answers reach it.
+	route(peer netip.Addr, open portSet, hop int, nat bool) route
 	Close()
 }
 
-// taker gets each packet that arrived and says whether it came from the other end.
-type taker func(b []byte, from netip.AddrPort) bool
+const anyPort = -1
+
+// route sends the packets of one link; hear, where it is set, learns from each packet that came.
+type route struct {
+	send func([]byte)
+	hear func(from netip.AddrPort, via int)
+}
+
+// taker gets each packet that arrived, with the port it came to, and says whether it came from the other end.
+type taker func(b []byte, from netip.AddrPort, via int) bool
 
 // ports are the UDP sockets of one end. It listens on all of them and sends from all of them.
 type ports struct {
@@ -98,7 +111,7 @@ func openPorts(ctx context.Context, host string, first, count int, take taker) (
 	if len(p.socks) == 0 {
 		return nil, fmt.Errorf("no UDP port from %d to %d can be opened", first, first+count-1)
 	}
-	for _, c := range p.socks {
+	for i, c := range p.socks {
 		go func() {
 			b := make([]byte, 2048)
 			for {
@@ -109,7 +122,7 @@ func openPorts(ctx context.Context, host string, first, count int, take taker) (
 					}
 					continue
 				}
-				take(b[:n], from)
+				take(b[:n], from, i)
 			}
 		}()
 	}
@@ -124,8 +137,11 @@ func (p *ports) Close() {
 	}
 }
 
-func (p *ports) sendAny(b []byte, to netip.AddrPort) {
-	_, _ = p.socks[rand.IntN(len(p.socks))].WriteToUDPAddrPort(b, to)
+func (p *ports) sendAny(b []byte, to netip.AddrPort, via int) {
+	if via < 0 {
+		via = rand.IntN(len(p.socks))
+	}
+	_, _ = p.socks[via].WriteToUDPAddrPort(b, to)
 }
 
 // walk visits every pair of a local and a remote port once before any comes again, each for hop packets.
@@ -168,12 +184,20 @@ func (w *walk) next() (local, remote int) {
 	return w.fromPort, w.forPort
 }
 
-// route sends to a peer over ever new pairs of ports.
-func (p *ports) route(peer netip.Addr, open portSet, hop int) func([]byte) {
+// route sends to a peer over ever new pairs of ports, or to one behind a NAT over those it used.
+func (p *ports) route(peer netip.Addr, open portSet, hop int, nat bool) route {
+	if nat {
+		h := newHeard(hop)
+		return route{send: func(b []byte) {
+			if at, ok := h.next(); ok {
+				_, _ = p.socks[at.via].WriteToUDPAddrPort(b, at.to)
+			}
+		}, hear: h.hear}
+	}
 	to := open.list()
 	w := newWalk(len(p.socks), len(to), hop)
-	return func(b []byte) {
+	return route{send: func(b []byte) {
 		i, j := w.next()
 		_, _ = p.socks[i].WriteToUDPAddrPort(b, netip.AddrPortFrom(peer, to[j]))
-	}
+	}}
 }

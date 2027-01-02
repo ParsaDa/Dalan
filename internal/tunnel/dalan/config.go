@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"slices"
 )
@@ -18,6 +19,7 @@ const (
 	pathBackup  = "backup"
 	pathUDP     = "udp"
 	pathPing    = "ping"
+	pathRaw     = "raw"
 	maxPingMbit = 1000
 	// Through a site that stands before the listening end, and two ways opened by the end that otherwise listens.
 	pathCDN      = "cdn"
@@ -53,6 +55,8 @@ type Config struct {
 	BackDomain string `json:"backDomain,omitempty"`
 	// CDN is a domain, with a port or for 443, whose CDN passes visitors on to the HTTPS port of the listening end.
 	CDN string `json:"cdn,omitempty"`
+	// CDNAddresses are servers of the CDN to try before those the domain names, as IP addresses.
+	CDNAddresses []string `json:"cdnAddresses,omitempty"`
 	// Connections is how many HTTPS connections the dialling end keeps; RotateMB replaces each after so much data.
 	Connections int `json:"connections,omitempty"`
 	RotateMB    int `json:"rotateMB,omitempty"`
@@ -64,6 +68,10 @@ type Config struct {
 	// UDPPorts is the range the listening end opens, "20000-21023"; UDPHop is how many packets one pair carries.
 	UDPPorts string `json:"udpPorts,omitempty"`
 	UDPHop   int    `json:"udpHop,omitempty"`
+	// RawPorts is the range of TCP ports for packets that belong to no connection, "20480-20495", and RawFlags
+	// the flags they carry: "PA", "A" or "mixed". Both ends need the same range.
+	RawPorts string `json:"rawPorts,omitempty"`
+	RawFlags string `json:"rawFlags,omitempty"`
 	// PingMbit is how fast ping may send, since a flood of it draws attention; 0 leaves ping out.
 	PingMbit int `json:"pingMbit,omitempty"`
 	// Backups name the tunnels of the same process that take the users of this entry while it is down, best first.
@@ -103,16 +111,29 @@ func (c Config) Validate() error {
 		return errors.New("one end listens and the other dials: set listen or dial")
 	}
 	for _, p := range c.Paths {
-		if p != pathHTTPS && p != pathUDP && p != pathPing {
+		if p != pathHTTPS && p != pathUDP && p != pathPing && p != pathRaw {
 			return fmt.Errorf("unknown path %q", p)
 		}
 	}
-	if !c.uses(pathHTTPS) && !c.uses(pathUDP) && !c.uses(pathPing) {
+	if !c.uses(pathHTTPS) && !c.uses(pathUDP) && !c.uses(pathPing) && !c.uses(pathRaw) {
 		return errors.New("the tunnel has no path")
 	}
 	if c.UDPPorts != "" {
 		if _, _, err := c.udpRange(); err != nil {
 			return err
+		}
+	}
+	if c.RawPorts != "" {
+		if first, last, err := ParsePorts(c.RawPorts); err != nil || last-first >= maxRawPorts {
+			return fmt.Errorf("rawPorts %q has to be a range of 1 to %d ports such as 20480-20495", c.RawPorts, maxRawPorts)
+		}
+	}
+	if _, ok := rawAcks[c.RawFlags]; !ok {
+		return fmt.Errorf("rawFlags %q is not PA, A or mixed", c.RawFlags)
+	}
+	for _, a := range c.CDNAddresses {
+		if _, err := netip.ParseAddr(a); err != nil {
+			return fmt.Errorf("the address %q of the CDN is not an IP address", a)
 		}
 	}
 	if c.PingMbit < 0 || c.PingMbit > maxPingMbit {
@@ -173,7 +194,7 @@ func (c Config) uses(path string) bool {
 	if path == pathBackup {
 		return c.BackupListen+c.BackupDial != "" && c.uses(pathHTTPS)
 	}
-	if path == pathUDP && c.UDPPorts == "" || path == pathPing && c.PingMbit == 0 {
+	if path == pathUDP && c.UDPPorts == "" || path == pathPing && c.PingMbit == 0 || path == pathRaw && c.RawPorts == "" {
 		return false
 	}
 	return len(c.Paths) == 0 || slices.Contains(c.Paths, path)
@@ -186,11 +207,19 @@ func (c Config) udpRange() (first, count int, err error) {
 
 // ParseUDPPorts reads a range of UDP ports that a tunnel may open.
 func ParseUDPPorts(s string) (first, last int, err error) {
+	if first, last, err = ParsePorts(s); err != nil {
+		return 0, 0, fmt.Errorf("udpPorts: %w", err)
+	}
+	return first, last, nil
+}
+
+// ParsePorts reads a range of ports such as 20000-21023, 1024 at most.
+func ParsePorts(s string) (first, last int, err error) {
 	if n, err := fmt.Sscanf(s, "%d-%d", &first, &last); n != 2 || err != nil {
-		return 0, 0, fmt.Errorf("udpPorts %q is not a range such as 20000-21023", s)
+		return 0, 0, fmt.Errorf("%q is not a range such as 20000-21023", s)
 	}
 	if first < 1 || last > 65535 || last < first || last-first >= maxPorts {
-		return 0, 0, fmt.Errorf("udpPorts must be 1 to %d ports", maxPorts)
+		return 0, 0, fmt.Errorf("%q has to be 1 to %d ports", s, maxPorts)
 	}
 	return first, last, nil
 }

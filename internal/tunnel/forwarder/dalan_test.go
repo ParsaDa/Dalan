@@ -47,10 +47,10 @@ func TestDalanEndsOfAReverseTunnelFitTogether(t *testing.T) {
 	panelHasCertificateFor(t, "tunnel.example.com")
 	dir := t.TempDir()
 	secret, status := strings.Repeat("ab", 32), filepath.Join(dir, "ir1.status")
-	ways := []string{"https", "udp", "ping"}
+	ways := []string{"https", "udp", "raw", "ping"}
 	entry := dalan.Config{
 		Name: "ir1", Entry: true, Secret: secret, Listen: ":8443", Domain: "tunnel.example.com", Cert: "/certs/a.pem", Key: "/certs/a.key", Paths: ways, Status: status,
-		UDPPorts: "28672-29695", PingMbit: 100,
+		UDPPorts: "28672-29695", RawPorts: "28672-28687", RawFlags: "PA", PingMbit: 100,
 		Forwards: []dalan.Forward{{Listen: "127.0.0.1:63500", Target: "127.0.0.1:63500"}, {Listen: "0.0.0.0:2222", Target: "127.0.0.1:22", UDP: true}},
 	}
 	if got := renderedDalan(t, dalanTunnel(model.TunnelRolePortal, model.TunnelModeReverse), dir); !reflect.DeepEqual(got, entry) {
@@ -58,7 +58,7 @@ func TestDalanEndsOfAReverseTunnelFitTogether(t *testing.T) {
 	}
 	exit := dalan.Config{
 		Name: "ir1", Secret: secret, Dial: "203.0.113.10:8443", Domain: "tunnel.example.com", Connections: 8, Paths: ways, Status: status,
-		UDPPorts: "28672-29695", PingMbit: 100,
+		UDPPorts: "28672-29695", RawPorts: "28672-28687", RawFlags: "PA", PingMbit: 100,
 		Forwards: []dalan.Forward{{Target: "127.0.0.1:63500"}, {Target: "127.0.0.1:22", UDP: true}},
 	}
 	if got := renderedDalan(t, dalanTunnel(model.TunnelRoleBridge, model.TunnelModeReverse), dir); !reflect.DeepEqual(got, exit) {
@@ -98,20 +98,22 @@ func TestDalanWaysFollowTheMethodAndItsSwitches(t *testing.T) {
 		transport string
 		options   map[string]any
 		want      []string
-		udp       string
+		udp, raw  string
 		ping      int
 	}{
-		{"auto", map[string]any{"udp": "off", "pingMbit": "50"}, []string{"https", "ping"}, "", 50},
-		{"auto", map[string]any{"ping": "off", "udpPorts": "30000-30099"}, []string{"https", "udp"}, "30000-30099", 0},
-		{"https", map[string]any{"udp": "on"}, []string{"https"}, "", 0},
-		{"udp", nil, []string{"udp"}, "28672-29695", 0},
-		{"ping", nil, []string{"ping"}, "", 100},
+		{"auto", map[string]any{"udp": "off", "pingMbit": "50"}, []string{"https", "raw", "ping"}, "", "28672-28687", 50},
+		{"auto", map[string]any{"ping": "off", "udpPorts": "30000-30009"}, []string{"https", "udp", "raw"}, "30000-30009", "30000-30009", 0},
+		{"auto", map[string]any{"raw": "off", "udp": "off"}, []string{"https", "ping"}, "", "", 100},
+		{"https", map[string]any{"udp": "on"}, []string{"https"}, "", "", 0},
+		{"udp", nil, []string{"udp"}, "28672-29695", "", 0},
+		{"raw", map[string]any{"rawPorts": "4000-4007"}, []string{"raw"}, "", "4000-4007", 0},
+		{"ping", nil, []string{"ping"}, "", "", 100},
 	} {
 		tun := dalanTunnel(model.TunnelRolePortal, model.TunnelModeReverse)
 		tun.Transport, tun.Options = tc.transport, tc.options
 		c := renderedDalan(t, tun, "/tunnels")
-		if !reflect.DeepEqual(c.Paths, tc.want) || c.UDPPorts != tc.udp || c.PingMbit != tc.ping {
-			t.Errorf("%s with %v: ways %v, UDP ports %q, ping %d", tc.transport, tc.options, c.Paths, c.UDPPorts, c.PingMbit)
+		if !reflect.DeepEqual(c.Paths, tc.want) || c.UDPPorts != tc.udp || c.RawPorts != tc.raw || c.PingMbit != tc.ping {
+			t.Errorf("%s with %v: ways %v, UDP ports %q, raw ports %q, ping %d", tc.transport, tc.options, c.Paths, c.UDPPorts, c.RawPorts, c.PingMbit)
 		}
 	}
 }
@@ -231,5 +233,21 @@ func TestDalanRefusesWhatCannotWork(t *testing.T) {
 		if err := Validate(tun); err == nil || !strings.Contains(err.Error(), wants[key]) {
 			t.Errorf("%s = %q gave %v", key, value, err)
 		}
+	}
+}
+
+func TestDalanReadsTheServersOfTheCDN(t *testing.T) {
+	tun := dalanTunnel(model.TunnelRoleBridge, model.TunnelModeReverse)
+	tun.Options = map[string]any{"cdn": "cdn.example.com", "cdnAddresses": "192.0.2.1, 192.0.2.2\n2001:db8::1"}
+	if got, want := renderedDalan(t, tun, "/tunnels").CDNAddresses, []string{"192.0.2.1", "192.0.2.2", "2001:db8::1"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	tun.Options["cdnAddresses"] = "cdn.example.com"
+	p, err := dalanEngine.PlanFor(tun, "/tunnels")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := dalanEngine.Render(p); err == nil || !strings.Contains(err.Error(), "not an IP address") {
+		t.Fatalf("a name in place of an address gave %v", err)
 	}
 }

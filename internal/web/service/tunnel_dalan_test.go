@@ -100,9 +100,14 @@ func TestInboundCannotTakeAUDPPortOfADalanTunnel(t *testing.T) {
 	if _, err := (&InboundService{}).checkPortConflict(udp, 0); err == nil || !strings.Contains(err.Error(), `the tunnel "ir1"`) {
 		t.Fatalf("a UDP inbound inside the range: %v", err)
 	}
-	tcp := &model.Inbound{Port: first + 3, Protocol: model.VLESS}
+	_, lastRaw, _ := forwarder.DalanRawRange(*portal)
+	tcp := &model.Inbound{Port: lastRaw, Protocol: model.VLESS}
+	if _, err := (&InboundService{}).checkPortConflict(tcp, 0); err == nil || !strings.Contains(err.Error(), "raw TCP ports") {
+		t.Fatalf("a TCP inbound on a port of the raw packets: %v", err)
+	}
+	tcp.Port++
 	if _, err := (&InboundService{}).checkPortConflict(tcp, 0); err != nil {
-		t.Fatalf("a TCP inbound has nothing to do with the range: %v", err)
+		t.Fatalf("a TCP inbound on a port that only UDP takes: %v", err)
 	}
 }
 
@@ -125,11 +130,13 @@ func TestDalanStatusShowsItsWays(t *testing.T) {
 		}
 		return status
 	}
-	if got := says(dalan.DalanStatus{}); got.Connected || !strings.Contains(got.Error, "no way to the other server") {
+	closed := []dalan.DalanWay{{Way: "https", State: dalan.WayClosed, Error: "connection refused"}, {Way: "ping", State: dalan.WayClosed}}
+	got := says(dalan.DalanStatus{Ways: closed})
+	if got.Connected || !strings.Contains(got.Error, "Nothing came over ping. HTTPS: connection refused. This tunnel has no CDN domain") {
 		t.Fatalf("with no way open: %+v", got)
 	}
 	listenSocksOn(t, portal.RelayPort)
-	got := says(dalan.DalanStatus{Sending: "udp", Receiving: "https"})
+	got = says(dalan.DalanStatus{Sending: "udp", Receiving: "https"})
 	if !got.Connected || got.Dalan == nil || got.Dalan.Sending != "udp" || got.Dalan.Receiving != "https" {
 		t.Fatalf("with two ways: %+v", got)
 	}

@@ -2912,7 +2912,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
-          "dalan": "HTTPS, UDP so striedaním portov a ping. Na test UDP otvorte na počúvajúcom serveri aj UDP porty 19456-20479.",
+          "dalan": "HTTPS, UDP so striedaním portov a ping. Na test UDP otvorte na počúvajúcom serveri aj UDP porty 19456-20479. (raw TCP: TCP 19440-19455)",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"

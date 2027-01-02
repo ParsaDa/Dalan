@@ -2912,7 +2912,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
-          "dalan": "HTTPS, port değiştiren UDP ve ping. UDP testi için dinleyen sunucuda 19456-20479 UDP portlarını da açın.",
+          "dalan": "HTTPS, port değiştiren UDP ve ping. UDP testi için dinleyen sunucuda 19456-20479 UDP portlarını da açın. (raw TCP: TCP 19440-19455)",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"

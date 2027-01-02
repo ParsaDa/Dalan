@@ -1098,6 +1098,7 @@ export interface DalanTest {
 
 export interface DalanWay {
   connections: number;
+  error: string;
   latencyMs: number;
   state: string;
   way: string;

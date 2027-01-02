@@ -44,6 +44,7 @@ type tunnel struct {
 	flows *flows
 	udp   *dialler
 	ping  *dialler
+	raw   *dialler
 
 	mu      sync.Mutex
 	current *Session
@@ -56,8 +57,13 @@ type tunnel struct {
 	// upAt is when the tunnel last carried data, in Unix nanoseconds.
 	upAt atomic.Int64
 	// backups can change while the tunnel runs.
-	backups atomic.Pointer[[]string]
-	tests   tests
+	backups  atomic.Pointer[[]string]
+	tests    tests
+	failures failures
+	edges    edges
+	// looked and halfOpen belong to the reporter.
+	looked   time.Time
+	halfOpen string
 }
 
 func newTunnel(name string, c Config, d *doors, peer func(string) *tunnel) *tunnel {
@@ -132,6 +138,12 @@ func (t *tunnel) run(ctx context.Context) error {
 		if t.ping != nil {
 			defer t.ping.own.Close()
 		}
+		if err := t.dialRaw(ctx); err != nil {
+			return err
+		}
+		if t.raw != nil {
+			defer t.raw.own.Close()
+		}
 		if c.uses(pathBack) {
 			if err := enter(t.listenHTTPS(c.BackListen, c.BackDomain, rankBack)); err != nil {
 				return err
@@ -151,9 +163,16 @@ func (t *tunnel) run(ctx context.Context) error {
 			return err
 		}
 	}
+	if c.uses(pathRaw) {
+		if err := enter(t.listenRaw()); err != nil {
+			if err = t.without(pathRaw, err); err != nil {
+				return err
+			}
+		}
+	}
 	if c.uses(pathPing) {
 		if err := enter(t.listenPing(c.Listen, rankPing)); err != nil {
-			if err = t.withoutPing(err); err != nil {
+			if err = t.without(pathPing, err); err != nil {
 				return err
 			}
 		}
@@ -190,7 +209,7 @@ func (t *tunnel) dialPing(ctx context.Context) error {
 	}
 	d, err := newDialler(t.cfg.Secret, 0, func(take taker) (wires, error) { return openPings(ctx, "", true, take) })
 	if err != nil {
-		return t.withoutPing(err)
+		return t.without(pathPing, err)
 	}
 	t.ping = d
 	return nil
@@ -415,13 +434,44 @@ func (t *tunnel) listenPing(addr string, rank int) (leave func(), err error) {
 	})
 }
 
-// withoutPing goes on with the other ways when a server does not allow raw sockets.
-func (t *tunnel) withoutPing(err error) error {
-	if !t.cfg.uses(pathHTTPS) && !t.cfg.uses(pathUDP) {
-		return fmt.Errorf("ping cannot be used: %w", err)
+func (t *tunnel) dialRaw(ctx context.Context) error {
+	if !t.cfg.uses(pathRaw) {
+		return nil
 	}
-	t.say("ping cannot be used: " + err.Error())
+	d, err := newDialler(t.cfg.Secret, rawHop, func(take taker) (wires, error) {
+		return openRaws(ctx, "", 30000+mrand.IntN(30000), rawDialPorts, rawAcks[t.cfg.RawFlags], true, take)
+	})
+	if err != nil {
+		return t.without(pathRaw, err)
+	}
+	t.raw = d
 	return nil
+}
+
+func (t *tunnel) listenRaw() (leave func(), err error) {
+	first, last, err := ParsePorts(t.cfg.RawPorts)
+	if err != nil {
+		return nil, err
+	}
+	host, _, err := net.SplitHostPort(t.cfg.Listen)
+	if err != nil {
+		return nil, err
+	}
+	return t.answer(rankRaw, "raw "+host+" "+t.cfg.RawPorts, func(ctx context.Context, take taker) (wires, error) {
+		return openRaws(ctx, host, first, last-first+1, 0, false, take)
+	})
+}
+
+// without goes on with the other ways when a server does not allow the sockets of one.
+func (t *tunnel) without(way string, err error) error {
+	t.refuse(way, err)
+	for _, other := range []string{pathHTTPS, pathUDP, pathRaw, pathPing} {
+		if other != way && t.cfg.uses(other) && t.failure(other) == "" {
+			t.say(way + " cannot be used: " + err.Error())
+			return nil
+		}
+	}
+	return fmt.Errorf("%s cannot be used: %w", way, err)
 }
 
 func (t *tunnel) answer(rank int, key string, open func(context.Context, taker) (wires, error)) (leave func(), err error) {
@@ -435,7 +485,9 @@ func (t *tunnel) answer(rank int, key string, open func(context.Context, taker) 
 
 func (t *tunnel) attachLink(s *Session, rank int, r *newRoute, links *linkSet) *path {
 	p := s.joinLink(r.h, rank, func(deliver func(byte, []byte), acked func([]*frame)) *link {
-		return newLink(r.keys, r.rtt, r.send, deliver, acked)
+		l := newLink(r.keys, r.rtt, r.send, deliver, acked)
+		l.hear = r.hear
+		return l
 	})
 	if rank == rankPing || rank == rankPingBack {
 		p.link.atMost(float64(t.cfg.PingMbit) * 1e6 / 8)
@@ -503,6 +555,10 @@ func (c *connections) dialAhead(slots *sync.WaitGroup) {
 	if t.udp != nil {
 		first, count, _ := t.cfg.udpRange()
 		slots.Go(func() { c.keepLink("UDP", rankUDP, t.udp, first, count) })
+	}
+	if t.raw != nil {
+		first, last, _ := ParsePorts(t.cfg.RawPorts)
+		slots.Go(func() { c.keepLink("Raw TCP", rankRaw, t.raw, first, last-first+1) })
 	}
 	if t.ping != nil {
 		slots.Go(func() { c.keepLink("Ping", rankPing, t.ping, 1, 1) })
@@ -586,7 +642,7 @@ func (c *connections) sleep(d time.Duration) {
 
 // open dials until it has a path; nil means that the session is over.
 func (c *connections) open(to *port) *path {
-	return c.retry(to.way, &to.failed, func(h hello) (*path, error) {
+	return c.retry(to.rank, to.way, &to.failed, func(h hello) (*path, error) {
 		return c.t.joinPort(c.s, to, h)
 	})
 }
@@ -603,7 +659,11 @@ func (t *tunnel) port(rank int) port {
 		return port{way: "HTTPS on the backup port", rank: rank, addr: fixed(t.cfg.BackupDial)}
 	case rankCDN:
 		return port{way: "CDN", rank: rank, addr: fixed(t.cfg.CDN), dial: func(addr, _ string, h hello) (io.ReadWriteCloser, error) {
-			return dialCDN(t.ctx, addr, t.cfg.Secret, h)
+			at, _ := cdnAddr(addr)
+			edge := t.edges.pick(t.ctx, at, t.cfg.CDNAddresses)
+			c, err := dialCDN(t.ctx, edge, addr, t.cfg.Secret, h)
+			t.edges.learn(edge, err)
+			return c, err
 		}}
 	}
 	return port{way: "HTTPS", rank: rankHTTPS, addr: fixed(t.cfg.Dial)}
@@ -648,7 +708,7 @@ func (t *tunnel) joinPackets(s *Session, rank int, d *dialler, first, count int,
 func (c *connections) keepLink(way string, rank int, d *dialler, first, count int) {
 	var failed atomic.Pointer[string]
 	for {
-		p := c.retry(way, &failed, func(h hello) (*path, error) {
+		p := c.retry(rank, way, &failed, func(h hello) (*path, error) {
 			return c.t.joinPackets(c.s, rank, d, first, count, h)
 		})
 		if p == nil {
@@ -658,7 +718,7 @@ func (c *connections) keepLink(way string, rank int, d *dialler, first, count in
 	}
 }
 
-func (c *connections) retry(way string, failed *atomic.Pointer[string], connect func(hello) (*path, error)) *path {
+func (c *connections) retry(rank int, way string, failed *atomic.Pointer[string], connect func(hello) (*path, error)) *path {
 	retry := firstRetry
 	for !c.over() {
 		h := hello{Session: c.s.id, Path: c.next.Add(1), First: !c.joined.Load()}
@@ -668,12 +728,14 @@ func (c *connections) retry(way string, failed *atomic.Pointer[string], connect 
 			c.usable.Do(func() { c.t.accepted(c.s) })
 			c.t.say(way + " connected")
 			failed.Store(nil)
+			c.t.refuse(wayName(rank), nil)
 			return p
 		}
 		if errors.Is(err, errSessionGone) {
 			c.s.Close()
 			return nil
 		}
+		c.t.refuse(wayName(rank), err)
 		if msg, old := err.Error(), failed.Load(); c.t.ctx.Err() == nil && (old == nil || *old != msg) {
 			failed.Store(&msg)
 			c.t.say(way + " cannot connect: " + msg)

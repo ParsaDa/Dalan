@@ -2912,7 +2912,7 @@
         "thisServer": "This server is the",
         "whichEngine": "Which engine do you want to test?",
         "about": {
-          "dalan": "HTTPS, UDP com portas rotativas e ping. Para o teste de UDP, abra também as portas UDP 19456-20479 no servidor que escuta.",
+          "dalan": "HTTPS, UDP com portas rotativas e ping. Para o teste de UDP, abra também as portas UDP 19456-20479 no servidor que escuta. (raw TCP: TCP 19440-19455)",
           "backpack": "Many disguises for a filtered path",
           "rakhsh": "Lanes that heal themselves and raw carriers",
           "ctunnel": "Low delay for games and calls"

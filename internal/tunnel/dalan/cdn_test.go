@@ -2,12 +2,15 @@ package dalan
 
 import (
 	"bytes"
+	"context"
 	stdtls "crypto/tls"
+	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
+	"net/netip"
 	"net/url"
 	"path/filepath"
 	"sync"
@@ -117,5 +120,46 @@ func TestTheCDNCannotUseARequestAgain(t *testing.T) {
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusNotFound {
 		t.Fatalf("the same request again got %s, want what a stranger sees", res.Status)
+	}
+}
+
+func TestAnotherServerOfTheCDNIsTriedWhenOneDoesNotReachTheTunnel(t *testing.T) {
+	e := newEnds(t, 1)
+	middle := newCDN(t, e.entry.Listen)
+	_, port, _ := net.SplitHostPort(middle.addr)
+	dead := newCDN(t, freePort(t, "tcp")) // it answers visitors, but nothing is behind it
+	_, deadPort, _ := net.SplitHostPort(dead.addr)
+	e.entry.CDN, e.exit.CDN, e.exit.Dial = middle.addr, "127.0.0.2:"+port, freePort(t, "tcp")
+	e.exit.CDNAddresses = []string{"127.0.0.3", "127.0.0.1"}
+	start(t, e.entry)
+	start(t, e.exit)
+	echoes(t, dialUser(t, e.user), noise(1<<20), nil)
+
+	_, err := dialCDN(t.Context(), dead.addr, "127.0.0.1:"+deadPort, testSecret, hello{})
+	if !errors.Is(err, errCDNCut) {
+		t.Fatalf("a CDN that cannot reach the server behind it gave %v", err)
+	}
+}
+
+func TestEveryServerOfTheCDNGetsItsTurnUntilOneWorks(t *testing.T) {
+	old := lookupEdges
+	defer func() { lookupEdges = old }()
+	lookupEdges = func(context.Context, string) ([]netip.Addr, error) {
+		return []netip.Addr{netip.MustParseAddr("2001:db8::1"), netip.MustParseAddr("192.0.2.2"), netip.MustParseAddr("192.0.2.1")}, nil
+	}
+	var e edges
+	pick := func() string { return e.pick(t.Context(), "cdn.example.com:443", []string{"198.51.100.7"}) }
+	for _, want := range []string{"198.51.100.7:443", "192.0.2.1:443", "192.0.2.2:443", "198.51.100.7:443"} {
+		if got := pick(); got != want {
+			t.Fatalf("tried %s, want %s", got, want)
+		}
+	}
+	e.learn("192.0.2.2:443", nil)
+	if a, b := pick(), pick(); a != "192.0.2.2:443" || b != a {
+		t.Fatalf("after one worked, %s and %s were tried", a, b)
+	}
+	e.learn("192.0.2.2:443", errCDNCut)
+	if got := pick(); got != "192.0.2.1:443" {
+		t.Fatalf("after it stopped working, %s was tried", got)
 	}
 }

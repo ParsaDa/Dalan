@@ -1200,6 +1200,7 @@ export type DalanTest = z.infer<typeof DalanTestSchema>;
 
 export const DalanWaySchema = z.object({
   connections: z.number().int(),
+  error: z.string(),
   latencyMs: z.number().int(),
   state: z.string(),
   way: z.string(),
